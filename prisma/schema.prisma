@@ -654,6 +654,9 @@ model Review {
   // (CHECK reviews_session_xor_event en prisma/sql/).
   sessionId String?          @map("session_id")
   eventId   String?          @map("event_id")
+  // Sesión del repaso reseñada (0 en un repaso de una sola sesión y en las
+  // reseñas de tutorías).
+  eventSessionIndex Int      @default(0) @map("event_session_index")
   comment   String?
   status    ReviewStatusEnum @default(pending)
   // When the student rated. Not a created_at: a session's row is an empty
@@ -667,7 +670,7 @@ model Review {
   tutor     User             @relation("ReviewsReceived", fields: [tutorId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, studentId, tutorId])
-  @@unique([eventId, studentId, tutorId])
+  @@unique([eventId, eventSessionIndex, studentId, tutorId])
   @@index([tutorId, courseId, status])
   @@index([eventId])
   @@map("reviews")
@@ -782,8 +785,9 @@ model EventRegistration {
 
   event          Event                @relation(fields: [eventId], references: [id], onDelete: Restrict)
   user           User                 @relation("EventRegistrations", fields: [userId], references: [id], onDelete: Cascade)
-  payments       EventPayment[]
-  surveyResponse EventSurveyResponse?
+  payments        EventPayment[]
+  // Una por sesión del repaso (índice 0 en un repaso de una sola sesión).
+  surveyResponses EventSurveyResponse[]
 
   @@unique([eventId, userId])
   @@index([eventId, status, earlyBird])
@@ -823,7 +827,10 @@ model EventPayment {
 // (plain strings, null on responses older than the questions).
 model EventSurveyResponse {
   id              String   @id @default(uuid())
-  registrationId  String   @unique @map("registration_id")
+  registrationId  String   @map("registration_id")
+  // Sesión del repaso que se evalúa (events.sessions, desde 0). Un repaso de
+  // una sola sesión siempre usa 0.
+  sessionIndex    Int      @default(0) @map("session_index")
   attended        Boolean
   eventRating     Int?     @map("event_rating")
   heardFrom       String?  @map("heard_from")
@@ -833,6 +840,7 @@ model EventSurveyResponse {
 
   registration EventRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
 
+  @@unique([registrationId, sessionIndex])
   @@map("event_survey_responses")
 }
 

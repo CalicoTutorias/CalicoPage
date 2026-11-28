@@ -128,6 +128,12 @@ describe('POST /api/events/[slug]/survey', () => {
     expect(service.submitSurvey).toHaveBeenCalledWith({ slug: SLUG, userId: 'u1', attended: false });
   });
 
+  it('passes the sessionIndex of a multi-day repaso on', async () => {
+    const res = await postSurvey({ ...validSurvey, sessionIndex: 1 });
+    expect(res.status).toBe(201);
+    expect(service.submitSurvey).toHaveBeenCalledWith(expect.objectContaining({ sessionIndex: 1 }));
+  });
+
   it('rate-limits per user under survey:<sub>, 10 per minute', async () => {
     await postSurvey(validSurvey);
     expect(rateLimit).toHaveBeenCalledWith('survey:u1', { max: 10, windowMs: 60_000 });
@@ -150,6 +156,9 @@ describe('POST /api/events/[slug]/survey', () => {
     ['an unknown heardFrom', { ...validSurvey, heardFrom: 'tv' }],
     ['a heardFromDetail over 120 characters', { ...validSurvey, heardFrom: 'other', heardFromDetail: 'a'.repeat(121) }],
     ['an unknown wouldRecommend', { ...validSurvey, wouldRecommend: 'definitely' }],
+    ['a negative sessionIndex', { ...validSurvey, sessionIndex: -1 }],
+    ['a sessionIndex past the last possible day', { ...validSurvey, sessionIndex: 10 }],
+    ['a sessionIndex that is not an integer', { ...validSurvey, sessionIndex: '1' }],
   ])('400 on %s; no service call', async (_label, body) => {
     const res = await postSurvey(body);
     expect(res.status).toBe(400);

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
 import { HEARD_FROM_DETAIL_MAX, HEARD_FROM_OPTIONS, RECOMMEND_OPTIONS } from '../../../lib/events/survey-questions';
+import { eventSessionsOf } from '../../../lib/events/event-sessions';
 import { EventService } from '../../services/core/EventService';
 import EventModal from './EventModal';
 import TutorAvatar from './TutorAvatar';
@@ -67,9 +68,14 @@ function ChoiceGroup({ options, value, onChange, labelFor, label, className, opt
  * it?" (everyone; free text with "Other"); "Yes" also asks event stars,
  * "Would you recommend it?" and, per tutor, stars plus an optional comment.
  * A repeat submission (SURVEY_ALREADY_SUBMITTED) counts as done.
+ *
+ * On a multi-day repaso it is the short survey of session `sessionIndex`:
+ * "Did you attend session N?", then the session stars and the tutors, with no
+ * marketing questions.
  */
-export default function EventSurveyModal({ event, onClose, onSubmitted, dismissLabel }) {
+export default function EventSurveyModal({ event, sessionIndex = 0, onClose, onSubmitted, dismissLabel }) {
   const { t } = useI18n();
+  const perSession = Boolean(eventSessionsOf(event));
   const { user } = useAuth();
   // Never ask the viewer to rate themselves (a tutor added after registering).
   const tutors = (event?.tutors ?? []).filter((tutor) => tutor.id !== user?.uid);
@@ -98,9 +104,9 @@ export default function EventSurveyModal({ event, onClose, onSubmitted, dismissL
     onSubmitted();
   };
 
-  const complete = attended !== null && heardFrom !== '' && (
+  const complete = attended !== null && (perSession || heardFrom !== '') && (
     attended === false
-    || (eventRating > 0 && wouldRecommend !== '' && tutors.every((tutor) => ratings[tutor.id] > 0))
+    || (eventRating > 0 && (perSession || wouldRecommend !== '') && tutors.every((tutor) => ratings[tutor.id] > 0))
   );
 
   const send = async (payload, showThanks) => {
@@ -123,17 +129,20 @@ export default function EventSurveyModal({ event, onClose, onSubmitted, dismissL
 
   const submitAnswers = () => {
     const detail = heardFrom === 'other' ? heardFromDetail.trim() : '';
-    const marketing = { heardFrom, ...(detail ? { heardFromDetail: detail } : {}) };
+    // The short survey of a session carries its index and no marketing questions.
+    const extra = perSession
+      ? { sessionIndex }
+      : { heardFrom, ...(detail ? { heardFromDetail: detail } : {}) };
     if (!attended) {
-      send({ attended: false, ...marketing }, false);
+      send({ attended: false, ...extra }, false);
       return;
     }
     send(
       {
         attended: true,
         eventRating,
-        wouldRecommend,
-        ...marketing,
+        ...(perSession ? {} : { wouldRecommend }),
+        ...extra,
         tutorRatings: tutors.map((tutor) => {
           const comment = (comments[tutor.id] || '').trim();
           return comment
@@ -158,7 +167,12 @@ export default function EventSurveyModal({ event, onClose, onSubmitted, dismissL
   }
 
   return (
-    <EventModal title={t('events.survey.attendedQuestion', { title: event.title })} onClose={onClose}>
+    <EventModal
+      title={perSession
+        ? t('events.survey.sessionAttendedQuestion', { n: sessionIndex + 1, title: event.title })
+        : t('events.survey.attendedQuestion', { title: event.title })}
+      onClose={onClose}
+    >
       <div className={styles.stack}>
         <div className={styles.choiceRow}>
           <Button
@@ -185,7 +199,7 @@ export default function EventSurveyModal({ event, onClose, onSubmitted, dismissL
           </Button>
         </div>
 
-        {attended !== null && (
+        {attended !== null && !perSession && (
           <section className={styles.surveySection}>
             <h3 className={styles.sectionHeading}>{t('events.survey.heardFromQuestion', { title: event.title })}</h3>
             <ChoiceGroup
@@ -220,7 +234,11 @@ export default function EventSurveyModal({ event, onClose, onSubmitted, dismissL
         {attended && (
           <>
             <section className={styles.surveySection}>
-              <h3 className={styles.sectionHeading}>{t('events.survey.eventQuestion')}</h3>
+              <h3 className={styles.sectionHeading}>
+                {perSession
+                  ? t('events.survey.sessionQuestion', { n: sessionIndex + 1 })
+                  : t('events.survey.eventQuestion')}
+              </h3>
               <StarRating
                 value={eventRating}
                 onChange={setEventRating}
@@ -228,18 +246,20 @@ export default function EventSurveyModal({ event, onClose, onSubmitted, dismissL
               />
             </section>
 
-            <section className={styles.surveySection}>
-              <h3 className={styles.sectionHeading}>{t('events.survey.recommendQuestion')}</h3>
-              <ChoiceGroup
-                options={RECOMMEND_OPTIONS}
-                value={wouldRecommend}
-                onChange={setWouldRecommend}
-                labelFor={(option) => t(`events.survey.recommendOptions.${option}`)}
-                label={t('events.survey.recommendQuestion')}
-                className={styles.choiceRowThree}
-                disabled={sending}
-              />
-            </section>
+            {!perSession && (
+              <section className={styles.surveySection}>
+                <h3 className={styles.sectionHeading}>{t('events.survey.recommendQuestion')}</h3>
+                <ChoiceGroup
+                  options={RECOMMEND_OPTIONS}
+                  value={wouldRecommend}
+                  onChange={setWouldRecommend}
+                  labelFor={(option) => t(`events.survey.recommendOptions.${option}`)}
+                  label={t('events.survey.recommendQuestion')}
+                  className={styles.choiceRowThree}
+                  disabled={sending}
+                />
+              </section>
+            )}
 
             {tutors.length > 0 && (
               <section className={styles.surveySection}>

@@ -109,6 +109,8 @@ describe('ctaState', () => {
     ['canceled', ev({ status: 'Canceled', registrationOpen: false }), reg(), true],
     ['canceled', ev({ status: 'Canceled', registrationOpen: false, hasEnded: true }), reg({ surveyStatus: 'pending' }), true],
     ['surveyPending', ev({ hasEnded: true, registrationOpen: false }), reg({ surveyStatus: 'pending' }), true],
+    // Between two days of a multi-day repaso: the survey goes inside 'registered'.
+    ['registered', ev({ registrationOpen: false }), reg({ surveyStatus: 'pending', surveySession: 0 }), true],
     ['ended', ev({ hasEnded: true, registrationOpen: false }), null, false],
     ['ended', ev({ hasEnded: true, registrationOpen: false }), reg({ surveyStatus: 'submitted' }), true],
     ['registered', ev(), reg(), true],
@@ -759,6 +761,64 @@ describe('EventDetailView — multi-day repaso and both links', () => {
     render(<EventDetailView slug={SLUG} />);
     await screen.findByRole('heading', { name: 'Repaso de Cálculo' });
     expect(screen.queryByRole('list', { name: 'Review sessions' })).toBeNull();
+  });
+
+  describe('one survey per day', () => {
+    const states = (...list) => list.map((status, index) => ({ index, status }));
+
+    it('between the days: the day 1 survey button, above the link for day 2; the material asks for every day', async () => {
+      mockEvent({ ...multiDay, registrationOpen: false }, {
+        ...confirmedRegistration,
+        canCancel: false,
+        surveyStatus: 'pending',
+        surveySession: 0,
+        surveySessions: states('pending', 'locked'),
+        materials: { count: 2, unlocked: false },
+      });
+      render(<EventDetailView slug={SLUG} />);
+
+      expect(await screen.findByText('Day 1 is over')).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Answer the day 1 survey' }).length).toBe(2); // CTA + material
+      expect(screen.getByRole('link', { name: /Join the session/ })).toBeInTheDocument();
+      expect(screen.getByText('There are 2 study materials. Answer the survey of each day that has ended to see them.'))
+        .toBeInTheDocument();
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Answer the day 1 survey' })[0]);
+      expect(await screen.findByText('Did you attend day 1 of Repaso de Cálculo?')).toBeInTheDocument();
+    });
+
+    it('between the days with the day 1 survey answered: no survey button, the material is open', async () => {
+      mockEvent({ ...multiDay, registrationOpen: false }, {
+        ...confirmedRegistration,
+        canCancel: false,
+        surveyStatus: 'submitted',
+        surveySession: null,
+        surveySessions: states('submitted', 'locked'),
+        materials: { count: 1, unlocked: true },
+      });
+      EventService.listMaterials.mockResolvedValue({ success: true, materials: [] });
+      render(<EventDetailView slug={SLUG} />);
+
+      await screen.findByRole('link', { name: /Join the session/ });
+      expect(screen.queryByText('Day 1 is over')).toBeNull();
+      expect(screen.queryByRole('button', { name: /survey/ })).toBeNull();
+      expect(EventService.listMaterials).toHaveBeenCalledWith(SLUG);
+    });
+
+    it('after the last day: ?encuesta=1 opens the survey of the day still missing', async () => {
+      mockEvent({ ...multiDay, hasEnded: true, registrationOpen: false }, {
+        ...confirmedRegistration,
+        canCancel: false,
+        surveyStatus: 'pending',
+        surveySession: 1,
+        surveySessions: states('submitted', 'pending'),
+      });
+      mockSearch = new URLSearchParams('encuesta=1');
+      render(<EventDetailView slug={SLUG} />);
+
+      expect(await screen.findByText('Did you attend day 2 of Repaso de Cálculo?')).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Answer the day 2 survey' }).length).toBeGreaterThan(0);
+    });
   });
 
   it('a confirmed student sees both the meeting and the WhatsApp group buttons', async () => {

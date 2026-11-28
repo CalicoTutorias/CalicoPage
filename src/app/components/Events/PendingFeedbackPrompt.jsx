@@ -81,8 +81,9 @@ export default function PendingFeedbackPrompt() {
       <>
         <p className="sr-only" role="status">{t('events.prompt.title')}</p>
         <EventSurveyModal
-          key={item.event.id}
+          key={`${item.event.id}-${item.event.surveySession ?? 0}`}
           event={item.event}
+          sessionIndex={item.event.surveySession ?? 0}
           onClose={dismiss}
           onSubmitted={showNext}
           dismissLabel={t('events.prompt.notNow')}

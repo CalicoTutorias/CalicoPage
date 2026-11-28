@@ -93,11 +93,14 @@ export async function findPaymentByWompiId(tx, wompiId) {
   return tx.eventPayment.findUnique({ where: { wompiId } });
 }
 
-/** The viewer's row on the public event page (with whether the survey was answered). */
+/** The sessions a registrant answered, and whether they attended each. */
+const SURVEY_RESPONSES_SELECT = { select: { sessionIndex: true, attended: true } };
+
+/** The viewer's row on the public event page (with the surveys they answered). */
 export async function findViewerRegistration(eventId, userId) {
   return prisma.eventRegistration.findUnique({
     where: { eventId_userId: { eventId, userId } },
-    include: { surveyResponse: { select: { id: true, attended: true } } },
+    include: { surveyResponses: SURVEY_RESPONSES_SELECT },
   });
 }
 
@@ -106,7 +109,7 @@ export async function findUserRegistrations(userId) {
   return prisma.eventRegistration.findMany({
     where: { userId, status: { in: ['Confirmed', 'PendingApproval', 'Rejected', 'Canceled'] } },
     orderBy: { event: { startsAt: 'asc' } },
-    include: { event: { include: EVENT_PUBLIC_INCLUDE }, surveyResponse: { select: { id: true, attended: true } } },
+    include: { event: { include: EVENT_PUBLIC_INCLUDE }, surveyResponses: SURVEY_RESPONSES_SELECT },
   });
 }
 
@@ -128,7 +131,10 @@ const ADMIN_REGISTRATION_INCLUDE = {
       career: { select: { name: true } },
     },
   },
-  surveyResponse: { select: { attended: true, heardFrom: true, heardFromDetail: true, wouldRecommend: true } },
+  surveyResponses: {
+    orderBy: { sessionIndex: 'asc' },
+    select: { sessionIndex: true, attended: true, heardFrom: true, heardFromDetail: true, wouldRecommend: true },
+  },
 };
 
 /** Every registration of an event with the registrant, career and survey answer. */
@@ -178,14 +184,15 @@ export async function markPaymentRefunded(paymentId, {
   return count;
 }
 
-/** Confirmed / responded / attended counts and the event rating average. */
-export async function surveyAggregates(eventId) {
+/** Confirmed / responded / attended counts and the rating average of one session's survey (0 = the only one). */
+export async function surveyAggregates(eventId, sessionIndex = 0) {
+  const where = { registration: { eventId }, sessionIndex };
   const [confirmedCount, responseCount, attendedCount, rating] = await Promise.all([
     prisma.eventRegistration.count({ where: { eventId, status: 'Confirmed' } }),
-    prisma.eventSurveyResponse.count({ where: { registration: { eventId } } }),
-    prisma.eventSurveyResponse.count({ where: { registration: { eventId }, attended: true } }),
+    prisma.eventSurveyResponse.count({ where }),
+    prisma.eventSurveyResponse.count({ where: { ...where, attended: true } }),
     prisma.eventSurveyResponse.aggregate({
-      where: { registration: { eventId }, eventRating: { not: null } },
+      where: { ...where, eventRating: { not: null } },
       _avg: { eventRating: true },
     }),
   ]);
@@ -193,12 +200,13 @@ export async function surveyAggregates(eventId) {
 }
 
 /**
- * Marketing answers of an event's survey: counts per heardFrom and per
- * wouldRecommend (null = response older than the questions / not asked), and
+ * Marketing answers of one session's survey: counts per heardFrom and per
+ * wouldRecommend (null = response older than the questions / not asked, or a
+ * session survey of a multi-day repaso, which does not ask them), and
  * the free-text "other" details, newest first.
  */
-export async function surveyMarketingAnswers(eventId) {
-  const where = { registration: { eventId } };
+export async function surveyMarketingAnswers(eventId, sessionIndex = 0) {
+  const where = { registration: { eventId }, sessionIndex };
   const [heardFrom, recommend, details] = await Promise.all([
     prisma.eventSurveyResponse.groupBy({ by: ['heardFrom'], where, _count: { _all: true } }),
     prisma.eventSurveyResponse.groupBy({ by: ['wouldRecommend'], where, _count: { _all: true } }),

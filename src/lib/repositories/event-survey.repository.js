@@ -16,13 +16,15 @@ import prisma from '../prisma';
  * refuses calls without a sessionId).
  */
 export async function createResponseWithReviews(tx, {
-  registrationId, attended, eventRating, heardFrom = null, heardFromDetail = null, wouldRecommend = null, reviews,
+  registrationId, sessionIndex = 0, attended, eventRating, heardFrom = null, heardFromDetail = null, wouldRecommend = null,
+  reviews,
 }) {
-  // Response first: its unique registrationId makes a second (concurrent)
-  // submission abort the whole transaction before any review is written.
+  // Response first: its unique (registrationId, sessionIndex) makes a second
+  // (concurrent) submission abort the whole transaction before any review is written.
   const response = await tx.eventSurveyResponse.create({
     data: {
       registrationId,
+      sessionIndex,
       attended,
       eventRating: attended ? eventRating : null,
       heardFrom,
@@ -34,20 +36,26 @@ export async function createResponseWithReviews(tx, {
   return response;
 }
 
-/** The user's most recently ended event with a Confirmed, unanswered registration. */
-export async function findPendingEventSurvey(userId, now) {
-  return prisma.eventRegistration.findFirst({
+/**
+ * The user's Confirmed registrations whose first session already started,
+ * with the sessions they answered, latest-ending first. Which survey is
+ * pending depends on events.sessions (JSON), so the service picks it from
+ * this short per-user list (event-sessions.pendingSurveySession).
+ */
+export async function findSurveyCandidates(userId, now, take = 50) {
+  return prisma.eventRegistration.findMany({
     where: {
       userId,
       status: 'Confirmed',
-      surveyResponse: { is: null },
-      event: { endsAt: { lt: now }, status: { not: 'Canceled' } },
+      event: { startsAt: { lt: now }, status: { not: 'Canceled' } },
     },
     orderBy: { event: { endsAt: 'desc' } },
+    take,
     select: {
+      surveyResponses: { select: { sessionIndex: true } },
       event: {
         select: {
-          id: true, slug: true, title: true, endsAt: true,
+          id: true, slug: true, title: true, endsAt: true, sessions: true,
           tutors: { orderBy: { position: 'asc' }, select: { tutor: { select: { id: true, name: true, profilePictureUrl: true } } } },
         },
       },
@@ -102,39 +110,30 @@ export async function claimEventReminder(eventId, previousReminderAt, now) {
 
 /**
  * Confirmed registrations of the event split in two:
- *   - targets: no survey response, and never reminded or reminded before now − cooldownMs;
- *   - excluded: the other Confirmed ones (answered, or reminded within the cooldown).
+ *   - targets: a survey still missing (fewer than `sessionCount` answered), and
+ *     never reminded or reminded before now − cooldownMs;
+ *   - excluded: the other Confirmed ones (all answered, or reminded within the cooldown).
  * Rows: { id, surveyRemindedAt, answered, user: { id, name, email } }
  */
-export async function findSurveyReminderTargets(eventId, now, cooldownMs) {
+export async function findSurveyReminderTargets(eventId, now, cooldownMs, sessionCount = 1) {
   const cutoff = new Date(now.getTime() - cooldownMs);
-  const select = {
-    id: true,
-    surveyRemindedAt: true,
-    surveyResponse: { select: { id: true } },
-    user: { select: RECIPIENT_SELECT },
-  };
-  const [targets, excluded] = await Promise.all([
-    prisma.eventRegistration.findMany({
-      where: {
-        eventId,
-        status: 'Confirmed',
-        surveyResponse: { is: null },
-        OR: [{ surveyRemindedAt: null }, { surveyRemindedAt: { lt: cutoff } }],
-      },
-      select,
-    }),
-    prisma.eventRegistration.findMany({
-      where: {
-        eventId,
-        status: 'Confirmed',
-        OR: [{ surveyResponse: { isNot: null } }, { surveyRemindedAt: { gte: cutoff } }],
-      },
-      select,
-    }),
-  ]);
-  const toRow = ({ surveyResponse, ...row }) => ({ ...row, answered: Boolean(surveyResponse) });
-  return { targets: targets.map(toRow), excluded: excluded.map(toRow) };
+  const rows = await prisma.eventRegistration.findMany({
+    where: { eventId, status: 'Confirmed' },
+    select: {
+      id: true,
+      surveyRemindedAt: true,
+      surveyResponses: { select: { sessionIndex: true } },
+      user: { select: RECIPIENT_SELECT },
+    },
+  });
+  const targets = [];
+  const excluded = [];
+  for (const { surveyResponses, ...row } of rows) {
+    const answered = new Set(surveyResponses.map((r) => r.sessionIndex)).size >= sessionCount;
+    const recentlyReminded = row.surveyRemindedAt !== null && row.surveyRemindedAt >= cutoff;
+    (answered || recentlyReminded ? excluded : targets).push({ ...row, answered });
+  }
+  return { targets, excluded };
 }
 
 export async function markSurveyReminded(registrationIds, now) {

@@ -845,13 +845,13 @@ describe('registrations admin', () => {
     refundMethod: null,
     refundMethodDetails: null,
     user: { name: 'Ana', email: 'ana@x.co', phoneNumber: '300', marketingOptInAt: new Date(), career: { name: 'Ingeniería' } },
-    surveyResponse: { attended: true, heardFrom: 'calico', heardFromDetail: null, wouldRecommend: 'yes' },
+    surveyResponses: [{ sessionIndex: 0, attended: true, heardFrom: 'calico', heardFromDetail: null, wouldRecommend: 'yes' }],
     ...o,
   });
 
   it('flattens rows', async () => {
     eventRepo.findById.mockResolvedValue(storedEvent());
-    regRepo.findRegistrationsAdmin.mockResolvedValue([regRow(), regRow({ id: 'r2', surveyResponse: null, user: { name: 'Bo', email: 'b@x.co', phoneNumber: null, marketingOptInAt: null, career: null } })]);
+    regRepo.findRegistrationsAdmin.mockResolvedValue([regRow(), regRow({ id: 'r2', surveyResponses: [], user: { name: 'Bo', email: 'b@x.co', phoneNumber: null, marketingOptInAt: null, career: null } })]);
     const rows = await service.listRegistrationsAdmin(ID);
     expect(rows[0]).toEqual({
       id: 'r1', name: 'Ana', email: 'ana@x.co', phone: '300', career: 'Ingeniería', status: 'Confirmed', earlyBird: true,
@@ -861,6 +861,18 @@ describe('registrations admin', () => {
       heardFrom: 'calico', heardFromDetail: null, wouldRecommend: 'yes',
     });
     expect(rows[1]).toMatchObject({ career: null, phone: null, surveyAnswered: false, attended: null, marketingOptIn: false });
+  });
+
+  it('a multi-day repaso: answered with any day, attended with any day, no marketing answers', async () => {
+    eventRepo.findById.mockResolvedValue(storedEvent());
+    const day = (sessionIndex, attended) => ({ sessionIndex, attended, heardFrom: null, heardFromDetail: null, wouldRecommend: null });
+    regRepo.findRegistrationsAdmin.mockResolvedValue([
+      regRow({ surveyResponses: [day(0, false), day(1, true)] }),
+      regRow({ id: 'r2', surveyResponses: [day(0, false)] }),
+    ]);
+    const rows = await service.listRegistrationsAdmin(ID);
+    expect(rows[0]).toMatchObject({ surveyAnswered: true, attended: true, heardFrom: null, wouldRecommend: null });
+    expect(rows[1]).toMatchObject({ surveyAnswered: true, attended: false });
   });
 
   it('404s an unknown event', async () => {
@@ -880,7 +892,7 @@ describe('registrations admin', () => {
         createdAt: new Date('2026-10-04T03:30:00.000Z'), // 22:30 the day before in Bogotá
         confirmedAt: null,
         canceledAt: new Date('2026-10-05T17:45:00.000Z'),
-        surveyResponse: null,
+        surveyResponses: [],
         user: { name: 'Bo', email: 'b@x.co', phoneNumber: null, marketingOptInAt: null, career: null },
       }),
     ]);
@@ -898,7 +910,7 @@ describe('reviewRegistration (approval events)', () => {
   const event = (o = {}) => storedEvent({ status: 'Published', requiresApproval: true, ...o });
   const lockedRow = (o = {}) => ({ id: ID, status: 'Published', requires_approval: true, ...o });
   const regRow = (o = {}) => ({ id: RID, eventId: ID, userId: 'u1', status: 'PendingApproval', finalAmount: '15000.00', ...o });
-  const adminRow = { id: RID, user: { name: 'Ana', email: 'ana@x.co', phoneNumber: null, marketingOptInAt: null, career: null }, surveyResponse: null };
+  const adminRow = { id: RID, user: { name: 'Ana', email: 'ana@x.co', phoneNumber: null, marketingOptInAt: null, career: null }, surveyResponses: [] };
   const BEFORE = new Date('2026-10-10T15:00:00.000Z');
 
   beforeEach(() => {
@@ -1111,6 +1123,8 @@ describe('getSurveyResultsAdmin', () => {
     ]);
     const out = await service.getSurveyResultsAdmin(ID);
     expect(out).toEqual({
+      sessionIndex: 0,
+      sessionCount: 1,
       confirmedCount: 3, responseCount: 2, responseRate: 0.67, attendedCount: 1, attendanceRate: 0.5, eventAverage: 4.67,
       tutors: [
         { tutorId: T2, name: 'Ana', average: null, count: 0 },
@@ -1128,7 +1142,30 @@ describe('getSurveyResultsAdmin', () => {
       heardFromOther: [],
       recommend: [{ value: 'yes', count: 0 }, { value: 'maybe', count: 0 }, { value: 'no', count: 0 }],
     });
-    expect(regRepo.surveyMarketingAnswers).toHaveBeenCalledWith(ID);
+    expect(regRepo.surveyMarketingAnswers).toHaveBeenCalledWith(ID, 0);
+    expect(regRepo.surveyAggregates).toHaveBeenCalledWith(ID, 0);
+    expect(eventRepo.reviewStatsByTutor).toHaveBeenCalledWith(ID, 0);
+    expect(eventRepo.findEventReviews).toHaveBeenCalledWith(ID, 0);
+  });
+
+  it('a multi-day repaso: the results of the requested day; a day that does not exist is NOT_FOUND', async () => {
+    const day = { startsAt: '2026-10-10T15:00:00.000Z', endsAt: '2026-10-10T17:00:00.000Z', durationHours: null };
+    eventRepo.findById.mockResolvedValue(storedEvent({ sessions: [day, { ...day }] }));
+    regRepo.surveyAggregates.mockResolvedValue({ confirmedCount: 4, responseCount: 2, attendedCount: 2, eventAverage: 5 });
+    eventRepo.reviewStatsByTutor.mockResolvedValue([]);
+    eventRepo.findEventReviews.mockResolvedValue([]);
+
+    const out = await service.getSurveyResultsAdmin(ID, 1);
+    expect(out).toMatchObject({ sessionIndex: 1, sessionCount: 2, responseCount: 2 });
+    expect(regRepo.surveyAggregates).toHaveBeenCalledWith(ID, 1);
+    expect(eventRepo.findEventReviews).toHaveBeenCalledWith(ID, 1);
+
+    await expect(service.getSurveyResultsAdmin(ID, 2)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('a one-session event only has survey 0', async () => {
+    await expect(service.getSurveyResultsAdmin(ID, 1)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(regRepo.surveyAggregates).not.toHaveBeenCalled();
   });
 
   it('lists every heardFrom / recommend option in its fixed order and leaves out the unanswered (null) rows', async () => {

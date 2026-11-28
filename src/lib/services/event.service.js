@@ -14,7 +14,9 @@ import * as eventRegRepo from '../repositories/event-registration.repository';
 import * as materialRepo from '../repositories/event-material.repository';
 import { isAdmin } from '../auth/guards';
 import { quoteEvent, isRefundableAt, EVENT_HOLD_MINUTES } from '../payments/event-pricing';
-import { eventSessionsOf } from '../events/event-sessions';
+import {
+  eventSessionsOf, materialsUnlocked, pendingSurveySession, surveySessionStates,
+} from '../events/event-sessions';
 
 const PUBLIC_LIMIT = 50;
 /** Below this many ratings the average is not shown: one 5 says little. */
@@ -102,6 +104,11 @@ function publicEvent(event, usage, now) {
  * approval request can be withdrawn (never refunded: nothing was paid).
  * `materialsCount` (null = not looked up) becomes `materials` for a Confirmed
  * registrant: how many files there are and whether the survey unlocked them.
+ *
+ * Surveys: `surveyStatus` is 'pending' while some survey can be answered
+ * (`surveySession` says which: the first ended session not answered, 0 on a
+ * one-session event), 'submitted' when every ended one is answered, 'none'
+ * before the first one opens. A multi-day repaso also lists `surveySessions`.
  */
 function viewerRegistration(registration, event, now, materialsCount = null) {
   if (!registration) return null;
@@ -110,9 +117,13 @@ function viewerRegistration(registration, event, now, materialsCount = null) {
   const startsAt = new Date(event.startsAt);
   const finalAmount = Number(registration.finalAmount);
   const canCancel = (confirmed || pendingApproval) && event.status === 'Published' && now < startsAt;
-  const ended = now >= new Date(event.endsAt);
+  const responses = registration.surveyResponses ?? [];
+  const answered = new Set(responses.map((r) => r.sessionIndex));
+  const states = surveySessionStates(event, answered, now);
+  const surveySession = confirmed ? pendingSurveySession(event, answered, now) : null;
   let surveyStatus = 'none';
-  if (confirmed && ended) surveyStatus = registration.surveyResponse ? 'submitted' : 'pending';
+  if (surveySession !== null) surveyStatus = 'pending';
+  else if (confirmed && states.some((s) => s.status === 'submitted')) surveyStatus = 'submitted';
 
   return {
     status: registration.status,
@@ -122,12 +133,14 @@ function viewerRegistration(registration, event, now, materialsCount = null) {
     canCancel,
     refundable: confirmed && canCancel && finalAmount > 0 && isRefundableAt(startsAt, now),
     surveyStatus,
-    // Whether they said in the survey that they attended (null = no answer yet).
-    attended: registration.surveyResponse ? Boolean(registration.surveyResponse.attended) : null,
+    surveySession,
+    surveySessions: confirmed && eventSessionsOf(event) ? states : null,
+    // Whether they said in a survey that they attended (any session; null = no answer yet).
+    attended: responses.length ? responses.some((r) => r.attended) : null,
     meetingUrl: confirmed && event.status !== 'Canceled' ? event.meetingUrl ?? null : null,
     whatsappUrl: confirmed && event.status !== 'Canceled' ? event.whatsappUrl ?? null : null,
     materials: confirmed && materialsCount !== null
-      ? { count: materialsCount, unlocked: surveyStatus === 'submitted' }
+      ? { count: materialsCount, unlocked: materialsUnlocked(event, answered, now) }
       : null,
   };
 }

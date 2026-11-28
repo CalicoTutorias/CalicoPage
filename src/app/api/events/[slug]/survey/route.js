@@ -3,7 +3,11 @@
  * registrant (spec §6.1). Each tutor rating becomes a Review that counts in
  * the tutor's public rating.
  *
- * Body: { attended: boolean, eventRating?: 1–5, tutorRatings?: [{ tutorId, rating: 1–5, comment?: ≤ 1000 }],
+ * On a multi-day repaso each session has its own short survey: `sessionIndex`
+ * (required there) says which, and the marketing questions are not asked.
+ *
+ * Body: { sessionIndex?: 0–9, attended: boolean, eventRating?: 1–5,
+ *         tutorRatings?: [{ tutorId, rating: 1–5, comment?: ≤ 1000 }],
  *         heardFrom: one of HEARD_FROM_OPTIONS, heardFromDetail?: ≤ 120 (with 'other'),
  *         wouldRecommend?: one of RECOMMEND_OPTIONS (required when attended) }
  * Presence rules live in event-survey.service (INVALID_SURVEY).
@@ -18,9 +22,11 @@ import { authenticateRequest } from '@/lib/auth/middleware';
 import { rateLimit } from '@/lib/auth/rateLimit';
 import * as eventSurveyService from '@/lib/services/event-survey.service';
 import { HEARD_FROM_DETAIL_MAX, HEARD_FROM_OPTIONS, RECOMMEND_OPTIONS } from '@/lib/events/survey-questions';
+import { EVENT_MAX_SESSIONS } from '@/lib/events/event-sessions';
 import { eventsErrorResponse, invalidBody, readJsonBody } from '../../_errors';
 
 const surveySchema = z.object({
+  sessionIndex: z.number().int().min(0).max(EVENT_MAX_SESSIONS - 1).optional(),
   attended: z.boolean(),
   eventRating: z.number().int().min(1).max(5).optional(),
   tutorRatings: z.array(z.object({

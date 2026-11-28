@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
 import { countKey } from '@/lib/utils/event-format';
+import { eventSessionsOf } from '@/lib/events/event-sessions';
 import ConfirmDialog from './ConfirmDialog';
 import { CARD, ERROR_BOX, INK, MUTED, TABLE_WRAP, TD, TH, TR, errorKey, percent } from './ui';
 
@@ -42,9 +43,14 @@ function AnswerTable({ rows, labelFor, t }) {
  * how people heard about it (+ the "other" answers), whether they would
  * recommend it, and the tutor reviews, each of which can be removed from the
  * tutor's public profile.
+ *
+ * A multi-day repaso (`sessions`) has one short survey per day, picked with
+ * the day buttons; those surveys do not ask the marketing questions.
  */
-export default function SurveyTab({ eventId }) {
+export default function SurveyTab({ eventId, sessions = null }) {
   const { t, locale } = useI18n();
+  const days = eventSessionsOf({ sessions });
+  const [session, setSession] = useState(0);
   const [results, setResults] = useState(null);
   const [loadError, setLoadError] = useState(null); // i18n key
   const [reviewToDelete, setReviewToDelete] = useState(null);
@@ -53,16 +59,57 @@ export default function SurveyTab({ eventId }) {
 
   useEffect(() => {
     let active = true;
-    AdminEventService.survey(eventId).then((res) => {
+    AdminEventService.survey(eventId, session).then((res) => {
       if (!active) return;
-      if (res.success) setResults(res.results);
-      else setLoadError(errorKey(res, 'admin.events.survey.load'));
+      if (res.success) {
+        setResults(res.results);
+        setLoadError(null);
+      } else {
+        setLoadError(errorKey(res, 'admin.events.survey.load'));
+      }
     });
     return () => { active = false; };
-  }, [eventId]);
+  }, [eventId, session]);
 
-  if (loadError) return <p className={ERROR_BOX}>{t(loadError)}</p>;
-  if (!results) return <p className={`text-sm ${MUTED}`}>{t('common.loading')}</p>;
+  const dayPicker = days && (
+    <div className="flex flex-col gap-2">
+      <div role="group" aria-label={t('admin.events.survey.sessionPicker')} className="flex flex-wrap gap-2">
+        {days.map((_, index) => (
+          <Button
+            key={index}
+            variant={index === session ? 'cta' : 'outline'}
+            size="sm"
+            aria-pressed={index === session}
+            onClick={() => {
+              if (index === session) return;
+              setResults(null);
+              setSession(index);
+            }}
+          >
+            {t('admin.events.survey.sessionTab', { n: index + 1 })}
+          </Button>
+        ))}
+      </div>
+      <p className={`text-xs ${MUTED}`}>{t('admin.events.survey.sessionNote')}</p>
+    </div>
+  );
+
+  if (loadError) {
+    return (
+      <div className="flex flex-col gap-3">
+        {dayPicker}
+        <p className={ERROR_BOX}>{t(loadError)}</p>
+      </div>
+    );
+  }
+  if (!results) {
+    return (
+      <div className="flex flex-col gap-3">
+        {dayPicker}
+        <p className={`text-sm ${MUTED}`}>{t('common.loading')}</p>
+      </div>
+    );
+  }
 
   const average = (v) => (v == null
     ? '—'
@@ -88,7 +135,7 @@ export default function SurveyTab({ eventId }) {
       return;
     }
     // The averages change too, so reload the results instead of patching the list.
-    const fresh = await AdminEventService.survey(eventId);
+    const fresh = await AdminEventService.survey(eventId, session);
     setDeleting(false);
     if (fresh.success) setResults(fresh.results);
     closeDeleteDialog();
@@ -116,6 +163,7 @@ export default function SurveyTab({ eventId }) {
 
   return (
     <div className="flex flex-col gap-5">
+      {dayPicker}
       <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {cards.map((c) => (
           <div key={c.key} className={`${CARD} px-4 py-3 min-w-0`}>
@@ -126,36 +174,38 @@ export default function SurveyTab({ eventId }) {
         ))}
       </dl>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="flex flex-col gap-2 min-w-0">
-          <h4 className={`text-sm font-bold ${INK}`}>{t('admin.events.survey.heardFromTitle')}</h4>
-          <AnswerTable
-            rows={results.heardFrom || []}
-            labelFor={(value) => t(`events.survey.heardFromOptions.${value}`)}
-            t={t}
-          />
-          {(results.heardFromOther || []).length > 0 && (
-            <div className="flex flex-col gap-1">
-              <p className={`text-xs font-semibold ${MUTED}`}>{t('admin.events.survey.heardFromOther')}</p>
-              <ul className="flex flex-col gap-1">
-                {/* Free text with no id; read-only, API order (newest first). */}
-                {results.heardFromOther.map((text, i) => (
-                  <li key={i} className={`${CARD} px-3 py-2 text-sm break-words ${INK}`}>{text}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
+      {!days && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <section className="flex flex-col gap-2 min-w-0">
+            <h4 className={`text-sm font-bold ${INK}`}>{t('admin.events.survey.heardFromTitle')}</h4>
+            <AnswerTable
+              rows={results.heardFrom || []}
+              labelFor={(value) => t(`events.survey.heardFromOptions.${value}`)}
+              t={t}
+            />
+            {(results.heardFromOther || []).length > 0 && (
+              <div className="flex flex-col gap-1">
+                <p className={`text-xs font-semibold ${MUTED}`}>{t('admin.events.survey.heardFromOther')}</p>
+                <ul className="flex flex-col gap-1">
+                  {/* Free text with no id; read-only, API order (newest first). */}
+                  {results.heardFromOther.map((text, i) => (
+                    <li key={i} className={`${CARD} px-3 py-2 text-sm break-words ${INK}`}>{text}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
 
-        <section className="flex flex-col gap-2 min-w-0">
-          <h4 className={`text-sm font-bold ${INK}`}>{t('admin.events.survey.recommendTitle')}</h4>
-          <AnswerTable
-            rows={results.recommend || []}
-            labelFor={(value) => t(`events.survey.recommendOptions.${value}`)}
-            t={t}
-          />
-        </section>
-      </div>
+          <section className="flex flex-col gap-2 min-w-0">
+            <h4 className={`text-sm font-bold ${INK}`}>{t('admin.events.survey.recommendTitle')}</h4>
+            <AnswerTable
+              rows={results.recommend || []}
+              labelFor={(value) => t(`events.survey.recommendOptions.${value}`)}
+              t={t}
+            />
+          </section>
+        </div>
+      )}
 
       <section className="flex flex-col gap-2">
         <h4 className={`text-sm font-bold ${INK}`}>{t('admin.events.survey.tutorAverages')}</h4>

@@ -88,7 +88,7 @@ function registration(overrides = {}) {
     finalAmount: '18000.00',
     confirmedAt: new Date(NOW.getTime() - HOUR),
     refundMethodDetails: 'secret-account',
-    surveyResponse: null,
+    surveyResponses: [],
     ...overrides,
   };
 }
@@ -269,6 +269,8 @@ describe('getPublicEvent', () => {
       canCancel: true,
       refundable: true,
       surveyStatus: 'none',
+      surveySession: null,
+      surveySessions: null,
       attended: null,
       meetingUrl: MEET,
       whatsappUrl: null,
@@ -329,13 +331,18 @@ describe('getPublicEvent', () => {
       expect(materialRepo.countByEvent).toHaveBeenCalledWith('e1');
       expect(before.myRegistration).toMatchObject({ surveyStatus: 'pending', materials: { count: 3, unlocked: false } });
 
-      regRepo.findViewerRegistration.mockResolvedValue(registration({ surveyResponse: { id: 's1' } }));
+      regRepo.findViewerRegistration.mockResolvedValue(registration({ surveyResponses: [{ sessionIndex: 0, attended: true }] }));
       const after = await service.getPublicEvent({ slug: 'repaso-x', viewerId: 'u1', now: END });
       expect(after.myRegistration.materials).toEqual({ count: 3, unlocked: true });
     });
 
+    it('attended is true when any answered session says so, false when none does', async () => {
+      regRepo.findViewerRegistration.mockResolvedValue(registration({ surveyResponses: [{ sessionIndex: 0, attended: false }] }));
+      expect((await service.getPublicEvent({ slug: 'repaso-x', viewerId: 'u1', now: END })).myRegistration.attended).toBe(false);
+    });
+
     it('anyone not Confirmed gets materials null and no count is run', async () => {
-      regRepo.findViewerRegistration.mockResolvedValue(registration({ status: 'Canceled', surveyResponse: { id: 's1' } }));
+      regRepo.findViewerRegistration.mockResolvedValue(registration({ status: 'Canceled', surveyResponses: [{ sessionIndex: 0, attended: true }] }));
 
       const { myRegistration } = await service.getPublicEvent({ slug: 'repaso-x', viewerId: 'u1', now: END });
 
@@ -443,7 +450,7 @@ describe('getPublicEvent', () => {
       expect(pending.event.hasEnded).toBe(true);
       expect(pending.myRegistration.surveyStatus).toBe('pending');
 
-      const submitted = await view(END, { surveyResponse: { id: 's1' } });
+      const submitted = await view(END, { surveyResponses: [{ sessionIndex: 0, attended: true }] });
       expect(submitted.myRegistration.surveyStatus).toBe('submitted');
     });
 
@@ -451,6 +458,55 @@ describe('getPublicEvent', () => {
       const { myRegistration } = await view(END, { status: 'PendingPayment' });
       expect(myRegistration.surveyStatus).toBe('none');
     });
+  });
+});
+
+describe('getPublicEvent on a multi-day repaso (one survey per day, one material package)', () => {
+  const DAY1 = { startsAt: START.toISOString(), endsAt: new Date(START.getTime() + 3 * HOUR).toISOString(), durationHours: null };
+  const DAY2_START = new Date(START.getTime() + 24 * HOUR);
+  const DAY2 = { startsAt: DAY2_START.toISOString(), endsAt: new Date(DAY2_START.getTime() + 3 * HOUR).toISOString(), durationHours: null };
+  const BETWEEN = new Date(START.getTime() + 5 * HOUR);
+  const AFTER = new Date(DAY2_START.getTime() + 4 * HOUR);
+  const answered = (...days) => registration({ surveyResponses: days.map((sessionIndex) => ({ sessionIndex, attended: true })) });
+  const view = (now) => service.getPublicEvent({ slug: 'repaso-x', viewerId: 'u1', now });
+
+  beforeEach(() => {
+    eventRepo.findPublicBySlug.mockResolvedValue(stored({ sessions: [DAY1, DAY2], endsAt: new Date(DAY2.endsAt) }));
+    materialRepo.countByEvent.mockResolvedValue(2);
+  });
+
+  it('between the days: day 1 survey pending, material locked; the event has not ended', async () => {
+    regRepo.findViewerRegistration.mockResolvedValue(answered());
+    const { event, myRegistration } = await view(BETWEEN);
+
+    expect(event.hasEnded).toBe(false);
+    expect(myRegistration).toMatchObject({
+      surveyStatus: 'pending',
+      surveySession: 0,
+      surveySessions: [{ index: 0, status: 'pending' }, { index: 1, status: 'locked' }],
+      materials: { count: 2, unlocked: false },
+    });
+  });
+
+  it('between the days with the day 1 survey: material open', async () => {
+    regRepo.findViewerRegistration.mockResolvedValue(answered(0));
+    const { myRegistration } = await view(BETWEEN);
+    expect(myRegistration).toMatchObject({ surveyStatus: 'submitted', surveySession: null, materials: { count: 2, unlocked: true } });
+  });
+
+  it('after day 2: locked again until the day 2 survey is answered', async () => {
+    regRepo.findViewerRegistration.mockResolvedValue(answered(0));
+    const locked = await view(AFTER);
+    expect(locked.myRegistration).toMatchObject({ surveyStatus: 'pending', surveySession: 1, materials: { count: 2, unlocked: false } });
+
+    regRepo.findViewerRegistration.mockResolvedValue(answered(0, 1));
+    const open = await view(AFTER);
+    expect(open.myRegistration).toMatchObject({ surveyStatus: 'submitted', surveySession: null, materials: { count: 2, unlocked: true } });
+  });
+
+  it('after day 2 without any survey: day 1 is asked first', async () => {
+    regRepo.findViewerRegistration.mockResolvedValue(answered());
+    expect((await view(AFTER)).myRegistration.surveySession).toBe(0);
   });
 });
 

@@ -45,6 +45,7 @@ const ID = 'evt-1';
 const SLUG = 'repaso-eda-parcial-2-ab12';
 // 2026-11-06 01:00 UTC = 2026-11-05 20:00 in Bogotá: the folder uses the Bogotá date.
 const START = new Date('2026-11-06T01:00:00.000Z');
+const END = new Date('2026-11-06T03:00:00.000Z');
 const FOLDER = `event-materials/isis1225/2026-11-05_${SLUG}/`;
 const KEY = `${FOLDER}guia-de-ejercicios-a1b2c3.pdf`;
 const MB = 1024 * 1024;
@@ -57,6 +58,7 @@ function event(overrides = {}) {
     slug: SLUG,
     status: 'Published',
     startsAt: START,
+    endsAt: END,
     course: { id: 'c1', name: 'Estructuras de Datos y Algoritmos', code: 'ISIS1225' },
     ...overrides,
   };
@@ -315,7 +317,7 @@ describe('material from a post', () => {
   });
 
   describe('students', () => {
-    const answered = { status: 'Confirmed', surveyResponse: { id: 's1' } };
+    const answered = { status: 'Confirmed', surveyResponses: [{ sessionIndex: 0, attended: true }] };
     const download = () => service.getMaterialDownloadUrl({ slug: SLUG, userId: 'u1', materialId: 'm1' });
 
     beforeEach(() => {
@@ -329,7 +331,7 @@ describe('material from a post', () => {
     });
 
     it('the survey gate is the same as for an upload', async () => {
-      regRepo.findViewerRegistration.mockResolvedValue({ status: 'Confirmed', surveyResponse: null });
+      regRepo.findViewerRegistration.mockResolvedValue({ status: 'Confirmed', surveyResponses: [] });
       await expect(download()).rejects.toEqual(err('MATERIALS_LOCKED'));
       expect(postRepo.getFileUrl).not.toHaveBeenCalled();
     });
@@ -435,7 +437,7 @@ describe('material that is a link', () => {
   });
 
   it('a student who answered the survey gets the URL, in the list and from the download route', async () => {
-    regRepo.findViewerRegistration.mockResolvedValue({ status: 'Confirmed', surveyResponse: { id: 's1' } });
+    regRepo.findViewerRegistration.mockResolvedValue({ status: 'Confirmed', surveyResponses: [{ sessionIndex: 0, attended: true }] });
     materialRepo.findByEvent.mockResolvedValue([linkMaterial()]);
     materialRepo.findForEvent.mockResolvedValue(linkMaterial());
 
@@ -448,7 +450,7 @@ describe('material that is a link', () => {
   });
 
   it('a student who has not answered the survey never gets the URL', async () => {
-    regRepo.findViewerRegistration.mockResolvedValue({ status: 'Confirmed', surveyResponse: null });
+    regRepo.findViewerRegistration.mockResolvedValue({ status: 'Confirmed', surveyResponses: [] });
     materialRepo.findByEvent.mockResolvedValue([linkMaterial()]);
     materialRepo.findForEvent.mockResolvedValue(linkMaterial());
 
@@ -458,7 +460,7 @@ describe('material that is a link', () => {
 });
 
 describe('student access', () => {
-  const confirmedWithSurvey = { status: 'Confirmed', surveyResponse: { id: 's1' } };
+  const confirmedWithSurvey = { status: 'Confirmed', surveyResponses: [{ sessionIndex: 0, attended: true }] };
 
   it('a Confirmed registrant who answered the survey lists the files (no keys) and gets a 5-minute download', async () => {
     regRepo.findViewerRegistration.mockResolvedValue(confirmedWithSurvey);
@@ -478,10 +480,10 @@ describe('student access', () => {
 
   it.each([
     ['not registered', null],
-    ['Confirmed without the survey', { status: 'Confirmed', surveyResponse: null }],
-    ['pending approval', { status: 'PendingApproval', surveyResponse: null }],
-    ['rejected after answering', { status: 'Rejected', surveyResponse: { id: 's1' } }],
-    ['canceled after answering', { status: 'Canceled', surveyResponse: { id: 's1' } }],
+    ['Confirmed without the survey', { status: 'Confirmed', surveyResponses: [] }],
+    ['pending approval', { status: 'PendingApproval', surveyResponses: [] }],
+    ['rejected after answering', { status: 'Rejected', surveyResponses: [{ sessionIndex: 0, attended: true }] }],
+    ['canceled after answering', { status: 'Canceled', surveyResponses: [{ sessionIndex: 0, attended: true }] }],
   ])('locks the material when %s', async (_label, registration) => {
     regRepo.findViewerRegistration.mockResolvedValue(registration);
 
@@ -489,6 +491,57 @@ describe('student access', () => {
     await expect(service.getMaterialDownloadUrl({ slug: SLUG, userId: 'u1', materialId: 'm1' })).rejects.toEqual(err('MATERIALS_LOCKED'));
     expect(materialRepo.findByEvent).not.toHaveBeenCalled();
     expect(s3.generateDownloadUrl).not.toHaveBeenCalled();
+  });
+
+  describe('multi-day repaso: one package, locked again when another day ends', () => {
+    const HOUR = 60 * 60 * 1000;
+    const DAY1_END = new Date('2026-11-28T23:00:00.000Z');
+    const DAY2_END = new Date('2026-11-29T17:00:00.000Z');
+    const multiDay = event({
+      startsAt: new Date(DAY1_END.getTime() - 3 * HOUR),
+      endsAt: DAY2_END,
+      sessions: [
+        { startsAt: new Date(DAY1_END.getTime() - 3 * HOUR).toISOString(), endsAt: DAY1_END.toISOString(), durationHours: null },
+        { startsAt: new Date(DAY2_END.getTime() - 3 * HOUR).toISOString(), endsAt: DAY2_END.toISOString(), durationHours: null },
+      ],
+    });
+    const answered = (...days) => ({
+      status: 'Confirmed', surveyResponses: days.map((sessionIndex) => ({ sessionIndex, attended: true })),
+    });
+    const list = (now) => service.listMaterialsForStudent({ slug: SLUG, userId: 'u1', now });
+
+    beforeEach(() => {
+      eventRepo.findBySlug.mockResolvedValue(multiDay);
+      materialRepo.findByEvent.mockResolvedValue([material()]);
+    });
+
+    it('locked before day 1 ends, even for someone who somehow answered', async () => {
+      regRepo.findViewerRegistration.mockResolvedValue(answered(0));
+      await expect(list(new Date(DAY1_END.getTime() - 1))).rejects.toEqual(err('MATERIALS_LOCKED'));
+    });
+
+    it('after day 1: open with the day 1 survey, locked without it', async () => {
+      const between = new Date(DAY1_END.getTime() + HOUR);
+      regRepo.findViewerRegistration.mockResolvedValue(answered());
+      await expect(list(between)).rejects.toEqual(err('MATERIALS_LOCKED'));
+      regRepo.findViewerRegistration.mockResolvedValue(answered(0));
+      await expect(list(between)).resolves.toEqual([expect.objectContaining({ id: 'm1' })]);
+    });
+
+    it('after day 2: the day 1 survey alone no longer opens it; both do', async () => {
+      const after = new Date(DAY2_END.getTime() + HOUR);
+      regRepo.findViewerRegistration.mockResolvedValue(answered(0));
+      await expect(list(after)).rejects.toEqual(err('MATERIALS_LOCKED'));
+      await expect(service.getMaterialDownloadUrl({ slug: SLUG, userId: 'u1', materialId: 'm1', now: after }))
+        .rejects.toEqual(err('MATERIALS_LOCKED'));
+      regRepo.findViewerRegistration.mockResolvedValue(answered(0, 1));
+      await expect(list(after)).resolves.toEqual([expect.objectContaining({ id: 'm1' })]);
+    });
+
+    it('someone who skipped day 1 but answered day 2 still needs day 1', async () => {
+      regRepo.findViewerRegistration.mockResolvedValue(answered(1));
+      await expect(list(new Date(DAY2_END.getTime() + HOUR))).rejects.toEqual(err('MATERIALS_LOCKED'));
+    });
   });
 
   it('404s Draft or unknown events and materials of another event', async () => {

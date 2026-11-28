@@ -21,7 +21,9 @@
  * Drive folder… There is no file: the row only stores the name and the URL.
  *
  * Students: the material of an event is available only to a Confirmed
- * registrant who has already answered the post-event survey; each download
+ * registrant who has already answered the post-event survey (on a multi-day
+ * repaso, the survey of every session that already ended: it locks again when
+ * the next session ends, until its survey is answered); each download
  * is a presigned GET that expires in DOWNLOAD_URL_EXPIRY seconds. The
  * objects are private (no public-read bucket policy on event-materials/).
  * A link's URL comes in the (gated) list, and never expires: who can open it
@@ -46,6 +48,7 @@ import {
   materialContentType, materialExtension, normalizeMaterialUrl, toKeySegment,
 } from '../events/event-materials';
 import { utcToBogotaLocalInput } from '../utils/event-format';
+import { materialsUnlocked } from '../events/event-sessions';
 
 const { ADMIN_ACTIONS } = auditService;
 
@@ -349,27 +352,29 @@ export async function deleteMaterial({ adminId, eventId, materialId, request }) 
 
 /**
  * The event (by slug) if the user may download its material: a Confirmed
- * registration (approved, on approval events) with a submitted survey.
+ * registration (approved, on approval events) with the survey of every ended
+ * session submitted (the only survey, on a one-session event).
  */
-async function loadUnlockedEvent(slug, userId) {
+async function loadUnlockedEvent(slug, userId, now) {
   const event = await eventRepo.findBySlug(slug);
   if (!event || event.status === 'Draft') throw domainError('EVENT_NOT_FOUND', 'EVENT_NOT_FOUND');
   const registration = await eventRegRepo.findViewerRegistration(event.id, userId);
-  if (registration?.status !== 'Confirmed' || !registration.surveyResponse) {
+  const answered = new Set((registration?.surveyResponses ?? []).map((r) => r.sessionIndex));
+  if (registration?.status !== 'Confirmed' || !materialsUnlocked(event, answered, now)) {
     throw domainError(MATERIAL_ERROR.LOCKED, MATERIAL_ERROR.LOCKED);
   }
   return event;
 }
 
 /** @returns {Promise<object[]>} the event's materials (a link's URL, but none for a file: see getMaterialDownloadUrl) */
-export async function listMaterialsForStudent({ slug, userId }) {
-  const event = await loadUnlockedEvent(slug, userId);
+export async function listMaterialsForStudent({ slug, userId, now = new Date() }) {
+  const event = await loadUnlockedEvent(slug, userId, now);
   return (await materialRepo.findByEvent(event.id)).map(serializeMaterial);
 }
 
 /** @returns {Promise<{ url: string, fileName: string }>} a short-lived presigned download */
-export async function getMaterialDownloadUrl({ slug, userId, materialId }) {
-  const event = await loadUnlockedEvent(slug, userId);
+export async function getMaterialDownloadUrl({ slug, userId, materialId, now = new Date() }) {
+  const event = await loadUnlockedEvent(slug, userId, now);
   const material = await materialRepo.findForEvent(event.id, materialId);
   if (!material) throw domainError(MATERIAL_ERROR.NOT_FOUND, MATERIAL_ERROR.NOT_FOUND);
   // Republishing a post can drop a file. Answer that here instead of handing out

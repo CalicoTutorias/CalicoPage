@@ -96,3 +96,55 @@ export function sessionHours(session) {
 export function sessionsTotalHours(sessions) {
   return sessions.reduce((acc, s) => acc + sessionHours(s), 0);
 }
+
+// ─── Encuesta y material por sesión ──────────────────────────────────────
+//
+// Un repaso de varias sesiones pide una encuesta corta al final de cada una
+// (con reseña a los tutores). Un repaso de una sola sesión tiene una única
+// encuesta, la de índice 0, que se abre al terminar el evento.
+
+/** Cuántas encuestas tiene el repaso: una por sesión (1 si no está dividido). */
+export function surveySessionCount(event) {
+  return eventSessionsOf(event)?.length ?? 1;
+}
+
+/** True si `index` es una sesión evaluable del repaso. */
+export function isSurveySessionIndex(event, index) {
+  return Number.isInteger(index) && index >= 0 && index < surveySessionCount(event);
+}
+
+/** Cuándo se abre la encuesta de la sesión `index`: al terminar esa sesión. */
+export function surveySessionEnd(event, index) {
+  const sessions = eventSessionsOf(event);
+  return new Date(sessions ? sessions[index].endsAt : event.endsAt);
+}
+
+/**
+ * Estado de cada encuesta del repaso para un inscrito que ya respondió las
+ * sesiones de `answered` (Set de índices): 'locked' (la sesión no ha
+ * terminado, aunque haya respuesta: el admin pudo mover la fecha), 'pending'
+ * o 'submitted'.
+ * @returns {{ index: number, status: 'locked' | 'pending' | 'submitted' }[]}
+ */
+export function surveySessionStates(event, answered, now = new Date()) {
+  return Array.from({ length: surveySessionCount(event) }, (_, index) => {
+    let status = 'locked';
+    if (now >= surveySessionEnd(event, index)) status = answered.has(index) ? 'submitted' : 'pending';
+    return { index, status };
+  });
+}
+
+/** La primera encuesta que ya se puede responder y falta, o null. */
+export function pendingSurveySession(event, answered, now = new Date()) {
+  return surveySessionStates(event, answered, now).find((s) => s.status === 'pending')?.index ?? null;
+}
+
+/**
+ * El material del repaso es uno solo: se abre a quien ya respondió la encuesta
+ * de todas las sesiones terminadas, y se vuelve a cerrar cuando termina otra
+ * sesión hasta que responda la suya. Antes de que termine la primera, cerrado.
+ */
+export function materialsUnlocked(event, answered, now = new Date()) {
+  const states = surveySessionStates(event, answered, now);
+  return states.some((s) => s.status === 'submitted') && !states.some((s) => s.status === 'pending');
+}

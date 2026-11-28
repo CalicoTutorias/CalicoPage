@@ -4,7 +4,8 @@
  * "Study material" section of the event page, for a Confirmed registrant of
  * an event that has material (`materials.count > 0`).
  *  - locked (survey not answered yet): how many materials there are, plus the
- *    survey button once the survey is open;
+ *    survey button once the survey is open. On a multi-day repaso it locks
+ *    again when another day ends, until that day's survey is answered;
  *  - unlocked: the list. Each file download asks the API for a 5-minute
  *    presigned URL at click time and navigates to it (the response is an
  *    attachment, so the page stays put); a link opens in a new tab.
@@ -26,7 +27,7 @@ function formatSize(bytes, locale) {
   return `${fmt(Math.max(1, bytes / 1024))} KB`;
 }
 
-export default function EventMaterials({ slug, materials, surveyPending, onAnswerSurvey }) {
+export default function EventMaterials({ slug, materials, perSession = false, surveyPending, surveyLabel, onAnswerSurvey }) {
   const { t, locale } = useI18n();
   // status: 'loading' | 'ready' | 'error' (only used when unlocked)
   const [list, setList] = useState({ status: 'loading', files: [] });
@@ -61,12 +62,14 @@ export default function EventMaterials({ slug, materials, surveyPending, onAnswe
           <div className={styles.callout} role="status">
             <Lock aria-hidden="true" />
             <p className={styles.calloutTitle}>
-              {t(countKey('events.materials.locked', materials.count), { count: materials.count })}
+              {t(countKey(perSession ? 'events.materials.lockedSessions' : 'events.materials.locked', materials.count), {
+                count: materials.count,
+              })}
             </p>
           </div>
           {surveyPending && (
             <Button type="button" variant="cta" onClick={onAnswerSurvey}>
-              {t('events.detail.answerSurvey')}
+              {surveyLabel ?? t('events.detail.answerSurvey')}
             </Button>
           )}
         </div>

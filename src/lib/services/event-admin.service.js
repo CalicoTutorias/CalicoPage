@@ -33,7 +33,9 @@ import { sendEventCanceledTo, sendRegistrationConfirmed, sendEventDetailsTo } fr
 import { EVENT_EMAIL, isEventEmailConfigured } from './email.service';
 import { resolveEventImageKey } from './event-image.service';
 import { validateEventDraft, assertPublishable, EVENT_TX_OPTIONS } from '../events/event-rules';
-import { normalizeSessions, sessionsEnvelope } from '../events/event-sessions';
+import {
+  isSurveySessionIndex, normalizeSessions, sessionsEnvelope, surveySessionCount,
+} from '../events/event-sessions';
 import { buildEventSlug } from '../utils/slug';
 import { toCsv } from '../utils/csv';
 import { utcToBogotaLocalInput } from '../utils/event-format';
@@ -671,6 +673,8 @@ const rate = (part, whole) => (whole > 0 ? round2(part / whole) : 0);
 
 /** Flat registration row for the admin table and the CSV. */
 function serializeAdminRegistration(r) {
+  const responses = r.surveyResponses ?? [];
+  const full = responses.find((x) => x.heardFrom !== null) ?? null;
   return {
     id: r.id,
     name: r.user.name,
@@ -681,11 +685,14 @@ function serializeAdminRegistration(r) {
     earlyBird: r.earlyBird,
     finalAmount: num(r.finalAmount),
     source: r.source ?? null,
-    surveyAnswered: Boolean(r.surveyResponse),
-    attended: r.surveyResponse ? r.surveyResponse.attended : null,
-    heardFrom: r.surveyResponse?.heardFrom ?? null,
-    heardFromDetail: r.surveyResponse?.heardFromDetail ?? null,
-    wouldRecommend: r.surveyResponse?.wouldRecommend ?? null,
+    // A multi-day repaso has one survey per session: answered = at least one,
+    // attended = at least one session; the marketing answers come only from
+    // the one-session survey (session surveys do not ask them).
+    surveyAnswered: responses.length > 0,
+    attended: responses.length ? responses.some((x) => x.attended) : null,
+    heardFrom: full?.heardFrom ?? null,
+    heardFromDetail: full?.heardFromDetail ?? null,
+    wouldRecommend: full?.wouldRecommend ?? null,
     marketingOptIn: Boolean(r.user.marketingOptInAt),
     registeredAt: r.createdAt,
     confirmedAt: r.confirmedAt ?? null,
@@ -905,13 +912,17 @@ export async function markPaymentRefunded({
 
 // ─── Survey results ──────────────────────────────────────────────────────
 
-export async function getSurveyResultsAdmin(eventId) {
+/** Results of one session's survey (0 = the only survey of a one-session event). @throws NOT_FOUND */
+export async function getSurveyResultsAdmin(eventId, sessionIndex = 0) {
   const event = await loadEvent(eventId);
+  // A multi-day repaso has one survey per session; a session out of range
+  // (or any but 0 on a one-session event) is a 404, not an empty survey.
+  if (!isSurveySessionIndex(event, sessionIndex)) throw domainError('Sesión no encontrada', 'NOT_FOUND');
   const [counts, stats, reviews, marketing] = await Promise.all([
-    eventRegRepo.surveyAggregates(eventId),
-    eventRepo.reviewStatsByTutor(eventId),
-    eventRepo.findEventReviews(eventId),
-    eventRegRepo.surveyMarketingAnswers(eventId),
+    eventRegRepo.surveyAggregates(eventId, sessionIndex),
+    eventRepo.reviewStatsByTutor(eventId, sessionIndex),
+    eventRepo.findEventReviews(eventId, sessionIndex),
+    eventRegRepo.surveyMarketingAnswers(eventId, sessionIndex),
   ]);
   // Every option in its fixed order (0 when nobody picked it); nulls are left out.
   const countsFor = (options, rows) => options.map((value) => ({
@@ -922,6 +933,8 @@ export async function getSurveyResultsAdmin(eventId) {
   const avg = (v) => (v === null || v === undefined ? null : round2(Number(v)));
 
   return {
+    sessionIndex,
+    sessionCount: surveySessionCount(event),
     confirmedCount: counts.confirmedCount,
     responseCount: counts.responseCount,
     responseRate: rate(counts.responseCount, counts.confirmedCount),

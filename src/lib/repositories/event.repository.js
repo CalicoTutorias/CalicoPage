@@ -100,9 +100,12 @@ export async function adminStatsByEvent(eventIds) {
       COUNT(*) FILTER (WHERE r.status = 'PendingApproval')::int AS awaiting_approval,
       COUNT(*) FILTER (WHERE r.status = 'Rejected')::int       AS rejected,
       COUNT(*) FILTER (WHERE r.status = 'Canceled')::int       AS canceled,
-      COUNT(s.id)::int                                         AS responses
+      -- Registrations with at least one answered survey (a multi-day repaso
+      -- has one per session): EXISTS, so the counts above are not multiplied.
+      COUNT(*) FILTER (WHERE EXISTS (
+        SELECT 1 FROM event_survey_responses s WHERE s.registration_id = r.id
+      ))::int                                                  AS responses
     FROM event_registrations r
-    LEFT JOIN event_survey_responses s ON s.registration_id = r.id
     WHERE r.event_id = ANY(${eventIds})
     GROUP BY r.event_id`;
 
@@ -192,7 +195,7 @@ function pastPublicWhere(now) {
     isListed: true,
     endsAt: { lt: now },
     ...COUNTED_EVENT_WHERE,
-    registrations: { some: { status: 'Confirmed', surveyResponse: { is: { attended: true } } } },
+    registrations: { some: { status: 'Confirmed', surveyResponses: { some: { attended: true } } } },
   };
 }
 
@@ -213,8 +216,9 @@ export async function findPastPublic({ now, take, skip = 0 }) {
 
 /**
  * Results of each event, one query: confirmed sign-ups, people who said they
- * attended, and the average and count of the event rating from the survey.
- * Every requested id is present (zeros when nobody answered).
+ * attended (at least one session, on a multi-day repaso), and the sum and count
+ * of every survey rating (one per answered session). Every requested id is
+ * present (zeros when nobody answered).
  */
 export async function publicResultsByEvent(eventIds) {
   const empty = () => ({ registered: 0, attended: 0, ratingSum: 0, ratingCount: 0 });
@@ -224,12 +228,20 @@ export async function publicResultsByEvent(eventIds) {
   const rows = await prisma.$queryRaw`
     SELECT
       r.event_id,
-      COUNT(*) FILTER (WHERE r.status = 'Confirmed')::int                       AS registered,
-      COUNT(*) FILTER (WHERE r.status = 'Confirmed' AND s.attended)::int        AS attended,
-      COALESCE(SUM(s.event_rating) FILTER (WHERE r.status = 'Confirmed'), 0)::int AS rating_sum,
-      COUNT(s.event_rating) FILTER (WHERE r.status = 'Confirmed')::int           AS rating_count
+      COUNT(*) FILTER (WHERE r.status = 'Confirmed')::int                            AS registered,
+      COUNT(*) FILTER (WHERE r.status = 'Confirmed' AND s.attended)::int             AS attended,
+      COALESCE(SUM(s.rating_sum) FILTER (WHERE r.status = 'Confirmed'), 0)::int      AS rating_sum,
+      COALESCE(SUM(s.rating_count) FILTER (WHERE r.status = 'Confirmed'), 0)::int    AS rating_count
     FROM event_registrations r
-    LEFT JOIN event_survey_responses s ON s.registration_id = r.id
+    -- One row per registration, whatever the number of sessions it answered.
+    LEFT JOIN LATERAL (
+      SELECT
+        BOOL_OR(x.attended)       AS attended,
+        SUM(x.event_rating)       AS rating_sum,
+        COUNT(x.event_rating)     AS rating_count
+      FROM event_survey_responses x
+      WHERE x.registration_id = r.id
+    ) s ON true
     WHERE r.event_id = ANY(${eventIds})
     GROUP BY r.event_id`;
 
@@ -288,20 +300,20 @@ export async function findManyForTutor(tutorId) {
 
 // ─── Admin: survey results and tutor payouts ────────────────────────────
 
-/** Per-tutor rating average and count over the event's completed reviews. */
-export async function reviewStatsByTutor(eventId) {
+/** Per-tutor rating average and count over the completed reviews of one session (0 = the only one). */
+export async function reviewStatsByTutor(eventId, sessionIndex = 0) {
   return prisma.review.groupBy({
     by: ['tutorId'],
-    where: { eventId, status: 'done' },
+    where: { eventId, eventSessionIndex: sessionIndex, status: 'done' },
     _avg: { rating: true },
     _count: { id: true },
   });
 }
 
-/** Completed reviews, for moderation, newest first. */
-export async function findEventReviews(eventId) {
+/** Completed reviews of one session (0 = the only one), for moderation, newest first. */
+export async function findEventReviews(eventId, sessionIndex = 0) {
   return prisma.review.findMany({
-    where: { eventId, status: 'done' },
+    where: { eventId, eventSessionIndex: sessionIndex, status: 'done' },
     orderBy: [{ submittedAt: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }],
     select: {
       id: true,

@@ -42,11 +42,13 @@ const SOURCE_RE = /^[a-z0-9_-]{1,40}$/;
  * Which CTA the event page shows, in priority order:
  * canceled → surveyPending → ended → registered → pendingApproval → rejected
  * → paymentPending → closed → register.
+ * Between two days of a multi-day repaso the survey of the day that ended is
+ * offered inside 'registered', which keeps the link to the next day.
  */
 export function ctaState(event, myRegistration, isLoggedIn) {
   const registration = isLoggedIn ? myRegistration : null;
   if (event.status === 'Canceled') return 'canceled';
-  if (registration?.surveyStatus === 'pending') return 'surveyPending';
+  if (registration?.surveyStatus === 'pending' && event.hasEnded) return 'surveyPending';
   if (event.hasEnded) return 'ended';
   if (registration?.status === 'Confirmed') return 'registered';
   if (registration?.status === 'PendingApproval') return 'pendingApproval';
@@ -129,7 +131,7 @@ export default function EventDetailView({ slug }) {
     if (attendanceCode && isLoggedIn && event.status === 'Published' && event.hasEnded) next = 'attendance';
     else if (wantsRegister && isLoggedIn && state === 'register') next = 'register';
     else if (wantsSurvey && !isLoggedIn) next = 'login';
-    else if (wantsSurvey && state === 'surveyPending') next = 'survey';
+    else if (wantsSurvey && state !== 'canceled' && myRegistration?.surveyStatus === 'pending') next = 'survey';
     setArrival(next);
     if (next === 'register' || next === 'survey') setModal(next);
   }
@@ -197,6 +199,13 @@ export default function EventDetailView({ slug }) {
     load();
   }, [load]);
 
+  // On a multi-day repaso the survey button names the day it is for.
+  const surveySession = myRegistration?.surveySession ?? null;
+  const perSessionSurvey = Boolean(myRegistration?.surveySessions) && surveySession !== null;
+  const surveyLabel = perSessionSurvey
+    ? t('events.detail.answerSessionSurvey', { n: surveySession + 1 })
+    : t('events.detail.answerSurvey');
+
   const formatRating = (rating) =>
     Number(rating).toLocaleString(locale === 'en' ? 'en-US' : 'es-CO', {
       minimumFractionDigits: 1,
@@ -227,7 +236,7 @@ export default function EventDetailView({ slug }) {
               text={t('events.detail.surveyPendingText')}
             />
             <Button type="button" variant="cta" size="xl" className={styles.ctaButton} onClick={() => setModal('survey')}>
-              {t('events.detail.answerSurvey')}
+              {surveyLabel}
             </Button>
           </>
         );
@@ -308,6 +317,19 @@ export default function EventDetailView({ slug }) {
       case 'registered':
         return (
           <>
+            {perSessionSurvey && (
+              <>
+                <Callout
+                  icon={MessageSquareHeart}
+                  tone="accent"
+                  title={t('events.detail.sessionSurveyTitle', { n: surveySession + 1 })}
+                  text={t('events.detail.sessionSurveyText')}
+                />
+                <Button type="button" variant="cta" size="xl" className={styles.ctaButton} onClick={() => setModal('survey')}>
+                  {surveyLabel}
+                </Button>
+              </>
+            )}
             <span className={styles.registeredBadge}>
               <CheckCircle2 aria-hidden="true" />
               {t('events.detail.registeredBadge')}
@@ -544,7 +566,9 @@ export default function EventDetailView({ slug }) {
               key={myRegistration.materials.unlocked ? 'unlocked' : 'locked'}
               slug={slug}
               materials={myRegistration.materials}
+              perSession={Boolean(myRegistration.surveySessions)}
               surveyPending={myRegistration.surveyStatus === 'pending'}
+              surveyLabel={surveyLabel}
               onAnswerSurvey={() => setModal('survey')}
             />
           )}
@@ -660,7 +684,12 @@ export default function EventDetailView({ slug }) {
         />
       )}
       {event && modal === 'survey' && (
-        <EventSurveyModal event={event} onClose={closeModal} onSubmitted={handleSurveySubmitted} />
+        <EventSurveyModal
+          event={event}
+          sessionIndex={surveySession ?? 0}
+          onClose={closeModal}
+          onSubmitted={handleSurveySubmitted}
+        />
       )}
     </div>
   );

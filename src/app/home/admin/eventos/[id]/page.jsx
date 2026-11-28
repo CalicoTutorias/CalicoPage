@@ -405,7 +405,7 @@ export default function AdminEventDetailPage() {
           )}
           {tab === 'payments' && !event.requiresApproval && <PaymentsTab eventId={event.id} />}
           {tab === 'materials' && <MaterialsTab eventId={event.id} canUpload={event.status === 'Published'} />}
-          {tab === 'survey' && <SurveyTab eventId={event.id} />}
+          {tab === 'survey' && <SurveyTab eventId={event.id} sessions={event.sessions} />}
         </section>
       )}
 

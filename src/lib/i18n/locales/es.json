@@ -4070,7 +4070,10 @@
         "heardFromTitle": "¿Cómo se enteraron?",
         "heardFromOther": "Respuestas en «Otro»",
         "recommendTitle": "¿Lo recomendarían?",
-        "noAnswers": "Todavía no hay respuestas."
+        "noAnswers": "Todavía no hay respuestas.",
+        "sessionPicker": "Día de la encuesta",
+        "sessionTab": "Día {n}",
+        "sessionNote": "Cada día del repaso tiene su propia encuesta corta, con reseña a los tutores y sin las preguntas de marketing."
       },
       "payouts": {
         "load": "No se pudieron cargar los pagos a tutores.",
@@ -4806,7 +4809,10 @@
       "rejectedText": "Si crees que es un error, escríbenos.",
       "withdrawnNotice": "Retiraste tu solicitud de inscripción.",
       "sessionsTitle": "Sesiones del repaso",
-      "sessionLabel": "Día {n}"
+      "sessionLabel": "Día {n}",
+      "answerSessionSurvey": "Responder encuesta del día {n}",
+      "sessionSurveyTitle": "Ya terminó el día {n}",
+      "sessionSurveyText": "Responde la encuesta de ese día para ver el material. Te toma menos de un minuto."
     },
     "register": {
       "title": "Confirma tu inscripción",
@@ -4916,7 +4922,9 @@
         "yes": "Sí",
         "maybe": "Tal vez",
         "no": "No"
-      }
+      },
+      "sessionAttendedQuestion": "¿Asististe al día {n} de {title}?",
+      "sessionQuestion": "¿Cómo estuvo el día {n}?"
     },
     "prompt": {
       "title": "Tienes una calificación pendiente",
@@ -4954,7 +4962,9 @@
       "open": "Abrir",
       "openAria": "Abrir {name} en una pestaña nueva",
       "loadError": "No se pudo cargar el material.",
-      "downloadError": "No se pudo descargar el archivo. Intenta de nuevo."
+      "downloadError": "No se pudo descargar el archivo. Intenta de nuevo.",
+      "lockedSessions": "Hay {count} materiales de estudio. Responde la encuesta de cada día que ya terminó para verlos.",
+      "lockedSessionsOne": "Hay 1 material de estudio. Responde la encuesta de cada día que ya terminó para verlo."
     },
     "tabs": {
       "label": "Eventos",

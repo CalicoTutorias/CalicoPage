@@ -6,9 +6,15 @@
  * Survey: one transaction, under the event row lock, creates the
  * EventSurveyResponse and one done Review per tutor (event side of the
  * session/event arc). The response is created first, so a second submission
- * fails on its unique registrationId (P2002 → SURVEY_ALREADY_SUBMITTED)
- * before any review is written. After the commit the tutors' public rating
- * is recomputed and each tutor is notified.
+ * fails on its unique (registrationId, sessionIndex) (P2002 →
+ * SURVEY_ALREADY_SUBMITTED) before any review is written. After the commit
+ * the tutors' public rating is recomputed and each tutor is notified.
+ *
+ * A repaso split over several days (events.sessions) has one short survey per
+ * session, open from the end of that session: attended, a rating of the
+ * session and a review of each tutor (no marketing questions). The material
+ * opens once every ended session is answered (event-sessions.materialsUnlocked).
+ * A one-session event keeps the single full survey, sessionIndex 0, open from endsAt.
  *
  * Reminders follow admin.service.sendAvailabilityReminders: the template is
  * checked before any recipient is loaded, each send is independent
@@ -27,6 +33,9 @@ import { sendEventReminderTo, sendSurveyReminderTo } from './event-email.service
 import { EVENT_EMAIL, isEventEmailConfigured } from './email.service';
 import { EVENT_TX_OPTIONS } from '../events/event-rules';
 import { HEARD_FROM_DETAIL_MAX, HEARD_FROM_OPTIONS, RECOMMEND_OPTIONS } from '../events/survey-questions';
+import {
+  eventSessionsOf, isSurveySessionIndex, pendingSurveySession, surveySessionCount, surveySessionEnd,
+} from '../events/event-sessions';
 
 const { ADMIN_ACTIONS } = auditService;
 
@@ -57,7 +66,7 @@ const isRating = (v) => Number.isInteger(v) && v >= 1 && v <= 5;
  * ids), every rating 1–5 and every comment at most 1000 characters. Throws
  * INVALID_SURVEY.
  */
-function buildReviews(event, userId, { eventRating, tutorRatings }, now) {
+function buildReviews(event, userId, { eventRating, tutorRatings }, now, sessionIndex) {
   const invalid = () => domainError(SURVEY_ERROR.INVALID);
   if (!isRating(eventRating) || !Array.isArray(tutorRatings)) throw invalid();
 
@@ -80,6 +89,7 @@ function buildReviews(event, userId, { eventRating, tutorRatings }, now) {
     if (text.length > COMMENT_MAX) throw invalid();
     return {
       eventId: event.id,
+      eventSessionIndex: sessionIndex,
       tutorId,
       studentId: userId,
       courseId: event.courseId ?? null,
@@ -121,26 +131,38 @@ async function afterReviews(reviews, userId) {
   await Promise.all(reviews.map((r) => notificationService.notifyReviewReceived(r.tutorId, studentName, r.rating, null)));
 }
 
+/** No marketing questions in the short survey of a session. */
+const NO_MARKETING = Object.freeze({ heardFrom: null, heardFromDetail: null, wouldRecommend: null });
+
 /**
- * Submit the post-event survey (spec §6.1).
+ * Submit the post-event survey (spec §6.1), or on a multi-day repaso the
+ * survey of one session (`sessionIndex`, required there; 0 or absent otherwise).
  * @returns {Promise<{ responseId: string, reviewsCreated: number }>}
  * @throws EVENT_NOT_FOUND | INVALID_SURVEY | SURVEY_NOT_AVAILABLE | SURVEY_ALREADY_SUBMITTED
  */
 export async function submitSurvey({
-  slug, userId, attended, eventRating, tutorRatings, heardFrom, heardFromDetail, wouldRecommend, now = new Date(),
+  slug, userId, sessionIndex, attended, eventRating, tutorRatings, heardFrom, heardFromDetail, wouldRecommend,
+  now = new Date(),
 }) {
   const event = await eventRepo.findBySlug(slug);
   if (!event || event.status === 'Draft') throw domainError('EVENT_NOT_FOUND');
   if (typeof attended !== 'boolean') throw domainError(SURVEY_ERROR.INVALID);
 
-  const answers = marketingAnswers({ attended, heardFrom, heardFromDetail, wouldRecommend });
-  const reviews = attended ? buildReviews(event, userId, { eventRating, tutorRatings }, now) : [];
+  const perSession = Boolean(eventSessionsOf(event));
+  if (perSession ? !isSurveySessionIndex(event, sessionIndex) : (sessionIndex ?? 0) !== 0) {
+    throw domainError(SURVEY_ERROR.INVALID);
+  }
+  const index = perSession ? sessionIndex : 0;
+  const answers = perSession ? NO_MARKETING : marketingAnswers({ attended, heardFrom, heardFromDetail, wouldRecommend });
+  const reviews = attended ? buildReviews(event, userId, { eventRating, tutorRatings }, now, index) : [];
 
   let response;
   try {
     response = await prisma.$transaction(async (tx) => {
       const locked = await eventRegRepo.lockEvent(tx, event.id);
-      if (!locked || locked.status !== 'Published' || now < new Date(locked.ends_at)) {
+      // A session's survey opens when that session ends; the only one, when the event ends.
+      const opensAt = perSession ? surveySessionEnd(event, index) : new Date(locked?.ends_at);
+      if (!locked || locked.status !== 'Published' || now < opensAt) {
         throw domainError(SURVEY_ERROR.NOT_AVAILABLE);
       }
       const registration = await eventRegRepo.findRegistration(tx, event.id, userId);
@@ -148,6 +170,7 @@ export async function submitSurvey({
 
       return surveyRepo.createResponseWithReviews(tx, {
         registrationId: registration.id,
+        sessionIndex: index,
         attended,
         eventRating: attended ? eventRating : null,
         ...answers,
@@ -168,15 +191,25 @@ export async function submitSurvey({
 // ─── Pending feedback ────────────────────────────────────────────────────
 
 /**
- * The one item the home popup should show (spec §6.2): the most recently
- * ended unanswered event survey, else the latest unrated session review.
+ * The one item the home popup should show (spec §6.2): the unanswered survey
+ * of the most recently ending event (on a multi-day repaso, its first ended
+ * session not answered yet: `surveySession`), else the latest unrated session review.
  * @returns {Promise<null | { type: 'event_survey', event } | { type: 'session_review', session }>}
  */
 export async function getPendingFeedback(userId, now = new Date()) {
-  const registration = await surveyRepo.findPendingEventSurvey(userId, now);
-  if (registration?.event) {
+  const candidates = await surveyRepo.findSurveyCandidates(userId, now);
+  for (const registration of candidates) {
+    const answered = new Set(registration.surveyResponses.map((r) => r.sessionIndex));
+    const surveySession = pendingSurveySession(registration.event, answered, now);
+    if (surveySession === null) continue;
     const { id, slug, title, endsAt, tutors } = registration.event;
-    return { type: 'event_survey', event: { id, slug, title, endsAt, tutors: tutors.map((t) => t.tutor) } };
+    return {
+      type: 'event_survey',
+      event: {
+        id, slug, title, endsAt, sessions: eventSessionsOf(registration.event), surveySession,
+        tutors: tutors.map((t) => t.tutor),
+      },
+    };
   }
 
   const rows = await surveyRepo.findPendingSessionReview(userId, now);
@@ -285,7 +318,10 @@ export async function sendSurveyReminders({ eventId, adminId, request, now = new
   }
   assertTemplate(EVENT_EMAIL.SURVEY_REMINDER);
 
-  const { targets, excluded } = await surveyRepo.findSurveyReminderTargets(eventId, now, SURVEY_REMINDER_COOLDOWN_MS);
+  // On a multi-day repaso, whoever still lacks the survey of some session.
+  const { targets, excluded } = await surveyRepo.findSurveyReminderTargets(
+    eventId, now, SURVEY_REMINDER_COOLDOWN_MS, surveySessionCount(event),
+  );
   const skipped = excluded.map((r) => (r.answered
     ? { userId: r.user.id, email: r.user.email, reason: 'ANSWERED' }
     : { userId: r.user.id, email: r.user.email, reason: 'RECENTLY_REMINDED', lastRemindedAt: r.surveyRemindedAt }));

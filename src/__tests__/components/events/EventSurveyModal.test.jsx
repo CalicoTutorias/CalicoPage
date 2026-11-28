@@ -205,3 +205,54 @@ describe('EventSurveyModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe('EventSurveyModal on a multi-day repaso (short survey of one day)', () => {
+  const day = (startsAt, endsAt) => ({ startsAt, endsAt, durationHours: null });
+  const multiDay = {
+    ...event,
+    sessions: [
+      day('2026-11-28T20:00:00.000Z', '2026-11-28T23:00:00.000Z'),
+      day('2026-11-29T14:00:00.000Z', '2026-11-29T17:00:00.000Z'),
+    ],
+  };
+
+  it('names the day, skips the marketing questions and sends the sessionIndex with the tutor reviews', async () => {
+    const { onSubmitted } = setup({ event: multiDay, sessionIndex: 1 });
+    expect(screen.getByText('Did you attend day 2 of Repaso X?')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Yes' }));
+    expect(screen.getByText('How was day 2?')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'How you heard about it' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Would you recommend it to a friend?' })).toBeNull();
+    expect(submitButton()).toBeDisabled();
+
+    rate('Event rating', 4);
+    rate('Rating for Ana', 5);
+    expect(submitButton()).toBeDisabled(); // every tutor is still required
+    rate('Rating for Luis', 3);
+    fireEvent.change(screen.getByLabelText('Comment for Luis (optional)'), { target: { value: ' Buen cierre ' } });
+    fireEvent.click(submitButton());
+
+    await waitFor(() => expect(EventService.submitSurvey).toHaveBeenCalled());
+    expect(EventService.submitSurvey).toHaveBeenCalledWith('repaso-x', {
+      attended: true,
+      eventRating: 4,
+      sessionIndex: 1,
+      tutorRatings: [
+        { tutorId: 't1', rating: 5 },
+        { tutorId: 't2', rating: 3, comment: 'Buen cierre' },
+      ],
+    });
+    await waitFor(() => expect(onSubmitted).toHaveBeenCalled(), { timeout: 3000 });
+  });
+
+  it('"No" submits right away with only the day', async () => {
+    const { onSubmitted } = setup({ event: multiDay, sessionIndex: 0 });
+    fireEvent.click(screen.getByRole('button', { name: 'No' }));
+    expect(submitButton()).toBeEnabled();
+    fireEvent.click(submitButton());
+
+    await waitFor(() => expect(onSubmitted).toHaveBeenCalled());
+    expect(EventService.submitSurvey).toHaveBeenCalledWith('repaso-x', { attended: false, sessionIndex: 0 });
+  });
+});

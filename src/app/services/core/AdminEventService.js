@@ -109,8 +109,9 @@ class AdminEventServiceClass {
     return shape(await send(`${BASE}/${id}/payments/${paymentId}/refunded`, 'POST', body), ['payment']);
   }
 
-  async survey(id) {
-    return shape(await authFetch(`${BASE}/${id}/survey`), ['results']);
+  /** Survey results; `session` picks one session's survey on a multi-day repaso (default 0). */
+  async survey(id, session = 0) {
+    return shape(await authFetch(`${BASE}/${id}/survey?session=${session}`), ['results']);
   }
 
   /** Remove one review of the event from the tutor's public profile and rating. */

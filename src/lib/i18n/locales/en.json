@@ -4070,7 +4070,10 @@
         "heardFromTitle": "How did they hear about it?",
         "heardFromOther": "“Other” answers",
         "recommendTitle": "Would they recommend it?",
-        "noAnswers": "No answers yet."
+        "noAnswers": "No answers yet.",
+        "sessionPicker": "Survey day",
+        "sessionTab": "Day {n}",
+        "sessionNote": "Each day of the review has its own short survey, with tutor reviews and without the marketing questions."
       },
       "payouts": {
         "load": "We couldn't load the payouts.",
@@ -4806,7 +4809,10 @@
       "rejectedText": "If you think this is a mistake, get in touch with us.",
       "withdrawnNotice": "You withdrew your registration request.",
       "sessionsTitle": "Review sessions",
-      "sessionLabel": "Day {n}"
+      "sessionLabel": "Day {n}",
+      "answerSessionSurvey": "Answer the day {n} survey",
+      "sessionSurveyTitle": "Day {n} is over",
+      "sessionSurveyText": "Answer that day's survey to see the material. It takes less than a minute."
     },
     "register": {
       "title": "Confirm your registration",
@@ -4916,7 +4922,9 @@
         "yes": "Yes",
         "maybe": "Maybe",
         "no": "No"
-      }
+      },
+      "sessionAttendedQuestion": "Did you attend day {n} of {title}?",
+      "sessionQuestion": "How was day {n}?"
     },
     "prompt": {
       "title": "You have feedback pending",
@@ -4954,7 +4962,9 @@
       "open": "Open",
       "openAria": "Open {name} in a new tab",
       "loadError": "The material could not be loaded.",
-      "downloadError": "The file could not be downloaded. Please try again."
+      "downloadError": "The file could not be downloaded. Please try again.",
+      "lockedSessions": "There are {count} study materials. Answer the survey of each day that has ended to see them.",
+      "lockedSessionsOne": "There is 1 study material. Answer the survey of each day that has ended to see it."
     },
     "tabs": {
       "label": "Events",

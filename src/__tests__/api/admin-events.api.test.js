@@ -401,6 +401,22 @@ describe('payments, refund, survey', () => {
   it('survey returns results', async () => {
     service.getSurveyResultsAdmin.mockResolvedValue({ responseRate: 0 });
     expect(await (await surveyRoute.GET(req('GET', '/x'), params)).json()).toEqual({ success: true, results: { responseRate: 0 } });
+    expect(service.getSurveyResultsAdmin).toHaveBeenCalledWith(ID, 0);
+  });
+
+  it('survey ?session=N picks the day of a multi-day repaso; a malformed one is 400, a missing day 404', async () => {
+    service.getSurveyResultsAdmin.mockResolvedValue({ sessionIndex: 1 });
+    expect((await surveyRoute.GET(req('GET', '/x?session=1'), params)).status).toBe(200);
+    expect(service.getSurveyResultsAdmin).toHaveBeenCalledWith(ID, 1);
+
+    for (const bad of ['-1', 'abc', '1.5', '100']) {
+      service.getSurveyResultsAdmin.mockClear();
+      expect((await surveyRoute.GET(req('GET', `/x?session=${bad}`), params)).status).toBe(400);
+      expect(service.getSurveyResultsAdmin).not.toHaveBeenCalled();
+    }
+
+    service.getSurveyResultsAdmin.mockRejectedValue(serviceError('NOT_FOUND'));
+    expect((await surveyRoute.GET(req('GET', '/x?session=5'), params)).status).toBe(404);
   });
 });
 

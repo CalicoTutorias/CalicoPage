@@ -30,7 +30,7 @@ jest.mock('@/lib/repositories/event-registration.repository', () => ({
 }));
 jest.mock('@/lib/repositories/event-survey.repository', () => ({
   createResponseWithReviews: jest.fn(),
-  findPendingEventSurvey: jest.fn(),
+  findSurveyCandidates: jest.fn(),
   findPendingSessionReview: jest.fn(),
   findConfirmedRegistrants: jest.fn(),
   claimEventReminder: jest.fn(),
@@ -146,6 +146,7 @@ describe('submitSurvey', () => {
     expect(regRepo.findRegistration).toHaveBeenCalledWith(mockTx, 'e1', 'u1');
     expect(surveyRepo.createResponseWithReviews).toHaveBeenCalledWith(mockTx, {
       registrationId: 'r1',
+      sessionIndex: 0,
       attended: false,
       eventRating: null,
       heardFrom: 'friend',
@@ -191,14 +192,21 @@ describe('submitSurvey', () => {
     expect(surveyRepo.createResponseWithReviews).toHaveBeenCalledTimes(1);
     expect(surveyRepo.createResponseWithReviews).toHaveBeenCalledWith(mockTx, {
       registrationId: 'r1',
+      sessionIndex: 0,
       attended: true,
       eventRating: 5,
       heardFrom: 'calico',
       heardFromDetail: null,
       wouldRecommend: 'yes',
       reviews: [
-        { eventId: 'e1', tutorId: T1, studentId: 'u1', courseId: 'c1', rating: 5, comment: 'Muy claro', status: 'done', submittedAt: NOW },
-        { eventId: 'e1', tutorId: T2, studentId: 'u1', courseId: 'c1', rating: 3, comment: 'Bien', status: 'done', submittedAt: NOW },
+        {
+          eventId: 'e1', eventSessionIndex: 0, tutorId: T1, studentId: 'u1', courseId: 'c1',
+          rating: 5, comment: 'Muy claro', status: 'done', submittedAt: NOW,
+        },
+        {
+          eventId: 'e1', eventSessionIndex: 0, tutorId: T2, studentId: 'u1', courseId: 'c1',
+          rating: 3, comment: 'Bien', status: 'done', submittedAt: NOW,
+        },
       ],
     });
 
@@ -365,6 +373,93 @@ describe('submitSurvey', () => {
   });
 });
 
+// ─── submitSurvey on a multi-day repaso ──────────────────────────────────
+
+describe('submitSurvey on a multi-day repaso (one short survey per session)', () => {
+  // Day 1 ended an hour ago; day 2 is tomorrow.
+  const DAY1 = { startsAt: ENDED_START.toISOString(), endsAt: ENDED_END.toISOString(), durationHours: null };
+  const DAY2_START = new Date(NOW.getTime() + 24 * HOUR);
+  const DAY2 = {
+    startsAt: DAY2_START.toISOString(),
+    endsAt: new Date(DAY2_START.getTime() + 3 * HOUR).toISOString(),
+    durationHours: null,
+  };
+  const multiDay = (overrides = {}) => event({ sessions: [DAY1, DAY2], endsAt: new Date(DAY2.endsAt), ...overrides });
+
+  beforeEach(() => {
+    eventRepo.findBySlug.mockResolvedValue(multiDay());
+    regRepo.lockEvent.mockResolvedValue(locked({ ends_at: new Date(DAY2.endsAt) }));
+    regRepo.findRegistration.mockResolvedValue(REG);
+    surveyRepo.createResponseWithReviews.mockResolvedValue({ id: 'resp-1' });
+  });
+
+  const sessionAnswers = (overrides = {}) => ({
+    slug: 'repaso-x',
+    userId: 'u1',
+    sessionIndex: 0,
+    attended: true,
+    eventRating: 4,
+    tutorRatings: [{ tutorId: T1, rating: 5, comment: 'Gran día' }, { tutorId: T2, rating: 4 }],
+    now: NOW,
+    ...overrides,
+  });
+
+  it('the survey of a day that ended: no marketing questions, reviews tagged with the session', async () => {
+    const out = await service.submitSurvey(sessionAnswers({ heardFrom: 'tv', wouldRecommend: 'definitely' }));
+
+    expect(out).toEqual({ responseId: 'resp-1', reviewsCreated: 2 });
+    const args = surveyRepo.createResponseWithReviews.mock.calls[0][1];
+    expect(args).toEqual(expect.objectContaining({
+      registrationId: 'r1', sessionIndex: 0, attended: true, eventRating: 4,
+      heardFrom: null, heardFromDetail: null, wouldRecommend: null,
+    }));
+    expect(args.reviews.map((r) => [r.tutorId, r.eventSessionIndex, r.rating, r.comment])).toEqual([
+      [T1, 0, 5, 'Gran día'],
+      [T2, 0, 4, null],
+    ]);
+    expect(reviewRepo.updateTutorReviewStats).toHaveBeenCalledTimes(2);
+  });
+
+  it('attended=false on a day stores the response only', async () => {
+    await service.submitSurvey(sessionAnswers({ attended: false }));
+    expect(surveyRepo.createResponseWithReviews).toHaveBeenCalledWith(mockTx, expect.objectContaining({
+      sessionIndex: 0, attended: false, eventRating: null, reviews: [],
+    }));
+  });
+
+  it('a day that has not ended yet → SURVEY_NOT_AVAILABLE; once it ends, available', async () => {
+    await expect(service.submitSurvey(sessionAnswers({ sessionIndex: 1 }))).rejects.toEqual(err('SURVEY_NOT_AVAILABLE'));
+    expect(surveyRepo.createResponseWithReviews).not.toHaveBeenCalled();
+
+    await service.submitSurvey(sessionAnswers({ sessionIndex: 1, now: new Date(DAY2.endsAt) }));
+    const args = surveyRepo.createResponseWithReviews.mock.calls[0][1];
+    expect(args.sessionIndex).toBe(1);
+    expect(args.reviews.every((r) => r.eventSessionIndex === 1)).toBe(true);
+  });
+
+  it.each([
+    ['sessionIndex missing', { sessionIndex: undefined }],
+    ['sessionIndex out of range', { sessionIndex: 2 }],
+    ['sessionIndex negative', { sessionIndex: -1 }],
+    ['sessionIndex not an integer', { sessionIndex: 0.5 }],
+    ['attended without the tutor reviews', { tutorRatings: undefined }],
+  ])('INVALID_SURVEY: %s', async (_label, overrides) => {
+    await expect(service.submitSurvey(sessionAnswers(overrides))).rejects.toEqual(err(service.SURVEY_ERROR.INVALID));
+    expect(surveyRepo.createResponseWithReviews).not.toHaveBeenCalled();
+  });
+
+  it('a one-session event refuses any sessionIndex but 0', async () => {
+    eventRepo.findBySlug.mockResolvedValue(event());
+    regRepo.lockEvent.mockResolvedValue(locked());
+    const full = { heardFrom: 'calico', wouldRecommend: 'yes' };
+
+    await expect(service.submitSurvey(sessionAnswers({ sessionIndex: 1, ...full })))
+      .rejects.toEqual(err(service.SURVEY_ERROR.INVALID));
+    await expect(service.submitSurvey(sessionAnswers({ sessionIndex: 0, ...full })))
+      .resolves.toEqual(expect.objectContaining({ responseId: 'resp-1' }));
+  });
+});
+
 // ─── getPendingFeedback ──────────────────────────────────────────────────
 
 describe('getPendingFeedback', () => {
@@ -382,23 +477,28 @@ describe('getPendingFeedback', () => {
     ...overrides,
   });
 
+  const candidate = (eventOverrides = {}, answered = []) => ({
+    surveyResponses: answered.map((sessionIndex) => ({ sessionIndex })),
+    event: {
+      id: 'e1',
+      slug: 'repaso-x',
+      title: 'Repaso X',
+      endsAt: ENDED_END,
+      sessions: null,
+      tutors: [
+        { tutor: { id: T1, name: 'Tutor Uno', profilePictureUrl: 'https://img/1' } },
+        { tutor: { id: T2, name: 'Tutor Dos', profilePictureUrl: null } },
+      ],
+      ...eventOverrides,
+    },
+  });
+
   it('returns the event survey first, without querying sessions', async () => {
-    surveyRepo.findPendingEventSurvey.mockResolvedValue({
-      event: {
-        id: 'e1',
-        slug: 'repaso-x',
-        title: 'Repaso X',
-        endsAt: ENDED_END,
-        tutors: [
-          { tutor: { id: T1, name: 'Tutor Uno', profilePictureUrl: 'https://img/1' } },
-          { tutor: { id: T2, name: 'Tutor Dos', profilePictureUrl: null } },
-        ],
-      },
-    });
+    surveyRepo.findSurveyCandidates.mockResolvedValue([candidate()]);
 
     const item = await service.getPendingFeedback('u1', NOW);
 
-    expect(surveyRepo.findPendingEventSurvey).toHaveBeenCalledWith('u1', NOW);
+    expect(surveyRepo.findSurveyCandidates).toHaveBeenCalledWith('u1', NOW);
     expect(surveyRepo.findPendingSessionReview).not.toHaveBeenCalled();
     expect(item).toEqual({
       type: 'event_survey',
@@ -407,6 +507,8 @@ describe('getPendingFeedback', () => {
         slug: 'repaso-x',
         title: 'Repaso X',
         endsAt: ENDED_END,
+        sessions: null,
+        surveySession: 0,
         tutors: [
           { id: T1, name: 'Tutor Uno', profilePictureUrl: 'https://img/1' },
           { id: T2, name: 'Tutor Dos', profilePictureUrl: null },
@@ -415,8 +517,29 @@ describe('getPendingFeedback', () => {
     });
   });
 
+  it('skips answered and still-running events; on a multi-day repaso it asks for the first ended day not answered', async () => {
+    const day = (startOffsetH, hours) => {
+      const start = new Date(NOW.getTime() + startOffsetH * HOUR);
+      return { startsAt: start.toISOString(), endsAt: new Date(start.getTime() + hours * HOUR).toISOString(), durationHours: null };
+    };
+    const twoDays = [day(-30, 3), day(-4, 3)]; // both ended
+    surveyRepo.findSurveyCandidates.mockResolvedValue([
+      // Running: its first day has not ended yet.
+      candidate({ id: 'running', sessions: [day(-1, 3), day(20, 3)], endsAt: new Date(NOW.getTime() + 23 * HOUR) }),
+      // Every day answered.
+      candidate({ id: 'done', sessions: twoDays }, [0, 1]),
+      // Day 2 answered, day 1 not.
+      candidate({ id: 'multi', sessions: twoDays }, [1]),
+    ]);
+
+    const item = await service.getPendingFeedback('u1', NOW);
+
+    expect(item.event).toEqual(expect.objectContaining({ id: 'multi', sessions: twoDays, surveySession: 0 }));
+    expect(surveyRepo.findPendingSessionReview).not.toHaveBeenCalled();
+  });
+
   it('otherwise returns the session review in the ReviewModal shape, skipping rows whose tutor does not match the session', async () => {
-    surveyRepo.findPendingEventSurvey.mockResolvedValue(null);
+    surveyRepo.findSurveyCandidates.mockResolvedValue([candidate({}, [0])]);
     surveyRepo.findPendingSessionReview.mockResolvedValue([
       sessionRow({ id: 'rv0', tutorId: 'someone-else', session: { ...sessionRow().session, id: 's0' } }),
       sessionRow(),
@@ -441,7 +564,7 @@ describe('getPendingFeedback', () => {
   });
 
   it('null when there is nothing pending (or only mismatched rows)', async () => {
-    surveyRepo.findPendingEventSurvey.mockResolvedValue(null);
+    surveyRepo.findSurveyCandidates.mockResolvedValue([]);
     surveyRepo.findPendingSessionReview.mockResolvedValue([]);
     expect(await service.getPendingFeedback('u1', NOW)).toBeNull();
 
@@ -599,11 +722,22 @@ describe('sendSurveyReminders', () => {
   it('emails only the targets from findSurveyReminderTargets, which receives now and the 24 h cooldown', async () => {
     await call();
 
-    expect(surveyRepo.findSurveyReminderTargets).toHaveBeenCalledWith('e1', NOW, 24 * HOUR);
+    expect(surveyRepo.findSurveyReminderTargets).toHaveBeenCalledWith('e1', NOW, 24 * HOUR, 1);
     expect(service.SURVEY_REMINDER_COOLDOWN_MS).toBe(24 * HOUR);
     expect(sendSurveyReminderTo).toHaveBeenCalledTimes(2);
     expect(sendSurveyReminderTo).toHaveBeenCalledWith({ event: event(), user: target('u1').user });
     expect(sendSurveyReminderTo).toHaveBeenCalledWith({ event: event(), user: target('u2').user });
+  });
+
+  it('on a multi-day repaso the targets are whoever lacks the survey of some day', async () => {
+    const sessions = [
+      { startsAt: ENDED_START.toISOString(), endsAt: ENDED_END.toISOString(), durationHours: null },
+      { startsAt: ENDED_START.toISOString(), endsAt: ENDED_END.toISOString(), durationHours: null },
+      { startsAt: ENDED_START.toISOString(), endsAt: ENDED_END.toISOString(), durationHours: null },
+    ];
+    eventRepo.findById.mockResolvedValue(event({ sessions }));
+    await call();
+    expect(surveyRepo.findSurveyReminderTargets).toHaveBeenCalledWith('e1', NOW, 24 * HOUR, 3);
   });
 
   it('sets surveyRemindedAt only for the successful sends', async () => {
@@ -662,7 +796,9 @@ describe('event-survey.repository queries', () => {
     expect(out).toEqual({ id: 'resp-1' });
     expect(order).toEqual(['response', 'reviews']);
     expect(tx.eventSurveyResponse.create).toHaveBeenCalledWith({
-      data: { registrationId: 'r1', attended: true, eventRating: 4, heardFrom: null, heardFromDetail: null, wouldRecommend: null },
+      data: {
+        registrationId: 'r1', sessionIndex: 0, attended: true, eventRating: 4, heardFrom: null, heardFromDetail: null, wouldRecommend: null,
+      },
     });
     expect(tx.review.createMany).toHaveBeenCalledWith({ data: reviews });
   });
@@ -671,7 +807,9 @@ describe('event-survey.repository queries', () => {
     const tx = { eventSurveyResponse: { create: jest.fn(async () => ({ id: 'x' })) }, review: { createMany: jest.fn() } };
     await repo.createResponseWithReviews(tx, { registrationId: 'r1', attended: false, eventRating: 5, reviews: [] });
     expect(tx.eventSurveyResponse.create).toHaveBeenCalledWith({
-      data: { registrationId: 'r1', attended: false, eventRating: null, heardFrom: null, heardFromDetail: null, wouldRecommend: null },
+      data: {
+        registrationId: 'r1', sessionIndex: 0, attended: false, eventRating: null, heardFrom: null, heardFromDetail: null, wouldRecommend: null,
+      },
     });
     expect(tx.review.createMany).not.toHaveBeenCalled();
   });
@@ -679,25 +817,31 @@ describe('event-survey.repository queries', () => {
   it('createResponseWithReviews stores the marketing answers it is given', async () => {
     const tx = { eventSurveyResponse: { create: jest.fn(async () => ({ id: 'x' })) }, review: { createMany: jest.fn() } };
     await repo.createResponseWithReviews(tx, {
-      registrationId: 'r1', attended: true, eventRating: 5, heardFrom: 'other', heardFromDetail: 'Afiche', wouldRecommend: 'maybe', reviews: [],
+      registrationId: 'r1', sessionIndex: 2, attended: true, eventRating: 5, heardFrom: 'other', heardFromDetail: 'Afiche',
+      wouldRecommend: 'maybe', reviews: [],
     });
     expect(tx.eventSurveyResponse.create).toHaveBeenCalledWith({
-      data: { registrationId: 'r1', attended: true, eventRating: 5, heardFrom: 'other', heardFromDetail: 'Afiche', wouldRecommend: 'maybe' },
+      data: {
+        registrationId: 'r1', sessionIndex: 2, attended: true, eventRating: 5, heardFrom: 'other', heardFromDetail: 'Afiche',
+        wouldRecommend: 'maybe',
+      },
     });
   });
 
-  it('findPendingEventSurvey: Confirmed, unanswered, ended, not canceled; most recently ended first', async () => {
-    prisma.eventRegistration.findFirst.mockResolvedValue(null);
-    await repo.findPendingEventSurvey('u1', NOW);
+  it('findSurveyCandidates: Confirmed, already started, not canceled; latest-ending first, bounded, with the answered sessions', async () => {
+    prisma.eventRegistration.findMany.mockResolvedValue([]);
+    await repo.findSurveyCandidates('u1', NOW);
 
-    const args = prisma.eventRegistration.findFirst.mock.calls[0][0];
+    const args = prisma.eventRegistration.findMany.mock.calls[0][0];
     expect(args.where).toEqual({
       userId: 'u1',
       status: 'Confirmed',
-      surveyResponse: { is: null },
-      event: { endsAt: { lt: NOW }, status: { not: 'Canceled' } },
+      event: { startsAt: { lt: NOW }, status: { not: 'Canceled' } },
     });
     expect(args.orderBy).toEqual({ event: { endsAt: 'desc' } });
+    expect(args.take).toBe(50);
+    expect(args.select.surveyResponses).toEqual({ select: { sessionIndex: true } });
+    expect(args.select.event.select.sessions).toBe(true);
   });
 
   it('findPendingSessionReview: pending, unrated, session-side, past, not Canceled/Rejected; latest session first', async () => {
@@ -737,30 +881,44 @@ describe('event-survey.repository queries', () => {
     });
   });
 
-  it('findSurveyReminderTargets: Confirmed + unanswered + reminded never or before now − cooldown; the rest of Confirmed is excluded', async () => {
-    const cutoff = new Date(NOW.getTime() - 24 * HOUR);
-    prisma.eventRegistration.findMany
-      .mockResolvedValueOnce([{ id: 'r1', surveyRemindedAt: null, surveyResponse: null, user: { id: 'u1' } }])
-      .mockResolvedValueOnce([{ id: 'r2', surveyRemindedAt: null, surveyResponse: { id: 's' }, user: { id: 'u2' } }]);
+  it('findSurveyReminderTargets: Confirmed + a survey missing + reminded never or before now − cooldown; the rest of Confirmed is excluded', async () => {
+    const longAgo = new Date(NOW.getTime() - 25 * HOUR);
+    const recently = new Date(NOW.getTime() - HOUR);
+    const row = (id, sessions, surveyRemindedAt = null) => ({
+      id, surveyRemindedAt, surveyResponses: sessions.map((sessionIndex) => ({ sessionIndex })), user: { id: `u-${id}` },
+    });
+    prisma.eventRegistration.findMany.mockResolvedValue([
+      row('r1', []),
+      row('r2', [0]),
+      row('r3', [], recently),
+      row('r4', [], longAgo),
+    ]);
 
     const out = await repo.findSurveyReminderTargets('e1', NOW, 24 * HOUR);
 
-    const [targetsArgs, excludedArgs] = prisma.eventRegistration.findMany.mock.calls.map((c) => c[0]);
-    expect(targetsArgs.where).toEqual({
-      eventId: 'e1',
-      status: 'Confirmed',
-      surveyResponse: { is: null },
-      OR: [{ surveyRemindedAt: null }, { surveyRemindedAt: { lt: cutoff } }],
-    });
-    expect(excludedArgs.where).toEqual({
-      eventId: 'e1',
-      status: 'Confirmed',
-      OR: [{ surveyResponse: { isNot: null } }, { surveyRemindedAt: { gte: cutoff } }],
-    });
+    expect(prisma.eventRegistration.findMany.mock.calls[0][0].where).toEqual({ eventId: 'e1', status: 'Confirmed' });
     expect(out).toEqual({
-      targets: [{ id: 'r1', surveyRemindedAt: null, answered: false, user: { id: 'u1' } }],
-      excluded: [{ id: 'r2', surveyRemindedAt: null, answered: true, user: { id: 'u2' } }],
+      targets: [
+        { id: 'r1', surveyRemindedAt: null, answered: false, user: { id: 'u-r1' } },
+        { id: 'r4', surveyRemindedAt: longAgo, answered: false, user: { id: 'u-r4' } },
+      ],
+      excluded: [
+        { id: 'r2', surveyRemindedAt: null, answered: true, user: { id: 'u-r2' } },
+        { id: 'r3', surveyRemindedAt: recently, answered: false, user: { id: 'u-r3' } },
+      ],
     });
+  });
+
+  it('findSurveyReminderTargets on a multi-day repaso: answered only with every session', async () => {
+    prisma.eventRegistration.findMany.mockResolvedValue([
+      { id: 'r1', surveyRemindedAt: null, surveyResponses: [{ sessionIndex: 0 }], user: { id: 'u1' } },
+      { id: 'r2', surveyRemindedAt: null, surveyResponses: [{ sessionIndex: 1 }, { sessionIndex: 0 }], user: { id: 'u2' } },
+    ]);
+
+    const out = await repo.findSurveyReminderTargets('e1', NOW, 24 * HOUR, 2);
+
+    expect(out.targets.map((r) => r.id)).toEqual(['r1']);
+    expect(out.excluded.map((r) => [r.id, r.answered])).toEqual([['r2', true]]);
   });
 
   it('markSurveyReminded: stamps the given registrations', async () => {
