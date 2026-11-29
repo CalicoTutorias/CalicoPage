@@ -434,14 +434,15 @@ describe('getPublicEvent', () => {
       expect(myRegistration).toMatchObject({ canCancel: true, refundable: false, finalAmount: 0 });
     });
 
-    it('at the start: closed, not cancellable, survey not yet open', async () => {
+    it('at the start: still open to sign up, not cancellable, survey not yet open', async () => {
       const { event, myRegistration } = await view(START);
-      expect(event).toMatchObject({ registrationOpen: false, hasEnded: false });
+      expect(event).toMatchObject({ registrationOpen: true, hasEnded: false });
       expect(myRegistration).toMatchObject({ canCancel: false, refundable: false, surveyStatus: 'none' });
     });
 
-    it('just before the end: survey still none', async () => {
-      const { myRegistration } = await view(new Date(END.getTime() - 1));
+    it('just before the end: survey still none, sign-ups still open', async () => {
+      const { event, myRegistration } = await view(new Date(END.getTime() - 1));
+      expect(event.registrationOpen).toBe(true);
       expect(myRegistration.surveyStatus).toBe('none');
     });
 

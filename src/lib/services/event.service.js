@@ -92,7 +92,8 @@ function publicEvent(event, usage, now) {
     status: event.status,
     isListed: event.isListed,
     requiresApproval: Boolean(event.requiresApproval),
-    registrationOpen: event.status === 'Published' && now < new Date(event.startsAt),
+    // Abierta hasta que termina todo el evento (la última sesión en un repaso de varios días).
+    registrationOpen: event.status === 'Published' && now < new Date(event.endsAt),
     hasEnded: now >= new Date(event.endsAt),
     course: event.course ? { id: event.course.id, name: event.course.name, code: event.course.code } : null,
     tutors: (event.tutors ?? []).map(publicTutor),

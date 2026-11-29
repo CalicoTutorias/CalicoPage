@@ -236,13 +236,20 @@ describe('registerFree', () => {
     expect(regRepo.lockEvent).not.toHaveBeenCalled();
   });
 
-  it('refuses a Canceled event, or one that already started, with EVENT_NOT_OPEN (read under the lock)', async () => {
+  it('refuses a Canceled event, or one that already ended, with EVENT_NOT_OPEN (read under the lock)', async () => {
     regRepo.lockEvent.mockResolvedValue(locked({ ...FREE_LOCKED, status: 'Canceled' }));
     await expect(service.registerFree({ slug: 'repaso-x', userId: 'u1', now: NOW })).rejects.toEqual(err('EVENT_NOT_OPEN'));
 
     regRepo.lockEvent.mockResolvedValue(locked(FREE_LOCKED));
-    await expect(service.registerFree({ slug: 'repaso-x', userId: 'u1', now: START })).rejects.toEqual(err('EVENT_NOT_OPEN'));
+    await expect(service.registerFree({ slug: 'repaso-x', userId: 'u1', now: END })).rejects.toEqual(err('EVENT_NOT_OPEN'));
     expect(mockTx.eventRegistration.create).not.toHaveBeenCalled();
+  });
+
+  it('still accepts a sign-up once the event started, until it ends (e.g. day 2 of a multi-day repaso)', async () => {
+    regRepo.lockEvent.mockResolvedValue(locked(FREE_LOCKED));
+    const reg = await service.registerFree({ slug: 'repaso-x', userId: 'u1', now: new Date(END.getTime() - 1) });
+    expect(reg).toMatchObject({ status: 'Confirmed' });
+    expect(mockTx.eventRegistration.create).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -556,7 +563,7 @@ describe('startCheckout', () => {
     await expect(service.startCheckout({ slug: 'repaso-x', userId: 'u1', now: NOW })).rejects.toEqual(err('EVENT_NOT_OPEN'));
 
     regRepo.lockEvent.mockResolvedValue(locked());
-    await expect(service.startCheckout({ slug: 'repaso-x', userId: 'u1', now: START })).rejects.toEqual(err('EVENT_NOT_OPEN'));
+    await expect(service.startCheckout({ slug: 'repaso-x', userId: 'u1', now: END })).rejects.toEqual(err('EVENT_NOT_OPEN'));
 
     expect(paymentIntentRepo.create).not.toHaveBeenCalled();
     expect(WompiService.signWidgetIntent).not.toHaveBeenCalled();

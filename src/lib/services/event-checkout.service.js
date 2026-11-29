@@ -60,7 +60,18 @@ function assertNotTutor(event, userId) {
   if (event.tutors?.some((t) => t.tutor.id === userId)) throw eventError(EVENT_ERROR.TUTOR);
 }
 
+/**
+ * Sign-ups stay open until the whole event ends (its last session on a
+ * multi-day repaso), so someone can still join for the days left.
+ */
 function assertOpen(locked, now) {
+  if (!locked || locked.status !== 'Published' || now >= new Date(locked.ends_at)) {
+    throw eventError(EVENT_ERROR.NOT_OPEN);
+  }
+}
+
+/** Cancelling a registration (or withdrawing a request) closes when the event starts. */
+function assertCancellable(locked, now) {
   if (!locked || locked.status !== 'Published' || now >= new Date(locked.starts_at)) {
     throw eventError(EVENT_ERROR.NOT_OPEN);
   }
@@ -348,7 +359,7 @@ export async function cancelRegistration({ slug, userId, refundMethod = null, re
 
   return prisma.$transaction(async (tx) => {
     const locked = await eventRegRepo.lockEvent(tx, event.id);
-    assertOpen(locked, now);
+    assertCancellable(locked, now);
     const registration = await eventRegRepo.findRegistration(tx, event.id, userId);
     // A PendingApproval request can be withdrawn; it was never paid, so it is never refundable.
     const confirmed = registration?.status === 'Confirmed';
