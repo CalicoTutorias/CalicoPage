@@ -5,8 +5,8 @@ import {
   TicketPercent, Plus, Pencil, Trash2, Power, PowerOff, X, Search, ListOrdered, Users, AlertTriangle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { CouponService } from '../../../services/core/CouponService';
-import { useI18n } from '../../../../lib/i18n';
+import { CouponService } from '@/app/services/core/CouponService';
+import { useI18n } from '@/lib/i18n';
 import {
   applyCoupon,
   COUPON_CODE_MAX_LENGTH,
@@ -14,8 +14,8 @@ import {
   PERCENT_MAX,
   FIXED_MIN_COP,
   FIXED_MAX_COP,
-} from '../../../../lib/payments/coupon-math';
-import { tutorPayout } from '../../../../lib/payments/fees';
+} from '@/lib/payments/coupon-math';
+import { tutorPayout } from '@/lib/payments/fees';
 
 const STATUS_FILTERS = ['all', 'active', 'scheduled', 'inactive', 'expired', 'exhausted', 'deleted'];
 
@@ -173,7 +173,7 @@ function CouponActions({ coupon, busy, onDetail, onToggle, onEdit, onDelete, ali
   );
 }
 
-export default function AdminCouponsPage() {
+export default function CouponsView() {
   const { t, formatDateTime } = useI18n();
   const discountLabel = useDiscountLabel();
   const [coupons, setCoupons] = useState([]);
@@ -244,7 +244,7 @@ export default function AdminCouponsPage() {
             <TicketPercent className="w-5 h-5 text-orange-600" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-lg font-bold text-gray-800">{t('admin.coupons.title')}</h2>
+            <h3 className="text-base font-bold text-gray-800">{t('admin.coupons.title')}</h3>
             <p className="text-xs text-gray-500 max-w-2xl">{t('admin.coupons.subtitle')}</p>
           </div>
         </div>

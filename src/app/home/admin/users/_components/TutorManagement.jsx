@@ -1,17 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
-import {
-  ArrowLeft, Check, X, AlertOctagon, RotateCcw, Star, Clock,
-  Mail, Phone, GraduationCap, KeyRound, Plus, Search, EyeOff,
-} from 'lucide-react';
-import { AdminService } from '../../../../services/core/AdminService';
-import routes from '../../../../../routes';
-import { useI18n } from '../../../../../lib/i18n';
-import AvailabilityDot from '../../../../components/AvailabilityStatus/AvailabilityStatus';
-import { isHiddenFromStudents } from '../../../../../lib/availability/listing-visibility';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, X, AlertOctagon, RotateCcw, Mail, Plus, Search, EyeOff } from 'lucide-react';
+import { AdminService } from '@/app/services/core/AdminService';
+import { useI18n } from '@/lib/i18n';
+import AvailabilityDot from '@/app/components/AvailabilityStatus/AvailabilityStatus';
+import { isHiddenFromStudents } from '@/lib/availability/listing-visibility';
 
 function useFormatDateTime() {
   const { locale } = useI18n();
@@ -262,10 +256,14 @@ function AssignCoursesModal({ open, onClose, onConfirm, busy, alreadyAssignedIds
 
 // ─── Main page ──────────────────────────────────────────────────────────
 
-export default function AdminTutorDetailPage() {
-  const router = useRouter();
-  const params = useParams();
-  const userId = params?.userId;
+/**
+ * The tutor side of a person's ficha (Personas → una persona → "Tutor"): the
+ * application to review, the courses they teach, their availability and
+ * visibility to students, and suspending or reinstating them. The person's
+ * identity card lives in the ficha above it, so this panel has none.
+ * `onChanged` fires after every action that changes what that card shows.
+ */
+export default function TutorManagement({ userId, onChanged = null }) {
   const { t } = useI18n();
   const formatDate = useFormatDateTime();
 
@@ -279,13 +277,18 @@ export default function AdminTutorDetailPage() {
   const [flash, setFlash] = useState('');       // success banner
   const [coursesBusy, setCoursesBusy] = useState(null);  // courseId currently mutating
 
+  const loadedOnce = useRef(false);
   const load = useCallback(async () => {
-    setLoading(true);
+    // Spinner only the first time: a reload after an action keeps the panel
+    // (and its success banner) on screen.
+    if (!loadedOnce.current) setLoading(true);
     setError('');
     try {
       const res = await AdminService.getTutorDetail(userId);
       if (!res.success) throw new Error(res.error || t('admin.tutorDetail.errors.loadFailed'));
       setDetail(res);
+      if (loadedOnce.current) onChanged?.();
+      loadedOnce.current = true;
       // Pre-seleccionar todas las materias de la solicitud (si hay) por default
       const subjectIds = res.latestApplication?.subjects ?? [];
       setSelectedCourseIds(new Set(subjectIds));
@@ -294,7 +297,7 @@ export default function AdminTutorDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [userId, t]);
+  }, [userId, t, onChanged]);
 
   useEffect(() => { if (userId) load(); }, [userId, load]);
 
@@ -455,11 +458,6 @@ export default function AdminTutorDetailPage() {
     return (
       <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 text-sm text-rose-700">
         {error}
-        <div className="mt-3">
-          <Link href={routes.ADMIN_TUTORS} className="text-rose-700 underline">
-            {t('admin.tutorDetail.errors.backToList')}
-          </Link>
-        </div>
       </div>
     );
   }
@@ -470,18 +468,6 @@ export default function AdminTutorDetailPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Back link */}
-      <div>
-        <button
-          type="button"
-          onClick={() => router.push(routes.ADMIN_TUTORS)}
-          className="inline-flex items-center gap-1 text-sm text-gray-600 hover:text-gray-800"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {t('admin.tutorDetail.back')}
-        </button>
-      </div>
-
       {flash && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-xl px-4 py-3">
           {flash}
@@ -492,72 +478,6 @@ export default function AdminTutorDetailPage() {
           {error}
         </div>
       )}
-
-      {/* ── User card ─────────────────────────────────────────────── */}
-      <section className="bg-white rounded-2xl border border-gray-100 p-5">
-        <div className="flex items-start gap-4">
-          <div className="w-14 h-14 rounded-full bg-orange-500 text-white flex items-center justify-center font-bold text-lg">
-            {(u.name || '?').split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()}
-          </div>
-          <div className="flex-1 min-w-0">
-            <h2 className="text-lg font-bold text-gray-900 truncate">{u.name || '—'}</h2>
-            <div className="flex flex-col gap-0.5 mt-1 text-sm text-gray-600">
-              <span className="inline-flex items-center gap-1.5"><Mail className="w-3.5 h-3.5 text-gray-400" /> {u.email}</span>
-              {u.phoneNumber && (
-                <span className="inline-flex items-center gap-1.5"><Phone className="w-3.5 h-3.5 text-gray-400" /> {u.phoneNumber}</span>
-              )}
-              {u.career?.name && (
-                <span className="inline-flex items-center gap-1.5"><GraduationCap className="w-3.5 h-3.5 text-gray-400" /> {u.career.name}</span>
-              )}
-              {u.tutorProfile?.llave && (
-                <span className="inline-flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-gray-400" /> Llave: <span className="font-mono">{u.tutorProfile.llave}</span>
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="flex flex-col items-end gap-1">
-            {/* Status pills */}
-            {!u.isTutorApproved && application?.status === 'Pending' && (
-              <span className="text-[11px] font-medium bg-orange-100 text-orange-700 px-2 py-1 rounded-full inline-flex items-center gap-1">
-                <Clock className="w-3 h-3" /> {t('admin.tutors.status.pending')}
-              </span>
-            )}
-            {!u.isTutorApproved && application?.status === 'Rejected' && (
-              <span className="text-[11px] font-medium bg-rose-100 text-rose-700 px-2 py-1 rounded-full">
-                {t('admin.tutors.status.rejected')}
-              </span>
-            )}
-            {u.isTutorApproved && u.isActive && (
-              <span className="text-[11px] font-medium bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full">
-                {t('admin.tutors.status.tutorActive')}
-              </span>
-            )}
-            {u.isTutorApproved && !u.isActive && (
-              <span className="text-[11px] font-medium bg-rose-100 text-rose-700 px-2 py-1 rounded-full inline-flex items-center gap-1">
-                <AlertOctagon className="w-3 h-3" /> {t('admin.tutors.status.suspended')}
-              </span>
-            )}
-            {u.tutorProfile?.review && Number(u.tutorProfile.review) > 0 && (
-              <span className="inline-flex items-center gap-1 text-xs text-gray-500 mt-1">
-                <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
-                {Number(u.tutorProfile.review).toFixed(2)} ({u.tutorProfile.numReview})
-              </span>
-            )}
-          </div>
-        </div>
-
-        {!u.isActive && u.suspendedReason && (
-          <div className="mt-4 bg-rose-50 border border-rose-200 rounded-xl p-3 text-sm text-rose-800">
-            <p className="font-semibold mb-0.5">{t('admin.tutorDetail.suspendedReason')}</p>
-            <p>{u.suspendedReason}</p>
-            <p className="text-xs text-rose-600 mt-1">
-              {t('admin.tutorDetail.since', { date: formatDate(u.suspendedAt) })}
-            </p>
-          </div>
-        )}
-      </section>
 
       {/* ── Availability traffic light (approved tutors only) ──────── */}
       {u.isTutorApproved && detail?.calendarAvailability && (

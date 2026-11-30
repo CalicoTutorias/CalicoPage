@@ -15,6 +15,7 @@ jest.mock('@/lib/repositories/payouts.repository', () => ({
   aggregatePendingByTutor: jest.fn(),
   findManualAwaitingProof: jest.fn(),
   findPayments: jest.fn(),
+  findPayoutProofKey: jest.fn(),
   markPayoutAsPaid: jest.fn(),
   markPayoutsAsPaid: jest.fn(),
 }));
@@ -28,6 +29,7 @@ jest.mock('@/lib/services/admin-metrics.service', () => ({
 jest.mock('@/lib/services/finance-transfer.service', () => ({
   resolveTransfer: jest.fn(),
 }));
+jest.mock('@/lib/s3', () => ({ generateDownloadUrl: jest.fn() }));
 
 const repo = require('@/lib/repositories/payouts.repository');
 const auditService = require('@/lib/services/admin-audit.service');
@@ -227,6 +229,28 @@ describe('listPayoutPayments', () => {
     expect(item.paymentType).toBe('wompi');
   });
 
+  it('carries the trace of a transfer already made: account, who recorded it and whether it has a proof', async () => {
+    repo.findPayments.mockResolvedValue({
+      items: [row({
+        tutorPayoutStatus: 'paid',
+        tutorPayoutAt: new Date('2026-11-20T15:00:00Z'),
+        tutorPayoutNote: 'Semana 47',
+        tutorPayoutBy: 'Felipe',
+        tutorPayoutAccount: { id: 'acc-1', name: 'Bancolombia' },
+        hasPayoutProof: true,
+      })],
+      total: 1,
+    });
+
+    const { items: [item] } = await service.listPayoutPayments({ payout: 'paid' });
+
+    expect(item).toMatchObject({
+      tutorPayoutNote: 'Semana 47', tutorPayoutBy: 'Felipe', tutorPayoutAccount: 'Bancolombia', hasPayoutProof: true,
+    });
+    // The S3 key of the proof never leaves the server in the listing.
+    expect(JSON.stringify(item)).not.toContain('finance-proofs');
+  });
+
   it('test_should_not_charge_a_wompi_fee_on_a_manual_payment', async () => {
     repo.findPayments.mockResolvedValue({
       items: [row({ wompiId: null, session: { id: 's1', source: 'ManualAdmin' } })],
@@ -380,5 +404,28 @@ describe('bulkMarkPayoutsAsPaid', () => {
     await expect(service.bulkMarkPayoutsAsPaid({ paymentIds: ['p1'], adminId: 'admin-1' }))
       .rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
     expect(repo.markPayoutsAsPaid).not.toHaveBeenCalled();
+  });
+});
+
+// ─── getPayoutProofUrl ───────────────────────────────────────────────────
+
+describe('getPayoutProofUrl', () => {
+  const s3 = require('@/lib/s3');
+
+  it('signs the proof of the transfer for a short time', async () => {
+    repo.findPayoutProofKey.mockResolvedValue('finance-proofs/2026-11/0123456789abcdef01234567.png');
+    s3.generateDownloadUrl.mockResolvedValue('https://signed/proof');
+
+    expect(await service.getPayoutProofUrl('p1')).toBe('https://signed/proof');
+    expect(s3.generateDownloadUrl).toHaveBeenCalledWith('finance-proofs/2026-11/0123456789abcdef01234567.png', 300);
+  });
+
+  it('answers NOT_FOUND when the payment has no proof or the key is not a finance proof', async () => {
+    repo.findPayoutProofKey.mockResolvedValue(null);
+    await expect(service.getPayoutProofUrl('p1')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    repo.findPayoutProofKey.mockResolvedValue('session-attachments/otro.pdf');
+    await expect(service.getPayoutProofUrl('p1')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(s3.generateDownloadUrl).not.toHaveBeenCalled();
   });
 });

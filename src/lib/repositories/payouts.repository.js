@@ -80,6 +80,11 @@ export async function findPayments({ payout = 'pending', type = 'all', limit = 2
         tutorPayoutStatus: true,
         tutorPayoutAt: true,
         tutorPayoutNote: true,
+        // Trace of the transfer: who recorded it, from which account and
+        // whether a proof was uploaded (the key itself never leaves here).
+        tutorPayoutById: true,
+        tutorPayoutProofS3Key: true,
+        tutorPayoutAccount: { select: { id: true, name: true } },
         tutor: {
           select: {
             id: true, name: true, email: true,
@@ -100,7 +105,22 @@ export async function findPayments({ payout = 'pending', type = 'all', limit = 2
     }),
     prisma.payment.count({ where }),
   ]);
-  return { items, total };
+
+  // `tutor_payout_by_id` has no relation in the schema: resolve the names apart.
+  const adminIds = [...new Set(items.map((p) => p.tutorPayoutById).filter(Boolean))];
+  const admins = adminIds.length
+    ? await prisma.user.findMany({ where: { id: { in: adminIds } }, select: { id: true, name: true, email: true } })
+    : [];
+  const adminById = new Map(admins.map((a) => [a.id, a.name || a.email]));
+
+  return {
+    total,
+    items: items.map(({ tutorPayoutById, tutorPayoutProofS3Key, ...p }) => ({
+      ...p,
+      tutorPayoutBy: adminById.get(tutorPayoutById) ?? null,
+      hasPayoutProof: Boolean(tutorPayoutProofS3Key),
+    })),
+  };
 }
 
 /**
@@ -177,6 +197,15 @@ export async function aggregatePendingByTutor({ now = new Date() } = {}) {
     groups.set(p.tutorId, entry);
   }
   return Array.from(groups.values());
+}
+
+/** S3 key of the proof of a payment's transfer to the tutor, or null. */
+export async function findPayoutProofKey(paymentId) {
+  const row = await prisma.payment.findUnique({
+    where: { id: paymentId },
+    select: { tutorPayoutProofS3Key: true },
+  });
+  return row?.tutorPayoutProofS3Key ?? null;
 }
 
 /**

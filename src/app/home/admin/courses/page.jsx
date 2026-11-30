@@ -8,11 +8,10 @@ import { AdminService } from '../../../services/core/AdminService';
 import { useI18n } from '../../../../lib/i18n';
 import CourseFormModal, { diffCoursePayload } from './_components/CourseFormModal';
 import AdminTabs, { AdminTabsFallback, useAdminTab } from '../_components/AdminTabs';
-import CourseRequestsPanel from './_components/CourseRequestsPanel';
 
-// catalog · suggestions (materias nuevas que piden estudiantes/tutores) ·
-// courseRequests (tutores ya aprobados que piden dictar una materia existente).
-const COURSES_TABS = ['catalog', 'suggestions', 'courseRequests'];
+// catalog · suggestions (materias nuevas que piden estudiantes/tutores). Las
+// solicitudes de materia de tutores ya aprobados viven en Personas → Solicitudes.
+const COURSES_TABS = ['catalog', 'suggestions'];
 
 const PAGE_SIZE = 20;
 
@@ -219,7 +218,6 @@ function AdminCoursesView() {
         items={[
           { key: 'catalog', label: t('admin.courses.tabs.catalog') },
           { key: 'suggestions', label: t('admin.courses.tabs.suggestions'), count: suggestionsLoading ? 0 : suggestions.length },
-          { key: 'courseRequests', label: t('admin.courses.tabs.courseRequests') },
         ]}
       />
 
@@ -390,7 +388,6 @@ function AdminCoursesView() {
         </section>
       )}
 
-      {tab === 'courseRequests' && <CourseRequestsPanel />}
 
       {modal && (
         <CourseFormModal

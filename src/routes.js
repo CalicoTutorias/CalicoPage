@@ -89,11 +89,15 @@ const routes = {
     // Admin dashboard
     ADMIN: '/home/admin',
     ADMIN_METRICS: '/home/admin/dashboard',
-    ADMIN_PAYOUTS: '/home/admin/payouts',
+    // Métricas → Recompra y rentabilidad (antes la página Crecimiento).
+    ADMIN_GROWTH: '/home/admin/dashboard?tab=growth',
+    // Dinero: finanzas y pagos a tutores en una sola sección.
     ADMIN_FINANCE: '/home/admin/finanzas',
+    ADMIN_PAYOUTS: '/home/admin/finanzas?tab=payouts',
     ADMIN_AUDIT: '/home/admin/audit',
-    ADMIN_GROWTH: '/home/admin/growth',
+    // Personas: usuarios y tutores en un directorio y una ficha por persona.
     ADMIN_USERS: '/home/admin/users',
+    ADMIN_PEOPLE_TAB: (tab) => `/home/admin/users?tab=${tab}`,
     ADMIN_USER_DETAIL: (userId) => `/home/admin/users/${userId}`,
     // Events (public, admin, tutor)
     EVENTS: '/eventos',
@@ -116,23 +120,25 @@ const routes = {
     ADMIN_EVENT_DETAIL: (id) => `/home/admin/eventos/${id}`,
     TUTOR_EVENTOS: '/tutor/eventos',
 
-    ADMIN_TUTORS: '/home/admin/tutors',
-    ADMIN_TUTOR_DETAIL: (userId) => `/home/admin/tutors/${userId}`,
+    // Tutores: pestaña de Personas; su gestión, pestaña «Tutor» de la ficha.
+    ADMIN_TUTORS: '/home/admin/users?tab=tutors',
+    ADMIN_TUTOR_DETAIL: (userId) => `/home/admin/users/${userId}?tab=tutor`,
     // Operations view of every session + payments that booked nothing.
     ADMIN_SESSIONS: '/home/admin/tutorias',
     // Sub-pestañas (?tab=) — ver docs/admin/ADMIN-REORG-FUNCTIONAL.md §3.
     ADMIN_SESSIONS_TAB: (tab) => `/home/admin/tutorias?tab=${tab}`,
     // Tutorías dadas entre dos días de Bogotá (YYYY-MM-DD, ambos inclusive).
     ADMIN_SESSIONS_RANGE: (from, to) => `/home/admin/tutorias?from=${from}&to=${to}`,
-    ADMIN_TUTORS_TAB: (tab) => `/home/admin/tutors?tab=${tab}`,
     ADMIN_COURSES_TAB: (tab) => `/home/admin/courses?tab=${tab}`,
     // Rutas viejas: redirigen (next.config.mjs) a su sub-pestaña.
     ADMIN_MANUAL_SESSIONS: '/home/admin/tutorias?tab=manual',
     ADMIN_COURSES: '/home/admin/courses',
-    ADMIN_COURSE_NOTIFY: '/home/admin/tutors?tab=recruitment',
-    ADMIN_NEWS: '/home/admin/news',
-    ADMIN_COUPONS: '/home/admin/coupons',
-    ADMIN_POSTS: '/home/admin/posts',
+    ADMIN_COURSE_NOTIFY: '/home/admin/users?tab=recruitment',
+    // Marketing: redes sociales, cupones y noticias como sub-pestañas.
+    ADMIN_MARKETING: '/home/admin/marketing',
+    ADMIN_POSTS: '/home/admin/marketing',
+    ADMIN_COUPONS: '/home/admin/marketing?tab=coupons',
+    ADMIN_NEWS: '/home/admin/marketing?tab=news',
     ADMIN_POST_DETAIL: (slug) => `/home/admin/posts/${slug}`,
 };
 

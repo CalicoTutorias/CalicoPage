@@ -2276,28 +2276,20 @@
       "tooltip": "Admin panel",
       "nav": {
         "dashboard": "Metrics",
-        "growth": "Growth",
-        "users": "Users",
-        "tutors": "Tutors",
         "courses": "Courses",
-        "payouts": "Tutor payouts",
         "audit": "Audit log",
-        "news": "News",
-        "coupons": "Coupons",
-        "posts": "Social media",
         "events": "Review sessions",
         "sessions": "Sessions",
         "home": "Home",
-        "finance": "Finance"
+        "people": "People",
+        "money": "Money",
+        "marketing": "Marketing"
       },
       "groups": {
         "analytics": "Analytics",
-        "content": "Content",
         "operations": "Operations",
-        "people": "People",
-        "catalog": "Catalog",
-        "money": "Money",
-        "system": "System"
+        "system": "System",
+        "management": "Management"
       }
     },
     "courseNotify": {
@@ -2473,7 +2465,7 @@
         },
         "suspend": {
           "title": "Suspend tutor",
-          "body": "The tutor will stop showing up in search and cannot accept new sessions. Their pending and scheduled sessions that have not started are canceled: the Calendar event is deleted and the students get an email and a notification; paid ones go to Finance → Refunds.",
+          "body": "The tutor will stop showing up in search and cannot accept new sessions. Their pending and scheduled sessions that have not started are canceled: the Calendar event is deleted and the students get an email and a notification; paid ones go to Money → Refunds.",
           "confirm": "Confirm suspension",
           "reasonLabel": "Suspension reason (kept in the log)"
         },
@@ -2512,7 +2504,7 @@
         "assigned": "{count} subject(s) assigned as Approved.",
         "courseStatus": "Subject marked as {status}.",
         "reminded": "Schedule reminder sent to {email}.",
-        "suspendRefundsPending": "{count} of them were paid: they are pending in Finance → Refunds."
+        "suspendRefundsPending": "{count} of them were paid: they are pending in Money → Refunds."
       },
       "errors": {
         "loadFailed": "Could not load tutor",
@@ -2669,7 +2661,11 @@
         "netValue": "{net} · {count} sessions",
         "rating": "{rating} ({count})"
       },
-      "seeSessions": "See the sessions of {range}"
+      "seeSessions": "See the sessions of {range}",
+      "tabs": {
+        "summary": "Summary",
+        "growth": "Repeat purchase and profitability"
+      }
     },
     "courses": {
       "title": "Courses",
@@ -2756,8 +2752,7 @@
       },
       "tabs": {
         "catalog": "Catalog",
-        "suggestions": "Suggestions",
-        "courseRequests": "Course requests"
+        "suggestions": "Suggestions"
       },
       "courseRequests": {
         "title": "Course requests",
@@ -3086,6 +3081,12 @@
         "dialogTitle": "Pay tutors: {title}",
         "dialogHint": "{remaining} left to transfer. Record one payment per tutor with its account, date and proof.",
         "tutorLine": "share {owed}, paid {paid}, left {remaining}"
+      },
+      "trace": {
+        "account": "From {account}",
+        "by": "Recorded by {name}",
+        "viewProof": "View proof",
+        "proofError": "The proof could not be opened. Try again."
       }
     },
     "audit": {
@@ -3185,8 +3186,7 @@
       }
     },
     "growth": {
-      "title": "Growth",
-      "subtitle": "Repeat purchases, cohorts and profitability by course. Data is cached for 5 min; “Refresh” fetches new data.",
+      "subtitle": "Active users, repeat purchase, cohorts and profitability per course. The window is the last days you pick; data is cached for 5 min and \"Refresh\" recomputes it.",
       "refresh": "Refresh",
       "range": {
         "30d": "30d",
@@ -3322,7 +3322,9 @@
         "d30": "30 days",
         "d60": "60 days",
         "d90": "90 days",
-        "empty": "No cohorts in this range."
+        "empty": "No cohorts in this range.",
+        "lowVolume": "Not enough volume to read cohorts yet: {count} new students in the last year (they show on their own from {min}).",
+        "showAnyway": "Show anyway"
       },
       "profitability": {
         "title": "Profitability by course",
@@ -3350,11 +3352,9 @@
         "cohorts": "Cohorts failed",
         "profitability": "Profitability failed"
       },
-      "rangeScope": "Range (repeat purchases and profitability)"
+      "rangeScope": "Window (repeat purchase and profitability)"
     },
     "users": {
-      "title": "Users",
-      "subtitle": "Directory of every user. Confidential info — visible to admins only.",
       "tabs": {
         "all": "All",
         "students": "Students",
@@ -3384,7 +3384,9 @@
         "admin": "Admin",
         "tutor": "Tutor",
         "student": "Student",
-        "suspended": "Suspended"
+        "suspended": "Suspended",
+        "applicationPending": "Application pending",
+        "applicationRejected": "Application rejected"
       },
       "status": {
         "Completed": "Completed",
@@ -3394,7 +3396,7 @@
         "Rejected": "Rejected"
       },
       "detail": {
-        "back": "Back to users",
+        "back": "Back to People",
         "backToList": "Back to list",
         "loadError": "Could not load user",
         "emailVerified": "Email verified",
@@ -3449,7 +3451,25 @@
         },
         "recentAsStudent": "Recent sessions (student)",
         "recentAsTutor": "Recent sessions (tutor)",
-        "noSessions": "No sessions."
+        "noSessions": "No sessions.",
+        "tabs": {
+          "overview": "Activity",
+          "tutor": "Tutor"
+        }
+      }
+    },
+    "people": {
+      "title": "People",
+      "subtitle": "Every account and the tutors in one place. Each person has a single profile, with their activity and, if they are a tutor, their management. Confidential: admins only.",
+      "tabs": {
+        "directory": "Directory",
+        "tutors": "Tutors",
+        "requests": "Requests",
+        "recruitment": "Recruitment"
+      },
+      "requests": {
+        "applicationsTitle": "Tutor applications",
+        "applicationsHint": "People asking to become tutors. Open each one to approve their courses or reject it."
       }
     },
     "news": {
@@ -3712,6 +3732,15 @@
         "instagramBy": "by {name}",
         "hint": "Posting to Instagram is done by hand: this only confirms it. It is saved on the piece, so content-creator sees it too.",
         "noPiece": "This post has no content-creator piece, so it has no schedule."
+      }
+    },
+    "marketing": {
+      "title": "Marketing",
+      "subtitle": "What we use to attract students: social media pieces, discount coupons and in-app news.",
+      "tabs": {
+        "posts": "Social media",
+        "coupons": "Coupons",
+        "news": "News"
       }
     },
     "events": {
@@ -4469,14 +4498,14 @@
           "reasonLabel": "Reason",
           "reasonPlaceholder": "E.g. the tutor did not show up and the student asked to cancel",
           "reasonHint": "At least {min} characters. The tutor and the student will see it in the email.",
-          "whatHappens": "On confirm: the session is canceled, its Google Calendar event (and Meet) is deleted, and the tutor and the student get the email and the notification. If it was paid, the student picks how to get the refund from their history and it shows up in Finance → Refunds.",
+          "whatHappens": "On confirm: the session is canceled, its Google Calendar event (and Meet) is deleted, and the tutor and the student get the email and the notification. If it was paid, the student picks how to get the refund from their history and it shows up in Money → Refunds.",
           "submit": "Confirm cancellation",
           "submitting": "Canceling…",
           "confirm": "Cancel this {course} session? The tutor and the student will be told. This cannot be undone.",
           "done": "Done: the session is canceled.",
           "calendarFailed": "The Google Calendar event could not be deleted. Delete it by hand in Calico's calendar.",
           "emailsFailed": "{count} email(s) could not be sent; let them know another way.",
-          "refundPending": "The session was paid: it is now pending in Finance → Refunds. The student can choose the refund method from their history.",
+          "refundPending": "The session was paid: it is now pending in Money → Refunds. The student can choose the refund method from their history.",
           "blocked": {
             "TUTOR_ALREADY_PAID": "The tutor has already been paid for this session; it cannot be canceled here."
           },
@@ -4570,10 +4599,11 @@
       }
     },
     "finance": {
-      "title": "Finance",
-      "subtitle": "How much money Calico has, how much it owes tutors and how much it earned, since the cutoff date. Every entry keeps its proof and nothing is deleted: mistakes are fixed with a reversal.",
+      "title": "Money",
+      "subtitle": "How much money Calico has, how much it owes tutors and how much it earned since the cutoff date; tutor payouts and refunds are made here.",
       "tabs": {
         "summary": "Summary",
+        "payouts": "Pay tutors",
         "entries": "Entries",
         "refunds": "Refunds",
         "settings": "Settings"
@@ -4681,7 +4711,7 @@
           "total": "Profit",
           "byCategory": "This month's expenses by category"
         },
-        "owedLink": "View and pay in Tutor payouts"
+        "owedLink": "See and pay in the Pay tutors tab"
       },
       "entries": {
         "filters": {
@@ -4740,7 +4770,7 @@
       },
       "refunds": {
         "pendingTitle": "Canceled tutoring to refund",
-        "pendingHint": "Charged payments of canceled or rejected tutoring not refunded yet. Review sessions are refunded from each event's Payments tab.",
+        "pendingHint": "Charged payments of canceled or rejected tutoring sessions that have not been refunded.",
         "pendingEmpty": "No pending refunds.",
         "doneTitle": "Refunds made",
         "doneEmpty": "No refunds recorded yet.",
@@ -4758,7 +4788,11 @@
           "reason": "Reason",
           "refundedAt": "Refunded on",
           "refunded": "Refunded"
-        }
+        },
+        "eventsTitle": "Review sessions with pending refunds",
+        "eventsHint": "Review-session payments to give back (canceled session or registration, duplicate charges). They are recorded in the Payments tab of each review session.",
+        "eventsRow": "{count} payment(s) to refund · {amount} · session on {date}",
+        "eventsOpen": "Go to the session's payments"
       },
       "settings": {
         "title": "Ledger",

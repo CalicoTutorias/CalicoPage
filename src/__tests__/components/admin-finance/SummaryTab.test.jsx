@@ -60,7 +60,7 @@ it('renders the KPIs, the accounts and the profit of the month', async () => {
   expect(screen.getByText('Pauta: $100000')).toBeInTheDocument();
 
   // "Por pagar a tutores" opens the payouts page.
-  expect(screen.getByText('$274000').closest('a')).toHaveAttribute('href', '/home/admin/payouts');
+  expect(screen.getByText('$274000').closest('a')).toHaveAttribute('href', '/home/admin/finanzas?tab=payouts');
 });
 
 it('shows the error of a failed load', async () => {

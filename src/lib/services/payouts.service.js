@@ -10,10 +10,13 @@ import * as repo from '../repositories/payouts.repository';
 import * as auditService from './admin-audit.service';
 import { eventTutorBalances, invalidateAllMetrics } from './admin-metrics.service';
 import { resolveTransfer } from './finance-transfer.service';
+import * as s3 from '../s3';
+import { isFinanceProofKey } from '../finance/finance-proof';
 import { tutorPayout, aggregateFinancialsFromTotals, paymentBreakdown } from '../payments/fees';
 import { paymentTypeOf } from '../payments/payment-type';
 
 const { ADMIN_ACTIONS } = auditService;
+const PAYOUT_PROOF_URL_EXPIRY = 5 * 60; // seconds, like the ledger's proofs
 
 class DomainError extends Error {
   constructor(message, code) { super(message); this.code = code; }
@@ -134,12 +137,26 @@ export async function listPayoutPayments(opts) {
         tutorPayoutStatus: p.tutorPayoutStatus,
         tutorPayoutAt:     p.tutorPayoutAt,
         tutorPayoutNote:   p.tutorPayoutNote,
+        // Who recorded the transfer, from which account and whether its
+        // proof can be opened (GET /api/admin/payouts/:id/proof).
+        tutorPayoutBy:      p.tutorPayoutBy ?? null,
+        tutorPayoutAccount: p.tutorPayoutAccount?.name ?? null,
+        hasPayoutProof:     Boolean(p.hasPayoutProof),
         tutor:             p.tutor,
         llave:             p.tutor.tutorProfile?.llave ?? null,
         session:           p.session,
       };
     }),
   };
+}
+
+/** Short-lived URL of the proof of a payment's transfer to the tutor. */
+export async function getPayoutProofUrl(paymentId) {
+  const key = await repo.findPayoutProofKey(paymentId);
+  // Same rule as the ledger's proofs (finance-ledger.service getProofUrl,
+  // not imported: that service already imports this one).
+  if (!key || !isFinanceProofKey(key)) throw new DomainError('Este pago no tiene comprobante', 'NOT_FOUND');
+  return s3.generateDownloadUrl(key, PAYOUT_PROOF_URL_EXPIRY);
 }
 
 // ─── Mutations ──────────────────────────────────────────────────────────

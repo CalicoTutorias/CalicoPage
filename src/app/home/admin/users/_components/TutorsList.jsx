@@ -1,29 +1,15 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search, ArrowRight, Clock, Star, AlertOctagon, EyeOff, Mail, Loader2 } from 'lucide-react';
-import { AdminService } from '../../../services/core/AdminService';
-import routes from '../../../../routes';
-import { useI18n } from '../../../../lib/i18n';
-import AvailabilityDot, { AvailabilityLegend } from '../../../components/AvailabilityStatus/AvailabilityStatus';
-import { isHiddenFromStudents } from '../../../../lib/availability/listing-visibility';
-import { AVAILABILITY_REMINDER_COOLDOWN_DAYS } from '../../../../config/availability';
-import { INPUT } from '../eventos/_components/ui';
-import AdminTabs, { AdminTabsFallback, useAdminTab } from '../_components/AdminTabs';
-import RecruitmentPanel from './_components/RecruitmentPanel';
-
-// pending = Postulaciones. recruitment es un panel propio; pending/active/
-// suspended comparten la lista de abajo. Las solicitudes de materia viven en
-// Materias → Solicitudes de materia.
-const TABS = [
-  { key: 'pending',        i18nKey: 'admin.tutors.tabs.pending' },
-  { key: 'recruitment',    i18nKey: 'admin.tutors.tabs.recruitment' },
-  { key: 'active',         i18nKey: 'admin.tutors.tabs.active' },
-  { key: 'suspended',      i18nKey: 'admin.tutors.tabs.suspended' },
-];
-const TAB_KEYS = TABS.map((tab) => tab.key);
-const PANEL_TABS = new Set(['recruitment']);
+import { AdminService } from '@/app/services/core/AdminService';
+import routes from '@/routes';
+import { useI18n } from '@/lib/i18n';
+import AvailabilityDot, { AvailabilityLegend } from '@/app/components/AvailabilityStatus/AvailabilityStatus';
+import { isHiddenFromStudents } from '@/lib/availability/listing-visibility';
+import { AVAILABILITY_REMINDER_COOLDOWN_DAYS } from '@/config/availability';
+import { INPUT } from '../../eventos/_components/ui';
 
 function useFormatDate() {
   const { locale } = useI18n();
@@ -180,10 +166,17 @@ function TutorRow({ tutor, t, formatDate }) {
 
 // ─── Page ───────────────────────────────────────────────────────────────
 
-function AdminTutorsView() {
+/**
+ * One list of Personas: tutor applications waiting for review (`mode`
+ * "pending"), or the approved tutors that are active or suspended, with
+ * their availability light, the course filter and the schedule reminder.
+ * The parent decides which list is on screen.
+ * @param {{ mode: 'pending' | 'active' | 'suspended' }} props
+ */
+export default function TutorsList({ mode }) {
   const { t } = useI18n();
   const formatDate = useFormatDate();
-  const [activeTab, setActiveTab] = useAdminTab(TAB_KEYS, 'pending');
+  const activeTab = mode;
   const [search, setSearch] = useState('');
   const [courseId, setCourseId] = useState('');
   const [courses, setCourses] = useState([]);
@@ -222,7 +215,6 @@ function AdminTutorsView() {
 
   const fetchData = useCallback(async () => {
     const tab = activeTab;           // pestaña que originó esta petición
-    if (PANEL_TABS.has(tab)) return; // esos paneles cargan sus propios datos
     setLoading(true);
     setError('');
     try {
@@ -307,29 +299,8 @@ function AdminTutorsView() {
   // pestaña y la llegada del fetch, `items` todavía tiene la forma anterior.
   const showItems = !loading && !error && itemsTab === activeTab;
 
-  const tabsBar = (
-    <div className="mb-4">
-      <AdminTabs
-        ariaLabel={t('admin.shell.nav.tutors')}
-        active={activeTab}
-        onChange={setActiveTab}
-        items={TABS.map(({ key, i18nKey }) => ({ key, label: t(i18nKey) }))}
-      />
-    </div>
-  );
-
-  if (activeTab === 'recruitment') {
-    return (
-      <div>
-        {tabsBar}
-        <RecruitmentPanel />
-      </div>
-    );
-  }
-
   return (
     <div>
-      {tabsBar}
 
       {/* Search */}
       {showSearch && (
@@ -466,13 +437,5 @@ function AdminTutorsView() {
         </div>
       )}
     </div>
-  );
-}
-
-export default function AdminTutorsPage() {
-  return (
-    <Suspense fallback={<AdminTabsFallback />}>
-      <AdminTutorsView />
-    </Suspense>
   );
 }

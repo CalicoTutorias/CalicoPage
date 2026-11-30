@@ -147,7 +147,7 @@ export default function RecruitmentPanel() {
                         <td className={`${TD} text-right`}>
                           {r.pendingRequests > 0 ? (
                             <Link
-                              href={routes.ADMIN_COURSES_TAB('courseRequests')}
+                              href={routes.ADMIN_PEOPLE_TAB('requests')}
                               className="text-xs font-semibold text-[var(--calico-orange-text)] hover:underline"
                             >
                               {t(`${NS}.requestsLink`, { count: r.pendingRequests })}

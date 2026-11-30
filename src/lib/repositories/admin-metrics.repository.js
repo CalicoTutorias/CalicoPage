@@ -433,20 +433,6 @@ async function sessionPage({ where, orderBy, select, limit, offset }) {
   };
 }
 
-/**
- * One page of sessions for the dashboard history, latest session date
- * first, with the course, tutor, students and payments behind each row.
- * `statuses` null = every status; `from`/`to` (instants, `to` exclusive)
- * limit it to sessions given in that range. Explicit selects only: names and the
- * payment breakdown, never credentials or contact data.
- */
-export async function sessionHistory({ statuses = null, from = null, to = null, limit = 25, offset = 0 } = {}) {
-  const where = { ...COUNTED_SESSION_WHERE };
-  if (statuses) where.status = { in: statuses };
-  if (from || to) where.startTimestamp = { ...(from ? { gte: from } : {}), ...(to ? { lt: to } : {}) };
-  return sessionPage({ where, orderBy: LATEST_FIRST, select: HISTORY_SELECT, limit, offset });
-}
-
 // ─── Operations (admin "Tutorías" page) ─────────────────────────────────
 // Not a metric: the operations listing shows test-course sessions too when
 // `includeTest` is set, and adds what the team needs to act on a session

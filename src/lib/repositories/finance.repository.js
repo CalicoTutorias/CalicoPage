@@ -429,6 +429,31 @@ export async function markSessionPaymentRefunded(id, data) {
 }
 
 /**
+ * Repasos with payments still waiting for their refund (a canceled repaso or
+ * registration, a duplicate charge…), one row per repaso, soonest first. The
+ * refund itself is recorded in the repaso's Pagos tab.
+ */
+export async function pendingEventRefundsByEvent() {
+  const rows = await prisma.eventPayment.findMany({
+    where: { refundStatus: 'Pending' },
+    select: {
+      amount: true,
+      registration: { select: { event: { select: { id: true, title: true, startsAt: true } } } },
+    },
+  });
+  const byEvent = new Map();
+  for (const row of rows) {
+    const event = row.registration?.event;
+    if (!event) continue;
+    const entry = byEvent.get(event.id) ?? { eventId: event.id, title: event.title, startsAt: event.startsAt, count: 0, amount: 0 };
+    entry.count += 1;
+    entry.amount += Number(row.amount);
+    byEvent.set(event.id, entry);
+  }
+  return [...byEvent.values()].sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
+}
+
+/**
  * Session payments a refund may be owed for: charged, not refunded yet, and
  * the session was canceled or rejected — plus the refunds already made
  * (newest first), so the admin sees both queues on one screen.

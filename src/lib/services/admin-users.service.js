@@ -223,6 +223,7 @@ export async function getUserProfile(userId) {
     activityRaw,
     studentReviewsReceived,
     studentReviewCourses,
+    latestApplication,
   ] = await Promise.all([
     prisma.tutorCourse.findMany({
       where: { tutorId: id },
@@ -256,6 +257,12 @@ export async function getUserProfile(userId) {
     studentReviewRepo.findReceivedByStudent(id, { limit: 20 }),
     // Distinct materias (via session→course relation) for the moderation filter.
     studentReviewRepo.findReviewedCoursesByStudent(id),
+    // Whether the ficha has a tutor side to manage (an application to review).
+    prisma.tutorApplication.findFirst({
+      where: { userId: id },
+      orderBy: { createdAt: 'desc' },
+      select: { status: true },
+    }),
   ]);
 
   // Reviews received as TUTOR (the public student→tutor direction, with
@@ -274,6 +281,8 @@ export async function getUserProfile(userId) {
     studentReviewsReceived,
     studentReviewCourses,
     tutorReviewsReceived,
+    // 'Pending' | 'Approved' | 'Rejected' | null — the latest tutor application.
+    tutorApplicationStatus: latestApplication?.status ?? null,
     activitySeries: buildActivitySeries(activityRaw, 12),
     stats: {
       asTutor: {

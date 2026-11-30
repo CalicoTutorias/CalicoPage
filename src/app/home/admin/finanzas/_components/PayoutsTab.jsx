@@ -7,15 +7,15 @@ import {
   X, ArrowRight, FileWarning,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { AdminService } from '../../../services/core/AdminService';
-import { useI18n } from '../../../../lib/i18n';
-import { CALICO_COMMISSION_PCT } from '../../../../lib/payments/fees';
-import { CHIP, ERROR_BOX, TONE } from '../eventos/_components/ui';
-import PayoutPaymentsTable from './_components/PayoutPaymentsTable';
-import AdminTabs from '../_components/AdminTabs';
-import EventPayoutsTable from './_components/EventPayoutsTable';
-import TransferFields, { buildTransfer, emptyTransfer } from '../finanzas/_components/TransferFields';
-import routes from '../../../../routes';
+import { AdminService } from '@/app/services/core/AdminService';
+import { useI18n } from '@/lib/i18n';
+import { CALICO_COMMISSION_PCT } from '@/lib/payments/fees';
+import { CHIP, ERROR_BOX, TONE } from '../../eventos/_components/ui';
+import PayoutPaymentsTable from './PayoutPaymentsTable';
+import AdminTabs from '../../_components/AdminTabs';
+import EventPayoutsTable from './EventPayoutsTable';
+import TransferFields, { buildTransfer, emptyTransfer } from './TransferFields';
+import routes from '@/routes';
 
 const TABS = ['byTutor', 'events', 'flat'];
 const TYPE_TONE = { wompi: TONE.info, manual: TONE.warning, courtesy: TONE.neutral };
@@ -190,7 +190,12 @@ function ConfirmMarkPaidModal({ open, group, busy, error, onConfirm, onClose }) 
 
 // ─── Main page ──────────────────────────────────────────────────────────
 
-export default function AdminPayoutsPage() {
+/**
+ * Dinero → "Pagar a tutores" (the former Pagos a tutores page): what is owed
+ * to each tutor and why, payment by payment, and the transfers already made
+ * with their account, proof and who recorded them.
+ */
+export default function PayoutsTab() {
   const { t, formatCurrency } = useI18n();
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
@@ -277,7 +282,7 @@ export default function AdminPayoutsPage() {
           <Wallet className="w-5 h-5 text-emerald-600" />
         </div>
         <div className="min-w-0">
-          <h2 className="text-lg font-bold text-gray-800">{t('admin.payouts.title')}</h2>
+          <h3 className="text-base font-bold text-gray-800">{t('admin.payouts.title')}</h3>
           <p className="text-xs text-gray-500 mt-0.5 max-w-3xl leading-relaxed">
             {t('admin.payouts.subtitle', { rate: CALICO_COMMISSION_PCT })}
           </p>

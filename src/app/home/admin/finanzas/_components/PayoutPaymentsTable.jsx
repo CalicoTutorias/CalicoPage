@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileCheck2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { AdminService } from '../../../../services/core/AdminService';
-import { useI18n } from '../../../../../lib/i18n';
+import { AdminService } from '@/app/services/core/AdminService';
+import { useI18n } from '@/lib/i18n';
 import AdminTabs from '../../_components/AdminTabs';
 import { CARD, CHIP, ERROR_BOX, HINT, INK, MUTED, TABLE_WRAP, TD, TH, TONE, TR } from '../../eventos/_components/ui';
 
@@ -55,6 +55,20 @@ export default function PayoutPaymentsTable({ refreshToken, onMarkPaid }) {
   const [page, setPage] = useState(0);
   const [reload, setReload] = useState(0);
   const [{ status, items, total }, setList] = useState({ status: 'loading', items: [], total: 0 });
+  const [proofError, setProofError] = useState(false);
+
+  const openProof = async (paymentId) => {
+    setProofError(false);
+    // Opened synchronously so the popup is not blocked; filled once the URL arrives.
+    const win = window.open('', '_blank');
+    if (win) win.opener = null;
+    const res = await AdminService.getPayoutProofUrl(paymentId);
+    if (res.success && res.url && win) win.location.href = res.url;
+    else {
+      win?.close();
+      setProofError(true);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -100,6 +114,7 @@ export default function PayoutPaymentsTable({ refreshToken, onMarkPaid }) {
 
       {status === 'loading' && <p className={`${CARD} p-5 text-sm ${MUTED}`}>{t('common.loading')}</p>}
 
+      {proofError && <p className={ERROR_BOX}>{t('admin.payouts.trace.proofError')}</p>}
       {status === 'error' && (
         <div className={`${ERROR_BOX} flex items-center justify-between gap-2 flex-wrap`}>
           {t('admin.payouts.loadError')}
@@ -171,6 +186,20 @@ export default function PayoutPaymentsTable({ refreshToken, onMarkPaid }) {
                       </div>
                     )}
                     {item.tutorPayoutNote && <div className={`${HINT} mt-1`}>{item.tutorPayoutNote}</div>}
+                    {item.tutorPayoutStatus === 'paid' && (item.tutorPayoutAccount || item.tutorPayoutBy) && (
+                      <div className={`${HINT} mt-1`}>
+                        {[
+                          item.tutorPayoutAccount && t('admin.payouts.trace.account', { account: item.tutorPayoutAccount }),
+                          item.tutorPayoutBy && t('admin.payouts.trace.by', { name: item.tutorPayoutBy }),
+                        ].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
+                    {item.hasPayoutProof && (
+                      <Button size="sm" variant="ghost" className="h-6 px-1.5 mt-1 text-xs" onClick={() => openProof(item.id)}>
+                        <FileCheck2 aria-hidden="true" />
+                        {t('admin.payouts.trace.viewProof')}
+                      </Button>
+                    )}
                   </td>
                   <td className={TD}>
                     {item.tutorPayoutStatus === 'pending' && (

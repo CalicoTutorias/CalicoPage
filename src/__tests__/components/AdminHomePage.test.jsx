@@ -61,7 +61,7 @@ it('shows each queue with its priority, age and a link to the filtered view', as
 
   const recruitment = card(h.cards.recruitment.title);
   expect(within(recruitment).getByText('Cálculo Diferencial', { exact: false })).toBeInTheDocument();
-  expect(within(recruitment).getByRole('link', { name: h.cards.recruitment.cta })).toHaveAttribute('href', '/home/admin/tutors?tab=recruitment');
+  expect(within(recruitment).getByRole('link', { name: h.cards.recruitment.cta })).toHaveAttribute('href', '/home/admin/users?tab=recruitment');
 
   expect(within(card(h.cards.payouts.title)).getByText('Weekly cutoff: Friday')).toBeInTheDocument();
 });
@@ -72,8 +72,8 @@ it('lists the queues with nothing pending in one compact row, each with its link
 
   // No card for a queue that is up to date, but it stays one click away.
   expect(screen.queryByRole('heading', { name: h.cards.applications.title })).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: h.cards.applications.title })).toHaveAttribute('href', '/home/admin/tutors');
-  expect(screen.getByRole('link', { name: h.cards.courseRequests.title })).toHaveAttribute('href', '/home/admin/courses?tab=courseRequests');
+  expect(screen.getByRole('link', { name: h.cards.applications.title })).toHaveAttribute('href', '/home/admin/users?tab=requests');
+  expect(screen.getByRole('link', { name: h.cards.courseRequests.title })).toHaveAttribute('href', '/home/admin/users?tab=requests');
 
   expect(within(card(h.cards.suggestions.title)).getByText(h.cardError)).toBeInTheDocument();
   expect(screen.getByText('3 queues need your attention.')).toBeInTheDocument();

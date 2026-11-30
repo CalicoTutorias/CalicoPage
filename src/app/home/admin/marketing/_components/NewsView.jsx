@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Megaphone, Pin, Plus, Trash2, Pencil, Eye, EyeOff, ImagePlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { NewsService } from '../../../services/core/NewsService';
-import { useI18n } from '../../../../lib/i18n';
-import MarkdownContent from '../../../components/NewsFeed/MarkdownContent';
+import { NewsService } from '@/app/services/core/NewsService';
+import { useI18n } from '@/lib/i18n';
+import MarkdownContent from '@/app/components/NewsFeed/MarkdownContent';
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB — mirrors the API schema.
 
 const EMPTY_FORM = { title: '', content: '', isPublished: false, isPinned: false };
 
-export default function AdminNewsPage() {
+export default function NewsView() {
   const { t, formatDateTime } = useI18n();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -53,7 +53,7 @@ export default function AdminNewsPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-lg font-bold text-gray-800">{t('admin.news.title')}</h2>
+          <h3 className="text-base font-bold text-gray-800">{t('admin.news.title')}</h3>
           <p className="text-xs text-gray-500">{t('admin.news.subtitle')}</p>
         </div>
         {!editing && (

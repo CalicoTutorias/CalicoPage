@@ -145,17 +145,6 @@ describe('operationsSessions', () => {
   });
 });
 
-it('test_should_keep_the_dashboard_history_select_unchanged', async () => {
-  await repo.sessionHistory({ limit: 25, offset: 0 });
-
-  const args = prisma.session.findMany.mock.calls[0][0];
-  expect(args.orderBy).toEqual([{ startTimestamp: 'desc' }, { id: 'asc' }]);
-  expect(args.select.tutor).toEqual({ select: { id: true, name: true } });
-  expect(args.select.participants).toEqual({ select: { student: { select: { id: true, name: true, kind: true } } } });
-  expect(args.select).not.toHaveProperty('googleMeetLink');
-  expect(args.select).not.toHaveProperty('cancellationReason');
-});
-
 describe('payment-intent findUnbooked', () => {
   /** SQL text + bound values of the last `$queryRaw` call. */
   function lastQuery() {

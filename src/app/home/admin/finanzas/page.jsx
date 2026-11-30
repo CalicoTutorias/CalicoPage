@@ -10,8 +10,9 @@ import SummaryTab from './_components/SummaryTab';
 import EntriesTab from './_components/EntriesTab';
 import RefundsTab from './_components/RefundsTab';
 import SettingsTab from './_components/SettingsTab';
+import PayoutsTab from './_components/PayoutsTab';
 
-const TABS = ['summary', 'entries', 'refunds', 'settings'];
+const TABS = ['summary', 'payouts', 'refunds', 'entries', 'settings'];
 
 /**
  * /home/admin/finanzas — libro de movimientos (docs/specs/finance-ledger.md):
@@ -64,11 +65,13 @@ function FinancePage() {
       />
 
       {configError && <p className={ERROR_BOX}>{t('admin.finance.errors.load')}</p>}
-      {config && !configured && tab !== 'settings' && (
+      {config && !configured && tab !== 'settings' && tab !== 'payouts' && (
         <p className={INFO_BOX}>{t('admin.finance.notConfigured')}</p>
       )}
 
       {config && configured && tab === 'summary' && <SummaryTab config={config} />}
+      {/* Paying tutors does not wait for the ledger to be configured. */}
+      {tab === 'payouts' && <PayoutsTab />}
       {config && configured && tab === 'entries' && <EntriesTab config={config} />}
       {config && tab === 'refunds' && <RefundsTab config={config} />}
       {config && tab === 'settings' && <SettingsTab config={config} onSaved={loadConfig} />}

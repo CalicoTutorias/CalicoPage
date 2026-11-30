@@ -292,6 +292,25 @@ Pending requests appear in the availability page sidebar.
 
 ## 4. Admin Flows
 
+### 4.0 Admin navigation map
+
+The admin panel (`/home/admin`) has nine menu entries. Variants of a task are sub-tabs (`?tab=`) inside their section, never menu entries. Routes of sections that were merged still work: `next.config.mjs` redirects them to the sub-tab.
+
+| Entry | Route | Sub-tabs | Replaces |
+|---|---|---|---|
+| Inicio | `/home/admin` | — | Queues with something pending are cards; queues that are up to date sit in one compact row, each with its link. The pulse reads the same endpoint as Métricas. |
+| Tutorías | `/home/admin/tutorias` | Todas · Registrar manual · Pagos sin reserva | The only list of tutoring sessions; accepts `?from=&to=` (Bogotá days, inclusive). |
+| Repasos | `/home/admin/eventos` | per repaso: Inscritos · Pagos · Material · Encuesta (`?tab=` opens one) | — |
+| Personas | `/home/admin/users` | Directorio · Tutores · Solicitudes · Reclutamiento | Usuarios + Tutores (`/home/admin/tutors`). Solicitudes = tutor applications + courses an approved tutor asks to teach (was Materias → Solicitudes de materia). |
+| — one person | `/home/admin/users/[userId]` | Actividad · Tutor | The single ficha: `/home/admin/tutors/[userId]` redirects here with `?tab=tutor` (application, courses, availability, suspend). The Tutor tab shows only for tutors or people who applied. |
+| Materias | `/home/admin/courses` | Catálogo · Sugerencias | — |
+| Dinero | `/home/admin/finanzas` | Resumen · Pagar a tutores · Devoluciones · Movimientos · Configuración | Finanzas + Pagos a tutores (`/home/admin/payouts`). Devoluciones also lists the repasos with refunds pending. A paid payout shows its account, who recorded it and its proof. |
+| Marketing | `/home/admin/marketing` | Redes sociales · Cupones · Noticias | Posts (`/home/admin/posts`), Cupones (`/home/admin/coupons`), Noticias (`/home/admin/news`). A post's detail stays at `/home/admin/posts/[slug]`. The list loads no images. |
+| Métricas | `/home/admin/dashboard` | Resumen · Recompra y rentabilidad | Métricas + Crecimiento (`/home/admin/growth`). |
+| Auditoría | `/home/admin/audit` | — | — |
+
+The sections below describe each flow; where a heading still names an old route, the table above says where it lives now.
+
 ### 4.1 Tutor Moderation
 
 **Pending applications** (`/home/admin/tutors` → Pendientes tab):

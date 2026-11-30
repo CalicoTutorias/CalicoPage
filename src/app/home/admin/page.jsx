@@ -88,12 +88,12 @@ export default function AdminHomePage() {
     }),
     applications: (it) => ({
       icon: UserPlus,
-      href: routes.ADMIN_TUTORS,
+      href: routes.ADMIN_PEOPLE_TAB('requests'),
       details: [age(it.oldestAt)],
     }),
     recruitment: (it) => ({
       icon: GraduationCap,
-      href: routes.ADMIN_TUTORS_TAB('recruitment'),
+      href: routes.ADMIN_PEOPLE_TAB('recruitment'),
       headline: t(`${NS}.cards.recruitment.headline`, { waiting: it.waitingStudents ?? 0 }),
       children: it.top?.length ? (
         <ul className="mt-2 flex flex-col gap-1">
@@ -130,7 +130,7 @@ export default function AdminHomePage() {
     }),
     courseRequests: () => ({
       icon: BookPlus,
-      href: routes.ADMIN_COURSES_TAB('courseRequests'),
+      href: routes.ADMIN_PEOPLE_TAB('requests'),
     }),
     suggestions: (it) => ({
       icon: Megaphone,

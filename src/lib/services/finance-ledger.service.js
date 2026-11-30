@@ -649,6 +649,15 @@ function serializeRefundRow(p) {
 
 /** Paid sessions that were canceled / rejected and not refunded, and the refunds made. */
 export async function listSessionRefunds() {
-  const { pending, refunded } = await repo.sessionRefundQueue();
-  return { pending: pending.map(serializeRefundRow), refunded: refunded.map(serializeRefundRow) };
+  const [{ pending, refunded }, events] = await Promise.all([
+    repo.sessionRefundQueue(),
+    repo.pendingEventRefundsByEvent(),
+  ]);
+  return {
+    pending: pending.map(serializeRefundRow),
+    refunded: refunded.map(serializeRefundRow),
+    // Repasos with refunds waiting: listed here so every pending refund is on
+    // one screen; each one is recorded in its repaso's Pagos tab.
+    events,
+  };
 }

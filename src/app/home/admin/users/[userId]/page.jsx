@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -8,11 +8,13 @@ import {
   AlertOctagon, BookOpen, CheckCircle2, CalendarDays,
   Users as UsersIcon, DollarSign, Wallet, BadgeCheck, Hourglass,
 } from 'lucide-react';
-import { AdminService } from '../../../../services/core/AdminService';
-import routes from '../../../../../routes';
-import { useI18n } from '../../../../../lib/i18n';
+import { AdminService } from '@/app/services/core/AdminService';
+import routes from '@/routes';
+import { useI18n } from '@/lib/i18n';
 import UserActivityChart from '../../_components/UserActivityChart';
-import ProfilePictureViewer from '../../../../components/ProfilePictureViewer/ProfilePictureViewer';
+import AdminTabs, { AdminTabsFallback, useAdminTab } from '../../_components/AdminTabs';
+import TutorManagement from '../_components/TutorManagement';
+import ProfilePictureViewer from '@/app/components/ProfilePictureViewer/ProfilePictureViewer';
 
 function useFormatDateTime() {
   const { locale } = useI18n();
@@ -180,8 +182,19 @@ function FilterChip({ active, disabled, onClick, children }) {
   );
 }
 
-export default function AdminUserDetailPage() {
+const PERSON_TABS = ['overview', 'tutor'];
+
+/**
+ * /home/admin/users/[userId] — la ficha única de una persona. Arriba, quién
+ * es; debajo, dos sub-pestañas:
+ *   - overview: su actividad como estudiante y como tutor, plata y reseñas
+ *   - tutor:    gestión como tutor (postulación, materias, disponibilidad,
+ *               suspender). Solo si es tutor o tiene una postulación.
+ * /home/admin/tutors/[userId] redirige aquí con ?tab=tutor (next.config.mjs).
+ */
+function AdminUserDetailView() {
   const router = useRouter();
+  const [tab, setTab] = useAdminTab(PERSON_TABS, 'overview');
   const params = useParams();
   const userId = params?.userId;
   const { t, formatCurrency } = useI18n();
@@ -191,13 +204,17 @@ export default function AdminUserDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const loadedOnce = useRef(false);
   const load = useCallback(async () => {
-    setLoading(true);
+    // Spinner only the first time: the tutor panel reloads this card after an
+    // action, and must stay mounted while it does.
+    if (!loadedOnce.current) setLoading(true);
     setError('');
     try {
       const res = await AdminService.getUserProfile(userId);
       if (!res.success) throw new Error(res.error || t('admin.users.detail.loadError'));
       setData(res);
+      loadedOnce.current = true;
     } catch (e) {
       setError(e.message);
     } finally {
@@ -233,6 +250,10 @@ export default function AdminUserDetailPage() {
   const { asTutor, asStudent } = data.stats;
   const isTutor = u.isTutorApproved || asTutor.total > 0;
   const approvedCourses = (data.tutorCourses || []).filter((tc) => tc.status === 'Approved');
+  const applicationStatus = data.tutorApplicationStatus ?? null;
+  // The tutor side exists once they are a tutor or have ever applied.
+  const hasTutorSide = u.isTutorApproved || Boolean(applicationStatus) || (data.tutorCourses || []).length > 0;
+  const activeTab = hasTutorSide ? tab : 'overview';
 
   return (
     <div className="flex flex-col gap-5">
@@ -273,6 +294,16 @@ export default function AdminUserDetailPage() {
                 <span className="text-[11px] font-medium bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full">{t('admin.users.badge.tutor')}</span>
               ) : (
                 <span className="text-[11px] font-medium bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">{t('admin.users.badge.student')}</span>
+              )}
+              {!u.isTutorApproved && applicationStatus === 'Pending' && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">
+                  <Hourglass className="w-3 h-3" /> {t('admin.users.badge.applicationPending')}
+                </span>
+              )}
+              {!u.isTutorApproved && applicationStatus === 'Rejected' && (
+                <span className="text-[11px] font-medium bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
+                  {t('admin.users.badge.applicationRejected')}
+                </span>
               )}
               {!u.isActive && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
@@ -354,6 +385,19 @@ export default function AdminUserDetailPage() {
         )}
       </section>
 
+      {hasTutorSide && (
+        <AdminTabs
+          ariaLabel={u.name || t('admin.people.title')}
+          active={activeTab}
+          onChange={setTab}
+          items={PERSON_TABS.map((key) => ({ key, label: t(`admin.users.detail.tabs.${key}`) }))}
+        />
+      )}
+
+      {activeTab === 'tutor' && <TutorManagement userId={userId} onChanged={load} />}
+
+      {activeTab === 'overview' && (
+        <>
       {/* ── Activity chart ────────────────────────────────────────── */}
       <UserActivityChart series={data.activitySeries} loading={false} />
 
@@ -486,6 +530,16 @@ export default function AdminUserDetailPage() {
           </section>
         )}
       </div>
+        </>
+      )}
     </div>
+  );
+}
+
+export default function AdminUserDetailPage() {
+  return (
+    <Suspense fallback={<AdminTabsFallback />}>
+      <AdminUserDetailView />
+    </Suspense>
   );
 }

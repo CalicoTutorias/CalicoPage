@@ -60,17 +60,6 @@ describe.each([
   });
 });
 
-it('sessionHistory scopes both the page and the count to real courses', async () => {
-  await metricsRepo.sessionHistory({ statuses: ['Canceled'] });
-
-  const expectedWhere = { ...COUNTED_SESSION_WHERE, status: { in: ['Canceled'] } };
-  expect(prisma.session.findMany.mock.calls[0][0].where).toEqual(expectedWhere);
-  expect(prisma.session.count).toHaveBeenCalledWith({ where: expectedWhere });
-
-  await metricsRepo.sessionHistory();
-  expect(prisma.session.count).toHaveBeenLastCalledWith({ where: COUNTED_SESSION_WHERE });
-});
-
 it('countedSession only accepts plain SQL identifiers as alias', () => {
   expect(() => countedSession('s2')).not.toThrow();
   expect(() => countedSession('s; DROP TABLE users')).toThrow('Invalid SQL alias');

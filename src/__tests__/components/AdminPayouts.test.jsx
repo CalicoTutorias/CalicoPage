@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
-import AdminPayoutsPage from '@/app/home/admin/payouts/page';
+import AdminPayoutsPage from '@/app/home/admin/finanzas/_components/PayoutsTab';
 import { AdminService } from '@/app/services/core/AdminService';
 
 jest.mock('@/lib/i18n', () => {

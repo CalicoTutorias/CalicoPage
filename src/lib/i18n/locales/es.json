@@ -2276,28 +2276,20 @@
       "tooltip": "Panel de administración",
       "nav": {
         "dashboard": "Métricas",
-        "growth": "Crecimiento",
-        "users": "Usuarios",
-        "tutors": "Tutores",
         "courses": "Materias",
-        "payouts": "Pagos a tutores",
         "audit": "Auditoría",
-        "news": "Noticias",
-        "coupons": "Cupones",
-        "posts": "Redes sociales",
         "events": "Repasos",
         "sessions": "Tutorías",
         "home": "Inicio",
-        "finance": "Finanzas"
+        "people": "Personas",
+        "money": "Dinero",
+        "marketing": "Marketing"
       },
       "groups": {
         "analytics": "Analítica",
-        "content": "Contenido",
         "operations": "Operación",
-        "people": "Personas",
-        "catalog": "Catálogo",
-        "money": "Dinero",
-        "system": "Sistema"
+        "system": "Sistema",
+        "management": "Gestión"
       }
     },
     "courseNotify": {
@@ -2473,7 +2465,7 @@
         },
         "suspend": {
           "title": "Suspender tutor",
-          "body": "El tutor dejará de aparecer en búsquedas y no podrá aceptar nuevas sesiones. Sus tutorías pendientes y programadas que aún no empiezan se cancelan: se borra el evento de Calendar y los estudiantes reciben correo y notificación; las pagadas quedan en Finanzas → Devoluciones.",
+          "body": "El tutor dejará de aparecer en búsquedas y no podrá aceptar nuevas sesiones. Sus tutorías pendientes y programadas que aún no empiezan se cancelan: se borra el evento de Calendar y los estudiantes reciben correo y notificación; las pagadas quedan en Dinero → Devoluciones.",
           "confirm": "Confirmar suspensión",
           "reasonLabel": "Razón de la suspensión (queda en el log)"
         },
@@ -2512,7 +2504,7 @@
         "assigned": "{count} materia(s) asignada(s) como Approved.",
         "courseStatus": "Materia marcada como {status}.",
         "reminded": "Recordatorio de horario enviado a {email}.",
-        "suspendRefundsPending": "{count} estaba(n) pagada(s): quedan pendientes en Finanzas → Devoluciones."
+        "suspendRefundsPending": "{count} estaba(n) pagada(s): quedan pendientes en Dinero → Devoluciones."
       },
       "errors": {
         "loadFailed": "No se pudo cargar el tutor",
@@ -2669,7 +2661,11 @@
         "netValue": "{net} · {count} tutorías",
         "rating": "{rating} ({count})"
       },
-      "seeSessions": "Ver las tutorías de {range}"
+      "seeSessions": "Ver las tutorías de {range}",
+      "tabs": {
+        "summary": "Resumen",
+        "growth": "Recompra y rentabilidad"
+      }
     },
     "courses": {
       "title": "Materias",
@@ -2756,8 +2752,7 @@
       },
       "tabs": {
         "catalog": "Catálogo",
-        "suggestions": "Sugerencias",
-        "courseRequests": "Solicitudes de materia"
+        "suggestions": "Sugerencias"
       },
       "courseRequests": {
         "title": "Solicitudes de materia",
@@ -2901,7 +2896,7 @@
       },
       "packages": {
         "title": "Paquetes de horas",
-        "subtitle": "Acuerdos de varias horas de un estudiante con un tutor en una materia. Si al cerrar el paquete tomó menos horas de las que necesita su descuento, debe devolver la diferencia: regístrala en Finanzas como otro ingreso cuando la pague. El pago al tutor no cambia.",
+        "subtitle": "Acuerdos de varias horas de un estudiante con un tutor en una materia. Si al cerrar el paquete tomó menos horas de las que necesita su descuento, debe devolver la diferencia: regístrala en Dinero → Movimientos como otro ingreso cuando la pague. El pago al tutor no cambia.",
         "empty": "Todavía no hay paquetes. Se crean desde el formulario al registrar la primera tutoría.",
         "close": "Cerrar paquete",
         "confirmClose": "¿Cerrar este paquete? Ya no se podrán registrar más tutorías con él.",
@@ -3086,6 +3081,12 @@
         "dialogTitle": "Pagar tutores: {title}",
         "dialogHint": "Falta transferir {remaining}. Registra un pago por tutor con su cuenta, fecha y comprobante.",
         "tutorLine": "le corresponde {owed}, pagado {paid}, falta {remaining}"
+      },
+      "trace": {
+        "account": "Desde {account}",
+        "by": "Registró {name}",
+        "viewProof": "Ver comprobante",
+        "proofError": "No se pudo abrir el comprobante. Inténtalo de nuevo."
       }
     },
     "audit": {
@@ -3185,8 +3186,7 @@
       }
     },
     "growth": {
-      "title": "Crecimiento",
-      "subtitle": "Recompra, cohortes y rentabilidad por materia. Los datos se guardan 5 min en caché; «Refrescar» trae datos nuevos.",
+      "subtitle": "Usuarios activos, recompra, cohortes y rentabilidad por materia. La ventana es de los últimos días que elijas; los datos se guardan 5 min en caché y «Refrescar» los recalcula.",
       "refresh": "Refrescar",
       "range": {
         "30d": "30d",
@@ -3322,7 +3322,9 @@
         "d30": "30 días",
         "d60": "60 días",
         "d90": "90 días",
-        "empty": "Sin cohortes en este rango."
+        "empty": "Sin cohortes en este rango.",
+        "lowVolume": "Todavía no hay volumen para leer cohortes: {count} estudiantes nuevos en el último año (se muestran solas desde {min}).",
+        "showAnyway": "Ver de todos modos"
       },
       "profitability": {
         "title": "Rentabilidad por materia",
@@ -3350,11 +3352,9 @@
         "cohorts": "Fallaron las cohortes",
         "profitability": "Falló la rentabilidad"
       },
-      "rangeScope": "Rango (recompra y rentabilidad)"
+      "rangeScope": "Ventana (recompra y rentabilidad)"
     },
     "users": {
-      "title": "Usuarios",
-      "subtitle": "Directorio de todos los usuarios. Información confidencial — solo visible para admins.",
       "tabs": {
         "all": "Todos",
         "students": "Estudiantes",
@@ -3384,7 +3384,9 @@
         "admin": "Admin",
         "tutor": "Tutor",
         "student": "Estudiante",
-        "suspended": "Suspendido"
+        "suspended": "Suspendido",
+        "applicationPending": "Postulación pendiente",
+        "applicationRejected": "Postulación rechazada"
       },
       "status": {
         "Completed": "Completada",
@@ -3394,7 +3396,7 @@
         "Rejected": "Rechazada"
       },
       "detail": {
-        "back": "Volver a usuarios",
+        "back": "Volver a Personas",
         "backToList": "Volver al listado",
         "loadError": "No se pudo cargar el usuario",
         "emailVerified": "Correo verificado",
@@ -3449,7 +3451,25 @@
         },
         "recentAsStudent": "Sesiones recientes (estudiante)",
         "recentAsTutor": "Sesiones recientes (tutor)",
-        "noSessions": "Sin sesiones."
+        "noSessions": "Sin sesiones.",
+        "tabs": {
+          "overview": "Actividad",
+          "tutor": "Tutor"
+        }
+      }
+    },
+    "people": {
+      "title": "Personas",
+      "subtitle": "Todas las cuentas y los tutores en un solo lugar. Cada persona tiene una sola ficha, con su actividad y, si es tutor, su gestión. Información confidencial: solo para admins.",
+      "tabs": {
+        "directory": "Directorio",
+        "tutors": "Tutores",
+        "requests": "Solicitudes",
+        "recruitment": "Reclutamiento"
+      },
+      "requests": {
+        "applicationsTitle": "Postulaciones de tutor",
+        "applicationsHint": "Personas que piden ser tutores. Abre cada una para aprobar sus materias o rechazarla."
       }
     },
     "news": {
@@ -3712,6 +3732,15 @@
         "instagramBy": "por {name}",
         "hint": "Subir a Instagram se hace a mano: aquí solo se confirma. Queda guardado en la pieza y content-creator también lo ve.",
         "noPiece": "Este post no tiene su pieza en content-creator, así que no tiene agenda."
+      }
+    },
+    "marketing": {
+      "title": "Marketing",
+      "subtitle": "Lo que usamos para atraer estudiantes: piezas de redes sociales, cupones de descuento y noticias de la app.",
+      "tabs": {
+        "posts": "Redes sociales",
+        "coupons": "Cupones",
+        "news": "Noticias"
       }
     },
     "events": {
@@ -4469,14 +4498,14 @@
           "reasonLabel": "Motivo",
           "reasonPlaceholder": "Ej.: el tutor no se presentó y el estudiante pidió cancelar",
           "reasonHint": "Mínimo {min} caracteres. El tutor y el estudiante lo verán en el correo.",
-          "whatHappens": "Al confirmar: la tutoría queda cancelada, se borra el evento de Google Calendar (y su Meet), y el tutor y el estudiante reciben el correo y la notificación. Si estaba pagada, el estudiante elige cómo recibir la devolución desde su historial y aparece en Finanzas → Devoluciones.",
+          "whatHappens": "Al confirmar: la tutoría queda cancelada, se borra el evento de Google Calendar (y su Meet), y el tutor y el estudiante reciben el correo y la notificación. Si estaba pagada, el estudiante elige cómo recibir la devolución desde su historial y aparece en Dinero → Devoluciones.",
           "submit": "Confirmar cancelación",
           "submitting": "Cancelando…",
           "confirm": "¿Cancelar esta tutoría de {course}? Se les avisará al tutor y al estudiante. No se puede deshacer.",
           "done": "Listo: la tutoría quedó cancelada.",
           "calendarFailed": "No se pudo borrar el evento de Google Calendar. Bórralo a mano en el calendario de Calico.",
           "emailsFailed": "No se pudieron enviar {count} correo(s); avísales por otro medio.",
-          "refundPending": "La tutoría estaba pagada: queda pendiente en Finanzas → Devoluciones. El estudiante puede elegir el método de devolución desde su historial.",
+          "refundPending": "La tutoría estaba pagada: queda pendiente en Dinero → Devoluciones. El estudiante puede elegir el método de devolución desde su historial.",
           "blocked": {
             "TUTOR_ALREADY_PAID": "Al tutor ya se le pagó esta tutoría; no se puede cancelar desde aquí."
           },
@@ -4570,10 +4599,11 @@
       }
     },
     "finance": {
-      "title": "Finanzas",
-      "subtitle": "Cuánta plata tiene Calico, cuánto le debe a tutores y cuánto ganó, desde la fecha de corte. Cada movimiento queda con su comprobante y nada se borra: los errores se corrigen con un reverso.",
+      "title": "Dinero",
+      "subtitle": "Cuánta plata tiene Calico, cuánto le debe a tutores y cuánto ganó, desde la fecha de corte; los pagos a tutores y las devoluciones se hacen aquí.",
       "tabs": {
         "summary": "Resumen",
+        "payouts": "Pagar a tutores",
         "entries": "Movimientos",
         "refunds": "Devoluciones",
         "settings": "Configuración"
@@ -4681,7 +4711,7 @@
           "total": "Ganancia",
           "byCategory": "Gastos del mes por categoría"
         },
-        "owedLink": "Ver y pagar en Pagos a tutores"
+        "owedLink": "Ver y pagar en la pestaña Pagar a tutores"
       },
       "entries": {
         "filters": {
@@ -4740,7 +4770,7 @@
       },
       "refunds": {
         "pendingTitle": "Tutorías canceladas por devolver",
-        "pendingHint": "Pagos cobrados de tutorías canceladas o rechazadas que no se han devuelto. Los repasos se devuelven desde la pestaña Pagos de cada evento.",
+        "pendingHint": "Pagos cobrados de tutorías canceladas o rechazadas que no se han devuelto.",
         "pendingEmpty": "No hay devoluciones pendientes.",
         "doneTitle": "Devoluciones hechas",
         "doneEmpty": "Todavía no hay devoluciones registradas.",
@@ -4758,7 +4788,11 @@
           "reason": "Motivo",
           "refundedAt": "Devuelto el",
           "refunded": "Devuelto"
-        }
+        },
+        "eventsTitle": "Repasos con reembolsos pendientes",
+        "eventsHint": "Pagos de repasos que hay que devolver (repaso o inscripción cancelados, cobros duplicados). Se registran en la pestaña Pagos de cada repaso.",
+        "eventsRow": "{count} pago(s) por devolver · {amount} · repaso del {date}",
+        "eventsOpen": "Ir a los pagos del repaso"
       },
       "settings": {
         "title": "Libro de movimientos",

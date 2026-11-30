@@ -4,9 +4,9 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Images, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { MarketingPostService } from '../../../services/core/MarketingPostService';
-import { useI18n } from '../../../../lib/i18n';
-import routes from '../../../../routes';
+import { MarketingPostService } from '@/app/services/core/MarketingPostService';
+import { useI18n } from '@/lib/i18n';
+import routes from '@/routes';
 
 // A calendar day ('YYYY-MM-DD') at local noon, so no timezone shifts it to the day before.
 const dayToDate = (day) => new Date(`${day}T12:00:00`);
@@ -19,7 +19,7 @@ const dayToDate = (day) => new Date(`${day}T12:00:00`);
  * detail): its name, kind, when it was created, its planned publication date
  * and whether someone already marked it as published on Instagram.
  */
-export default function AdminPostsPage() {
+export default function PostsView() {
   const { t, formatDate } = useI18n();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +47,7 @@ export default function AdminPostsPage() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-lg font-bold text-gray-800">{t('admin.posts.title')}</h2>
+          <h3 className="text-base font-bold text-gray-800">{t('admin.posts.title')}</h3>
           <p className="text-xs text-gray-500">{t('admin.posts.subtitle')}</p>
         </div>
         <Button variant="outline" size="sm" className="self-start sm:self-auto" onClick={refresh} disabled={loading}>

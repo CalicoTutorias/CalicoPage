@@ -207,14 +207,6 @@ class AdminServiceClass {
     return { ok, status, ...(data || {}) };
   }
 
-  async metricsSessionHistory({ filter = 'all', from, to, limit = 25, offset = 0 } = {}) {
-    const params = new URLSearchParams({ status: filter, limit: String(limit), offset: String(offset) });
-    if (from) params.set('from', from);
-    if (to) params.set('to', to);
-    const { ok, status, data } = await authFetch(`${BASE}/metrics/session-history?${params}`);
-    return { ok, status, ...(data || {}) };
-  }
-
   /** Period-bound metrics: { period, previousPeriod, buckets, summary, composition, rankings }. */
   async metricsPeriod({ from, to, bucket }) {
     const params = new URLSearchParams({ from, to, bucket });
@@ -363,6 +355,12 @@ class AdminServiceClass {
   }
 
   /** `transfer` = { accountId, paidAt, proofS3Key } of the transfer (finance ledger). */
+  /** Short-lived URL of the proof of the transfer that paid this payment out. */
+  async getPayoutProofUrl(paymentId) {
+    const { ok, status, data } = await authFetch(`${BASE}/payouts/${paymentId}/proof`);
+    return { ok, status, ...(data || {}) };
+  }
+
   async markPayoutPaid(paymentId, note, transfer = {}) {
     const { ok, status, data } = await authFetch(`${BASE}/payouts/${paymentId}/mark-paid`, {
       method: 'POST',

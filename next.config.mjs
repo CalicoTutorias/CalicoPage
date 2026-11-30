@@ -82,6 +82,34 @@ const nextConfig = {
         destination: '/tutor/materias',
         permanent: false,
       },
+      // Admin: secciones que se unieron (14 → 9 entradas). Las rutas viejas
+      // siguen sirviendo: llevan a su sub-pestaña. El orden importa: las que
+      // miran ?tab= van antes que la genérica de la misma ruta.
+      { source: '/home/admin/growth', destination: '/home/admin/dashboard?tab=growth', permanent: false },
+      { source: '/home/admin/payouts', destination: '/home/admin/finanzas?tab=payouts', permanent: false },
+      { source: '/home/admin/coupons', destination: '/home/admin/marketing?tab=coupons', permanent: false },
+      { source: '/home/admin/news', destination: '/home/admin/marketing?tab=news', permanent: false },
+      { source: '/home/admin/posts', destination: '/home/admin/marketing', permanent: false },
+      {
+        source: '/home/admin/tutors',
+        has: [{ type: 'query', key: 'tab', value: 'recruitment' }],
+        destination: '/home/admin/users?tab=recruitment',
+        permanent: false,
+      },
+      {
+        source: '/home/admin/tutors',
+        has: [{ type: 'query', key: 'tab', value: '(active|suspended)' }],
+        destination: '/home/admin/users?tab=tutors',
+        permanent: false,
+      },
+      { source: '/home/admin/tutors', destination: '/home/admin/users?tab=requests', permanent: false },
+      { source: '/home/admin/tutors/:userId', destination: '/home/admin/users/:userId?tab=tutor', permanent: false },
+      {
+        source: '/home/admin/courses',
+        has: [{ type: 'query', key: 'tab', value: 'courseRequests' }],
+        destination: '/home/admin/users?tab=requests',
+        permanent: false,
+      },
     ];
   },
 

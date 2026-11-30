@@ -23,6 +23,7 @@ jest.mock('@/lib/prisma', () => ({
   default: {
     user: { findUnique: jest.fn(), findMany: jest.fn(), count: jest.fn() },
     tutorCourse: { findMany: jest.fn() },
+    tutorApplication: { findFirst: jest.fn().mockResolvedValue(null) },
     session: { findMany: jest.fn() },
     studentReview: { findMany: jest.fn() },
     review: { findMany: jest.fn() },

@@ -12,6 +12,7 @@ import en from '@/lib/i18n/locales/en.json';
 jest.mock('next/navigation', () => ({
   useParams: () => ({ id: 'ev-1' }),
   useRouter: () => ({ push: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 jest.mock('@/app/services/core/AdminEventService', () => {

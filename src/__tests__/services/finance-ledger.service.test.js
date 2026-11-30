@@ -34,6 +34,8 @@ jest.mock('@/lib/repositories/finance.repository', () => ({
   heldSessionPayments: jest.fn(),
   pendingTutorShares: jest.fn(),
   pendingEventRefunds: jest.fn(),
+  pendingEventRefundsByEvent: jest.fn(),
+  sessionRefundQueue: jest.fn(),
   findPaymentForRefund: jest.fn(),
   markSessionPaymentRefunded: jest.fn(),
 }));
@@ -337,5 +339,19 @@ describe('getSummary', () => {
   it('asks to configure the ledger first', async () => {
     repo.getSettings.mockResolvedValue(null);
     await expect(service.getSummary()).rejects.toMatchObject({ code: 'NOT_CONFIGURED' });
+  });
+});
+
+describe('listSessionRefunds', () => {
+  it('puts the repasos with refunds waiting next to the tutoring refunds', async () => {
+    repo.sessionRefundQueue.mockResolvedValue({ pending: [], refunded: [] });
+    repo.pendingEventRefundsByEvent.mockResolvedValue([
+      { eventId: 'ev-1', title: 'Repaso EDA', startsAt: new Date('2026-11-20T15:00:00Z'), count: 2, amount: 72000 },
+    ]);
+
+    const out = await service.listSessionRefunds();
+
+    expect(out.pending).toEqual([]);
+    expect(out.events).toEqual([expect.objectContaining({ eventId: 'ev-1', count: 2, amount: 72000 })]);
   });
 });

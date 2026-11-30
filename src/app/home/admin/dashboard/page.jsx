@@ -1,240 +1,43 @@
 'use client';
 
+import { Suspense } from 'react';
+import { useI18n } from '@/lib/i18n';
+import AdminTabs, { AdminTabsFallback, useAdminTab } from '../_components/AdminTabs';
+import MetricsSummary from '../_components/metrics/MetricsSummary';
+import GrowthView from '../_components/metrics/GrowthView';
+import { INK } from '../eventos/_components/ui';
+
+const METRICS_TABS = ['summary', 'growth'];
+
 /**
- * Admin metrics. One period (picker at the top) drives everything below it:
- * the KPIs against the previous period of the same size, the activity and
- * earnings chart by week or month, where the net came from, the rankings
- * and the repasos; the sessions themselves are listed in Tutorías, linked
- * from here with the same dates. Sessions and their money count on the
- * day they are given, in Bogotá time (src/lib/metrics/period.js); what has
- * not happened yet is shown apart, as a projection.
+ * /home/admin/dashboard — Métricas, en dos sub-pestañas:
+ *   - summary: actividad y ganancia del periodo (KPIs, gráfica, de dónde sale
+ *              el neto, rankings y repasos)
+ *   - growth:  recompra, cohortes y rentabilidad por materia (ex Crecimiento)
  */
-
-import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { CalendarCheck, CircleDollarSign, Inbox, ListChecks, PiggyBank, RefreshCcw, Users, XCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { AdminService } from '../../../services/core/AdminService';
-import { useI18n } from '../../../../lib/i18n';
-import routes from '../../../../routes';
-import { DEFAULT_PRESET, addDays, formatDay, parseDay, presetPeriod } from '@/lib/metrics/period';
-import PeriodPicker from '../_components/metrics/PeriodPicker';
-import PeriodKpi from '../_components/metrics/PeriodKpi';
-import ActivityChart from '../_components/metrics/ActivityChart';
-import NetComposition from '../_components/metrics/NetComposition';
-import RankingCard from '../_components/metrics/RankingCard';
-import { pct, rangeLabel } from '../_components/metrics/format';
-import EventEarningsTable from '../_components/EventEarningsTable';
-import { ERROR_BOX, MUTED } from '../eventos/_components/ui';
-
-/** Last day of a [from, to) range: Tutorías filters by inclusive days. */
-const lastDay = (toExclusive) => formatDay(addDays(parseDay(toExclusive), -1));
-
-export default function AdminDashboardPage() {
-  const { t, locale, formatCurrency } = useI18n();
-  const money = (n) => formatCurrency(n, 'COP');
-
-  const [preset, setPreset] = useState(DEFAULT_PRESET);
-  const [bucketOverride, setBucketOverride] = useState(null);
-  const [selected, setSelected] = useState(null); // bucket picked on the chart
-  // Last settled response, tagged with the period and reload it answers:
-  // skeletons while the period changes, only the button spins on "Refrescar".
-  const [result, setResult] = useState(null);
-  const [reload, setReload] = useState(0);
-
-  const base = useMemo(() => presetPeriod(preset), [preset]);
-  const bucket = bucketOverride ?? base.bucket;
-  const period = useMemo(() => ({ from: base.from, to: base.to, bucket }), [base.from, base.to, bucket]);
-  const periodKey = `${period.from}|${period.to}|${period.bucket}`;
-
-  useEffect(() => {
-    let ignore = false;
-    const key = { period: periodKey, reload };
-    Promise.all([
-      AdminService.metricsPeriod(period),
-      AdminService.metricsOverview(),
-      AdminService.metricsEventEarnings({ from: period.from, to: period.to }),
-    ])
-      .then(([periodRes, ovRes, eventsRes]) => {
-        if (ignore) return;
-        setResult({
-          ...key,
-          data: periodRes.success ? periodRes : null,
-          error: periodRes.success ? '' : t('admin.metrics.errors.period'),
-          // The "right now" strip and the repasos table degrade on their own.
-          overview: ovRes.success ? ovRes : null,
-          eventEarnings: eventsRes.success ? eventsRes : null,
-          eventsError: !eventsRes.success,
-        });
-      })
-      .catch(() => {
-        if (!ignore) setResult({ ...key, data: null, error: t('admin.metrics.errors.period'), overview: null, eventEarnings: null, eventsError: true });
-      });
-    return () => { ignore = true; };
-  }, [period, periodKey, reload, t]);
-
-  const loading = result?.period !== periodKey;
-  const refreshing = !loading && result.reload !== reload;
-  const data = loading ? null : result.data;
-  const overview = loading ? null : result.overview;
-  const eventEarnings = loading ? null : result.eventEarnings;
-  const eventsError = !loading && result.eventsError;
-  const error = loading ? '' : result.error;
-
-  const changePreset = (next) => {
-    setPreset(next);
-    setBucketOverride(null);
-    setSelected(null);
-  };
-  const changeBucket = (next) => {
-    setBucketOverride(next);
-    setSelected(null);
-  };
-
-  const cur = data?.summary?.current;
-  const prev = data?.summary?.previous;
-  const prevLabel = data ? rangeLabel(data.previousPeriod.from, data.previousPeriod.to, locale) : '';
-  const busy = loading || !data;
-  // The bar picked on the chart, or the whole period.
-  const sessionsRange = selected ?? period;
+function AdminMetricsView() {
+  const { t } = useI18n();
+  const [tab, setTab] = useAdminTab(METRICS_TABS, 'summary');
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Header: the one period control */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-[var(--calico-ink)]">{t('admin.dashboard.title')}</h2>
-          <p className={`text-xs ${MUTED}`}>
-            {data ? t('admin.metrics.period.showing', { range: rangeLabel(data.period.from, data.period.to, locale) }) : ' '}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <PeriodPicker
-            preset={preset}
-            period={period}
-            bucket={bucket}
-            onPreset={changePreset}
-            onBucket={changeBucket}
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setReload((n) => n + 1)}
-            disabled={refreshing || loading}
-            title={t('admin.dashboard.cacheNote')}
-          >
-            <RefreshCcw className={refreshing ? 'animate-spin' : ''} />
-            {t('admin.dashboard.refresh')}
-          </Button>
-        </div>
-      </div>
-
-      {error && <p className={ERROR_BOX}>{error}</p>}
-
-      {/* KPIs of the period vs the previous one */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <PeriodKpi
-          icon={CalendarCheck}
-          label={t('admin.metrics.kpi.held')}
-          value={cur?.held ?? 0}
-          current={cur?.held}
-          previous={prev?.held}
-          previousLabel={prevLabel}
-          loading={busy}
-          sub={cur && t('admin.metrics.kpi.heldSub', { hours: cur.hoursHeld, upcoming: cur.upcoming })}
-        />
-        <PeriodKpi
-          icon={CircleDollarSign}
-          label={t('admin.metrics.kpi.gross')}
-          value={money(cur?.gross)}
-          current={cur?.gross}
-          previous={prev?.gross}
-          previousLabel={prevLabel}
-          loading={busy}
-          sub={cur && (cur.sessions.discount > 0
-            ? t('admin.metrics.kpi.grossSubDiscount', { sessions: money(cur.sessions.gross), events: money(cur.events.collected), discount: money(cur.sessions.discount) })
-            : t('admin.metrics.kpi.grossSub', { sessions: money(cur.sessions.gross), events: money(cur.events.collected) }))}
-        />
-        <PeriodKpi
-          icon={PiggyBank}
-          label={t('admin.metrics.kpi.net')}
-          value={money(cur?.calicoNet)}
-          current={cur?.calicoNet}
-          previous={prev?.calicoNet}
-          previousLabel={prevLabel}
-          loading={busy}
-          sub={cur && (cur.projected.calicoNet > 0
-            ? t('admin.metrics.kpi.netSubProjected', { margin: pct(cur.margin, locale), projected: money(cur.projected.calicoNet) })
-            : t('admin.metrics.kpi.netSub', { margin: pct(cur.margin, locale) }))}
-        />
-        <PeriodKpi
-          icon={XCircle}
-          label={t('admin.metrics.kpi.cancellation')}
-          value={pct(cur?.cancellationRate, locale)}
-          current={cur?.cancellationRate}
-          previous={prev?.cancellationRate}
-          lowerIsBetter
-          previousLabel={prevLabel}
-          loading={busy}
-          sub={cur && t('admin.metrics.kpi.cancellationSub', { canceled: cur.canceled, total: cur.held + cur.canceled })}
-        />
-      </div>
-
-      {/* Right now: not tied to the period */}
-      {overview && (
-        <p className={`text-xs ${MUTED} flex items-center gap-4 flex-wrap`}>
-          <span className="inline-flex items-center gap-1">
-            <Users className="w-3.5 h-3.5" aria-hidden="true" />
-            {t('admin.metrics.now.activeTutors', {
-              count: overview.activeTutors ?? '—',
-              days: overview.activeTutorsWindowDays ?? 7,
-            })}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Inbox className="w-3.5 h-3.5" aria-hidden="true" />
-            {t('admin.metrics.now.pendingApplications', { count: overview.pendingApplications ?? 0 })}
-          </span>
-        </p>
-      )}
-
-      {/* Activity and earnings + where the net came from */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-3">
-        <div className="xl:col-span-2">
-          <ActivityChart
-            buckets={data?.buckets}
-            bucket={data?.period?.bucket ?? bucket}
-            loading={busy}
-            selectedKey={selected?.key ?? null}
-            onSelect={setSelected}
-          />
-        </div>
-        <NetComposition items={data?.composition} summary={cur} loading={busy} />
-      </div>
-
-      {/* Rankings of the period */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-        <RankingCard title={t('admin.metrics.ranking.courses')} items={data?.rankings?.courses} loading={busy} />
-        <RankingCard
-          title={t('admin.metrics.ranking.tutors')}
-          items={data?.rankings?.tutors}
-          loading={busy}
-          hrefOf={(tutor) => routes.ADMIN_TUTOR_DETAIL(tutor.id)}
-        />
-      </div>
-
-      {/* Repasos of the period — the "repasos" part of the net */}
-      <EventEarningsTable data={eventEarnings} loading={loading} error={eventsError} />
-
-      {/* The sessions behind every number above live in Tutorías (one list,
-          with detail, material and actions): link there with the dates set. */}
-      <div className="flex justify-end">
-        <Button asChild variant="outline" size="sm">
-          <Link href={routes.ADMIN_SESSIONS_RANGE(sessionsRange.from, lastDay(sessionsRange.to))}>
-            <ListChecks />
-            {t('admin.metrics.seeSessions', { range: rangeLabel(sessionsRange.from, sessionsRange.to, locale) })}
-          </Link>
-        </Button>
-      </div>
+      <h2 className={`text-lg font-bold ${INK}`}>{t('admin.dashboard.title')}</h2>
+      <AdminTabs
+        ariaLabel={t('admin.dashboard.title')}
+        active={tab}
+        onChange={setTab}
+        items={METRICS_TABS.map((key) => ({ key, label: t(`admin.metrics.tabs.${key}`) }))}
+      />
+      {tab === 'summary' && <MetricsSummary />}
+      {tab === 'growth' && <GrowthView />}
     </div>
+  );
+}
+
+export default function AdminDashboardPage() {
+  return (
+    <Suspense fallback={<AdminTabsFallback />}>
+      <AdminMetricsView />
+    </Suspense>
   );
 }

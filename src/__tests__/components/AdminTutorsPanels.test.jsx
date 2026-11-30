@@ -1,11 +1,11 @@
 /**
- * Tutores → Reclutamiento y Materias → Solicitudes de materia.
+ * Personas → Reclutamiento y Personas → Solicitudes (materias que pide un tutor).
  */
 
 import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import RecruitmentPanel from '@/app/home/admin/tutors/_components/RecruitmentPanel';
-import CourseRequestsPanel from '@/app/home/admin/courses/_components/CourseRequestsPanel';
+import RecruitmentPanel from '@/app/home/admin/users/_components/RecruitmentPanel';
+import CourseRequestsPanel from '@/app/home/admin/users/_components/CourseRequestsPanel';
 import { AdminService } from '@/app/services/core/AdminService';
 
 const en = require('@/lib/i18n/locales/en.json');
@@ -21,7 +21,7 @@ jest.mock('@/app/services/core/AdminService', () => {
   return { __esModule: true, AdminService, default: AdminService };
 });
 // El detalle de suscripciones tiene su propio fetch; aquí no interesa.
-jest.mock('@/app/home/admin/tutors/_components/CourseNotifySubscriptions', () => () => null);
+jest.mock('@/app/home/admin/users/_components/CourseNotifySubscriptions', () => () => null);
 
 const demandRow = (over) => ({
   courseId: 'c', courseCode: 'X', courseName: 'X', waiting: 1, oldestAt: '2026-11-01T00:00:00.000Z',
@@ -50,7 +50,7 @@ describe('RecruitmentPanel', () => {
     expect(screen.getByText('2 courses without a visible tutor · 7 students waiting')).toBeInTheDocument();
 
     expect(within(row('MATE1203')).getByRole('link', { name: '1 to review' }))
-      .toHaveAttribute('href', '/home/admin/courses?tab=courseRequests');
+      .toHaveAttribute('href', '/home/admin/users?tab=requests');
   });
 
   it('says all caught up when nobody is waiting', async () => {

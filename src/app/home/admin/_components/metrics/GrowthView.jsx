@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCcw, UserCheck, Users } from 'lucide-react';
-import { AdminService } from '../../../services/core/AdminService';
-import { useI18n } from '../../../../lib/i18n';
-import DimensionFilter from '../_components/DimensionFilter';
-import RetentionKpis from '../_components/RetentionKpis';
-import CohortTable from '../_components/CohortTable';
-import CourseProfitabilityTable from '../_components/CourseProfitabilityTable';
-import KpiCard from '../_components/KpiCard';
-import MetricInfo from '../_components/MetricInfo';
-import AdminTabs from '../_components/AdminTabs';
+import { AdminService } from '@/app/services/core/AdminService';
+import { useI18n } from '@/lib/i18n';
+import DimensionFilter from '../DimensionFilter';
+import RetentionKpis from '../RetentionKpis';
+import CohortTable from '../CohortTable';
+import CourseProfitabilityTable from '../CourseProfitabilityTable';
+import KpiCard from '../KpiCard';
+import MetricInfo from '../MetricInfo';
+import AdminTabs from '../AdminTabs';
 import { Button } from '@/components/ui/button';
 
 const RANGE_OPTIONS = [
@@ -23,7 +23,16 @@ const RANGE_OPTIONS = [
 // Cohorts are longitudinal — always look back a full year regardless of range.
 const COHORT_MONTHS = 12;
 
-export default function AdminGrowthPage() {
+// Below this many first-time students in the year, the cohort percentages are
+// noise (one student moves a cell by 10+ points): the table stays folded.
+const COHORT_MIN_STUDENTS = 30;
+
+/**
+ * Métricas → "Recompra y rentabilidad" (the former Crecimiento page): active
+ * users, repeat purchase, cohorts and profitability per course. Its window is
+ * rolling ("last N days") because repeat purchase only reads that way.
+ */
+export default function GrowthView() {
   const { t } = useI18n();
 
   // Segmentation options (loaded once from /api/majors).
@@ -42,6 +51,7 @@ export default function AdminGrowthPage() {
   const [loading,       setLoading]       = useState(true);
   const [refreshing,    setRefreshing]    = useState(false);
   const [error,         setError]         = useState('');
+  const [showCohorts,   setShowCohorts]   = useState(false);
 
   // ─── Load segmentation options ──────────────────────────────────────────
   useEffect(() => {
@@ -110,15 +120,14 @@ export default function AdminGrowthPage() {
 
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
+  const cohortStudents = cohorts.reduce((acc, c) => acc + (Number(c.newStudents) || 0), 0);
+
   return (
     <div className="flex flex-col gap-5">
 
       {/* Header / range selector */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-gray-800">{t('admin.growth.title')}</h2>
-          <p className="text-xs text-gray-500">{t('admin.growth.subtitle')}</p>
-        </div>
+        <p className="text-xs text-[var(--calico-body-muted)] max-w-2xl">{t('admin.growth.subtitle')}</p>
 
         <div className="flex items-center gap-2 flex-wrap">
           {/* El rango aplica a recompra y rentabilidad; usuarios activos usa
@@ -191,8 +200,22 @@ export default function AdminGrowthPage() {
         <RetentionKpis data={retention} loading={loading} />
       </div>
 
-      {/* Cohortes */}
-      <CohortTable cohorts={cohorts} loading={loading} />
+      {/* Cohortes: plegadas mientras no haya volumen para leerlas */}
+      {loading || cohortStudents >= COHORT_MIN_STUDENTS || showCohorts ? (
+        <CohortTable cohorts={cohorts} loading={loading} />
+      ) : (
+        <div className="bg-white rounded-[var(--radius-xl)] border border-[var(--calico-slate-200)] p-4 flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h3 className="text-sm font-semibold text-[var(--calico-ink)]">{t('admin.growth.cohorts.title')}</h3>
+            <p className="text-xs text-[var(--calico-body-muted)]">
+              {t('admin.growth.cohorts.lowVolume', { count: cohortStudents, min: COHORT_MIN_STUDENTS })}
+            </p>
+          </div>
+          <Button size="sm" variant="outline" onClick={() => setShowCohorts(true)}>
+            {t('admin.growth.cohorts.showAnyway')}
+          </Button>
+        </div>
+      )}
 
       {/* Rentabilidad por materia */}
       <CourseProfitabilityTable items={profitability} loading={loading} days={rangeDays} />

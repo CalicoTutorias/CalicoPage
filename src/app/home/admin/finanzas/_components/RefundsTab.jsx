@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useId, useState } from 'react';
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import routes from '@/routes';
 import { AdminFinanceService } from '@/app/services/core/AdminFinanceService';
 import { useI18n } from '@/lib/i18n';
 import ConfirmDialog from '../../eventos/_components/ConfirmDialog';
@@ -12,16 +14,17 @@ import TransferFields, { buildTransfer, emptyTransfer } from './TransferFields';
 import { errorText } from './format';
 
 /**
- * Tutoring payments of sessions that were canceled or rejected and not
- * refunded yet, plus the refunds already made. Refunds of repasos stay in
- * each event's Payments tab.
+ * Every refund still to make, on one screen: tutoring payments of sessions
+ * that were canceled or rejected (refunded right here) and the repasos with
+ * payments waiting for theirs (recorded in each repaso's Pagos tab, linked),
+ * plus the tutoring refunds already made.
  */
 export default function RefundsTab() {
   const { t, formatCurrency, formatDate } = useI18n();
   const money = (n) => formatCurrency(n ?? 0, 'COP');
   const uid = useId();
   const id = (n) => `${uid}-${n}`;
-  const [data, setData] = useState({ status: 'loading', pending: [], refunded: [], error: null });
+  const [data, setData] = useState({ status: 'loading', pending: [], refunded: [], events: [], error: null });
   const [refunding, setRefunding] = useState(null);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -31,8 +34,8 @@ export default function RefundsTab() {
 
   const apply = useCallback((res) => {
     setData(res.success
-      ? { status: 'ready', pending: res.pending, refunded: res.refunded, error: null }
-      : { status: 'error', pending: [], refunded: [], error: errorText(t, res) });
+      ? { status: 'ready', pending: res.pending, refunded: res.refunded, events: res.events || [], error: null }
+      : { status: 'error', pending: [], refunded: [], events: [], error: errorText(t, res) });
   }, [t]);
 
   const load = useCallback(() => AdminFinanceService.listSessionRefunds().then(apply), [apply]);
@@ -101,6 +104,28 @@ export default function RefundsTab() {
 
   return (
     <div className="flex flex-col gap-5">
+      {data.events.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className={`text-sm font-bold ${INK}`}>{t('admin.finance.refunds.eventsTitle')}</h2>
+          <p className={`text-xs ${MUTED}`}>{t('admin.finance.refunds.eventsHint')}</p>
+          <ul className={`${CARD} divide-y divide-[var(--calico-slate-100)]`}>
+            {data.events.map((e) => (
+              <li key={e.eventId} className="flex items-center justify-between gap-3 flex-wrap px-4 py-3">
+                <div className="min-w-0">
+                  <p className={`text-sm font-semibold ${INK}`}>{e.title}</p>
+                  <p className={`text-xs ${MUTED}`}>
+                    {t('admin.finance.refunds.eventsRow', { count: e.count, amount: money(e.amount), date: formatDate(e.startsAt) })}
+                  </p>
+                </div>
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`${routes.ADMIN_EVENT_DETAIL(e.eventId)}?tab=payments`}>{t('admin.finance.refunds.eventsOpen')}</Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className="flex flex-col gap-2">
         <h2 className={`text-sm font-bold ${INK}`}>{t('admin.finance.refunds.pendingTitle')}</h2>
         <p className={`text-xs ${MUTED}`}>{t('admin.finance.refunds.pendingHint')}</p>

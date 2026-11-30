@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft, Ban, BellRing, Check, ClipboardList, Copy, EyeOff, Pencil, Send, Trash2,
 } from 'lucide-react';
@@ -26,7 +26,7 @@ import {
   CARD, CHIP, ERROR_BOX, INFO_BOX, INK, INPUT, LABEL, MUTED, SUCCESS_BOX, TONE, errorKey,
 } from '../_components/ui';
 
-// Tutor payouts live in Pagos a tutores → Repasos (/home/admin/payouts).
+// Tutor payouts live in Dinero → Pagar a tutores → Repasos (/home/admin/finanzas?tab=payouts).
 const TABS = ['registrations', 'payments', 'materials', 'survey'];
 /** Approval events are paid outside Wompi: there are no payments to show. */
 const APPROVAL_TABS = TABS.filter((key) => key !== 'payments');
@@ -69,7 +69,12 @@ export default function AdminEventDetailPage() {
   const [event, setEvent] = useState(null);
   const [loadError, setLoadError] = useState(null); // i18n key of the load failure
   const [editing, setEditing] = useState(false);
-  const [tab, setTab] = useState('registrations');
+  // ?tab= opens a tab directly (Dinero → Devoluciones links to "payments").
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState(() => {
+    const wanted = searchParams?.get('tab');
+    return [...TABS, ...APPROVAL_TABS].includes(wanted) ? wanted : 'registrations';
+  });
   const [notice, setNotice] = useState(null); // { tone, text }
 
   const [pending, setPending] = useState(null); // action awaiting confirmation
@@ -123,6 +128,7 @@ export default function AdminEventDetailPage() {
   const publicUrl = typeof window === 'undefined' ? publicPath : `${window.location.origin}${publicPath}`;
   const posterUrl = typeof window === 'undefined' ? POSTER_PATH : `${window.location.origin}${POSTER_PATH}`;
   const tabs = event.requiresApproval ? APPROVAL_TABS : TABS;
+  const activeTab = tabs.includes(tab) ? tab : 'registrations';
 
   // ─── Actions ─────────────────────────────────────────────────────────
 
@@ -391,11 +397,11 @@ export default function AdminEventDetailPage() {
         <section className="flex flex-col gap-3">
           <AdminTabs
             ariaLabel={t('admin.events.title')}
-            active={tab}
+            active={activeTab}
             onChange={setTab}
             items={tabs.map((key) => ({ key, label: t(`admin.events.detail.tabs.${key}`) }))}
           />
-          {tab === 'registrations' && (
+          {activeTab === 'registrations' && (
             <RegistrationsTab
               eventId={event.id}
               slug={event.slug}
@@ -403,9 +409,9 @@ export default function AdminEventDetailPage() {
               canReview={event.status === 'Published'}
             />
           )}
-          {tab === 'payments' && !event.requiresApproval && <PaymentsTab eventId={event.id} />}
-          {tab === 'materials' && <MaterialsTab eventId={event.id} canUpload={event.status === 'Published'} />}
-          {tab === 'survey' && <SurveyTab eventId={event.id} sessions={event.sessions} />}
+          {activeTab === 'payments' && !event.requiresApproval && <PaymentsTab eventId={event.id} />}
+          {activeTab === 'materials' && <MaterialsTab eventId={event.id} canUpload={event.status === 'Published'} />}
+          {activeTab === 'survey' && <SurveyTab eventId={event.id} sessions={event.sessions} />}
         </section>
       )}
 
