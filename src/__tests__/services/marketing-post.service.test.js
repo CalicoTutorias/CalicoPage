@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 
 describe('listPosts', () => {
-  it('test_should_return_valid_posts_newest_first_with_cover', async () => {
+  it('test_should_return_valid_posts_newest_first_without_image_urls', async () => {
     repo.listSlugs.mockResolvedValue(['viejo', 'nuevo']);
     repo.findManifest.mockImplementation(async (slug) => (slug === 'viejo'
       ? manifest(slug, { publishedAt: '2026-01-01T00:00:00.000Z' })
@@ -47,12 +47,35 @@ describe('listPosts', () => {
     const posts = await service.listPosts();
 
     expect(posts.map((p) => p.slug)).toEqual(['nuevo', 'viejo']);
+    expect(posts[0]).toMatchObject({ title: 'Post nuevo', format: 'carrusel', kind: null, slideCount: 2 });
+    // The list shows no previews: nothing is presigned for it.
+    expect(posts[0]).not.toHaveProperty('cover');
+    expect(repo.getFileUrl).not.toHaveBeenCalled();
+  });
+
+  it('test_should_list_published_pieces_from_the_database_without_reading_their_manifest', async () => {
+    repo.listSlugs.mockResolvedValue(['de-la-base', 'solo-en-s3', 'sin-publicar']);
+    pieceRepo.listAgendaBySlugs.mockResolvedValue([
+      {
+        slug: 'de-la-base', title: 'Repaso EDA', type: 'presentacion',
+        createdAt: new Date('2026-11-20T10:00:00Z'), publishedAt: new Date('2026-11-21T10:00:00Z'),
+        plannedFor: new Date('2026-11-22T00:00:00Z'), instagramPublishedAt: null, instagramPublishedBy: null,
+      },
+      // A piece whose publish never finished: only its manifest can tell.
+      { slug: 'sin-publicar', title: 'Borrador', type: 'historia', createdAt: new Date('2026-11-25T10:00:00Z'), publishedAt: null },
+    ]);
+    repo.findManifest.mockImplementation(async (slug) => (slug === 'solo-en-s3' ? manifest(slug) : null));
+
+    const posts = await service.listPosts();
+
+    expect(posts.map((p) => p.slug)).toEqual(['de-la-base', 'solo-en-s3']);
     expect(posts[0]).toMatchObject({
-      title: 'Post nuevo',
-      format: 'carrusel',
-      slideCount: 2,
-      cover: { name: '01.png', width: 1080, height: 1350, url: 'https://signed/nuevo/01.png' },
+      title: 'Repaso EDA', kind: 'presentacion', format: null, hasDocument: true,
+      plannedFor: '2026-11-22', publishedAt: '2026-11-21T10:00:00.000Z',
     });
+    // One S3 listing for the folders; the published piece costs no manifest read.
+    expect(repo.findManifest).not.toHaveBeenCalledWith('de-la-base');
+    expect(repo.findManifest).toHaveBeenCalledTimes(2);
   });
 
   it('test_should_skip_folders_without_manifest_or_with_invalid_one', async () => {
@@ -158,7 +181,7 @@ describe('video reels', () => {
 
     const [post] = await service.listPosts();
 
-    expect(post).toMatchObject({ format: 'video', slideCount: 1, videoDuration: 21.6, cover: { name: 'portada.png' } });
+    expect(post).toMatchObject({ format: 'video', slideCount: 1, videoDuration: 21.6 });
   });
 
   it('test_should_reject_video_format_without_mp4_and_mp4_on_other_formats', async () => {

@@ -3,28 +3,32 @@
 /**
  * Admin metrics. One period (picker at the top) drives everything below it:
  * the KPIs against the previous period of the same size, the activity and
- * earnings chart by week or month, where the net came from, the rankings,
- * the repasos and the session history. Sessions and their money count on the
+ * earnings chart by week or month, where the net came from, the rankings
+ * and the repasos; the sessions themselves are listed in Tutorías, linked
+ * from here with the same dates. Sessions and their money count on the
  * day they are given, in Bogotá time (src/lib/metrics/period.js); what has
  * not happened yet is shown apart, as a projection.
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarCheck, CircleDollarSign, Inbox, PiggyBank, RefreshCcw, Users, XCircle } from 'lucide-react';
+import Link from 'next/link';
+import { CalendarCheck, CircleDollarSign, Inbox, ListChecks, PiggyBank, RefreshCcw, Users, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminService } from '../../../services/core/AdminService';
 import { useI18n } from '../../../../lib/i18n';
 import routes from '../../../../routes';
-import { DEFAULT_PRESET, presetPeriod } from '@/lib/metrics/period';
+import { DEFAULT_PRESET, addDays, formatDay, parseDay, presetPeriod } from '@/lib/metrics/period';
 import PeriodPicker from '../_components/metrics/PeriodPicker';
 import PeriodKpi from '../_components/metrics/PeriodKpi';
 import ActivityChart from '../_components/metrics/ActivityChart';
 import NetComposition from '../_components/metrics/NetComposition';
 import RankingCard from '../_components/metrics/RankingCard';
 import { pct, rangeLabel } from '../_components/metrics/format';
-import SessionHistoryTable from '../_components/SessionHistoryTable';
 import EventEarningsTable from '../_components/EventEarningsTable';
 import { ERROR_BOX, MUTED } from '../eventos/_components/ui';
+
+/** Last day of a [from, to) range: Tutorías filters by inclusive days. */
+const lastDay = (toExclusive) => formatDay(addDays(parseDay(toExclusive), -1));
 
 export default function AdminDashboardPage() {
   const { t, locale, formatCurrency } = useI18n();
@@ -37,7 +41,6 @@ export default function AdminDashboardPage() {
   // skeletons while the period changes, only the button spins on "Refrescar".
   const [result, setResult] = useState(null);
   const [reload, setReload] = useState(0);
-  const [historyToken, setHistoryToken] = useState(0);
 
   const base = useMemo(() => presetPeriod(preset), [preset]);
   const bucket = bucketOverride ?? base.bucket;
@@ -92,6 +95,8 @@ export default function AdminDashboardPage() {
   const prev = data?.summary?.previous;
   const prevLabel = data ? rangeLabel(data.previousPeriod.from, data.previousPeriod.to, locale) : '';
   const busy = loading || !data;
+  // The bar picked on the chart, or the whole period.
+  const sessionsRange = selected ?? period;
 
   return (
     <div className="flex flex-col gap-4">
@@ -114,10 +119,7 @@ export default function AdminDashboardPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => {
-              setReload((n) => n + 1);
-              setHistoryToken((n) => n + 1);
-            }}
+            onClick={() => setReload((n) => n + 1)}
             disabled={refreshing || loading}
             title={t('admin.dashboard.cacheNote')}
           >
@@ -223,14 +225,16 @@ export default function AdminDashboardPage() {
       {/* Repasos of the period — the "repasos" part of the net */}
       <EventEarningsTable data={eventEarnings} loading={loading} error={eventsError} />
 
-      {/* The sessions behind every number above */}
-      <SessionHistoryTable
-        refreshToken={historyToken}
-        from={selected?.from ?? period.from}
-        to={selected?.to ?? period.to}
-        rangeLabel={selected ? rangeLabel(selected.from, selected.to, locale) : ''}
-        onClearRange={selected ? () => setSelected(null) : null}
-      />
+      {/* The sessions behind every number above live in Tutorías (one list,
+          with detail, material and actions): link there with the dates set. */}
+      <div className="flex justify-end">
+        <Button asChild variant="outline" size="sm">
+          <Link href={routes.ADMIN_SESSIONS_RANGE(sessionsRange.from, lastDay(sessionsRange.to))}>
+            <ListChecks />
+            {t('admin.metrics.seeSessions', { range: rangeLabel(sessionsRange.from, sessionsRange.to, locale) })}
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }

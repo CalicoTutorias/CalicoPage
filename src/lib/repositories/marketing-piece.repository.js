@@ -88,7 +88,10 @@ export function listAgendaBySlugs(slugs) {
   if (!slugs.length) return Promise.resolve([]);
   return prisma.marketingPiece.findMany({
     where: { slug: { in: slugs } },
-    select: { slug: true, createdAt: true, plannedFor: true, instagramPublishedAt: true, instagramPublishedBy: userName },
+    select: {
+      slug: true, title: true, type: true, createdAt: true, publishedAt: true,
+      plannedFor: true, instagramPublishedAt: true, instagramPublishedBy: userName,
+    },
   });
 }
 

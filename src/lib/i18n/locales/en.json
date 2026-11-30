@@ -2538,81 +2538,10 @@
       "cacheNote": "Backend cache: 5 min. Use \"Refresh\" to force a reload.",
       "refresh": "Refresh",
       "kpi": {
-        "sessionsThisWeek": "Sessions this week",
-        "sessionsThisWeekSub": "Since Monday",
-        "revenueThisMonth": "Net earnings this month",
-        "revenueThisMonthSub": "Charged − tutor payouts − Wompi fee",
-        "activeTutors": "Active tutors",
-        "activeTutorsSub": "Active in-app · last {days} days",
-        "pendingApplications": "Pending applications",
-        "pendingApplicationsSub": "Awaiting review",
-        "revenueThisMonthSubDiscount": "Net after {discount} in coupon discounts",
-        "revenueThisMonthSubSplit": "Sessions {sessions} · Review sessions {events}"
+        "activeTutors": "Active tutors"
       },
       "errors": {
-        "load": "Could not load metrics.",
-        "overview": "Overview request failed",
-        "sessions": "Sessions series failed",
-        "revenue": "Revenue series failed",
-        "topCourses": "Top subjects failed",
-        "topTutors": "Top tutors failed",
         "events": "Review-session breakdown failed"
-      },
-      "history": {
-        "title": "Session history",
-        "subtitle": "Every session behind the charts and the earnings: when it ran, when it was booked, who requested it, who taught it and what was charged. Most recent first.",
-        "onlyRange": "Only {range}",
-        "clearRange": "See the whole period",
-        "filters": {
-          "all": "All",
-          "scheduled": "Scheduled",
-          "completed": "Completed",
-          "canceled": "Canceled"
-        },
-        "columns": {
-          "session": "Session",
-          "duration": "Length",
-          "course": "Course",
-          "student": "Student",
-          "tutor": "Tutor",
-          "status": "Status",
-          "booked": "Booked",
-          "payment": "Charge",
-          "material": "Material"
-        },
-        "status": {
-          "Pending": "Awaiting tutor",
-          "Accepted": "Scheduled",
-          "Completed": "Completed",
-          "Canceled": "Canceled",
-          "Rejected": "Rejected"
-        },
-        "paymentStatus": {
-          "pending": "Payment pending",
-          "failed": "Payment failed",
-          "none": "No payment"
-        },
-        "duration": {
-          "minutes": "{m} min",
-          "hours": "{h} h",
-          "hoursMinutes": "{h} h {m} min"
-        },
-        "manual": "Manual",
-        "external": "external",
-        "canceledOn": "Canceled on {date}",
-        "notMarkedDone": "Already happened, never marked as completed",
-        "discount": "Coupon −{amount}",
-        "calicoNet": "Calico net {amount}",
-        "empty": "No sessions match this filter.",
-        "error": "Couldn't load the session history.",
-        "retry": "Retry",
-        "pagination": {
-          "page": "Page {page} of {total}",
-          "sessions_one": "{count} session",
-          "sessions_other": "{count} sessions",
-          "previous": "Previous page",
-          "next": "Next page"
-        }
       },
       "events": {
         "title": "Review-session earnings",
@@ -2702,7 +2631,7 @@
         "wompi": "Wompi fee",
         "hours": "{hours} h",
         "events": "Review sessions ({count})",
-        "clickHint": "Click a bar to see its sessions in the history. Canceled includes rejected ones and those nobody confirmed in time.",
+        "clickHint": "Click a bar to pick that week or month: the button below takes you to its sessions. Canceled includes rejected ones and those nobody confirmed in time.",
         "selectedHint": "Click the same bar again to go back to the whole period."
       },
       "composition": {
@@ -2739,7 +2668,8 @@
         "sessionsValue": "{count} · net {net}",
         "netValue": "{net} · {count} sessions",
         "rating": "{rating} ({count})"
-      }
+      },
+      "seeSessions": "See the sessions of {range}"
     },
     "courses": {
       "title": "Courses",
@@ -3068,11 +2998,7 @@
         "paymentsCount_one": "{count} pending payment",
         "paymentsCount_other": "{count} pending payments",
         "tutorOwed": "Total to transfer",
-        "calicoNet": "Calico net earnings",
         "gross": "Volume processed",
-        "wompiFee": "Wompi fee",
-        "discount": "Discounts granted",
-        "discountSplit": "Calico {calico} · tutors {shared}",
         "breakdown": "Tutoring {sessions} · Review sessions {events}"
       },
       "table": {
@@ -3169,24 +3095,14 @@
         "action": "Action",
         "from": "From",
         "to": "To",
-        "actionAll": "All actions",
-        "actionTutorApprove": "Tutor approval",
-        "actionTutorReject": "Tutor rejection",
-        "actionTutorSuspend": "Suspension",
-        "actionTutorReinstate": "Reinstate",
-        "actionCourseApprove": "Subject approval",
-        "actionCourseReject": "Subject rejection",
-        "actionCouponCreate": "Coupon created",
-        "actionCouponUpdate": "Coupon edited",
-        "actionCouponDelete": "Coupon deleted"
+        "actionAll": "All actions"
       },
       "table": {
         "date": "Date",
         "admin": "Admin",
         "action": "Action",
         "target": "Target",
-        "payload": "Payload",
-        "ip": "IP"
+        "payload": "Details"
       },
       "empty": "No entries match the current filters.",
       "loadError": "Failed to load audit log",
@@ -3194,6 +3110,78 @@
         "page": "Page {page} of {total}",
         "entries_one": "{count} entry",
         "entries_other": "{count} entries"
+      },
+      "groups": {
+        "tutors": "Tutors",
+        "sessions": "Sessions",
+        "events": "Review sessions",
+        "money": "Money",
+        "catalog": "Courses",
+        "content": "Content",
+        "users": "Users"
+      },
+      "actions": {
+        "TUTOR_APPROVE": "Tutor approved",
+        "TUTOR_REJECT": "Application rejected",
+        "TUTOR_SUSPEND": "Tutor suspended",
+        "TUTOR_REINSTATE": "Tutor reinstated",
+        "TUTOR_AVAILABILITY_REMINDER": "Schedule reminder",
+        "COURSE_APPROVE": "Course approved for a tutor",
+        "COURSE_REJECT": "Course rejected for a tutor",
+        "MANUAL_SESSION_CREATE": "Manual session recorded",
+        "MANUAL_SESSION_PAYMENT_CONFIRM": "Manual session proof",
+        "SESSION_RESCHEDULE": "Session rescheduled",
+        "SESSION_REASSIGN_TUTOR": "Session reassigned",
+        "SESSION_CANCEL": "Session canceled",
+        "SESSION_MATERIAL_UPLOAD": "Session material uploaded",
+        "SESSION_MATERIAL_DELETE": "Session material deleted",
+        "SESSION_PACKAGE_CREATE": "Hours package created",
+        "SESSION_PACKAGE_CLOSE": "Hours package closed",
+        "EVENT_CREATE": "Review session created",
+        "EVENT_UPDATE": "Review session edited",
+        "EVENT_PUBLISH": "Review session published",
+        "EVENT_CANCEL": "Review session canceled",
+        "EVENT_DELETE": "Review session deleted",
+        "EVENT_REGISTRATION_APPROVE": "Registration approved",
+        "EVENT_REGISTRATION_REJECT": "Registration rejected",
+        "EVENT_REMINDER": "Review session reminder",
+        "EVENT_SURVEY_REMINDER": "Survey reminder",
+        "EVENT_MATERIAL_UPLOAD": "Review material uploaded",
+        "EVENT_MATERIAL_DELETE": "Review material deleted",
+        "EVENT_ATTENDANCE_LINK": "Attendance link",
+        "EVENT_REVIEW_DELETE": "Review-session review deleted",
+        "EVENT_PAYMENT_REFUNDED": "Review session refund",
+        "EVENT_TUTOR_PAYOUT": "Review session tutor payout",
+        "TUTOR_PAYOUT_BULK": "Tutor payout (several payments)",
+        "TUTOR_PAYOUT_MARKED": "Tutor payout (one payment)",
+        "PAYMENT_RECONCILE": "Payment reprocessed",
+        "PAYMENT_EXTERNAL_CHARGE": "External charge recorded",
+        "FINANCE_ENTRY_CREATE": "Ledger entry recorded",
+        "FINANCE_ENTRY_REVERSE": "Ledger entry reversed",
+        "FINANCE_SESSION_REFUND": "Session refund",
+        "FINANCE_SETTINGS_UPDATE": "Finance settings",
+        "FINANCE_ACCOUNT_SAVE": "Finance account",
+        "FINANCE_CATEGORY_SAVE": "Expense category",
+        "COUPON_CREATE": "Coupon created",
+        "COUPON_UPDATE": "Coupon edited",
+        "COUPON_DELETE": "Coupon deleted",
+        "COURSE_CREATE": "Course created",
+        "COURSE_UPDATE": "Course edited",
+        "PRICE_UPDATE": "Course price changed",
+        "COURSE_SUGGESTION_APPROVE": "Course suggestion approved",
+        "COURSE_SUGGESTION_REJECT": "Course suggestion rejected",
+        "MARKETING_PIECE_CREATE": "Social piece created",
+        "MARKETING_PIECE_DELETE": "Social piece deleted",
+        "MARKETING_POST_PUBLISH": "Post published to the panel",
+        "MARKETING_POST_AGENDA": "Post agenda",
+        "MARKETING_POST_DELETE": "Post deleted",
+        "MARKETING_PLAN_CREATE": "Content plan created",
+        "MARKETING_PLAN_ENTRY_DELETE": "Plan entry deleted",
+        "NEWS_CREATE": "News created",
+        "NEWS_UPDATE": "News edited",
+        "NEWS_DELETE": "News deleted",
+        "USER_DELETE": "User deleted",
+        "REVIEW_DELETE": "Review deleted"
       }
     },
     "growth": {
@@ -3670,6 +3658,13 @@
         "mixto": "Mixed",
         "presentacion": "Presentation",
         "video": "Video reel"
+      },
+      "kinds": {
+        "publicacion": "Post",
+        "historia": "Story",
+        "reel": "Reel",
+        "reel-editado": "Video reel",
+        "presentacion": "Presentation"
       },
       "actions": {
         "refresh": "Refresh",
@@ -4565,6 +4560,13 @@
         "coupons": "Coupons",
         "news": "Publish news",
         "users": "Find user"
+      },
+      "clearTitle": "Up to date:",
+      "pulse": {
+        "held": "Sessions given this month",
+        "heldSub": "{upcoming} scheduled",
+        "net": "Calico net this month",
+        "netSub": "Out of {gross} charged"
       }
     },
     "finance": {

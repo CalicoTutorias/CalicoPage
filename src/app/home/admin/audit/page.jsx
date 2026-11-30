@@ -5,30 +5,31 @@ import { ChevronLeft, ChevronRight, FileClock, Filter } from 'lucide-react';
 import { AdminService } from '../../../services/core/AdminService';
 import { useI18n } from '../../../../lib/i18n';
 
-const ACTION_OPTIONS = [
-  { value: '',                 i18nKey: 'admin.audit.filters.actionAll' },
-  { value: 'TUTOR_APPROVE',    i18nKey: 'admin.audit.filters.actionTutorApprove' },
-  { value: 'TUTOR_REJECT',     i18nKey: 'admin.audit.filters.actionTutorReject' },
-  { value: 'TUTOR_SUSPEND',    i18nKey: 'admin.audit.filters.actionTutorSuspend' },
-  { value: 'TUTOR_REINSTATE',  i18nKey: 'admin.audit.filters.actionTutorReinstate' },
-  { value: 'COURSE_APPROVE',   i18nKey: 'admin.audit.filters.actionCourseApprove' },
-  { value: 'COURSE_REJECT',    i18nKey: 'admin.audit.filters.actionCourseReject' },
-  { value: 'COUPON_CREATE',    i18nKey: 'admin.audit.filters.actionCouponCreate' },
-  { value: 'COUPON_UPDATE',    i18nKey: 'admin.audit.filters.actionCouponUpdate' },
-  { value: 'COUPON_DELETE',    i18nKey: 'admin.audit.filters.actionCouponDelete' },
+// Every action the admin logs (src/lib/services/admin-audit.service.js and the
+// finance / user services), grouped the way the menu is. Labels live in i18n
+// under admin.audit.actions.<ACTION>; an action missing here still shows up in
+// the table, with its raw code.
+const ACTION_GROUPS = [
+  { key: 'tutors', actions: ['TUTOR_APPROVE', 'TUTOR_REJECT', 'TUTOR_SUSPEND', 'TUTOR_REINSTATE', 'TUTOR_AVAILABILITY_REMINDER', 'COURSE_APPROVE', 'COURSE_REJECT'] },
+  { key: 'sessions', actions: ['MANUAL_SESSION_CREATE', 'MANUAL_SESSION_PAYMENT_CONFIRM', 'SESSION_RESCHEDULE', 'SESSION_REASSIGN_TUTOR', 'SESSION_CANCEL', 'SESSION_MATERIAL_UPLOAD', 'SESSION_MATERIAL_DELETE', 'SESSION_PACKAGE_CREATE', 'SESSION_PACKAGE_CLOSE'] },
+  { key: 'events', actions: ['EVENT_CREATE', 'EVENT_UPDATE', 'EVENT_PUBLISH', 'EVENT_CANCEL', 'EVENT_DELETE', 'EVENT_REGISTRATION_APPROVE', 'EVENT_REGISTRATION_REJECT', 'EVENT_REMINDER', 'EVENT_SURVEY_REMINDER', 'EVENT_MATERIAL_UPLOAD', 'EVENT_MATERIAL_DELETE', 'EVENT_ATTENDANCE_LINK', 'EVENT_REVIEW_DELETE', 'EVENT_PAYMENT_REFUNDED', 'EVENT_TUTOR_PAYOUT'] },
+  { key: 'money', actions: ['TUTOR_PAYOUT_BULK', 'TUTOR_PAYOUT_MARKED', 'PAYMENT_RECONCILE', 'PAYMENT_EXTERNAL_CHARGE', 'FINANCE_ENTRY_CREATE', 'FINANCE_ENTRY_REVERSE', 'FINANCE_SESSION_REFUND', 'FINANCE_SETTINGS_UPDATE', 'FINANCE_ACCOUNT_SAVE', 'FINANCE_CATEGORY_SAVE', 'COUPON_CREATE', 'COUPON_UPDATE', 'COUPON_DELETE'] },
+  { key: 'catalog', actions: ['COURSE_CREATE', 'COURSE_UPDATE', 'PRICE_UPDATE', 'COURSE_SUGGESTION_APPROVE', 'COURSE_SUGGESTION_REJECT'] },
+  { key: 'content', actions: ['MARKETING_PIECE_CREATE', 'MARKETING_PIECE_DELETE', 'MARKETING_POST_PUBLISH', 'MARKETING_POST_AGENDA', 'MARKETING_POST_DELETE', 'MARKETING_PLAN_CREATE', 'MARKETING_PLAN_ENTRY_DELETE', 'NEWS_CREATE', 'NEWS_UPDATE', 'NEWS_DELETE'] },
+  { key: 'users', actions: ['USER_DELETE', 'REVIEW_DELETE'] },
 ];
+const KNOWN_ACTIONS = new Set(ACTION_GROUPS.flatMap((g) => g.actions));
 
-const ACTION_TONE = {
-  TUTOR_APPROVE:    'bg-emerald-100 text-emerald-700',
-  TUTOR_REJECT:     'bg-rose-100    text-rose-700',
-  TUTOR_SUSPEND:    'bg-rose-100    text-rose-700',
-  TUTOR_REINSTATE:  'bg-emerald-100 text-emerald-700',
-  COURSE_APPROVE:   'bg-emerald-50  text-emerald-700',
-  COURSE_REJECT:    'bg-rose-50     text-rose-700',
-  COUPON_CREATE:    'bg-emerald-50  text-emerald-700',
-  COUPON_UPDATE:    'bg-amber-50    text-amber-700',
-  COUPON_DELETE:    'bg-rose-50     text-rose-700',
-};
+const TONE_GOOD = 'bg-[var(--calico-green-success-soft)] text-[var(--calico-green-success-dark)]';
+const TONE_BAD = 'bg-[var(--calico-danger-soft)] text-[var(--calico-danger-strong)]';
+const TONE_NEUTRAL = 'bg-[var(--calico-slate-100)] text-[var(--calico-slate-700)]';
+
+/** Colour by what the action did: approvals green, rejections/removals red. */
+function actionTone(action) {
+  if (/(APPROVE|REINSTATE|PUBLISH|CREATE|CONFIRM)$/.test(action)) return TONE_GOOD;
+  if (/(REJECT|SUSPEND|DELETE|CANCEL|REVERSE)$/.test(action)) return TONE_BAD;
+  return TONE_NEUTRAL;
+}
 
 const PAGE_SIZE = 25;
 
@@ -46,28 +47,25 @@ function useFormatDateTime() {
   };
 }
 
+/** Compact one-line reading of what the action carried; the full data on hover. */
 function PayloadPreview({ payload }) {
-  if (!payload) return <span className="text-gray-400">—</span>;
-  // Render a compact, single-line summary; full JSON shown on hover via title.
   const summary = useMemo(() => {
+    if (!payload) return '';
     if (typeof payload === 'string') return payload;
-    const entries = Object.entries(payload);
-    if (entries.length === 0) return '{}';
-    return entries
+    return Object.entries(payload)
+      .filter(([, v]) => v != null && v !== '')
       .map(([k, v]) => {
-        if (Array.isArray(v))      return `${k}: [${v.length}]`;
-        if (typeof v === 'object') return `${k}: {…}`;
+        if (Array.isArray(v))      return `${k}: ${v.length}`;
+        if (typeof v === 'object') return `${k}: …`;
         const str = String(v);
-        return `${k}: ${str.length > 30 ? `${str.slice(0, 27)}…` : str}`;
+        return `${k}: ${str.length > 40 ? `${str.slice(0, 37)}…` : str}`;
       })
       .join(' · ');
   }, [payload]);
 
+  if (!summary) return <span className="text-[var(--calico-slate-400)]">—</span>;
   return (
-    <span
-      className="text-[11px] text-gray-600 font-mono break-all"
-      title={JSON.stringify(payload, null, 2)}
-    >
+    <span className="text-xs text-[var(--calico-slate-700)] break-words" title={JSON.stringify(payload, null, 2)}>
       {summary}
     </span>
   );
@@ -139,8 +137,13 @@ export default function AdminAuditPage() {
               onChange={(e) => setAction(e.target.value)}
               className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-400"
             >
-              {ACTION_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{t(o.i18nKey)}</option>
+              <option value="">{t('admin.audit.filters.actionAll')}</option>
+              {ACTION_GROUPS.map((group) => (
+                <optgroup key={group.key} label={t(`admin.audit.groups.${group.key}`)}>
+                  {group.actions.map((a) => (
+                    <option key={a} value={a}>{t(`admin.audit.actions.${a}`)}</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>
@@ -189,7 +192,6 @@ export default function AdminAuditPage() {
                   <th className="text-left px-4 py-2">{t('admin.audit.table.action')}</th>
                   <th className="text-left px-4 py-2">{t('admin.audit.table.target')}</th>
                   <th className="text-left px-4 py-2">{t('admin.audit.table.payload')}</th>
-                  <th className="text-left px-4 py-2">{t('admin.audit.table.ip')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -207,10 +209,11 @@ export default function AdminAuditPage() {
                       </p>
                     </td>
                     <td className="px-4 py-3 align-top">
-                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${
-                        ACTION_TONE[entry.action] || 'bg-gray-100 text-gray-700'
-                      }`}>
-                        {entry.action}
+                      <span
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${actionTone(entry.action)}`}
+                        title={entry.action}
+                      >
+                        {KNOWN_ACTIONS.has(entry.action) ? t(`admin.audit.actions.${entry.action}`) : entry.action}
                       </span>
                     </td>
                     <td className="px-4 py-3 align-top text-xs text-gray-700">
@@ -227,9 +230,6 @@ export default function AdminAuditPage() {
                     </td>
                     <td className="px-4 py-3 align-top max-w-[280px]">
                       <PayloadPreview payload={entry.payload} />
-                    </td>
-                    <td className="px-4 py-3 align-top text-[11px] text-gray-500 font-mono whitespace-nowrap">
-                      {entry.ipAddress || '—'}
                     </td>
                   </tr>
                 ))}

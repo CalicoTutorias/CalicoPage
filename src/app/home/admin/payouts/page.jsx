@@ -303,7 +303,10 @@ export default function AdminPayoutsPage() {
               {t('admin.payouts.totals.title')}
             </span>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          {/* Only what this page is for: how much to transfer and to how many
+              tutors. Calico's net, the processed volume, the Wompi fee and the
+              discounts are read in Métricas, with a period. */}
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-[11px] uppercase tracking-wider text-gray-500">
                 {t('admin.payouts.totals.tutorOwed')}
@@ -318,67 +321,22 @@ export default function AdminPayoutsPage() {
                 })}
               </p>
             </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-gray-500">
-                {t('admin.payouts.totals.calicoNet')}
-              </p>
-              <p className={`text-2xl font-bold ${
-                (totals.calicoNet || 0) >= 0 ? 'text-orange-600' : 'text-rose-600'
-              }`}>
-                {formatCurrency(totals.calicoNet || 0, 'COP')}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-gray-500">
-                {t('admin.payouts.totals.gross')}
-              </p>
-              <p className="text-lg font-semibold text-gray-700">
-                {formatCurrency(totals.gross || 0, 'COP')}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-gray-500">
-                {t('admin.payouts.totals.wompiFee')}
-              </p>
-              <p className="text-lg font-semibold text-gray-700">
-                {formatCurrency(totals.wompiFee || 0, 'COP')}
-              </p>
-            </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-gray-500">
-                {t('admin.payouts.totals.discount')}
-              </p>
-              <p className="text-lg font-semibold text-gray-700">
-                {formatCurrency(totals.discount || 0, 'COP')}
-              </p>
-              {(totals.discount || 0) > 0 && (
-                <p className="text-[11px] text-gray-500 mt-0.5">
-                  {t('admin.payouts.totals.discountSplit', {
-                    calico: formatCurrency(totals.discountCalico || 0, 'COP'),
-                    shared: formatCurrency(totals.discountShared || 0, 'COP'),
-                  })}
-                </p>
+            <p className="text-sm text-gray-600">
+              <Users className="inline w-3.5 h-3.5 mr-1" />
+              {t(
+                (totals.tutorsCount || 0) === 1
+                  ? 'admin.payouts.totals.tutorsCount_one'
+                  : 'admin.payouts.totals.tutorsCount_other',
+                { count: totals.tutorsCount || 0 },
               )}
-            </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-gray-500">
-                <Users className="inline w-3 h-3 mr-1" />
-                {t(
-                  (totals.tutorsCount || 0) === 1
-                    ? 'admin.payouts.totals.tutorsCount_one'
-                    : 'admin.payouts.totals.tutorsCount_other',
-                  { count: totals.tutorsCount || 0 },
-                )}
-              </p>
-              <p className="text-sm text-gray-600 mt-1">
-                {t(
-                  (totals.paymentsCount || 0) === 1
-                    ? 'admin.payouts.totals.paymentsCount_one'
-                    : 'admin.payouts.totals.paymentsCount_other',
-                  { count: totals.paymentsCount || 0 },
-                )}
-              </p>
-            </div>
+              {' · '}
+              {t(
+                (totals.paymentsCount || 0) === 1
+                  ? 'admin.payouts.totals.paymentsCount_one'
+                  : 'admin.payouts.totals.paymentsCount_other',
+                { count: totals.paymentsCount || 0 },
+              )}
+            </p>
           </div>
         </div>
       )}

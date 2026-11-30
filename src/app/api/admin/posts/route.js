@@ -2,7 +2,7 @@
  * /api/admin/posts
  *
  * GET — library of Instagram posts published from the content-creator tool
- *       (S3 bucket AWS_S3_POSTS_BUCKET, `marketing-posts/`), newest first, with presigned cover URLs.
+ *       (S3 bucket AWS_S3_POSTS_BUCKET, `marketing-posts/`), newest first: light summaries (name, kind, agenda), no image URLs.
  *
  * Auth: requireAdminUser (DB-fresh role check + rate limit).
  */

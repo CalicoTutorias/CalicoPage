@@ -121,7 +121,6 @@ async function loadManifest(slug) {
   return parsed.data;
 }
 
-const sortDate = (m) => m.publishedAt || m.createdAt || '';
 const isoDay = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
 
 /**
@@ -148,39 +147,68 @@ const agendaFields = (manifest, row) => ({
   hasAgenda: Boolean(row),
 });
 
+// Piece types (marketing_pieces.type) the list can label without the manifest.
+const PIECE_KINDS = ['publicacion', 'historia', 'reel', 'reel-editado', 'presentacion'];
+const toIso = (d) => (d ? new Date(d).toISOString() : null);
+
+/** A list row from the piece in the database: no S3 read at all. */
+function summaryFromPiece(slug, row) {
+  return {
+    slug,
+    title: row.title,
+    format: null,
+    kind: PIECE_KINDS.includes(row.type) ? row.type : null,
+    ...agendaFields({}, row),
+    publishedAt: toIso(row.publishedAt),
+    slideCount: null,
+    // A presentation is published with its PDF (manifestSchema); attaching it
+    // to a repaso reads the manifest again, so a mismatch fails there, loudly.
+    hasDocument: row.type === 'presentacion',
+    videoDuration: null,
+  };
+}
+
+/** A list row from the manifest in S3: posts with no piece row (older ones). */
+function summaryFromManifest(m, row) {
+  return {
+    slug: m.slug,
+    title: m.title,
+    format: m.format,
+    kind: null,
+    ...agendaFields(m, row),
+    publishedAt: m.publishedAt ?? null,
+    // A presentation counts its PDF pages: those are what gets downloaded.
+    slideCount: m.document?.pages ?? m.files.length,
+    hasDocument: Boolean(m.document),
+    videoDuration: m.video?.duration ?? null,
+  };
+}
+
 /**
- * Every complete post, newest first, with a presigned cover URL and its agenda.
- * @returns {Promise<Array<{ slug, title, format, createdAt, publishedAt, plannedFor, instagramPublishedAt, slideCount, cover }>>}
+ * Every complete post, newest first, as a light summary for the list: name,
+ * kind and agenda. No image URLs — the list shows no previews — and as few S3
+ * reads as possible: one listing of the folders, then the database for every
+ * post published from a piece. Only a post without a published piece row (or
+ * when the database is unavailable) costs a manifest read.
+ * @returns {Promise<Array<{ slug, title, format, kind, createdAt, publishedAt, plannedFor, instagramPublishedAt, slideCount, hasDocument, videoDuration }>>}
  */
 export async function listPosts() {
   const slugs = (await marketingPostRepository.listSlugs())
     .filter((s) => SLUG_RE.test(s))
     .slice(0, MAX_POSTS);
+  const pieces = await agendaBySlug(slugs);
 
-  const manifests = (await Promise.all(slugs.map(loadManifest))).filter(Boolean);
-  manifests.sort((a, b) => sortDate(b).localeCompare(sortDate(a)));
-  const agenda = await agendaBySlug(manifests.map((m) => m.slug));
+  const posts = (await Promise.all(slugs.map(async (slug) => {
+    const row = pieces.get(slug);
+    // `publishedAt` is written right after the manifest, so it means the
+    // folder holds a complete post.
+    if (row?.publishedAt && row.title) return summaryFromPiece(slug, row);
+    const m = await loadManifest(slug);
+    return m ? summaryFromManifest(m, row) : null;
+  }))).filter(Boolean);
 
-  return Promise.all(manifests.map(async (m) => {
-    const [first] = m.files;
-    return {
-      slug: m.slug,
-      title: m.title,
-      format: m.format,
-      ...agendaFields(m, agenda.get(m.slug)),
-      publishedAt: m.publishedAt ?? null,
-      // A presentation counts its PDF pages: those are what gets downloaded.
-      slideCount: m.document?.pages ?? m.files.length,
-      hasDocument: Boolean(m.document),
-      videoDuration: m.video?.duration ?? null,
-      cover: {
-        name: first.name,
-        width: first.width,
-        height: first.height,
-        url: await marketingPostRepository.getFileUrl(m.slug, first.name, PREVIEW_URL_TTL),
-      },
-    };
-  }));
+  const sortKey = (p) => p.publishedAt || toIso(p.createdAt) || '';
+  return posts.sort((x, y) => sortKey(y).localeCompare(sortKey(x)));
 }
 
 /** One post with caption (plus script and cover alt text, if any) and presigned preview URLs for every file. */

@@ -1,6 +1,7 @@
 /**
- * Inicio de admin: una tarjeta por cola de GET /api/admin/inbox, con su
- * prioridad, «Al día» cuando está vacía y error aislado por tarjeta.
+ * Inicio de admin: una tarjeta por cola de GET /api/admin/inbox con algo
+ * pendiente, las colas al día en una fila compacta con su enlace, error
+ * aislado por tarjeta y el pulso del mes leído del endpoint de Métricas.
  */
 
 import React from 'react';
@@ -12,7 +13,7 @@ const en = require('@/lib/i18n/locales/en.json');
 const h = en.admin.home;
 
 jest.mock('@/app/services/core/AdminService', () => {
-  const AdminService = { getInbox: jest.fn(), metricsOverview: jest.fn() };
+  const AdminService = { getInbox: jest.fn(), metricsOverview: jest.fn(), metricsPeriod: jest.fn() };
   return { __esModule: true, AdminService, default: AdminService };
 });
 
@@ -21,7 +22,11 @@ const ok = (key, extra = {}) => ({ key, ok: true, count: 0, severity: 'ok', over
 
 beforeEach(() => {
   jest.clearAllMocks();
-  AdminService.metricsOverview.mockResolvedValue({ success: true, sessionsThisWeek: 12, revenueThisMonth: 50000, activeTutors: 7 });
+  AdminService.metricsOverview.mockResolvedValue({ success: true, activeTutors: 7 });
+  AdminService.metricsPeriod.mockResolvedValue({
+    success: true,
+    summary: { current: { held: 12, upcoming: 3, calicoNet: 50000, gross: 400000 } },
+  });
   AdminService.getInbox.mockResolvedValue({
     success: true,
     generatedAt: NOW,
@@ -61,17 +66,25 @@ it('shows each queue with its priority, age and a link to the filtered view', as
   expect(within(card(h.cards.payouts.title)).getByText('Weekly cutoff: Friday')).toBeInTheDocument();
 });
 
-it('keeps empty queues visible as caught up and isolates a failed one', async () => {
+it('lists the queues with nothing pending in one compact row, each with its link, and isolates a failed one', async () => {
   render(<AdminHomePage />);
-  await screen.findByText(h.cards.applications.title);
+  await screen.findByText(h.cards.unbooked.title);
 
-  expect(within(card(h.cards.applications.title)).getByText(h.ok)).toBeInTheDocument();
+  // No card for a queue that is up to date, but it stays one click away.
+  expect(screen.queryByRole('heading', { name: h.cards.applications.title })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: h.cards.applications.title })).toHaveAttribute('href', '/home/admin/tutors');
+  expect(screen.getByRole('link', { name: h.cards.courseRequests.title })).toHaveAttribute('href', '/home/admin/courses?tab=courseRequests');
+
   expect(within(card(h.cards.suggestions.title)).getByText(h.cardError)).toBeInTheDocument();
   expect(screen.getByText('3 queues need your attention.')).toBeInTheDocument();
 });
 
-it('shows the pulse KPIs from the metrics overview', async () => {
+it('shows the pulse of the month from the same endpoint as Métricas', async () => {
   render(<AdminHomePage />);
   expect(await screen.findByText('12')).toBeInTheDocument();
+  expect(screen.getByText(h.pulse.held)).toBeInTheDocument();
+  expect(screen.getByText('3 scheduled')).toBeInTheDocument();
   expect(screen.getByText('7')).toBeInTheDocument();
+  // This month, by week: the "thisMonth" preset of the metrics page.
+  expect(AdminService.metricsPeriod).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'week' }));
 });

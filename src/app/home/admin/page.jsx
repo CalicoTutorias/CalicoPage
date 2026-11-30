@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  AlertTriangle, BookPlus, CalendarClock, CalendarDays, CalendarPlus, DollarSign, GraduationCap,
+  AlertTriangle, BookPlus, CalendarClock, CalendarDays, CalendarPlus, CheckCircle2, DollarSign, GraduationCap,
   Megaphone, RefreshCcw, TicketPercent, UserPlus, UserSearch, Users, Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
+import { presetPeriod } from '@/lib/metrics/period';
 import InboxCard from './_components/home/InboxCard';
 import KpiCard from './_components/KpiCard';
 import { ERROR_BOX, INK, MUTED } from './eventos/_components/ui';
@@ -28,15 +29,20 @@ function fetchHome() {
   return Promise.all([
     AdminService.getInbox(),
     AdminService.metricsOverview().catch(() => null),
+    // The pulse reads the same endpoint and definitions as Métricas (this
+    // month, sessions and money on the day they are given), so both agree.
+    AdminService.metricsPeriod(presetPeriod('thisMonth')).catch(() => null),
   ]);
 }
 
 /**
  * /home/admin — Inicio: centro de operación
  * (docs/admin/ADMIN-REORG-FUNCTIONAL.md §4).
- *   A. «Requiere acción»: una tarjeta por cola, con contador, antigüedad y
- *      enlace a la vista ya filtrada (GET /api/admin/inbox).
- *   B. Pulso: KPIs de solo lectura, con las mismas definiciones de Métricas.
+ *   A. «Requiere acción»: una tarjeta por cola con algo pendiente, con
+ *      contador, antigüedad y enlace a la vista ya filtrada (GET
+ *      /api/admin/inbox). Las colas al día no ocupan tarjeta: quedan en una
+ *      fila compacta, cada una con su enlace, para seguir a un clic.
+ *   B. Pulso: KPIs del mes, leídos del mismo endpoint que Métricas.
  *   C. Accesos rápidos.
  */
 export default function AdminHomePage() {
@@ -45,12 +51,14 @@ export default function AdminHomePage() {
   // reloj durante el render no es puro).
   const [inbox, setInbox] = useState({ loading: true, items: [], error: false, loadedAt: null });
   const [overview, setOverview] = useState(null);
+  const [month, setMonth] = useState(null);
 
-  const apply = useCallback(([inboxRes, ovRes]) => {
+  const apply = useCallback(([inboxRes, ovRes, periodRes]) => {
     setInbox(inboxRes.success
       ? { loading: false, items: inboxRes.items || [], error: false, loadedAt: Date.parse(inboxRes.generatedAt) || null }
       : { loading: false, items: [], error: true, loadedAt: null });
     setOverview(ovRes?.success ? ovRes : null);
+    setMonth(periodRes?.success ? periodRes.summary.current : null);
   }, []);
 
   useEffect(() => {
@@ -144,6 +152,9 @@ export default function AdminHomePage() {
     { key: 'users', href: routes.ADMIN_USERS, Icon: UserSearch },
   ];
 
+  const isClear = (it) => it.ok && !(it.count > 0);
+  const openItems = inbox.items.filter((it) => !isClear(it));
+  const clearItems = inbox.items.filter(isClear);
   const pending = inbox.items.filter((it) => it.ok && it.count > 0).length;
 
   return (
@@ -179,7 +190,7 @@ export default function AdminHomePage() {
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {inbox.items.map((it) => {
+            {openItems.map((it) => {
               const extra = CARDS[it.key]?.(it) ?? {};
               return (
                 <InboxCard
@@ -199,6 +210,29 @@ export default function AdminHomePage() {
             })}
           </div>
         )}
+        {!inbox.loading && !inbox.error && openItems.length === 0 && (
+          <p className={`flex items-center gap-1.5 text-sm ${MUTED}`}>
+            <CheckCircle2 className="w-4 h-4 text-[var(--calico-green-success)]" aria-hidden="true" />
+            {t(`${NS}.allClear`)}
+          </p>
+        )}
+        {clearItems.length > 0 && (
+          <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${MUTED}`}>
+            <span className="inline-flex items-center gap-1 font-semibold">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[var(--calico-green-success)]" aria-hidden="true" />
+              {t(`${NS}.clearTitle`)}
+            </span>
+            {clearItems.map((it) => (
+              <Link
+                key={it.key}
+                href={CARDS[it.key]?.(it)?.href ?? routes.ADMIN}
+                className="underline decoration-[var(--calico-slate-300)] underline-offset-2 hover:text-[var(--calico-orange-text)]"
+              >
+                {t(`${NS}.cards.${it.key}.title`)}
+              </Link>
+            ))}
+          </p>
+        )}
       </section>
 
       {/* B. Pulso */}
@@ -214,16 +248,18 @@ export default function AdminHomePage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <KpiCard
             icon={CalendarDays}
-            label={t('admin.dashboard.kpi.sessionsThisWeek')}
-            value={overview?.sessionsThisWeek ?? '—'}
+            label={t(`${NS}.pulse.held`)}
+            value={month?.held ?? '—'}
+            sub={month ? t(`${NS}.pulse.heldSub`, { upcoming: month.upcoming }) : null}
             tone="emerald"
-            loading={inbox.loading && !overview}
+            loading={inbox.loading && !month}
           />
           <KpiCard
             icon={DollarSign}
-            label={t('admin.dashboard.kpi.revenueThisMonth')}
-            value={overview ? formatCurrency(overview.revenueThisMonth, 'COP') : '—'}
-            loading={inbox.loading && !overview}
+            label={t(`${NS}.pulse.net`)}
+            value={month ? formatCurrency(month.calicoNet, 'COP') : '—'}
+            sub={month ? t(`${NS}.pulse.netSub`, { gross: formatCurrency(month.gross, 'COP') }) : null}
+            loading={inbox.loading && !month}
           />
           <KpiCard
             icon={Users}

@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Download, ExternalLink, PanelTopOpen, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
@@ -14,6 +15,8 @@ const COLUMN_COUNT = 11;
 // SessionStatusEnum (prisma/schema.prisma); the API validates the same list.
 const STATUSES = ['Pending', 'Accepted', 'Rejected', 'Completed', 'Canceled'];
 const FLAGS = ['upcoming', 'missingMeet', 'includeTest'];
+const dayParam = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : '');
+
 const EMPTY_FILTERS = {
   statuses: [], from: '', to: '', search: '', upcoming: false, missingMeet: false, includeTest: false,
 };
@@ -43,7 +46,14 @@ const isHttps = (url) => /^https:\/\//i.test(url);
  */
 export default function SessionsTable({ refreshToken = 0 }) {
   const { t, formatCurrency, formatDate, formatDateTime } = useI18n();
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  // Métricas links here with ?from=&to= (the sessions of a period or of one
+  // bar of the chart): they seed the date filters once, on arrival.
+  const searchParams = useSearchParams();
+  const [filters, setFilters] = useState(() => ({
+    ...EMPTY_FILTERS,
+    from: dayParam(searchParams?.get('from')),
+    to: dayParam(searchParams?.get('to')),
+  }));
   const [searchDraft, setSearchDraft] = useState('');
   const [page, setPage] = useState(0);
   const [reload, setReload] = useState(0);
