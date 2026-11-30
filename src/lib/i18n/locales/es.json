@@ -4301,10 +4301,34 @@
         "people": "Personas",
         "tutor": "Tutor",
         "students": "Estudiantes",
-        "payment": "Pago {amount} · {status} · al tutor: {payout}",
-        "payout": {
-          "pending": "pendiente",
-          "paid": "ya pagado"
+        "group": {
+          "badge": "Grupal",
+          "summary": "Pagada para {size} personas · {enrolled} inscritas",
+          "organizer": "Agendó y pagó",
+          "pending": "Invitaciones sin responder ({count}):"
+        },
+        "money": {
+          "title": "Cobro",
+          "hours": "{hours} h",
+          "base": "Precio base ({hours})",
+          "groupSurcharge": "Recargo grupal",
+          "groupSurchargeHint": "{perHour} por persona extra por hora · personas extra: {count} · {hours}",
+          "discountCoupon": "Descuento del cupón",
+          "discountPackage": "Descuento del paquete",
+          "absorber": {
+            "CALICO": "Lo asume Calico",
+            "SHARED": "Lo asume el tutor",
+            "MIXED": "Compartido entre Calico y el tutor"
+          },
+          "chargedWompi": "Total cobrado por Wompi",
+          "chargedManual": "Total cobrado (pago por fuera)",
+          "tutor": "Al tutor ({pct})",
+          "tutorPayout": {
+            "pending": "Transferencia pendiente",
+            "paid": "Ya transferido"
+          },
+          "wompi": "Comisión de Wompi",
+          "calico": "Neto para Calico"
         },
         "request": "Lo que pidió el estudiante",
         "topics": "Temas a repasar",

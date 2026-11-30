@@ -18,8 +18,10 @@ import { Button } from '@/components/ui/button';
 import SessionMaterials from '@/app/components/SessionMaterials/SessionMaterials';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
+import { TUTOR_SHARE_PCT } from '@/lib/payments/fees';
+import { GROUP_SURCHARGE_PER_HOUR_COP } from '@/lib/sessions/group-session';
 import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/lib/utils/event-format';
-import { CARD, ERROR_BOX, HINT, INFO_BOX, INK, INPUT, LABEL, MUTED, SUCCESS_BOX } from '../../eventos/_components/ui';
+import { CARD, CHIP, ERROR_BOX, HINT, INFO_BOX, INK, INPUT, LABEL, MUTED, SUCCESS_BOX, TONE } from '../../eventos/_components/ui';
 
 const NS = 'admin.sessions.detail';
 const SECTION = `${CARD} p-4 flex flex-col gap-2`;
@@ -56,12 +58,72 @@ function formatSize(bytes, locale) {
   return `${fmt(Math.max(1, bytes / 1024))} KB`;
 }
 
-function Person({ person }) {
+function Person({ person, badge = null }) {
   return (
     <div className="min-w-0">
-      <p className={`text-sm ${INK}`}>{person.name || '—'}</p>
+      <p className={`text-sm ${INK} flex items-center gap-2 flex-wrap`}>
+        {person.name || '—'}
+        {badge && <span className={`${CHIP} ${TONE.info}`}>{badge}</span>}
+      </p>
       {person.email && <p className={`text-xs break-all ${MUTED}`}>{person.email}</p>}
       {person.phoneNumber && <p className={`text-xs ${MUTED}`}>{person.phoneNumber}</p>}
+    </div>
+  );
+}
+
+function MoneyRow({ label, value, strong = false, hint = null }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <span className={`text-sm ${strong ? `font-semibold ${INK}` : MUTED}`}>
+        {label}
+        {hint && <span className={`block ${HINT}`}>{hint}</span>}
+      </span>
+      <span className={`text-sm whitespace-nowrap tabular-nums ${strong ? `font-semibold ${INK}` : INK}`}>{value}</span>
+    </div>
+  );
+}
+
+/**
+ * Where one payment's money came from (base price, group surcharge, discount)
+ * and where it went (tutor, Wompi, Calico). Numbers come from the server
+ * (fees.js); this only lays them out.
+ */
+function PaymentBreakdown({ payment: p, hours, group }) {
+  const { t, formatCurrency } = useI18n();
+  const cop = (n) => formatCurrency(n, 'COP');
+  const extraPeople = group ? Math.max(0, group.size - 1) : 0;
+  const hoursLabel = t(`${NS}.money.hours`, { hours: Number(hours.toFixed(2)) });
+  return (
+    <div className="flex flex-col gap-1.5">
+      <MoneyRow label={t(`${NS}.money.base`, { hours: hoursLabel })} value={cop(p.basePrice)} />
+      {p.groupSurcharge > 0 && (
+        <MoneyRow
+          label={t(`${NS}.money.groupSurcharge`)}
+          hint={extraPeople > 0 ? t(`${NS}.money.groupSurchargeHint`, { perHour: cop(GROUP_SURCHARGE_PER_HOUR_COP), count: extraPeople, hours: hoursLabel }) : null}
+          value={cop(p.groupSurcharge)}
+        />
+      )}
+      {p.discountAmount > 0 && (
+        <MoneyRow
+          label={t(p.fromPackage ? `${NS}.money.discountPackage` : `${NS}.money.discountCoupon`)}
+          hint={p.discountAbsorber ? t(`${NS}.money.absorber.${p.discountAbsorber}`) : null}
+          value={`− ${cop(p.discountAmount)}`}
+        />
+      )}
+      <MoneyRow
+        strong
+        label={t(p.viaWompi ? `${NS}.money.chargedWompi` : `${NS}.money.chargedManual`)}
+        hint={t(`admin.sessions.payment.${p.status}`)}
+        value={cop(p.amount)}
+      />
+      <div className="border-t border-[var(--calico-slate-100)] my-1" />
+      <MoneyRow
+        label={t(`${NS}.money.tutor`, { pct: TUTOR_SHARE_PCT })}
+        hint={t(`${NS}.money.tutorPayout.${p.tutorPayoutStatus}`)}
+        value={cop(p.tutorOwed)}
+      />
+      {p.viaWompi && <MoneyRow label={t(`${NS}.money.wompi`)} value={cop(p.wompiFee)} />}
+      <MoneyRow strong label={t(`${NS}.money.calico`)} value={cop(p.calicoNet)} />
     </div>
   );
 }
@@ -284,7 +346,7 @@ function CancelForm({ session, onDone }) {
 }
 
 export default function SessionDetailPanel({ sessionId, onReassigned, onRescheduled, onCanceled }) {
-  const { t, locale, formatCurrency, formatDateTime } = useI18n();
+  const { t, locale, formatDateTime } = useI18n();
   const [result, setResult] = useState(null); // { key, session, error }
   const [reload, setReload] = useState(0);
   const [reassigning, setReassigning] = useState(false);
@@ -317,6 +379,7 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
   }
 
   const s = result.session;
+  const hours = (ms(s.endTimestamp) - ms(s.startTimestamp)) / 3_600_000;
 
   const handleReassigned = (res) => {
     setReassigning(false);
@@ -395,9 +458,29 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
             </div>
             <div className="flex flex-col gap-2">
               <p className={LABEL}>{t(`${NS}.students`)}</p>
+              {s.group && (
+                <p className={`text-xs ${MUTED}`}>
+                  <span className={`${CHIP} ${TONE.info} mr-2`}>{t(`${NS}.group.badge`)}</span>
+                  {t(`${NS}.group.summary`, { size: s.group.size, enrolled: s.group.enrolled })}
+                </p>
+              )}
               {s.students.length === 0
                 ? <p className={`text-sm ${MUTED}`}>—</p>
-                : s.students.map((u) => <Person key={u.id} person={u} />)}
+                : s.students.map((u) => (
+                  <Person
+                    key={u.id}
+                    person={u}
+                    badge={s.group && u.id === s.group.organizerId ? t(`${NS}.group.organizer`) : null}
+                  />
+                ))}
+              {s.group?.pendingInvitations.length > 0 && (
+                <div className="flex flex-col gap-0.5">
+                  <p className={HINT}>{t(`${NS}.group.pending`, { count: s.group.pendingInvitations.length })}</p>
+                  {s.group.pendingInvitations.map((email) => (
+                    <p key={email} className={`text-xs break-all ${MUTED}`}>{email}</p>
+                  ))}
+                </div>
+              )}
             </div>
             {isHttps(s.meetLink) && (
               <a
@@ -410,15 +493,6 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
                 {s.meetLink}
               </a>
             )}
-            {s.payments.map((p) => (
-              <p key={p.id} className={`text-xs ${MUTED}`}>
-                {t(`${NS}.payment`, {
-                  amount: formatCurrency(p.amount, 'COP'),
-                  status: t(`admin.sessions.payment.${p.status}`),
-                  payout: t(`${NS}.payout.${p.tutorPayoutStatus}`),
-                })}
-              </p>
-            ))}
           </div>
         </section>
 
@@ -436,6 +510,15 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
           )}
         </section>
       </div>
+
+      {s.payments.length > 0 && (
+        <section className={SECTION}>
+          <h3 className={TITLE}>{t(`${NS}.money.title`)}</h3>
+          {s.payments.map((p) => (
+            <PaymentBreakdown key={p.id} payment={p} hours={hours} group={s.group} />
+          ))}
+        </section>
+      )}
 
       <section className={SECTION}>
         <h3 className={TITLE}>{t(`${NS}.studentFiles`, { count: s.attachments.length })}</h3>

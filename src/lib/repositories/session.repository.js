@@ -341,8 +341,10 @@ export async function deleteSession(id) {
 
 /**
  * One session as the admin "Tutorías" detail shows it: people with contact,
- * the student's files (session_attachments) and, per payment, what decides
- * whether the tutor can still be swapped (payout state, hours package).
+ * the student's files (session_attachments), who was invited to a group session
+ * and has not answered yet and, per payment, the price breakdown (base, group
+ * surcharge, discount) plus what decides whether the tutor can still be swapped
+ * (payout state, hours package).
  * Admin-only: callers never pass this to a student or a tutor.
  */
 export async function findAdminDetailById(id) {
@@ -368,8 +370,15 @@ export async function findAdminDetailById(id) {
       tutorId: true,
       course: { select: { id: true, code: true, name: true } },
       tutor: { select: { id: true, name: true, email: true, phoneNumber: true } },
+      maxCapacity: true,
       participants: {
-        select: { student: { select: { id: true, name: true, email: true, phoneNumber: true } } },
+        select: { studentId: true, joinedAt: true, student: { select: { id: true, name: true, email: true, phoneNumber: true } } },
+        orderBy: { joinedAt: 'asc' },
+      },
+      invitations: {
+        where: { status: 'Pending' },
+        select: { id: true, email: true },
+        orderBy: { createdAt: 'asc' },
       },
       attachments: {
         select: { id: true, s3Key: true, fileName: true, fileSize: true, mimeType: true, uploadedAt: true },
@@ -379,9 +388,15 @@ export async function findAdminDetailById(id) {
         select: {
           id: true,
           status: true,
+          studentId: true,
           amount: true,
+          originalAmount: true,
+          discountAmount: true,
+          groupSurcharge: true,
+          tutorPayoutBase: true,
           tutorPayoutStatus: true,
           packageId: true,
+          couponId: true,
           wompiId: true,
         },
       },

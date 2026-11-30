@@ -136,6 +136,36 @@ describe('getSessionDetail', () => {
     expect(detail.reassign).toEqual({ allowed: true, blocker: null });
     expect(detail.cancel).toEqual({ allowed: true, blocker: null });
     expect(detail.payments[0]).toEqual(expect.objectContaining({ amount: 50000, viaWompi: true }));
+    expect(detail.group).toBeNull();
+  });
+
+  it('shows a group session: seats paid, who paid, pending invites and the surcharge split', async () => {
+    const GUEST = { id: 'guest-1', name: 'Invitada', email: 'invitada@example.com', phoneNumber: null };
+    sessionRepo.findAdminDetailById.mockResolvedValue(makeSession({
+      sessionType: 'Group',
+      maxCapacity: 3,
+      participants: [{ studentId: STUDENT.id, student: STUDENT }, { studentId: GUEST.id, student: GUEST }],
+      invitations: [{ id: 'inv-2', email: 'falta@example.com' }],
+      payments: [{
+        id: 'pay-1', status: 'paid', studentId: STUDENT.id,
+        amount: '110000', originalAmount: '110000', discountAmount: '0',
+        groupSurcharge: '40000', tutorPayoutBase: '110000',
+        tutorPayoutStatus: 'pending', packageId: null, couponId: null, wompiId: 'w-1',
+      }],
+    }));
+    const detail = await service.getSessionDetail('session-1', NOW);
+    expect(detail.group).toEqual({
+      size: 3, enrolled: 2, organizerId: STUDENT.id, pendingInvitations: ['falta@example.com'],
+    });
+    expect(detail.payments[0]).toEqual(expect.objectContaining({
+      amount: 110000,
+      basePrice: 70000,
+      groupSurcharge: 40000,
+      discountAmount: 0,
+      tutorOwed: 93500,                 // 85 % of the whole list price, surcharge included
+      wompiFee: 4301.85,                // (2.65 % × 110 000 + 700) × 1.19
+      calicoNet: 12198.15,
+    }));
   });
 
   it('refuses an unknown session', async () => {

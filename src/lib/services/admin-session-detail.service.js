@@ -39,6 +39,8 @@ import * as emailService from './email.service';
 import * as notificationService from './notification.service';
 import * as auditService from './admin-audit.service';
 import { sessionConfirmedEmailParams } from './session.service';
+import { paymentBreakdown } from '../payments/fees';
+import { isGroupSession, organizerIdOf } from '../sessions/group-session';
 
 const { ADMIN_ACTIONS } = auditService;
 
@@ -103,6 +105,57 @@ async function loadSession(sessionId) {
 
 const students = (session) => session.participants.map((p) => p.student);
 
+const toNum = (v) => (v == null ? 0 : Number(v));
+
+/**
+ * Who is in a group session: the seats paid for (`max_capacity` is the group
+ * size chosen at booking), who booked and paid, and the invitations nobody
+ * answered yet. null for an individual session.
+ */
+function groupInfo(session) {
+  if (!isGroupSession(session)) return null;
+  return {
+    size:               session.maxCapacity,
+    enrolled:           session.participants.length,
+    organizerId:        organizerIdOf(session),
+    pendingInvitations: (session.invitations || []).map((i) => i.email),
+  };
+}
+
+/**
+ * One payment with its price breakdown: list price split into base and group
+ * surcharge, the discount, what was charged and where it went (tutor 85 %,
+ * Wompi fee, Calico net) — computed by fees.js, the single source of truth.
+ */
+function serializePayment(p) {
+  const viaWompi = Boolean(p.wompiId);
+  const split = paymentBreakdown({
+    amount: p.amount,
+    originalAmount: p.originalAmount,
+    discountAmount: p.discountAmount,
+    tutorPayoutBase: p.tutorPayoutBase,
+    viaWompi,
+  });
+  const groupSurcharge = toNum(p.groupSurcharge);
+  return {
+    id:                p.id,
+    status:            p.status,
+    amount:            split.amount,
+    viaWompi,
+    tutorPayoutStatus: p.tutorPayoutStatus,
+    basePrice:         Math.max(0, split.originalAmount - groupSurcharge),
+    groupSurcharge,
+    originalAmount:    split.originalAmount,
+    discountAmount:    split.discountAmount,
+    discountAbsorber:  split.discountAbsorber,
+    fromPackage:       Boolean(p.packageId),
+    withCoupon:        Boolean(p.couponId),
+    tutorOwed:         split.tutorOwed,
+    wompiFee:          split.wompiFee,
+    calicoNet:         split.calicoNet,
+  };
+}
+
 async function serializeDetail(session, now) {
   const attachments = await Promise.all(
     session.attachments.map(async (a) => ({
@@ -134,13 +187,8 @@ async function serializeDetail(session, now) {
     meetLink:       session.googleMeetLink || null,
     hasCalendarEvent: Boolean(session.googleCalendarEventId),
     attachments,
-    payments: session.payments.map((p) => ({
-      id:                p.id,
-      status:            p.status,
-      amount:            Number(p.amount),
-      viaWompi:          Boolean(p.wompiId),
-      tutorPayoutStatus: p.tutorPayoutStatus,
-    })),
+    group:          groupInfo(session),
+    payments:       session.payments.map(serializePayment),
     cancellation: session.status === 'Canceled'
       ? { at: session.cancelledAt, reason: session.cancellationReason || null, by: cancelledByRole(session) }
       : null,
