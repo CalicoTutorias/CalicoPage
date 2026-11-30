@@ -20,6 +20,8 @@ jest.mock('@/lib/repositories/admin-metrics.repository', () => ({
   topTutors: jest.fn(),
   sessionHistory: jest.fn(),
   eventEarningsRows: jest.fn(),
+  periodSessionRows: jest.fn(),
+  periodRanking: jest.fn(),
 }));
 
 // "Active tutors" now comes from the growth service (single source of truth
@@ -213,13 +215,13 @@ describe('getSessionHistory', () => {
     repo.sessionHistory.mockResolvedValue({ rows: [], total: 0 });
 
     await service.getSessionHistory({ status: 'scheduled' });
-    expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: ['Pending', 'Accepted'], limit: 25, offset: 0 });
+    expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: ['Pending', 'Accepted'], from: null, to: null, limit: 25, offset: 0 });
 
     await service.getSessionHistory({ status: 'canceled' });
-    expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: ['Canceled'], limit: 25, offset: 0 });
+    expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: ['Canceled'], from: null, to: null, limit: 25, offset: 0 });
 
     await service.getSessionHistory();
-    expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: null, limit: 25, offset: 0 });
+    expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: null, from: null, to: null, limit: 25, offset: 0 });
   });
 
   it('falls back to every status for unknown or prototype-key filters', async () => {
@@ -227,7 +229,7 @@ describe('getSessionHistory', () => {
 
     for (const status of ['bogus', 'constructor', '__proto__']) {
       await service.getSessionHistory({ status });
-      expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: null, limit: 25, offset: 0 });
+      expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: null, from: null, to: null, limit: 25, offset: 0 });
     }
   });
 
@@ -235,10 +237,10 @@ describe('getSessionHistory', () => {
     repo.sessionHistory.mockResolvedValue({ rows: [], total: 0 });
 
     await service.getSessionHistory({ limit: 5000, offset: -10 });
-    expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: null, limit: 100, offset: 0 });
+    expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: null, from: null, to: null, limit: 100, offset: 0 });
 
     await service.getSessionHistory({ limit: 0 });
-    expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: null, limit: 1, offset: 0 });
+    expect(repo.sessionHistory).toHaveBeenLastCalledWith({ statuses: null, from: null, to: null, limit: 1, offset: 0 });
   });
 
   it('shapes rows: duration, external students and Calico net via fees.js', async () => {
@@ -499,5 +501,93 @@ describe('getEventEarnings — repaso split over several days', () => {
 
     expect(item.hours).toBe(3.5);
     expect(item.tutorBase).toBe(210000);
+  });
+});
+
+
+// ─── Period (metrics page) ──────────────────────────────────────────────
+
+describe('getPeriodMetrics', () => {
+  const day = (s) => new Date(`${s}T00:00:00.000Z`);
+  const money = (gross, { wompi = true, tutorBase = gross, list = gross, discount = 0 } = {}) => ({
+    gross, listGross: list, discount, tutorBase, discountCalico: Math.max(0, tutorBase - gross),
+    paymentsCount: gross > 0 ? 1 : 0, wompiGross: wompi ? gross : 0, wompiCount: wompi && gross > 0 ? 1 : 0,
+  });
+  const row = (bucket, phase, kind, sessions, hours, m) => ({ bucket, phase, kind, sessions, hours, ...m });
+  const NOW = new Date('2026-11-29T22:00:00Z');
+
+  beforeEach(() => {
+    repo.periodRanking.mockResolvedValue([]);
+    repo.periodSessionRows.mockImplementation(async ({ from }) => {
+      // Previous period (October) asked with bucket 'month'.
+      if (from.toISOString().startsWith('2026-10')) {
+        return [row('2026-10-01', 'held', 'individual', 2, 2, money(70000))];
+      }
+      return [
+        row('2026-11-23', 'held', 'group', 1, 2, money(90000)),
+        row('2026-11-23', 'held', 'manual', 1, 1, money(35000, { wompi: false })),
+        row('2026-11-23', 'canceled', 'individual', 1, 1, money(50000)),
+        row('2026-11-30', 'upcoming', 'individual', 1, 1, money(50000)),
+      ];
+    });
+  });
+
+  it('builds weekly buckets on Bogotá days with real and projected money kept apart', async () => {
+    const res = await service.getPeriodMetrics({ from: day('2026-11-01'), to: day('2026-12-01'), bucket: 'week' }, NOW);
+
+    // Bogotá midnight = 05:00 UTC is the instant range sent to the queries.
+    expect(repo.periodSessionRows).toHaveBeenCalledWith({
+      from: new Date('2026-11-01T05:00:00.000Z'), to: new Date('2026-12-01T05:00:00.000Z'), bucket: 'week',
+    });
+    // Every week of November, empty ones included; the first one is cut at the 1st.
+    expect(res.buckets.map((b) => b.key)).toEqual(['2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30']);
+    expect(res.buckets[0]).toEqual(expect.objectContaining({ from: '2026-11-01', to: '2026-11-02', held: 0 }));
+
+    const week = res.buckets.find((b) => b.key === '2026-11-23');
+    expect(week).toEqual(expect.objectContaining({ held: 2, canceled: 1, upcoming: 0, hoursHeld: 3 }));
+    // Group 90 000 via Wompi: net 9 828.85; manual 35 000: 15 % = 5 250, no fee.
+    expect(week.calicoNet).toBeCloseTo(15078.85, 2);
+    expect(week.gross).toBe(125000); // the canceled session's money is left out
+
+    const last = res.buckets.find((b) => b.key === '2026-11-30');
+    expect(last.calicoNet).toBe(0);
+    expect(last.projected.sessions).toBe(1);
+    expect(last.projected.calicoNet).toBeGreaterThan(0);
+  });
+
+  it('compares with the previous whole month and splits the net by kind', async () => {
+    const res = await service.getPeriodMetrics({ from: day('2026-11-01'), to: day('2026-12-01'), bucket: 'week' }, NOW);
+    expect(res.previousPeriod).toEqual({ from: '2026-10-01', to: '2026-11-01' });
+    expect(res.summary.previous.held).toBe(2);
+    expect(res.summary.current).toEqual(expect.objectContaining({ held: 2, canceled: 1 }));
+    expect(res.summary.current.cancellationRate).toBeCloseTo(1 / 3);
+
+    const kinds = Object.fromEntries(res.composition.map((c) => [c.kind, c]));
+    expect(kinds.group).toEqual(expect.objectContaining({ count: 1, gross: 90000 }));
+    expect(kinds.manual.calicoNet).toBe(5250);
+    expect(kinds.individual.count).toBe(0); // canceled and upcoming do not count
+    expect(kinds.events.count).toBe(0);
+  });
+
+  it('ranks with the Calico net of each course and keeps the tutor rating', async () => {
+    repo.periodRanking.mockImplementation(async ({ by }) => (by === 'tutor'
+      ? [{ id: 't1', name: 'Andrés', code: null, rating: 4.8, numReviews: 5, sessions: 1, hours: 2, ...money(90000) }]
+      : []));
+    const res = await service.getPeriodMetrics({ from: day('2026-11-01'), to: day('2026-12-01'), bucket: 'month' }, NOW);
+    expect(res.rankings.tutors[0]).toEqual(expect.objectContaining({
+      id: 't1', rating: 4.8, numReviews: 5, sessions: 1, gross: 90000, calicoNet: 9828.85,
+    }));
+  });
+});
+
+describe('getSessionHistory with a period', () => {
+  it('turns the Bogotá days into the instants the session date is filtered on', async () => {
+    repo.sessionHistory.mockResolvedValue({ rows: [], total: 0 });
+    await service.getSessionHistory({
+      from: new Date('2026-11-23T00:00:00Z'), to: new Date('2026-11-30T00:00:00Z'),
+    });
+    expect(repo.sessionHistory).toHaveBeenLastCalledWith(expect.objectContaining({
+      from: new Date('2026-11-23T05:00:00.000Z'), to: new Date('2026-11-30T05:00:00.000Z'),
+    }));
   });
 });

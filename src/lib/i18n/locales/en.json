@@ -2537,7 +2537,6 @@
       "title": "Product metrics",
       "cacheNote": "Backend cache: 5 min. Use \"Refresh\" to force a reload.",
       "refresh": "Refresh",
-      "rangeScope": "Rankings range",
       "kpi": {
         "sessionsThisWeek": "Sessions this week",
         "sessionsThisWeekSub": "Since Monday",
@@ -2562,6 +2561,8 @@
       "history": {
         "title": "Session history",
         "subtitle": "Every session behind the charts and the earnings: when it ran, when it was booked, who requested it, who taught it and what was charged. Most recent first.",
+        "onlyRange": "Only {range}",
+        "clearRange": "See the whole period",
         "filters": {
           "all": "All",
           "scheduled": "Scheduled",
@@ -2618,7 +2619,7 @@
         "subtitle": "Tutors: the greater of the per-tutor minimum and {share} of the collection net of Wompi, split equally. A session is held when the net collection covers every tutor's minimum; without a set minimum, {rate}/h × hours applies. Sessions below the minimum don't count.",
         "held": "Held: {net} for Calico ({count})",
         "upcoming": "Upcoming (projection): {net} for Calico ({count})",
-        "empty": "No published review sessions in the last 12 months.",
+        "empty": "No published review sessions in this period.",
         "columns": {
           "event": "Review session",
           "payment": "Payment",
@@ -2647,45 +2648,97 @@
         "tutorsUnpaid": "Tutors unpaid"
       }
     },
-    "charts": {
-      "sessions": {
-        "title": "Sessions per week",
-        "subtitle": "Completed vs canceled, last 12 weeks.",
-        "empty": "No data in this range.",
-        "completed": "Completed",
+    "metrics": {
+      "period": {
+        "label": "Period",
+        "monthLabel": "Month",
+        "groupBy": "Group by",
+        "week": "Week",
+        "month": "Month",
+        "showing": "Showing {range}. Each session and its money count on the day it is given (Bogotá time).",
+        "presets": {
+          "thisMonth": "This month",
+          "lastMonth": "Last month",
+          "last3Months": "Last 3 months",
+          "last4Months": "Last 4 months",
+          "last12Months": "Last 12 months",
+          "thisYear": "This year",
+          "month": "Pick a month…"
+        }
+      },
+      "errors": {
+        "period": "We couldn't load the metrics for this period."
+      },
+      "kpi": {
+        "new": "New",
+        "vsPrevious": "Compared with {period}",
+        "held": "Sessions given",
+        "heldSub": "{hours} h taught · {upcoming} scheduled",
+        "gross": "Total charged",
+        "grossSub": "Sessions {sessions} · Review sessions {events}",
+        "grossSubDiscount": "Sessions {sessions} · Review sessions {events} · Coupons −{discount}",
+        "net": "Calico net",
+        "netSub": "{margin} margin on charges",
+        "netSubProjected": "{margin} margin · +{projected} still to come",
+        "cancellation": "Cancellations",
+        "cancellationSub": "{canceled} of {total} sessions"
+      },
+      "now": {
+        "activeTutors": "Right now: {count} active tutors (last {days} days)",
+        "pendingApplications": "{count} tutor applications awaiting review"
+      },
+      "activity": {
+        "title": "Activity and earnings",
+        "subtitle": "Bars: sessions in the period (given, scheduled and canceled). Line: Calico net (sessions + review sessions); dashed, what is still to happen.",
+        "empty": "No sessions or earnings in this period.",
+        "held": "Given",
+        "upcoming": "Scheduled",
         "canceled": "Canceled",
-        "upcoming": "Scheduled"
-      },
-      "revenue": {
-        "title": "Calico's net margin per month",
-        "subtitle": "Sessions: charged − 85% to the tutor − Wompi fee. Review sessions already held: collected − tutor payouts − Wompi fee, in the month they took place. Last 12 months.",
-        "empty": "No payments recorded in this range.",
-        "gross": "Gross processed",
-        "tutorPayout": "Tutor payout",
-        "wompiFee": "Wompi fee",
-        "calicoNet": "Calico net",
-        "payments": "Payments",
+        "net": "Calico net",
+        "projected": "Projected net",
+        "gross": "Charged",
         "discount": "Coupon discounts",
-        "listGross": "List price",
-        "sessions": "Sessions",
-        "events": "Review sessions",
-        "totalNet": "Total Calico net",
-        "eventCollected": "Collected"
+        "tutors": "Tutor payouts",
+        "wompi": "Wompi fee",
+        "hours": "{hours} h",
+        "events": "Review sessions ({count})",
+        "clickHint": "Click a bar to see its sessions in the history. Canceled includes rejected ones and those nobody confirmed in time.",
+        "selectedHint": "Click the same bar again to go back to the whole period."
       },
-      "topCourses": {
-        "title": "Most requested subjects",
-        "rangeLabel": "last {days} days",
-        "empty": "No completed sessions in this range.",
-        "sessions_one": "{count} session",
-        "sessions_other": "{count} sessions"
+      "composition": {
+        "title": "The period's money",
+        "subtitle": "From what was charged to Calico's net, and where that net comes from. Only what already happened.",
+        "empty": "No income in this period yet.",
+        "kinds": {
+          "individual": "Individual sessions",
+          "group": "Group sessions",
+          "manual": "Manual sessions (paid outside)",
+          "events": "Review sessions"
+        },
+        "count": {
+          "sessions": "{count} sessions",
+          "events": "{count} review sessions"
+        },
+        "charged": "charged {amount}",
+        "flow": {
+          "list": "List price",
+          "discount": "Coupon discounts",
+          "gross": "Total charged",
+          "tutors": "Tutor payouts",
+          "wompi": "Wompi fee",
+          "net": "Calico net"
+        }
       },
-      "topTutors": {
-        "title": "Most active tutors",
-        "rangeLabel": "last {days} days",
-        "empty": "No tutors with completed sessions in this range.",
-        "sessions_one": "{count} session",
-        "sessions_other": "{count} sessions",
-        "viewDetail": "View detail"
+      "ranking": {
+        "sortBy": "Sort by",
+        "bySessions": "Sessions",
+        "byNet": "Net",
+        "empty": "No sessions given in this period.",
+        "courses": "Courses in the period",
+        "tutors": "Tutors in the period",
+        "sessionsValue": "{count} · net {net}",
+        "netValue": "{net} · {count} sessions",
+        "rating": "{rating} ({count})"
       }
     },
     "courses": {

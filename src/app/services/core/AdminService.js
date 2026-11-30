@@ -207,14 +207,24 @@ class AdminServiceClass {
     return { ok, status, ...(data || {}) };
   }
 
-  async metricsSessionHistory({ filter = 'all', limit = 25, offset = 0 } = {}) {
+  async metricsSessionHistory({ filter = 'all', from, to, limit = 25, offset = 0 } = {}) {
     const params = new URLSearchParams({ status: filter, limit: String(limit), offset: String(offset) });
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
     const { ok, status, data } = await authFetch(`${BASE}/metrics/session-history?${params}`);
     return { ok, status, ...(data || {}) };
   }
 
-  async metricsEventEarnings({ months = 12 } = {}) {
-    const { ok, status, data } = await authFetch(`${BASE}/metrics/event-earnings?months=${months}`);
+  /** Period-bound metrics: { period, previousPeriod, buckets, summary, composition, rankings }. */
+  async metricsPeriod({ from, to, bucket }) {
+    const params = new URLSearchParams({ from, to, bucket });
+    const { ok, status, data } = await authFetch(`${BASE}/metrics/period?${params}`);
+    return { ok, status, ...(data || {}) };
+  }
+
+  async metricsEventEarnings({ months = 12, from, to } = {}) {
+    const params = from && to ? new URLSearchParams({ from, to }) : new URLSearchParams({ months: String(months) });
+    const { ok, status, data } = await authFetch(`${BASE}/metrics/event-earnings?${params}`);
     return { ok, status, ...(data || {}) };
   }
 

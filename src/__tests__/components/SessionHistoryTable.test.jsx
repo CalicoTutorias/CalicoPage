@@ -97,7 +97,7 @@ it('requests the chosen filter from the first page', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Canceled' }));
 
-  expect(AdminService.metricsSessionHistory).toHaveBeenLastCalledWith({ filter: 'canceled', limit: 25, offset: 0 });
+  expect(AdminService.metricsSessionHistory).toHaveBeenLastCalledWith({ filter: 'canceled', from: null, to: null, limit: 25, offset: 0 });
   expect(screen.getByRole('button', { name: 'Canceled' })).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -108,7 +108,7 @@ it('pages forward by 25 when there are more sessions', async () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
 
-  expect(AdminService.metricsSessionHistory).toHaveBeenLastCalledWith({ filter: 'all', limit: 25, offset: 25 });
+  expect(AdminService.metricsSessionHistory).toHaveBeenLastCalledWith({ filter: 'all', from: null, to: null, limit: 25, offset: 25 });
 });
 
 it('shows an error with a working retry', async () => {

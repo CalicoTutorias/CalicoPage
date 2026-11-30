@@ -1,5 +1,5 @@
 /**
- * GET /api/admin/metrics/event-earnings?months=12
+ * GET /api/admin/metrics/event-earnings?months=12  |  ?from=YYYY-MM-DD&to=YYYY-MM-DD
  * Per-repaso earnings for the admin dashboard: every published repaso from
  * `months` months ago on (upcoming ones included) with what was collected,
  * what its tutors are owed (and already paid), the Wompi fee and Calico's
@@ -14,6 +14,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/auth/guards';
 import * as metricsService from '@/lib/services/admin-metrics.service';
+import { parsePeriod } from '@/lib/metrics/period';
 
 export async function GET(request) {
   const auth = await requireAdminUser(request);
@@ -21,9 +22,15 @@ export async function GET(request) {
 
   const { searchParams } = new URL(request.url);
   const months = parseInt(searchParams.get('months') ?? '12', 10) || 12;
+  let range = {};
+  if (searchParams.has('from') || searchParams.has('to')) {
+    const period = parsePeriod({ from: searchParams.get('from'), to: searchParams.get('to'), bucket: 'month' });
+    if (!period.ok) return NextResponse.json({ success: false, error: period.error }, { status: 400 });
+    range = { from: period.from, to: period.to };
+  }
 
   try {
-    const data = await metricsService.getEventEarnings({ months });
+    const data = await metricsService.getEventEarnings({ months, ...range });
     return NextResponse.json({ success: true, ...data });
   } catch (err) {
     console.error('[GET /api/admin/metrics/event-earnings]', err);

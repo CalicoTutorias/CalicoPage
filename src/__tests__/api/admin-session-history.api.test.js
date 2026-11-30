@@ -45,7 +45,7 @@ describe('GET /api/admin/metrics/session-history', () => {
     const res = await GET(req('?status=completed&limit=10&offset=20'));
     const json = await res.json();
 
-    expect(metricsService.getSessionHistory).toHaveBeenCalledWith({ status: 'completed', limit: 10, offset: 20 });
+    expect(metricsService.getSessionHistory).toHaveBeenCalledWith({ status: 'completed', from: null, to: null, limit: 10, offset: 20 });
     expect(json).toEqual({ success: true, items: [{ id: 's1' }], total: 30, limit: 10, offset: 20 });
   });
 
@@ -54,7 +54,7 @@ describe('GET /api/admin/metrics/session-history', () => {
 
     await GET(req('?limit=abc&offset=xyz'));
 
-    expect(metricsService.getSessionHistory).toHaveBeenCalledWith({ status: 'all', limit: 25, offset: 0 });
+    expect(metricsService.getSessionHistory).toHaveBeenCalledWith({ status: 'all', from: null, to: null, limit: 25, offset: 0 });
   });
 
   it('returns 500 when the service throws', async () => {
@@ -66,5 +66,18 @@ describe('GET /api/admin/metrics/session-history', () => {
     expect(res.status).toBe(500);
     expect((await res.json()).success).toBe(false);
     errSpy.mockRestore();
+  });
+});
+
+describe('GET /api/admin/metrics/session-history with a period', () => {
+  it('passes valid Bogotá days and rejects a broken range', async () => {
+    metricsService.getSessionHistory.mockResolvedValue({ items: [], total: 0, limit: 25, offset: 0 });
+    const ok = await GET(new Request('http://localhost/api/admin/metrics/session-history?from=2026-11-23&to=2026-11-30'));
+    expect(ok.status).toBe(200);
+    expect(metricsService.getSessionHistory).toHaveBeenLastCalledWith(expect.objectContaining({
+      from: new Date('2026-11-23T00:00:00.000Z'), to: new Date('2026-11-30T00:00:00.000Z'),
+    }));
+    const bad = await GET(new Request('http://localhost/api/admin/metrics/session-history?from=2026-11-30&to=2026-11-23'));
+    expect(bad.status).toBe(400);
   });
 });

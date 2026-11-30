@@ -2537,7 +2537,6 @@
       "title": "Métricas del producto",
       "cacheNote": "Caché de 5 min en backend; usa \"Refrescar\" para forzar.",
       "refresh": "Refrescar",
-      "rangeScope": "Rango de rankings",
       "kpi": {
         "sessionsThisWeek": "Sesiones esta semana",
         "sessionsThisWeekSub": "Desde el lunes",
@@ -2561,7 +2560,9 @@
       },
       "history": {
         "title": "Historial de tutorías",
-        "subtitle": "Cada tutoría detrás de las gráficas y la ganancia: cuándo fue, cuándo se agendó, quién la pidió, quién la dio y cuánto se cobró. La más reciente primero.",
+        "subtitle": "Las tutorías del periodo detrás de las gráficas y la ganancia: cuándo fue, cuándo se agendó, quién la pidió, quién la dio y cuánto se cobró. La más reciente primero.",
+        "onlyRange": "Solo {range}",
+        "clearRange": "Ver todo el periodo",
         "filters": {
           "all": "Todas",
           "scheduled": "Programadas",
@@ -2618,7 +2619,7 @@
         "subtitle": "Tutores: el mayor entre el mínimo por tutor y el {share} del recaudo neto de Wompi, repartido por partes iguales. El repaso se realiza si el recaudo neto cubre el mínimo de todos los tutores; sin mínimo definido se usa {rate}/h × horas. Los repasos bajo el mínimo no suman.",
         "held": "Realizados: {net} para Calico ({count})",
         "upcoming": "Próximos (proyección): {net} para Calico ({count})",
-        "empty": "Sin repasos publicados en los últimos 12 meses.",
+        "empty": "Sin repasos publicados en este periodo.",
         "columns": {
           "event": "Repaso",
           "payment": "Cobro",
@@ -2647,45 +2648,97 @@
         "tutorsUnpaid": "Tutores sin pago"
       }
     },
-    "charts": {
-      "sessions": {
-        "title": "Sesiones por semana",
-        "subtitle": "Completadas vs canceladas, últimas 12 semanas.",
-        "empty": "Sin datos en este rango.",
-        "completed": "Completadas",
+    "metrics": {
+      "period": {
+        "label": "Periodo",
+        "monthLabel": "Mes",
+        "groupBy": "Agrupar por",
+        "week": "Semana",
+        "month": "Mes",
+        "showing": "Mostrando {range}. Cada tutoría y su plata cuentan el día en que se da (hora Bogotá).",
+        "presets": {
+          "thisMonth": "Este mes",
+          "lastMonth": "Mes anterior",
+          "last3Months": "Últimos 3 meses",
+          "last4Months": "Últimos 4 meses",
+          "last12Months": "Últimos 12 meses",
+          "thisYear": "Este año",
+          "month": "Elegir mes…"
+        }
+      },
+      "errors": {
+        "period": "No se pudieron cargar las métricas del periodo."
+      },
+      "kpi": {
+        "new": "Nuevo",
+        "vsPrevious": "Comparado con {period}",
+        "held": "Tutorías dadas",
+        "heldSub": "{hours} h dictadas · {upcoming} programadas",
+        "gross": "Total cobrado",
+        "grossSub": "Tutorías {sessions} · Repasos {events}",
+        "grossSubDiscount": "Tutorías {sessions} · Repasos {events} · Cupones −{discount}",
+        "net": "Neto Calico",
+        "netSub": "Margen {margin} de lo cobrado",
+        "netSubProjected": "Margen {margin} · +{projected} por venir",
+        "cancellation": "Cancelaciones",
+        "cancellationSub": "{canceled} de {total} tutorías"
+      },
+      "now": {
+        "activeTutors": "Ahora: {count} tutores activos (últimos {days} días)",
+        "pendingApplications": "{count} solicitudes de tutor esperando revisión"
+      },
+      "activity": {
+        "title": "Actividad y ganancia",
+        "subtitle": "Barras: tutorías del periodo (dadas, programadas y canceladas). Línea: neto de Calico (tutorías + repasos); punteada, lo que aún está por pasar.",
+        "empty": "Sin tutorías ni ganancias en este periodo.",
+        "held": "Dadas",
+        "upcoming": "Programadas",
         "canceled": "Canceladas",
-        "upcoming": "Programadas"
-      },
-      "revenue": {
-        "title": "Margen neto Calico por mes",
-        "subtitle": "Tutorías: cobrado − 85 % al tutor − comisión Wompi. Repasos ya realizados: recaudo − pago a tutores − comisión Wompi, en el mes en que ocurrieron. Últimos 12 meses.",
-        "empty": "Sin pagos registrados en este rango.",
-        "gross": "Bruto procesado",
-        "tutorPayout": "Pago a tutores",
-        "wompiFee": "Comisión Wompi",
-        "calicoNet": "Calico neto",
-        "payments": "Pagos",
+        "net": "Neto Calico",
+        "projected": "Neto proyectado",
+        "gross": "Cobrado",
         "discount": "Descuentos por cupón",
-        "listGross": "Precio de lista",
-        "sessions": "Tutorías",
-        "events": "Repasos",
-        "totalNet": "Calico neto total",
-        "eventCollected": "Recaudo"
+        "tutors": "Pago a tutores",
+        "wompi": "Comisión Wompi",
+        "hours": "{hours} h",
+        "events": "Repasos ({count})",
+        "clickHint": "Haz clic en una barra para ver sus tutorías en el historial. Canceladas incluye rechazadas y las que nadie confirmó a tiempo.",
+        "selectedHint": "Haz clic otra vez en la misma barra para volver a todo el periodo."
       },
-      "topCourses": {
-        "title": "Materias más solicitadas",
-        "rangeLabel": "últimos {days} días",
-        "empty": "Sin sesiones completadas en este rango.",
-        "sessions_one": "{count} sesión",
-        "sessions_other": "{count} sesiones"
+      "composition": {
+        "title": "La plata del periodo",
+        "subtitle": "De lo cobrado al neto de Calico, y de dónde sale ese neto. Solo lo que ya pasó.",
+        "empty": "Todavía no hay ingresos en este periodo.",
+        "kinds": {
+          "individual": "Tutorías individuales",
+          "group": "Tutorías grupales",
+          "manual": "Tutorías manuales (pago por fuera)",
+          "events": "Repasos"
+        },
+        "count": {
+          "sessions": "{count} tutorías",
+          "events": "{count} repasos"
+        },
+        "charged": "cobrado {amount}",
+        "flow": {
+          "list": "Precio de lista",
+          "discount": "Descuentos por cupón",
+          "gross": "Total cobrado",
+          "tutors": "Pago a tutores",
+          "wompi": "Comisión Wompi",
+          "net": "Neto Calico"
+        }
       },
-      "topTutors": {
-        "title": "Tutores más activos",
-        "rangeLabel": "últimos {days} días",
-        "empty": "Ningún tutor con sesiones completadas en este rango.",
-        "sessions_one": "{count} sesión",
-        "sessions_other": "{count} sesiones",
-        "viewDetail": "Ver detalle"
+      "ranking": {
+        "sortBy": "Ordenar por",
+        "bySessions": "Tutorías",
+        "byNet": "Neto",
+        "empty": "Sin tutorías dadas en este periodo.",
+        "courses": "Materias del periodo",
+        "tutors": "Tutores del periodo",
+        "sessionsValue": "{count} · neto {net}",
+        "netValue": "{net} · {count} tutorías",
+        "rating": "{rating} ({count})"
       }
     },
     "courses": {

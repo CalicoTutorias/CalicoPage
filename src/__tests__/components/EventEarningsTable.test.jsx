@@ -148,5 +148,5 @@ it('renders the loading, error and empty states', () => {
   expect(screen.getByText('Review-session breakdown failed')).toBeInTheDocument();
 
   rerender(<EventEarningsTable data={{ ...DATA, items: [] }} />);
-  expect(screen.getByText('No published review sessions in the last 12 months.')).toBeInTheDocument();
+  expect(screen.getByText('No published review sessions in this period.')).toBeInTheDocument();
 });

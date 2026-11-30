@@ -13,6 +13,7 @@
  * include them (`operationsSessions` with `includeTest`).
  */
 
+import { Prisma } from '../../generated/prisma';
 import prisma from '../prisma';
 import { countedSession, heldSession, COUNTED_SESSION_WHERE, COUNTED_EVENT_WHERE } from './metrics-exclusions';
 
@@ -177,6 +178,141 @@ export async function revenueByMonth({ months = 12 } = {}) {
   }));
 }
 
+// ─── Period (metrics page) ──────────────────────────────────────────────
+// Every session counts on the day it is given, in Bogotá time, and carries the
+// money of its paid payments with it (canceled ones carry none). Columns are
+// `timestamp without time zone` holding UTC, hence the double AT TIME ZONE.
+
+const BUCKET_SQL = { week: 'week', month: 'month' };
+
+/** Shared CTE: the paid money of each session, with the sums fees.js needs. */
+const PAID_BY_SESSION = (raw) => raw`
+  SELECT p.session_id,
+         SUM(p.amount)                                   AS gross,
+         SUM(p.original_amount)                          AS list_gross,
+         SUM(p.discount_amount)                          AS discount,
+         SUM(p.tutor_payout_base)                        AS tutor_base,
+         SUM(p.tutor_payout_base - p.amount)             AS discount_calico,
+         COUNT(*)                                        AS payments_count,
+         SUM(p.amount) FILTER (WHERE p.wompi_id IS NOT NULL AND p.amount > 0) AS wompi_gross,
+         COUNT(*)      FILTER (WHERE p.wompi_id IS NOT NULL AND p.amount > 0) AS wompi_count
+  FROM payments p
+  WHERE p.status = 'paid'
+  GROUP BY p.session_id`;
+
+const MONEY_COLUMNS = (raw) => raw`
+  COALESCE(SUM(pay.gross), 0)::float8           AS gross,
+  COALESCE(SUM(pay.list_gross), 0)::float8      AS list_gross,
+  COALESCE(SUM(pay.discount), 0)::float8        AS discount,
+  COALESCE(SUM(pay.tutor_base), 0)::float8      AS tutor_base,
+  COALESCE(SUM(pay.discount_calico), 0)::float8 AS discount_calico,
+  COALESCE(SUM(pay.payments_count), 0)::int     AS payments_count,
+  COALESCE(SUM(pay.wompi_gross), 0)::float8     AS wompi_gross,
+  COALESCE(SUM(pay.wompi_count), 0)::int        AS wompi_count`;
+
+const moneyOf = (r) => ({
+  gross:          toNumber(r.gross),
+  listGross:      toNumber(r.list_gross),
+  discount:       toNumber(r.discount),
+  tutorBase:      toNumber(r.tutor_base),
+  discountCalico: toNumber(r.discount_calico),
+  paymentsCount:  toNumber(r.payments_count),
+  wompiGross:     toNumber(r.wompi_gross),
+  wompiCount:     toNumber(r.wompi_count),
+});
+
+/**
+ * Sessions given in [from, to) (real instants), grouped by Bogotá bucket,
+ * phase and kind:
+ *   phase    held      Completed, or Accepted and already over
+ *            upcoming  Accepted not over yet, or Pending not started yet
+ *            canceled  Canceled, Rejected, or Pending whose start passed
+ *                      without a tutor confirming it (money left out)
+ *   kind     manual (recorded by an admin) | group | individual
+ * Each row carries the session count, the hours and the money sums.
+ */
+export async function periodSessionRows({ from, to, bucket = 'week' }) {
+  const unit = Prisma.raw(`'${BUCKET_SQL[bucket] ?? 'week'}'`);
+  const rows = await prisma.$queryRaw`
+    WITH pay AS (${PAID_BY_SESSION(Prisma.sql)})
+    SELECT
+      to_char(DATE_TRUNC(${unit}, (s.start_timestamp AT TIME ZONE 'UTC') AT TIME ZONE 'America/Bogota'), 'YYYY-MM-DD') AS bucket,
+      CASE
+        WHEN ${heldSession('s')} THEN 'held'
+        WHEN s.status = 'Accepted' OR (s.status = 'Pending' AND s.start_timestamp >= NOW() AT TIME ZONE 'UTC') THEN 'upcoming'
+        ELSE 'canceled'
+      END AS phase,
+      CASE
+        WHEN s.source <> 'Platform' THEN 'manual'
+        WHEN s.session_type = 'Group' THEN 'group'
+        ELSE 'individual'
+      END AS kind,
+      COUNT(*)::int AS sessions,
+      COALESCE(SUM(EXTRACT(EPOCH FROM (s.end_timestamp - s.start_timestamp)) / 3600), 0)::float8 AS hours,
+      ${MONEY_COLUMNS(Prisma.sql)}
+    FROM sessions s
+    LEFT JOIN pay ON pay.session_id = s.id
+    WHERE s.start_timestamp >= ${from}
+      AND s.start_timestamp <  ${to}
+      AND ${countedSession('s')}
+    GROUP BY 1, 2, 3
+    ORDER BY 1;
+  `;
+  return rows.map((r) => ({
+    bucket:   r.bucket,
+    phase:    r.phase,
+    kind:     r.kind,
+    sessions: toNumber(r.sessions),
+    hours:    toNumber(r.hours),
+    ...moneyOf(r),
+  }));
+}
+
+/**
+ * Courses and tutors behind the sessions HELD in [from, to): sessions, hours
+ * and money sums for each, so the service can rank by count or by Calico net.
+ * Tutors also carry their public rating (tutor_profiles).
+ * @param {'course'|'tutor'} by
+ */
+export async function periodRanking({ from, to, by, limit = 50 }) {
+  const group = by === 'tutor'
+    ? Prisma.sql`u.id, u.name, tp.review, tp.num_review`
+    : Prisma.sql`c.id, c.code, c.name`;
+  const select = by === 'tutor'
+    ? Prisma.sql`u.id, u.name, NULL::text AS code, tp.review::float8 AS rating, tp.num_review::int AS num_reviews`
+    : Prisma.sql`c.id, c.name, c.code, NULL::float8 AS rating, 0 AS num_reviews`;
+  const rows = await prisma.$queryRaw`
+    WITH pay AS (${PAID_BY_SESSION(Prisma.sql)})
+    SELECT
+      ${select},
+      COUNT(*)::int AS sessions,
+      COALESCE(SUM(EXTRACT(EPOCH FROM (s.end_timestamp - s.start_timestamp)) / 3600), 0)::float8 AS hours,
+      ${MONEY_COLUMNS(Prisma.sql)}
+    FROM sessions s
+    JOIN courses c ON c.id = s.course_id
+    JOIN users u   ON u.id = s.tutor_id
+    LEFT JOIN tutor_profiles tp ON tp.user_id = u.id
+    LEFT JOIN pay ON pay.session_id = s.id
+    WHERE ${heldSession('s')}
+      AND s.start_timestamp >= ${from}
+      AND s.start_timestamp <  ${to}
+      AND ${countedSession('s')}
+    GROUP BY ${group}
+    ORDER BY sessions DESC
+    LIMIT ${limit}::int;
+  `;
+  return rows.map((r) => ({
+    id:       r.id,
+    name:     r.name,
+    code:     r.code ?? null,
+    rating:   r.rating != null ? toNumber(r.rating) : null,
+    numReviews: toNumber(r.num_reviews),
+    sessions: toNumber(r.sessions),
+    hours:    toNumber(r.hours),
+    ...moneyOf(r),
+  }));
+}
+
 // ─── Repasos (events) ───────────────────────────────────────────────────
 
 /**
@@ -300,11 +436,14 @@ async function sessionPage({ where, orderBy, select, limit, offset }) {
 /**
  * One page of sessions for the dashboard history, latest session date
  * first, with the course, tutor, students and payments behind each row.
- * `statuses` null = every status. Explicit selects only: names and the
+ * `statuses` null = every status; `from`/`to` (instants, `to` exclusive)
+ * limit it to sessions given in that range. Explicit selects only: names and the
  * payment breakdown, never credentials or contact data.
  */
-export async function sessionHistory({ statuses = null, limit = 25, offset = 0 } = {}) {
-  const where = statuses ? { ...COUNTED_SESSION_WHERE, status: { in: statuses } } : COUNTED_SESSION_WHERE;
+export async function sessionHistory({ statuses = null, from = null, to = null, limit = 25, offset = 0 } = {}) {
+  const where = { ...COUNTED_SESSION_WHERE };
+  if (statuses) where.status = { in: statuses };
+  if (from || to) where.startTimestamp = { ...(from ? { gte: from } : {}), ...(to ? { lt: to } : {}) };
   return sessionPage({ where, orderBy: LATEST_FIRST, select: HISTORY_SELECT, limit, offset });
 }
 

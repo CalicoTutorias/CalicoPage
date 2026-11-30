@@ -17,6 +17,9 @@ import {
   computeEventEarnings, sumEventEarnings, eventHours, EVENT_EARNINGS_POLICY,
 } from '../payments/event-earnings';
 import { eventSessionsOf, sessionsTotalHours } from '../events/event-sessions';
+import {
+  bogotaDayToInstant, bogotaToday, bucketKeys, bucketRange, bucketStart, formatDay, previousPeriod,
+} from '../metrics/period';
 
 // ─── In-memory cache ────────────────────────────────────────────────────
 
@@ -271,16 +274,21 @@ export async function getRevenueSeries({ months = 12 } = {}) {
 
 /**
  * Per-repaso earnings for the dashboard table: every published repaso from
- * `months` months ago on, upcoming ones included, newest first. Totals are
+ * `months` months ago on, upcoming ones included, newest first — or, with
+ * `from`/`to` (Bogotá days, `to` exclusive), the ones dated in that period. Totals are
  * split into held (already ended) and upcoming (projection) and only count
  * repasos that met the minimum. `policy` is served so the UI explains the
  * numbers without hard-coding them.
  */
-export async function getEventEarnings({ months = 12 } = {}) {
+export async function getEventEarnings({ months = 12, from = null, to = null } = {}) {
   const m = Math.max(1, Math.min(months, 36));
-  return memo(`event-earnings:${m}m`, async () => {
+  const ranged = Boolean(from && to);
+  const key = ranged ? `event-earnings:${formatDay(from)}:${formatDay(to)}` : `event-earnings:${m}m`;
+  return memo(key, async () => {
     const now = new Date();
-    const rows = await repo.eventEarningsRows({ since: monthsBefore(now, m) });
+    const rows = await repo.eventEarningsRows(ranged
+      ? { since: bogotaDayToInstant(from), until: bogotaDayToInstant(to) }
+      : { since: monthsBefore(now, m) });
     const items = rows.map((r) => toEventEarningsItem(r, now));
     return {
       items,
@@ -289,6 +297,202 @@ export async function getEventEarnings({ months = 12 } = {}) {
         upcoming: sumEventEarnings(items.filter((e) => e.upcoming)),
       },
       policy: EVENT_EARNINGS_POLICY,
+    };
+  });
+}
+
+// ─── Period (metrics page) ──────────────────────────────────────────────
+// One period drives the whole page: KPIs (with the previous period of the
+// same size), the activity/earnings chart, where the net comes from and the
+// rankings. Sessions and their money count on the day they are given, in
+// Bogotá time; repasos on the day they happen. What has not happened yet is
+// a projection and never mixes with what is real.
+
+const KINDS = ['individual', 'group', 'manual'];
+const r2 = (n) => Math.round(n * 100) / 100;
+
+const EMPTY_MONEY = {
+  gross: 0, listGross: 0, discount: 0, tutorBase: 0, discountCalico: 0,
+  paymentsCount: 0, wompiGross: 0, wompiCount: 0,
+};
+
+function addMoney(acc, row) {
+  for (const k of Object.keys(EMPTY_MONEY)) acc[k] += row[k];
+  return acc;
+}
+
+/** fees.js over summed money: the exact Calico net of a group of sessions. */
+function settle(money) {
+  const fin = aggregateFinancialsFromTotals({
+    gross: money.gross,
+    count: money.paymentsCount,
+    tutorBase: money.tutorBase,
+    listGross: money.listGross,
+    discountCalico: money.discountCalico,
+    wompiGross: money.wompiGross,
+    wompiCount: money.wompiCount,
+  });
+  return {
+    gross: r2(fin.gross),
+    discount: fin.discountTotal,
+    tutorPayout: fin.tutorPayout,
+    wompiFee: fin.wompiFeeTotal,
+    calicoNet: fin.calicoNet,
+  };
+}
+
+/** Bogotá bucket key of an instant (a repaso's start). */
+const bucketOfInstant = (instant, bucket) => formatDay(bucketStart(bogotaToday(new Date(instant)), bucket));
+
+const EMPTY_EVENT_TOTALS = { events: 0, collected: 0, tutorPayout: 0, wompiFees: 0, calicoNet: 0 };
+
+function emptyAccumulator() {
+  return {
+    held: 0, upcoming: 0, canceled: 0, hoursHeld: 0,
+    heldMoney: { ...EMPTY_MONEY }, upcomingMoney: { ...EMPTY_MONEY },
+    events: { ...EMPTY_EVENT_TOTALS }, eventsUpcoming: { ...EMPTY_EVENT_TOTALS },
+  };
+}
+
+function addEvent(acc, item) {
+  acc.events      += 1;
+  acc.collected   += item.collected;
+  acc.tutorPayout += item.tutorPayout;
+  acc.wompiFees   += item.wompiFees;
+  acc.calicoNet   += item.calicoNet;
+}
+
+function accumulate(acc, row) {
+  acc[row.phase] += row.sessions;
+  if (row.phase === 'held') {
+    acc.hoursHeld += row.hours;
+    addMoney(acc.heldMoney, row);
+  } else if (row.phase === 'upcoming') {
+    addMoney(acc.upcomingMoney, row);
+  }
+}
+
+/** The figures of one bucket or one whole period, out of an accumulator. */
+function finish(acc) {
+  const held = settle(acc.heldMoney);
+  const upcoming = settle(acc.upcomingMoney);
+  const ev = acc.events;
+  const evUp = acc.eventsUpcoming;
+  const gross = r2(held.gross + ev.collected);
+  const calicoNet = r2(held.calicoNet + ev.calicoNet);
+  return {
+    held: acc.held,
+    upcoming: acc.upcoming,
+    canceled: acc.canceled,
+    hoursHeld: r2(acc.hoursHeld),
+    cancellationRate: acc.held + acc.canceled > 0 ? acc.canceled / (acc.held + acc.canceled) : 0,
+    // Real money: sessions already given + repasos already held.
+    gross,
+    calicoNet,
+    margin: gross > 0 ? calicoNet / gross : 0,
+    sessions: { ...held, count: acc.held },
+    events: {
+      count: ev.events,
+      collected: r2(ev.collected),
+      tutorPayout: r2(ev.tutorPayout),
+      wompiFee: r2(ev.wompiFees),
+      calicoNet: r2(ev.calicoNet),
+    },
+    // Projection: sessions still to be given (already paid) + upcoming repasos.
+    projected: {
+      sessions: acc.upcoming,
+      gross: r2(upcoming.gross + evUp.collected),
+      calicoNet: r2(upcoming.calicoNet + evUp.calicoNet),
+      events: evUp.events,
+    },
+  };
+}
+
+/** Repasos dated in [from, to) with their earnings; only those meeting the minimum count. */
+async function periodEvents(fromInstant, toInstant, now) {
+  const rows = await repo.eventEarningsRows({ since: fromInstant, until: toInstant });
+  return rows.map((r) => toEventEarningsItem(r, now)).filter((item) => item.meetsMinimum);
+}
+
+async function periodTotals(from, to, now) {
+  const fromI = bogotaDayToInstant(from);
+  const toI = bogotaDayToInstant(to);
+  const [rows, events] = await Promise.all([
+    repo.periodSessionRows({ from: fromI, to: toI, bucket: 'month' }),
+    periodEvents(fromI, toI, now),
+  ]);
+  const acc = emptyAccumulator();
+  rows.forEach((row) => accumulate(acc, row));
+  events.forEach((item) => addEvent(item.upcoming ? acc.eventsUpcoming : acc.events, item));
+  return finish(acc);
+}
+
+function rankItems(rows) {
+  return rows.map(({ id, name, code, rating, numReviews, sessions, hours, ...money }) => {
+    const fin = settle({ ...EMPTY_MONEY, ...money });
+    return {
+      id, name, code, rating, numReviews, sessions, hours: r2(hours), gross: fin.gross, calicoNet: fin.calicoNet,
+    };
+  });
+}
+
+/**
+ * Everything period-bound on the metrics page.
+ * @param {{ from: Date, to: Date, bucket: 'week'|'month' }} period Bogotá days (UTC midnights), `to` exclusive
+ */
+export async function getPeriodMetrics({ from, to, bucket }, now = new Date()) {
+  const key = `period:${formatDay(from)}:${formatDay(to)}:${bucket}`;
+  return memo(key, async () => {
+    const fromI = bogotaDayToInstant(from);
+    const toI = bogotaDayToInstant(to);
+    const prev = previousPeriod(from, to);
+    const [rows, events, previous, courses, tutors] = await Promise.all([
+      repo.periodSessionRows({ from: fromI, to: toI, bucket }),
+      periodEvents(fromI, toI, now),
+      periodTotals(prev.from, prev.to, now),
+      repo.periodRanking({ from: fromI, to: toI, by: 'course' }),
+      repo.periodRanking({ from: fromI, to: toI, by: 'tutor' }),
+    ]);
+
+    const keys = bucketKeys(from, to, bucket);
+    const byBucket = new Map(keys.map((k) => [k, emptyAccumulator()]));
+    const total = emptyAccumulator();
+    const byKind = new Map(KINDS.map((k) => [k, { ...EMPTY_MONEY, sessions: 0 }]));
+
+    for (const row of rows) {
+      const acc = byBucket.get(row.bucket);
+      if (acc) accumulate(acc, row);
+      accumulate(total, row);
+      if (row.phase === 'held') {
+        const kind = byKind.get(row.kind);
+        kind.sessions += row.sessions;
+        addMoney(kind, row);
+      }
+    }
+    for (const item of events) {
+      const acc = byBucket.get(bucketOfInstant(item.startsAt, bucket));
+      const side = item.upcoming ? 'eventsUpcoming' : 'events';
+      if (acc) addEvent(acc[side], item);
+      addEvent(total[side], item);
+    }
+
+    const period = { from, to };
+    const current = finish(total);
+    return {
+      period: { from: formatDay(from), to: formatDay(to), bucket },
+      previousPeriod: { from: formatDay(prev.from), to: formatDay(prev.to) },
+      buckets: keys.map((k) => ({ key: k, ...bucketRange(k, bucket, period), ...finish(byBucket.get(k)) })),
+      summary: { current, previous },
+      // Where the real net came from: held sessions by kind, plus held repasos.
+      composition: [
+        ...KINDS.map((kind) => {
+          const { sessions, ...money } = byKind.get(kind);
+          const fin = settle(money);
+          return { kind, count: sessions, gross: fin.gross, calicoNet: fin.calicoNet };
+        }),
+        { kind: 'events', count: current.events.count, gross: current.events.collected, calicoNet: current.events.calicoNet },
+      ],
+      rankings: { courses: rankItems(courses), tutors: rankItems(tutors) },
     };
   });
 }
@@ -344,13 +548,20 @@ function toHistoryItem(s) {
 /**
  * One page of the dashboard session history. Not cached: it's a single
  * page of rows and the admin expects to see a session right after it's
- * booked. Unknown filters fall back to `all`.
+ * booked. Unknown filters fall back to `all`. `from`/`to` are Bogotá days
+ * (UTC-midnight Dates, `to` exclusive) on the session date.
  */
-export async function getSessionHistory({ status = 'all', limit = 25, offset = 0 } = {}) {
+export async function getSessionHistory({ status = 'all', from = null, to = null, limit = 25, offset = 0 } = {}) {
   const statuses = Object.hasOwn(HISTORY_FILTERS, status) ? HISTORY_FILTERS[status] : null;
   const l = Math.max(1, Math.min(limit, 100));
   const o = Math.max(0, offset);
-  const { rows, total } = await repo.sessionHistory({ statuses, limit: l, offset: o });
+  const { rows, total } = await repo.sessionHistory({
+    statuses,
+    from: from ? bogotaDayToInstant(from) : null,
+    to: to ? bogotaDayToInstant(to) : null,
+    limit: l,
+    offset: o,
+  });
   return { items: rows.map(toHistoryItem), total, limit: l, offset: o };
 }
 

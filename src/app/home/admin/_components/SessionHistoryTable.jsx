@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, FolderOpen } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FolderOpen, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SessionMaterials from '../../../components/SessionMaterials/SessionMaterials';
 import { AdminService } from '../../../services/core/AdminService';
@@ -32,8 +32,11 @@ const PAYMENT_TONE = {
  * the counts and the net, with when it was booked, when it ran, who took it,
  * who gave it, its length, status and what was charged. Owns its own filter
  * and page; `refreshToken` changes when the dashboard's "Refrescar" is used.
+ * `from`/`to` (Bogotá days, `to` exclusive) limit it to the page's period, or
+ * to the week/month picked on the chart (`rangeLabel` + `onClearRange` then
+ * show it and go back to the whole period).
  */
-export default function SessionHistoryTable({ refreshToken = 0 }) {
+export default function SessionHistoryTable({ refreshToken = 0, from = null, to = null, rangeLabel = '', onClearRange = null }) {
   const { t, formatCurrency, formatDate, formatDateTime } = useI18n();
   const [filter, setFilter] = useState('all');
   const [page,   setPage]   = useState(0);
@@ -42,11 +45,18 @@ export default function SessionHistoryTable({ refreshToken = 0 }) {
   // loading whenever that tag doesn't match the current request.
   const [result, setResult] = useState(null);
   const [materialsId, setMaterialsId] = useState(null);
-  const requestKey = `${filter}|${page}|${reload}|${refreshToken}`;
+  const range = `${from ?? ''}|${to ?? ''}`;
+  // A new range starts from its first page (state adjusted in render, no effect).
+  const [pageRange, setPageRange] = useState(range);
+  if (pageRange !== range) {
+    setPageRange(range);
+    setPage(0);
+  }
+  const requestKey = `${filter}|${page}|${reload}|${refreshToken}|${range}`;
 
   useEffect(() => {
     let ignore = false;
-    AdminService.metricsSessionHistory({ filter, limit: PAGE_SIZE, offset: page * PAGE_SIZE })
+    AdminService.metricsSessionHistory({ filter, from, to, limit: PAGE_SIZE, offset: page * PAGE_SIZE })
       .then((res) => {
         if (!res.success) throw new Error(res.error);
         if (!ignore) setResult({ key: requestKey, items: res.items || [], total: res.total ?? 0, error: false });
@@ -55,7 +65,7 @@ export default function SessionHistoryTable({ refreshToken = 0 }) {
         if (!ignore) setResult({ key: requestKey, items: [], total: 0, error: true });
       });
     return () => { ignore = true; };
-  }, [requestKey, filter, page]);
+  }, [requestKey, filter, page, from, to]);
 
   const loading = result?.key !== requestKey;
   const error   = !loading && result.error;
@@ -92,6 +102,15 @@ export default function SessionHistoryTable({ refreshToken = 0 }) {
         <div className="min-w-0">
           <h3 className={`text-sm font-semibold ${INK}`}>{t('admin.dashboard.history.title')}</h3>
           <p className={`text-xs ${MUTED}`}>{t('admin.dashboard.history.subtitle')}</p>
+          {rangeLabel && onClearRange && (
+            <div className="mt-2 flex items-center gap-1">
+              <span className={`${CHIP} ${TONE.info}`}>{t('admin.dashboard.history.onlyRange', { range: rangeLabel })}</span>
+              <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={onClearRange}>
+                <X aria-hidden="true" />
+                {t('admin.dashboard.history.clearRange')}
+              </Button>
+            </div>
+          )}
         </div>
         <AdminTabs
           mode="filter"
