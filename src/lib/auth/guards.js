@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import { NextResponse } from 'next/server';
-import { authenticateRequest } from './middleware';
+import { authenticateRequest, authenticateAdminSession } from './middleware';
 import { rateLimit } from './rateLimit';
 import prisma from '../prisma';
 
@@ -59,6 +59,19 @@ export function requireCronSecret(request) {
 export const requireAdmin = requireAdminSecret;
 
 /**
+ * Whether admin routes demand the admin panel's own session.
+ *
+ * Off in the monolith, where the panel lives inside the site and shares its
+ * session. On in the split API (`ADMIN_SESSION_ONLY=true`, fixed by
+ * Back-Calico's next.config.mjs): there, an admin who is logged into the
+ * public site but not into the panel gets a 401 from every `/api/admin/*`
+ * route, so a session stolen on the public site cannot touch the panel.
+ */
+export function adminSessionOnly() {
+  return process.env.ADMIN_SESSION_ONLY === 'true';
+}
+
+/**
  * Authenticate the request AND verify the user has `role = 'ADMIN'` in DB.
  *
  * The role is looked up from the database on every call (NOT trusted from the
@@ -79,7 +92,9 @@ export const requireAdmin = requireAdminSecret;
  * @returns {Promise<{ sub: string, email: string, role: string } | NextResponse>}
  */
 export async function requireAdminUser(request) {
-  const auth = await authenticateRequest(request);
+  const auth = adminSessionOnly()
+    ? await authenticateAdminSession(request)
+    : await authenticateRequest(request);
   if (auth instanceof NextResponse) return auth;
 
   const user = await prisma.user.findUnique({

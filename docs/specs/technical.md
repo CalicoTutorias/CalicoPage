@@ -255,6 +255,19 @@ own view (`/api/availabilities/me`) still returns every row so the base can be e
 | `/api/payments/student/[email]` | GET | ✓ | Payments by student email |
 | `/api/payments/tutor/[tutorId]` | GET | ✓ tutor | The authenticated tutor's payments (the URL id is ignored). Each one carries `tutorPayoutState` (`paid`, `owed`, `upcoming`, `awaiting_student`, `canceled`, `failed`, `not_applicable`; `src/lib/payments/tutor-payout-state.js`), where `owed` matches what `/api/admin/payouts` lists as pending, and `tutorPayoutAt`. The admin's note stays out |
 
+### Admin — Panel sign-in (`/api/admin/auth/`)
+
+The admin panel's own session, separate from the public site's. Only accounts with `role = 'ADMIN'` get one. Used by the Admin-Calico repo; the monolith's panel still uses the site session. Design and rationale: [docs/SEPARACION.md](../SEPARACION.md), decision 4.
+
+| Route | Method | Auth | Description |
+|---|---|---|---|
+| `/api/admin/auth/login` | POST | — | `{ email, password }`. Sets the `calico_admin_token` cookie (HttpOnly, SameSite=Strict; JWT with `aud: "calico-admin"`) and returns `{ user: { id, email, name, role, profilePictureUrl } }`; the token is never in the body. `400 INVALID_INPUT` · `401 INVALID_CREDENTIALS` · `403 EMAIL_NOT_VERIFIED` / `ACCOUNT_DISABLED` / `NOT_ADMIN` (no cookie on any failure) · `429` (10 attempts / 15 min per IP) |
+| `/api/admin/auth/google` | POST | — | `{ idToken }`. Same result and errors, plus `401 INVALID_GOOGLE_TOKEN`. Looks the account up by Google id, then email; never creates or links accounts (unknown account → `403 NOT_ADMIN`) |
+| `/api/admin/auth/me` | GET | panel session | The signed-in admin. `401 ADMIN_SESSION_REQUIRED` without a panel session (a public-site session does not count) |
+| `/api/admin/auth/logout` | POST | — | Clears `calico_admin_token` only; the public-site cookie is untouched |
+
+Which cookie identifies the caller: a request carrying `x-calico-app: admin` (set by Admin-Calico's `src/proxy.js` on every `/api/*`) is identified by `calico_admin_token`; any other request by `calico_auth_token`. There is no fallback between the two. `requireAdminUser` accepts either session by default (monolith); with `ADMIN_SESSION_ONLY=true` (fixed in Back-Calico's `next.config.mjs`) it accepts **only** the panel session, so `/api/admin/*` answers 401 to a public-site session even of an ADMIN account.
+
 ### Admin — Tutor management (`requireAdminUser`)
 
 | Route | Method | Description |
@@ -651,6 +664,11 @@ WOMPI_INTEGRITY_SECRET=
 
 # Admin (x-admin-secret header: legacy /api/admin/* and the /api/jobs/* schedulers — required in production)
 ADMIN_SECRET=
+
+# Not set in the monolith. Back-Calico fixes it to `true` in its next.config.mjs:
+# /api/admin/* then accepts only the panel session (cookie calico_admin_token),
+# never the public-site one. See "Admin — Panel sign-in".
+# ADMIN_SESSION_ONLY=
 
 # Vercel Cron (vercel.json): Vercel sends it as `Authorization: Bearer <CRON_SECRET>`.
 # GET /api/cron/complete-sessions runs daily at 11:00 UTC (06:00 Bogotá) and completes
