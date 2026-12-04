@@ -2290,6 +2290,14 @@
         "operations": "Operations",
         "system": "System",
         "management": "Management"
+      },
+      "app": {
+        "brand": "Calico Admin",
+        "goToSite": "Go to site",
+        "logout": "Sign out",
+        "notAdminTitle": "This account is not an administrator",
+        "notAdminBody": "You signed in as {email}. The panel is only available to accounts with the ADMIN role.",
+        "switchAccount": "Sign in with another account"
       }
     },
     "courseNotify": {

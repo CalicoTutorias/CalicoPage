@@ -2290,6 +2290,14 @@
         "operations": "Operación",
         "system": "Sistema",
         "management": "Gestión"
+      },
+      "app": {
+        "brand": "Calico Admin",
+        "goToSite": "Ir al sitio",
+        "logout": "Cerrar sesión",
+        "notAdminTitle": "Esta cuenta no es de administrador",
+        "notAdminBody": "Entraste como {email}. El panel solo está disponible para cuentas con rol ADMIN.",
+        "switchAccount": "Entrar con otra cuenta"
       }
     },
     "courseNotify": {
