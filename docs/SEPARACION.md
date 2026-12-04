@@ -53,7 +53,10 @@ puede cambiar de framework o de hosting después, sin tocar los fronts.
 **3. El admin conserva sus rutas.** El panel sigue en `/home/admin/*` dentro de
 su propio dominio. Así las páginas se copian sin cambios, `src/routes.js` es el
 mismo en los tres repos y los enlaces viejos sirven: el front redirige
-`/home/admin/*` al dominio del admin.
+`/home/admin/*` al dominio del admin. El sitio público **no enlaza el panel**:
+el acceso directo del header (el escudo que ve una cuenta ADMIN en el monolito)
+no existe en el front (`src/config/app-target.js`). Al panel se entra por su
+dirección.
 
 **4. Sesión del admin separada.** Como la cookie es de cada dominio, entrar al
 panel pide iniciar sesión allí aunque ya se haya entrado al sitio. Es

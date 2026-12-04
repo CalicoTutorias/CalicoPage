@@ -29,6 +29,7 @@ import { useAuth } from "../../context/SecureAuthContext";
 import { NotificationService } from "../../services/core/NotificationService";
 import NotificationDropdown from "../NotificationDropdown/NotificationDropdown";
 import routes from "../../../routes";
+import { HAS_ADMIN_PANEL } from "../../../config/app-target";
 import { useI18n } from "../../../lib/i18n";
 import LocaleSwitcher from "../LocaleSwitcher";
 
@@ -255,9 +256,11 @@ export default function Header() {
 
         {!loading && (user.isLoggedIn ? (
           <div className="user-actions">
-            {/* Admin shortcut — only visible to users with role=ADMIN.
-                UX-only; the real guard is server-side in requireAdminUser. */}
-            {user.isAdmin && (
+            {/* Admin shortcut — only visible to users with role=ADMIN, and only
+                where the panel is part of this app (the monolith). The split
+                public site never links to the panel. UX-only; the real guard
+                is server-side in requireAdminUser. */}
+            {HAS_ADMIN_PANEL && user.isAdmin && (
               <Link
                 href={routes.ADMIN}
                 className="profile-btn"
