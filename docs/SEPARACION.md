@@ -51,16 +51,51 @@ habría sido el riesgo más grande de todo el proyecto. Con la API ya aislada, s
 puede cambiar de framework o de hosting después, sin tocar los fronts.
 
 **3. El admin conserva sus rutas.** El panel sigue en `/home/admin/*` dentro de
-su propio dominio. Así las páginas se copian sin cambios, `src/routes.js` es el
-mismo en los tres repos y los enlaces viejos sirven: el front redirige
-`/home/admin/*` al dominio del admin. El sitio público **no enlaza el panel**:
-el acceso directo del header (el escudo que ve una cuenta ADMIN en el monolito)
-no existe en el front (`src/config/app-target.js`). Al panel se entra por su
-dirección.
+su propio dominio. Así las páginas se copian sin cambios y `src/routes.js` es el
+mismo en los tres repos. El sitio público **no sabe nada del panel**: no lo
+enlaza (el escudo que ve una cuenta ADMIN en el header del monolito no existe en
+el front, `src/config/app-target.js`), no redirige a él (`/home/admin/*` es un
+404 en el front) y no reenvía su API (`/api/admin/*` también es un 404 allí).
+Al panel se entra por su dirección.
 
-**4. Sesión del admin separada.** Como la cookie es de cada dominio, entrar al
-panel pide iniciar sesión allí aunque ya se haya entrado al sitio. Es
-intencional: una sesión robada en el sitio público no abre el panel.
+**4. El panel tiene su propio inicio de sesión, solo para cuentas ADMIN.** Son
+dos sesiones distintas de verdad, no la misma cookie en dos dominios:
+
+| | Sitio público | Panel |
+|---|---|---|
+| Login | `POST /api/auth/login`, `/google` | `POST /api/admin/auth/login`, `/google` |
+| Quién entra | Cualquier cuenta verificada y activa | Solo `role = 'ADMIN'` (y activa, y verificada) |
+| Cookie (`HttpOnly`, `SameSite=Strict`) | `calico_auth_token` | `calico_admin_token` |
+| El JWT lleva | — | `aud: "calico-admin"` |
+| Quién soy | `GET /api/auth/me` | `GET /api/admin/auth/me` |
+| Salir | `POST /api/auth/logout` | `POST /api/admin/auth/logout` (borra solo la suya) |
+
+- A una cuenta que no es ADMIN el login del panel le responde `403 NOT_ADMIN`
+  **sin abrirle sesión** (ni cookie ni token). No existe "dentro del panel pero
+  sin permiso". Con Google pasa igual, y el login del panel nunca crea ni
+  vincula cuentas: quien no existe recibe el mismo `NOT_ADMIN`.
+- En Back-Calico las rutas `/api/admin/*` aceptan **solo** la sesión del panel
+  (`ADMIN_SESSION_ONLY=true`, fijado en su `next.config.mjs`). La sesión del
+  sitio público no las abre, ni siquiera la de una cuenta ADMIN. Una sesión
+  robada en el sitio público no sirve en el panel.
+- `requireAdminUser` sigue releyendo el rol de la base en cada petición: quitarle
+  el rol a alguien lo saca del panel en la siguiente llamada, sin esperar a que
+  expire su sesión.
+- No hay caída de una cookie a la otra. El panel usa además rutas compartidas
+  (`/api/users`, `/api/courses`…); para que ahí también lo identifique su
+  sesión, el `src/proxy.js` del panel marca todo `/api/*` con
+  `x-calico-app: admin`, y con esa marca la API mira `calico_admin_token` en vez
+  de `calico_auth_token` (`extractToken` en `src/lib/auth/middleware.js`). La
+  marca no concede nada: solo dice cuál cookie leer. Por eso las dos sesiones no
+  se mezclan ni en local, donde `localhost:3000` y `localhost:3002` comparten
+  cookies.
+- El login, la sesión (`SecureAuthContext`), el guard (`home/admin/layout.jsx`)
+  y la puerta (`home/page.jsx`) del panel son **archivos propios de
+  Admin-Calico**: no se copian del monolito. El panel no tiene registro,
+  recuperación de contraseña ni ningún otro código del sitio de estudiantes.
+- En el monolito nada cambia: no define `ADMIN_SESSION_ONLY`, su panel sigue
+  entrando con la sesión de siempre y las rutas `/api/admin/auth/*` existen pero
+  no las usa nadie.
 
 **5. `src/shared`.** La lógica pura que usan a la vez el navegador y el servidor
 (comisiones, duración de sesiones, reglas de eventos, formatos, banderas) vive en
@@ -71,10 +106,11 @@ cobra con esas reglas; los fronts las usan para mostrar.
 **6. IP del visitante.** La API limita intentos por IP en 12 rutas (login,
 registro, verificación, invitaciones). Detrás del proxy, las cabeceras del edge
 pueden traer la IP del front y todos los usuarios compartirían un balde. Por eso
-el `src/proxy.js` de front y admin manda, **solo en esas rutas**, la IP real en
-`x-calico-client-ip` junto con `x-calico-proxy-secret`; la API le cree solo si el
-secreto coincide con `PROXY_SHARED_SECRET`. El resto de `/api/*` no pasa por el
-proxy de Next (cada paso es una invocación más).
+el `src/proxy.js` de front y admin manda la IP real en `x-calico-client-ip`
+junto con `x-calico-proxy-secret`; la API le cree solo si el secreto coincide
+con `PROXY_SHARED_SECRET`. En el front pasan por el proxy de Next **solo esas
+rutas** (cada paso es una invocación más); en el admin pasa todo `/api/*`,
+porque ahí además se pone la marca del panel y lo usa un puñado de personas.
 
 ## Cómo se mantiene la copia: `scripts/split/sync.mjs`
 
@@ -106,6 +142,13 @@ y gana siempre. Regla práctica:
 - No está → es del repo (`package.json`, `next.config.mjs`, `src/proxy.js`,
   README, el layout del admin…): se edita ahí.
 
+Hay rutas que existen en el monolito y que un repo necesita **distintas**. Se
+declaran en `owned` dentro de `TARGETS` (hoy solo el admin: su login, su sesión
+y su guard). El script no las copia, no las borra y no sigue sus imports, así lo
+que solo usaba la versión del monolito no viaja; si falta alguna en el repo,
+avisa y sale con error. Los tests del monolito que prueban esas rutas tampoco
+viajan: cada repo trae los suyos.
+
 Nunca copia lo que git ignora en el monolito (`.env`, credenciales) ni el cliente
 generado de Prisma.
 
@@ -125,8 +168,7 @@ Wompi, a S3 ni a Google.
 | `NEXT_PUBLIC_APP_URL` | ✓ | ✓ | | URL pública **del front**. La API la usa en enlaces de correos y redirecciones |
 | `GOOGLE_REDIRECT_URI` | ✓ | | | `https://<dominio del front>/api/calendar/callback` |
 | `API_ORIGIN` | | ✓ | ✓ | Origen de la API. Obligatoria en producción: sin ella el build falla |
-| `ADMIN_ORIGIN` | | ✓ | | Origen del admin, para redirigir `/home/admin/*` |
-| `NEXT_PUBLIC_FRONT_URL` | | | ✓ | Origen del front: botón "Ir al sitio" y redirección de registro/recuperar contraseña |
+| `NEXT_PUBLIC_FRONT_URL` | | | ✓ | Opcional. Origen del sitio público, solo para el botón "Ir al sitio" de la barra del panel |
 | `PROXY_SHARED_SECRET` | ✓ | ✓ | ✓ | El mismo valor en los tres (`openssl rand -hex 32`). Ver "IP del visitante" |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | | ✓ | ✓ | Botón "Entrar con Google" |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | ✓ | ✓ | ✓ | Un proyecto de Sentry por repo |
@@ -157,21 +199,27 @@ Cuentas del seed (`prisma/seed-testing.js`), todas con `CalicoTest123!`:
 `admin.test@calico.local`, `student.test@calico.local`, `tutor.test@calico.local`.
 
 `pnpm smoke` descubre las rutas leyendo `src/app/api`, entra con esas cuentas y
-comprueba que ninguna responde 5xx y que ninguna ruta de admin abre sin sesión o
-con una cuenta de estudiante.
+comprueba que ninguna responde 5xx, que ninguna ruta de admin abre sin sesión,
+con la sesión del sitio de un estudiante **ni con la sesión del sitio de una
+cuenta ADMIN**, que el login del panel rechaza sin cookie a quien no es ADMIN y
+que el sitio público no reenvía `/api/admin/*`.
+
+En local los dos sitios se abren en `http://localhost:3000` y
+`http://localhost:3002/auth/login`. Con la base local, al panel se entra con
+`admin.test@calico.local`.
 
 ## Qué se verificó (2026-12-04)
 
 | Qué | Resultado |
 |---|---|
-| Tests del monolito tras prepararlo | 229 suites, 3.359 tests en verde |
-| Tests de Back-Calico (sin `.env`, entorno Node) | 168 suites, 2.774 tests |
-| Tests de Front-Calico | 37 suites, 359 tests |
-| Tests de Admin-Calico | 20 suites, 183 tests |
+| Tests del monolito | 231 suites, 3.399 tests en verde |
+| Tests de Back-Calico (sin `.env`, entorno Node) | 169 suites, 2.809 tests |
+| Tests de Front-Calico | 38 suites, 364 tests |
+| Tests de Admin-Calico | 23 suites, 217 tests |
 | Build de los tres (`next build`) | Compilan |
 | Suite de integración de la API (Postgres real en Docker) | 16 suites, 186 tests en verde; 1 test viejo falla igual en el monolito (ver pendientes) |
-| Barrido de las 276 rutas (método + path) por los proxies, con escrituras | 668 llamadas, ningún 5xx propio; ninguna ruta de admin abre sin cuenta ADMIN |
-| Navegador real | Login en front y admin, cookie `HttpOnly`/`SameSite=Strict`, panel, aviso de cuenta sin rol ADMIN, saltos front↔admin |
+| Barrido de las 280 rutas (método + path) por los proxies, con escrituras | 800 llamadas, ningún 5xx propio; las 117 rutas de admin responden 401 a la sesión del sitio de una cuenta ADMIN y abren solo con la sesión del panel |
+| Navegador real | Sitio: login y cookie propia, sin enlace al panel. Panel: pide su login aunque haya sesión del sitio; un estudiante recibe "no tiene acceso" y ninguna cookie; un admin entra y vuelve a la pantalla que pidió; las dos sesiones conviven con cuentas distintas y salir de una no cierra la otra |
 
 ## Salida a producción
 
@@ -194,15 +242,16 @@ final.
       la transición (`PG_POOL_MAX=2` por instancia).
 
 **2. Admin-Calico** (piloto: solo lo usa el equipo)
-- [ ] Proyecto en Vercel con `API_ORIGIN`, `NEXT_PUBLIC_FRONT_URL`, `PROXY_SHARED_SECRET`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+- [ ] Proyecto en Vercel con `API_ORIGIN`, `PROXY_SHARED_SECRET`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (y `NEXT_PUBLIC_FRONT_URL` si se quiere el botón "Ir al sitio").
 - [ ] Dominio `admin.calico-tutorias.com`.
 - [ ] En Google Cloud, añadir ese origen a los "Authorized JavaScript origins" del cliente OAuth (si no, "Entrar con Google" falla en el panel).
-- [ ] Entrar, recorrer las nueve secciones, subir un archivo (S3) y registrar un pago de prueba.
+- [ ] Entrar con una cuenta ADMIN (con contraseña y con Google), recorrer las nueve secciones, subir un archivo (S3) y registrar un pago de prueba.
+- [ ] Comprobar que una cuenta que no es ADMIN recibe "no tiene acceso" y no entra.
 - [ ] **Comprobar la IP**: `curl -H "x-admin-secret: …" https://admin.calico-tutorias.com/api/health/client-ip`
       debe mostrar tu IP pública en `clientIp`, no una de Vercel.
 
 **3. Front-Calico**
-- [ ] Proyecto en Vercel con `API_ORIGIN`, `ADMIN_ORIGIN`, `PROXY_SHARED_SECRET`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+- [ ] Proyecto en Vercel con `API_ORIGIN`, `PROXY_SHARED_SECRET`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 - [ ] Probarlo completo en su dominio temporal de Vercel (ojo: "Entrar con Google" y el retorno de Calendar solo sirven en el dominio real).
 - [ ] Mover `calico-tutorias.com` del proyecto del monolito a este. **Deshacer = devolver el dominio.**
 - [ ] Repetir la comprobación de IP por el front.

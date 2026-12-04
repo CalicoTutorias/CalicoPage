@@ -85,19 +85,30 @@ const TARGETS = {
     skip: () => false,
   },
   admin: {
-    // El panel, la pantalla de login y el arranque del navegador. El layout y
-    // la página raíz son propios del repo admin (no existen en el monolito).
+    // El panel y el arranque del navegador. El layout, la página raíz, el
+    // login y la sesión son propios del repo admin.
     isEntry: (rel) =>
       (under(rel, 'src/app/home/admin') && !/__tests__/.test(rel)) ||
-      (under(rel, 'src/app/auth/login') && ROUTE_FILE.test(rel)) ||
       [
         'src/app/not-found.jsx',
         'src/app/globals.css',
         'src/instrumentation-client.ts',
-        // Los usa el layout propio del repo admin, que el script no ve.
+        // Los usan los archivos propios del repo admin, que el script no ve.
         'src/app/context/AuthWrapper.js',
         'src/app/components/LocaleSwitcher.jsx',
+        'src/app/components/GoogleSignInButton/GoogleSignInButton.jsx',
+        'src/app/services/authFetch.js',
       ].includes(rel),
+    // Rutas que también existen en el monolito pero que en el panel son otra
+    // cosa: su propio login (solo cuentas ADMIN) y su propia sesión. No se
+    // copian ni se recorren sus imports: lo que solo usaba la versión del
+    // monolito (registro, recuperar contraseña…) no viaja al panel.
+    owned: [
+      'src/app/context/SecureAuthContext.js',
+      'src/app/auth/login/page.jsx',
+      // El guard del panel: aquí no existe "con sesión pero sin ser admin".
+      'src/app/home/admin/layout.jsx',
+    ],
     copy: [
       'src/shared',
       'src/setupTests.js',
@@ -192,29 +203,36 @@ for (const abs of allSrc) {
   graph.set(abs, deps);
 }
 
-function closure(entries) {
+/** Cierre de imports. Lo que está en `stop` se cuenta, pero no se entra en sus imports. */
+function closure(entries, stop = new Set()) {
   const seen = new Set();
   const stack = [...entries];
   while (stack.length) {
     const abs = stack.pop();
     if (seen.has(abs)) continue;
     seen.add(abs);
+    if (stop.has(abs)) continue;
     for (const dep of graph.get(abs) ?? []) stack.push(dep);
   }
   return seen;
 }
+
+/** Rutas del monolito que un repo declara propias (`owned`): ahí manda el repo. */
+const ownedBy = (name) => new Set(TARGETS[name].owned ?? []);
+const ownedAbs = (name) => new Set([...ownedBy(name)].map((file) => path.join(ROOT, file)));
 
 // ── Conjunto de archivos de cada repo ────────────────────────────────────────
 
 function productionFiles(name) {
   const target = TARGETS[name];
   const entries = allSrc.filter((abs) => !isTestFile(rel(abs)) && target.isEntry(rel(abs)));
-  const files = new Set([...closure(entries)].map(rel));
+  const owned = ownedBy(name);
+  const files = new Set([...closure(entries, ownedAbs(name))].map(rel));
   for (const item of target.copy) {
     for (const abs of walk(path.join(ROOT, item))) files.add(rel(abs));
   }
   for (const file of [...files]) {
-    if (target.skip(file) || !versionable.has(file)) files.delete(file);
+    if (target.skip(file) || owned.has(file) || !versionable.has(file)) files.delete(file);
   }
   return files;
 }
@@ -250,9 +268,15 @@ function assignTests() {
   const orphans = [];
   const tests = allSrc.filter((abs) => /\.(test|spec)\.[jt]sx?$/.test(abs) && !under(rel(abs), 'src/__integration__'));
   for (const test of tests) {
-    const deps = [...closure([test])].map(rel);
-    const sources = deps.filter((file) => !isTestFile(file));
-    const owner = TEST_PRIORITY.find((name) => sources.every((file) => production[name].has(file)));
+    // Un test del monolito que prueba un archivo que el repo declara propio no
+    // viaja: prueba la versión del monolito. Uno que solo lo simula, sí.
+    let deps;
+    const owner = TEST_PRIORITY.find((name) => {
+      const owned = ownedBy(name);
+      deps = [...closure([test], ownedAbs(name))].map(rel);
+      const sources = deps.filter((file) => !isTestFile(file));
+      return sources.every((file) => production[name].has(file) || owned.has(file));
+    });
     if (!owner) {
       orphans.push({ test: rel(test) });
       continue;
@@ -293,7 +317,10 @@ function sync(name, dest, { check }) {
   }
 
   const copiedSet = new Set(copied);
-  const removed = [...previous].filter((file) => !copiedSet.has(file) && fs.existsSync(path.join(dest, file)));
+  const owned = ownedBy(name);
+  const removed = [...previous].filter(
+    (file) => !copiedSet.has(file) && !owned.has(file) && fs.existsSync(path.join(dest, file)),
+  );
   if (!check) {
     for (const file of removed) {
       fs.rmSync(path.join(dest, file));
@@ -323,6 +350,11 @@ function sync(name, dest, { check }) {
   console.log(`[${name}] ${copied.length} archivos del monolito (${tests} tests) → ${dest}`);
   console.log(`[${name}] ${changed.length} ${check ? 'desactualizados' : 'escritos'}, ${removed.length} ${check ? 'sobrantes' : 'borrados'}, ${kept.length} propios del repo respetados`);
   if (kept.length) console.log(`[${name}] propios del repo que pisan una ruta del monolito:\n  ${kept.join('\n  ')}`);
+  const missingOwned = [...owned].filter((file) => !fs.existsSync(path.join(dest, file)));
+  if (missingOwned.length) {
+    console.log(`[${name}] FALTAN archivos que el repo declara propios (créalos en el repo):\n  ${missingOwned.join('\n  ')}`);
+    process.exitCode = 1;
+  }
   if (orphans.length) {
     // Casi siempre son tests de código que ya ninguna página importa.
     console.log(`[${name}] tests que no viajan a ningún repo (su código no lo usa nadie o mezcla front y servidor): ${orphans.length}`);
