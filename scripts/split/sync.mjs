@@ -226,6 +226,21 @@ const versionable = new Set(
 
 const production = Object.fromEntries(Object.keys(TARGETS).map((name) => [name, productionFiles(name)]));
 
+// La suite de integración (Postgres real) es de la API. Un test de ahí que
+// también importa código del front es un test de contrato entre los dos lados:
+// no puede correr en un solo repo, así que se queda en el monolito.
+const contractTests = [];
+for (const file of [...production.back]) {
+  if (!under(file, 'src/__integration__') || !/\.test\.[jt]sx?$/.test(file)) continue;
+  const outside = [...closure([path.join(ROOT, file)])]
+    .map(rel)
+    .filter((dep) => !under(dep, 'src/__integration__') && !production.back.has(dep));
+  if (outside.length) {
+    production.back.delete(file);
+    contractTests.push(file);
+  }
+}
+
 /** Tests (y sus ayudantes) repartidos: cada uno al primer repo que tiene todo lo que importa. */
 function assignTests() {
   const assigned = Object.fromEntries(Object.keys(TARGETS).map((name) => [name, new Set()]));
@@ -309,6 +324,10 @@ function sync(name, dest, { check }) {
     // Casi siempre son tests de código que ya ninguna página importa.
     console.log(`[${name}] tests que no viajan a ningún repo (su código no lo usa nadie o mezcla front y servidor): ${orphans.length}`);
     for (const orphan of orphans) console.log(`  ${orphan.test}`);
+  }
+  if (name === 'back' && contractTests.length) {
+    console.log(`[${name}] tests de contrato front↔API que se quedan en el monolito: ${contractTests.length}`);
+    for (const file of contractTests) console.log(`  ${file}`);
   }
   const broken = [...new Set(missing)].filter((line) => wanted.has(line.split(' → ')[0]));
   if (broken.length) console.log(`[${name}] imports locales que no resuelven:\n  ${broken.join('\n  ')}`);
