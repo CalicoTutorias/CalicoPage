@@ -30,6 +30,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SRC = path.join(ROOT, 'src');
+const GENERATED = path.join(SRC, 'generated');
 const MANIFEST = '.monolith-sync.json';
 
 // ── Qué va a cada repo ───────────────────────────────────────────────────────
@@ -46,7 +47,6 @@ const TARGETS = {
     copy: [
       'src/shared',
       'src/__integration__',
-      'src/setupTests.js',
       'prisma',
       'prisma.config.ts',
       'infra',
@@ -68,14 +68,14 @@ const TARGETS = {
         !under(rel, 'src/app/api') &&
         !under(rel, 'src/app/home/admin') &&
         ROUTE_FILE.test(rel)) ||
-      ['src/instrumentation-client.ts', 'src/middleware.js'].includes(rel),
+      // `src/middleware.js` no viaja: el front trae su propio `src/proxy.js`
+      // (modo mantenimiento + reenvío de la IP del visitante a la API).
+      rel === 'src/instrumentation-client.ts',
     copy: [
       'src/shared',
       'src/setupTests.js',
       'src/app/styles/design-tokens.css',
       'public',
-      'e2e',
-      'playwright.config.js',
       'docs/PATTERNS.md',
       'docs/PROJECT.md',
       'docs/specs/functional.md',
@@ -89,7 +89,14 @@ const TARGETS = {
     isEntry: (rel) =>
       (under(rel, 'src/app/home/admin') && !/__tests__/.test(rel)) ||
       (under(rel, 'src/app/auth/login') && ROUTE_FILE.test(rel)) ||
-      ['src/app/not-found.jsx', 'src/app/globals.css', 'src/instrumentation-client.ts'].includes(rel),
+      [
+        'src/app/not-found.jsx',
+        'src/app/globals.css',
+        'src/instrumentation-client.ts',
+        // Los usa el layout propio del repo admin, que el script no ve.
+        'src/app/context/AuthWrapper.js',
+        'src/app/components/LocaleSwitcher.jsx',
+      ].includes(rel),
     copy: [
       'src/shared',
       'src/setupTests.js',
@@ -146,6 +153,8 @@ function resolveSpecifier(fromAbs, spec) {
     ...RESOLVE_EXTS.map((ext) => base + ext),
     ...RESOLVE_EXTS.map((ext) => path.join(base, `index${ext}`)),
   ];
+  // El cliente de Prisma se genera en cada repo (`prisma generate`): no se copia.
+  if (base === GENERATED || base.startsWith(GENERATED + path.sep)) return null;
   for (const candidate of candidates) {
     if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate;
   }
@@ -155,7 +164,7 @@ function resolveSpecifier(fromAbs, spec) {
 // import/export … from, import '…', require(), import() y los jest.mock(): un
 // test que simula un módulo también necesita que ese módulo exista en el repo.
 const JS_SPEC =
-  /(?:\bimport\s+(?:[^'"()]*?\s+from\s+)?|\bexport\s+[^'"()]*?\s+from\s+|\brequire\(\s*|\bimport\(\s*|\bjest\.(?:mock|doMock|unmock|dontMock|requireActual|requireMock)\(\s*)(['"])([^'"\n]+)\1/g;
+  /(?:\bimport\s*(?:[^'"()]*?\s+from\s*)?|\bexport\s+[^'"()]*?\s+from\s*|\brequire\(\s*|\bimport\(\s*|\bjest\.(?:mock|doMock|unmock|dontMock|requireActual|requireMock)\(\s*)(['"])([^'"\n]+)\1/g;
 const CSS_SPEC = /@import\s+(?:url\(\s*)?(['"])([^'"\n]+)\1/g;
 
 const allSrc = walk(SRC);
@@ -202,10 +211,18 @@ function productionFiles(name) {
     for (const abs of walk(path.join(ROOT, item))) files.add(rel(abs));
   }
   for (const file of [...files]) {
-    if (target.skip(file)) files.delete(file);
+    if (target.skip(file) || !versionable.has(file)) files.delete(file);
   }
   return files;
 }
+
+// Lo que git ignora en el monolito (.env, credenciales, volcados) nunca viaja,
+// aunque esté dentro de una carpeta que se copia entera.
+const versionable = new Set(
+  execSync('git ls-files --cached --others --exclude-standard', { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    .split('\n')
+    .filter(Boolean),
+);
 
 const production = Object.fromEntries(Object.keys(TARGETS).map((name) => [name, productionFiles(name)]));
 
