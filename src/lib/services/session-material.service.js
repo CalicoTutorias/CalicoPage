@@ -30,7 +30,7 @@ import {
   materialDownloadName,
   materialExtension,
   toKeySegment,
-} from '../events/event-materials';
+} from '@/shared/events/event-materials';
 
 const { ADMIN_ACTIONS } = auditService;
 

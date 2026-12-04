@@ -8,11 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
-import { hasPhone } from '../../../lib/utils/profile';
-import { DEFAULT_PHONE_COUNTRY_CODE, PHONE_COUNTRY_CODES, joinPhone } from '../../../lib/utils/phone';
-import { PHONE_MAX_DIGITS, isValidPhoneLocal, sanitizePhoneDigits } from '../../../lib/utils/validation';
+import { hasPhone } from '@/shared/utils/profile';
+import { DEFAULT_PHONE_COUNTRY_CODE, PHONE_COUNTRY_CODES, joinPhone } from '@/shared/utils/phone';
+import { PHONE_MAX_DIGITS, isValidPhoneLocal, sanitizePhoneDigits } from '@/shared/utils/validation';
 import { UserService } from '../../services/core/UserService';
-import { formatEventDate, formatEventTime } from '../../../lib/utils/event-format';
+import { formatEventDate, formatEventTime } from '@/shared/utils/event-format';
 import { EventService } from '../../services/core/EventService';
 import {
   createWompiWidget, loadWompiScript, openWompiCheckout,

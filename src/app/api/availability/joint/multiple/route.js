@@ -26,8 +26,8 @@
 
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { blockAppliesToDate, selectBookableBlocks } from '@/lib/availability/bookable-blocks';
-import { maxSessionMinutesOf } from '@/lib/sessions/session-duration';
+import { blockAppliesToDate, selectBookableBlocks } from '@/shared/availability/bookable-blocks';
+import { maxSessionMinutesOf } from '@/shared/sessions/session-duration';
 
 const WEEKS_AHEAD = 12;
 

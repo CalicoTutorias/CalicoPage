@@ -11,7 +11,7 @@ import { NextResponse } from 'next/server';
 import { tryAuthenticateRequest } from '@/lib/auth/middleware';
 import prisma from '@/lib/prisma';
 import * as reviewService from '@/lib/services/review.service';
-import { maxGroupSizeOf } from '@/lib/sessions/group-session';
+import { maxGroupSizeOf } from '@/shared/sessions/group-session';
 
 export async function GET(request, { params }) {
   try {

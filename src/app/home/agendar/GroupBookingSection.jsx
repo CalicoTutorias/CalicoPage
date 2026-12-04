@@ -4,7 +4,7 @@ import React, { useId } from 'react';
 import { Minus, Plus, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '../../../lib/i18n';
-import { GROUP_SURCHARGE_PER_HOUR_COP } from '../../../lib/sessions/group-session';
+import { GROUP_SURCHARGE_PER_HOUR_COP } from '@/shared/sessions/group-session';
 
 /**
  * "¿Van más personas?" block of the booking form: how many people take the
@@ -13,7 +13,7 @@ import { GROUP_SURCHARGE_PER_HOUR_COP } from '../../../lib/sessions/group-sessio
  * Purely presentational — the form owns the state. The student who books
  * pays for every seat; guests are invited by email once the payment is
  * confirmed, and can also be invited later from the session, so the emails
- * are optional here. Rules: src/lib/sessions/group-session.js.
+ * are optional here. Rules: src/shared/sessions/group-session.js.
  */
 export default function GroupBookingSection({
     maxGroupSize,

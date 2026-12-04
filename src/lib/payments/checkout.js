@@ -10,7 +10,7 @@
  */
 
 import { resolveSessionAmount } from './pricing';
-import { readCouponSnapshot } from './coupon-math';
+import { readCouponSnapshot } from '@/shared/payments/coupon-math';
 import * as WompiService from '../services/wompi.service';
 import { fulfilPaidRegistration } from '../services/event-checkout.service';
 

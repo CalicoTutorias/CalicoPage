@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ArrowRight, CalendarDays, Clock, MapPin, Video } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
-import { formatEventDate, formatEventTime } from '../../../lib/utils/event-format';
+import { formatEventDate, formatEventTime } from '@/shared/utils/event-format';
 import routes from '../../../routes';
 import EventPriceTag from './EventPriceTag';
 import styles from './events.module.css';

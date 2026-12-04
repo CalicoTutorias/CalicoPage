@@ -4,7 +4,7 @@
  *
  * Model: SessionRescheduleRequest. Business rules live in
  * src/lib/services/session-reschedule.service.js and
- * src/lib/sessions/reschedule.js; this file guarantees that the writes that
+ * src/shared/sessions/reschedule.js; this file guarantees that the writes that
  * race are decided in one transaction with the session row locked:
  *   - two proposals for the same session at once → one;
  *   - a proposal accepted twice, or accepted while it is withdrawn → once;
@@ -16,7 +16,7 @@
  */
 
 import prisma from '../prisma';
-import { RESCHEDULABLE_STATUSES, RESCHEDULE_MAX_PER_USER } from '../sessions/reschedule';
+import { RESCHEDULABLE_STATUSES, RESCHEDULE_MAX_PER_USER } from '@/shared/sessions/reschedule';
 
 const USER_NAME = { select: { id: true, name: true } };
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { GraduationCap, Loader2, MailCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
-import { UNIVERSITIES, universityForEmail } from '@/lib/universities/universities';
+import { UNIVERSITIES, universityForEmail } from '@/shared/universities/universities';
 import { UniversityEmailService } from '@/app/services/core/UniversityEmailService';
 import UniversityBadge from '@/app/components/UniversityBadge/UniversityBadge';
 import routes from '@/routes';

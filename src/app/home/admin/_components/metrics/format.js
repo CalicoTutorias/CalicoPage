@@ -1,10 +1,10 @@
 /**
  * Formatting helpers of the metrics page. Dates are Bogotá calendar days as
- * 'YYYY-MM-DD' (src/lib/metrics/period.js), formatted in UTC so the browser's
+ * 'YYYY-MM-DD' (src/shared/metrics/period.js), formatted in UTC so the browser's
  * time zone never moves them a day.
  */
 
-import { addDays, parseDay } from '@/lib/metrics/period';
+import { addDays, parseDay } from '@/shared/metrics/period';
 
 const intlLocale = (locale) => (locale === 'en' ? 'en-US' : 'es-CO');
 

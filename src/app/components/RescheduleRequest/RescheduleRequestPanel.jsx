@@ -21,8 +21,8 @@ import { useEffect, useId, useState } from 'react';
 import { ArrowRight, CalendarClock, Check, Loader2, Send, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
-import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/lib/utils/event-format';
-import { RESCHEDULE_MESSAGE_MAX } from '@/lib/sessions/reschedule';
+import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/shared/utils/event-format';
+import { RESCHEDULE_MESSAGE_MAX } from '@/shared/sessions/reschedule';
 import { SessionRescheduleService } from '../../services/core/SessionRescheduleService';
 
 const KNOWN_ERRORS = new Set([

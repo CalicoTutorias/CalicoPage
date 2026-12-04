@@ -5,7 +5,7 @@
  * en UNA materia. Se crea desde el formulario de tutoría manual junto con la
  * primera tutoría y las siguientes lo eligen. Las horas acordadas fijan el
  * nivel (descuento al estudiante y parte que pone el tutor) y ese nivel se copia
- * en el paquete. La regla vive en src/lib/payments/package-math.js.
+ * en el paquete. La regla vive en src/shared/payments/package-math.js.
  *
  * Al cerrarlo se calcula cuánto debe devolver el estudiante si tomó menos horas
  * de las que le daban derecho a su nivel. Ese cobro entra a Finanzas como
@@ -21,7 +21,7 @@ import {
   packagePricing,
   packageSettlement,
   tierForHours,
-} from '../payments/package-math';
+} from '@/shared/payments/package-math';
 
 const { ADMIN_ACTIONS } = auditService;
 const { DROPPED_SESSION_STATUSES } = packageRepository;

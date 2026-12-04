@@ -6,7 +6,7 @@ import { Download, RefreshCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
-import { toCsv } from '@/lib/utils/csv';
+import { toCsv } from '@/shared/utils/csv';
 import routes from '@/routes';
 import {
   CHIP, ERROR_BOX, INK, MUTED, SUCCESS_BOX, TABLE_WRAP, TD, TH, TONE, TR,

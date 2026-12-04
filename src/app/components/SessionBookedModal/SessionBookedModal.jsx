@@ -3,7 +3,7 @@
 import React from "react";
 import "./SessionBookedModal.css";
 import { useI18n } from "../../../lib/i18n";
-import { formatColombiaDate, formatColombiaTme } from "../../../lib/utils/timezone";
+import { formatColombiaDate, formatColombiaTme } from "@/shared/utils/timezone";
 
 export default function SessionBookedModal({ 
   isOpen, 

@@ -1,5 +1,5 @@
 /**
- * Unit tests for src/lib/payments/coupon-math.js — the pure discount math
+ * Unit tests for src/shared/payments/coupon-math.js — the pure discount math
  * every payment row is built from. Numbers mirror the worked example in the
  * coupons plan: a 60 000 COP session with a 10 % coupon.
  */
@@ -18,7 +18,7 @@ import {
   noCouponPricing,
   buildCouponSnapshot,
   readCouponSnapshot,
-} from '../coupon-math';
+} from '@/shared/payments/coupon-math';
 
 const { PERCENT, FIXED } = COUPON_DISCOUNT_TYPES;
 const { CALICO, SHARED } = COUPON_ABSORBERS;
@@ -196,7 +196,7 @@ describe('payment-intent snapshot', () => {
 });
 
 describe('100 % courtesy coupons', () => {
-  const { isFreeCoupon, isFreePricing, applyCoupon: apply } = require('../coupon-math');
+  const { isFreeCoupon, isFreePricing, applyCoupon: apply } = require('@/shared/payments/coupon-math');
 
   it('take the whole price off: the booking is free and never capped at the Wompi minimum', () => {
     const d = computeCouponDiscount({ discountType: PERCENT, discountValue: 100, originalAmount: 45000 });

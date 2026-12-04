@@ -12,14 +12,14 @@
 
 import * as repo from '../repositories/admin-metrics.repository';
 import { getActiveUsers, invalidateGrowth } from './admin-growth.service';
-import { aggregateFinancials, aggregateFinancialsFromTotals } from '../payments/fees';
+import { aggregateFinancials, aggregateFinancialsFromTotals } from '@/shared/payments/fees';
 import {
   computeEventEarnings, sumEventEarnings, eventHours, EVENT_EARNINGS_POLICY,
 } from '../payments/event-earnings';
-import { eventSessionsOf, sessionsTotalHours } from '../events/event-sessions';
+import { eventSessionsOf, sessionsTotalHours } from '@/shared/events/event-sessions';
 import {
   bogotaDayToInstant, bogotaToday, bucketKeys, bucketRange, bucketStart, formatDay, previousPeriod,
-} from '../metrics/period';
+} from '@/shared/metrics/period';
 
 // ─── In-memory cache ────────────────────────────────────────────────────
 
@@ -172,7 +172,7 @@ export async function getOverview() {
     return {
       sessionsThisWeek:        sessions,
       // Calico's actual earning this month: sessions (commission rate from
-      // src/lib/payments/fees.js × gross − Wompi fee) plus repasos dated this
+      // src/shared/payments/fees.js × gross − Wompi fee) plus repasos dated this
       // month that already ended (src/lib/payments/event-earnings.js): a
       // repaso is only earned once it has happened. The legacy field
       // `revenueThisMonth` stays the headline KPI value; the fields below

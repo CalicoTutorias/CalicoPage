@@ -58,7 +58,7 @@ Approved tutors can switch between student view and tutor view from their profil
 ### 2.2 Booking a Session
 
 - **Length: 1 h, 1 h 30 or 2 h** (since 2026-11-21; before, always 1 h). The student picks it above the slots; only starts where the whole session fits in the tutor's block (buffer included) are shown, every hour from the block start. **Price = course price per hour × hours** (1 h 30 = ×1.5, 2 h = ×2), computed on the server for the Wompi charge and the coupon preview; any client amount is ignored.
-- **Each tutor sets on `/tutor/disponibilidad`** ("Duración de tus tutorías") the longest session they accept (default 2 h: everyone accepts all three) and their **max hours of tutoring per day** (counts hours, not sessions: two 2 h sessions = 4 h; default 5). Rules in `src/lib/sessions/session-duration.js`; the server re-checks both before charging (`INVALID_DURATION`, `MAX_SESSIONS_REACHED`). The day is the tutor's local day.
+- **Each tutor sets on `/tutor/disponibilidad`** ("Duración de tus tutorías") the longest session they accept (default 2 h: everyone accepts all three) and their **max hours of tutoring per day** (counts hours, not sessions: two 2 h sessions = 4 h; default 5). Rules in `src/shared/sessions/session-duration.js`; the server re-checks both before charging (`INVALID_DURATION`, `MAX_SESSIONS_REACHED`). The day is the tutor's local day.
 
 1. Select a length and a time slot from a tutor's available blocks
 2. Review summary: subject, tutor, date, time, base price, platform commission
@@ -76,7 +76,7 @@ Payment flow (Wompi):
 
 ### 2.2.1 Group Sessions
 
-A student can take a session with friends (since 2026-11-26). Rules in `src/lib/sessions/group-session.js`; invitations in `src/lib/services/session-invitation.service.js`.
+A student can take a session with friends (since 2026-11-26). Rules in `src/shared/sessions/group-session.js`; invitations in `src/lib/services/session-invitation.service.js`.
 
 - **Size:** up to **6 people, counting the student who books**. Each tutor can lower it on `/tutor/disponibilidad` ("Tutorías grupales": 1 = individual only, default 6, so every tutor accepts groups unless they turn it down). The server refuses a bigger group before charging (`GROUP_SIZE_NOT_ALLOWED`).
 - **Price:** course price per hour × hours **+ 10 000 COP per extra person per hour** (3 people for 1 h 30 = 2 × 10 000 × 1.5 = 30 000 on top). The surcharge is part of the list price: the 85/15 split applies to it like to the rest.
@@ -91,7 +91,7 @@ A student can take a session with friends (since 2026-11-26). Rules in `src/lib/
 
 ### 2.2.2 Changing the Time by Agreement
 
-When tutor and student agree (usually over WhatsApp) to move a session, either of them proposes the new time in Calico and the other one confirms it (since 2026-11-27). Rules in `src/lib/sessions/reschedule.js`; flow in `src/lib/services/session-reschedule.service.js`.
+When tutor and student agree (usually over WhatsApp) to move a session, either of them proposes the new time in Calico and the other one confirms it (since 2026-11-27). Rules in `src/shared/sessions/reschedule.js`; flow in `src/lib/services/session-reschedule.service.js`.
 
 - **Who:** the tutor, or the student who booked. The other one answers: the tutor answers a student's proposal, the student who booked answers the tutor's. In a group session the guests do not vote — whoever booked speaks for the group — but they see that a change is proposed, are notified when the session moves and can leave it.
 - **When:** only `Pending` / `Accepted` sessions that have not started, and only while the tutor has not been paid for them. There is no 6-hour limit (unlike cancelling): the change needs the other side's yes.

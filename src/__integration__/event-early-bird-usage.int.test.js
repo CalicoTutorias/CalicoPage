@@ -10,7 +10,7 @@
 import prisma from '@/lib/prisma';
 import { countEarlyBirdUsage } from '@/lib/repositories/event-registration.repository';
 import { getPublicEvent } from '@/lib/services/event.service';
-import { EVENT_HOLD_MINUTES } from '@/lib/payments/event-pricing';
+import { EVENT_HOLD_MINUTES } from '@/shared/payments/event-pricing';
 import { resetEventData, createUser, createEvent } from './helpers/factory';
 
 const minutesAgo = (m) => new Date(Date.now() - m * 60_000);

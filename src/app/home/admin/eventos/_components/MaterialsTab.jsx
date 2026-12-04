@@ -8,8 +8,8 @@ import { MarketingPostService } from '@/app/services/core/MarketingPostService';
 import { useI18n } from '@/lib/i18n';
 import {
   MATERIAL_ACCEPT, MATERIAL_NAME_MAX, MAX_MATERIALS_PER_EVENT, MAX_MATERIAL_FILE_SIZE, materialContentType, normalizeMaterialUrl,
-} from '@/lib/events/event-materials';
-import { countKey, formatEventDate } from '@/lib/utils/event-format';
+} from '@/shared/events/event-materials';
+import { countKey, formatEventDate } from '@/shared/utils/event-format';
 import ConfirmDialog from './ConfirmDialog';
 import {
   CHIP, ERROR_BOX, HINT, INFO_BOX, INK, INPUT, LABEL, MUTED, SUCCESS_BOX, TABLE_WRAP, TD, TH, TONE, TR, errorKey,

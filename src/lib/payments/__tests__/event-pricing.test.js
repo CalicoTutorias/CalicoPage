@@ -1,4 +1,4 @@
-const p = require('@/lib/payments/event-pricing');
+const p = require('@/shared/payments/event-pricing');
 
 describe('validateEventPricing', () => {
   it.each([

@@ -3,7 +3,7 @@
  */
 import {
   bogotaDayToInstant, bogotaToday, bucketKeys, bucketRange, parseDay, parsePeriod, presetPeriod, previousPeriod, weeksAllowed,
-} from '@/lib/metrics/period';
+} from '@/shared/metrics/period';
 
 const day = parseDay;
 

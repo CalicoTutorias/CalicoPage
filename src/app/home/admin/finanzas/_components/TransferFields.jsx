@@ -3,8 +3,8 @@
 import { useEffect, useId, useState } from 'react';
 import { AdminFinanceService } from '@/app/services/core/AdminFinanceService';
 import { useI18n } from '@/lib/i18n';
-import { FINANCE_PROOF_ACCEPT, MAX_FINANCE_PROOF_SIZE } from '@/lib/finance/finance-proof';
-import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/lib/utils/event-format';
+import { FINANCE_PROOF_ACCEPT, MAX_FINANCE_PROOF_SIZE } from '@/shared/finance/finance-proof';
+import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/shared/utils/event-format';
 import { HINT, INPUT, LABEL } from '../../eventos/_components/ui';
 
 const todayInBogota = () => utcToBogotaLocalInput(new Date()).slice(0, 10);

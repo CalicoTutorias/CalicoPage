@@ -31,11 +31,11 @@ import * as notificationService from './notification.service';
 import * as auditService from './admin-audit.service';
 import { sendEventReminderTo, sendSurveyReminderTo } from './event-email.service';
 import { EVENT_EMAIL, isEventEmailConfigured } from './email.service';
-import { EVENT_TX_OPTIONS } from '../events/event-rules';
-import { HEARD_FROM_DETAIL_MAX, HEARD_FROM_OPTIONS, RECOMMEND_OPTIONS } from '../events/survey-questions';
+import { EVENT_TX_OPTIONS } from '@/shared/events/event-rules';
+import { HEARD_FROM_DETAIL_MAX, HEARD_FROM_OPTIONS, RECOMMEND_OPTIONS } from '@/shared/events/survey-questions';
 import {
   eventSessionsOf, isSurveySessionIndex, pendingSurveySession, surveySessionCount, surveySessionEnd,
-} from '../events/event-sessions';
+} from '@/shared/events/event-sessions';
 
 const { ADMIN_ACTIONS } = auditService;
 
@@ -102,7 +102,7 @@ function buildReviews(event, userId, { eventRating, tutorRatings }, now, session
 }
 
 /**
- * Marketing answers (src/lib/events/survey-questions.js): `heardFrom` from
+ * Marketing answers (src/shared/events/survey-questions.js): `heardFrom` from
  * everyone, its free-text detail kept only with `other` (≤ 120), and
  * `wouldRecommend` required from attendees and dropped otherwise. Throws
  * INVALID_SURVEY.

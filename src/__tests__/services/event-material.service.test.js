@@ -5,7 +5,7 @@
  * layout, the admin upload (presign → register) and delete, and the student
  * gate (Confirmed + survey answered → short-lived presigned download). S3,
  * repositories and audit are mocked; the shared rules in
- * src/lib/events/event-materials.js are REAL.
+ * src/shared/events/event-materials.js are REAL.
  */
 
 jest.mock('@/lib/s3', () => ({

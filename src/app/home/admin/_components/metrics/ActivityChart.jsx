@@ -15,7 +15,7 @@ import {
   Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import { useI18n } from '@/lib/i18n';
-import { bogotaToday, formatDay } from '@/lib/metrics/period';
+import { bogotaToday, formatDay } from '@/shared/metrics/period';
 import { CARD, INK, MUTED } from '../../eventos/_components/ui';
 import { bucketLabel, compactMoney, rangeLabel } from './format';
 

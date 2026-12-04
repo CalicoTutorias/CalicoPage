@@ -5,7 +5,7 @@ import { X, CheckCircle, ArrowLeft, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { authFetch } from "@/app/services/authFetch";
-import { tutorPayout, TUTOR_SHARE_PCT } from "@/lib/payments/fees";
+import { tutorPayout, TUTOR_SHARE_PCT } from "@/shared/payments/fees";
 
 const NS = "tutorCourses.request";
 

@@ -38,7 +38,7 @@ Solo entran hechos con fecha ≥ corte. Los cursos de prueba (`TEST123`) entran 
 
 ## Comprobantes
 
-`finance-proofs/{yyyy-mm}/{24 hex}.{png|jpg|webp|pdf}` en el bucket privado (`src/lib/finance/finance-proof.js`). Presign en `POST /api/admin/finance/proofs/presigned-url`; el servidor verifica el objeto (`headObject`) y lo etiqueta `confirmed` al registrarlo.
+`finance-proofs/{yyyy-mm}/{24 hex}.{png|jpg|webp|pdf}` en el bucket privado (`src/shared/finance/finance-proof.js`). Presign en `POST /api/admin/finance/proofs/presigned-url`; el servidor verifica el objeto (`headObject`) y lo etiqueta `confirmed` al registrarlo.
 
 **Pagar a un tutor exige cuenta y comprobante** (lote semanal, pago individual y pagos de repasos). Una transferencia fechada antes del corte es historia: no lo exige y no entra al libro (así se marcan como pagados los pagos viejos al arrancar).
 

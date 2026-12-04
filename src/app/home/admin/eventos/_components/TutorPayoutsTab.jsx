@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
-import { formatEventDate } from '@/lib/utils/event-format';
+import { formatEventDate } from '@/shared/utils/event-format';
 import TransferFields, { buildTransfer, emptyTransfer } from '../../finanzas/_components/TransferFields';
 import {
   CARD, ERROR_BOX, INK, INPUT, LABEL, MUTED, SUCCESS_BOX, TABLE_WRAP, TD, TH, TR, errorKey,

@@ -4,9 +4,9 @@ import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { AdminFinanceService } from '@/app/services/core/AdminFinanceService';
 import { useI18n } from '@/lib/i18n';
-import { FINANCE_PROOF_ACCEPT } from '@/lib/finance/finance-proof';
-import { PROOF_REQUIRED_KINDS } from '@/lib/finance/ledger-math';
-import { bogotaLocalToUtc } from '@/lib/utils/event-format';
+import { FINANCE_PROOF_ACCEPT } from '@/shared/finance/finance-proof';
+import { PROOF_REQUIRED_KINDS } from '@/shared/finance/ledger-math';
+import { bogotaLocalToUtc } from '@/shared/utils/event-format';
 import { ERROR_BOX, HINT, INK, INPUT, LABEL } from '../../eventos/_components/ui';
 import { errorText, todayInBogota } from './format';
 

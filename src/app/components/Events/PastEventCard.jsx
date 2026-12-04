@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Star, Users } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
-import { formatEventDate, joinNames } from '../../../lib/utils/event-format';
+import { formatEventDate, joinNames } from '@/shared/utils/event-format';
 import routes from '../../../routes';
 import styles from './events.module.css';
 

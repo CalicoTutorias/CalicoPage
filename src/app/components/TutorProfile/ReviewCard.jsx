@@ -3,7 +3,7 @@
 import React from 'react';
 import { Star } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
-import { EVENT_TIME_ZONE } from '../../../lib/utils/event-format';
+import { EVENT_TIME_ZONE } from '@/shared/utils/event-format';
 import UniversityBadge from '../UniversityBadge/UniversityBadge';
 
 /**

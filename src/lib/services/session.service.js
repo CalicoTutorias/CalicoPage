@@ -21,14 +21,14 @@ import * as notificationService from './notification.service';
 import * as calicoCalendar from './calico-calendar.service';
 import * as emailService from './email.service';
 import * as sessionAttachmentService from './session-attachment.service';
-import { blockAppliesToDate, selectBookableBlocks } from '../availability/bookable-blocks';
+import { blockAppliesToDate, selectBookableBlocks } from '@/shared/availability/bookable-blocks';
 import {
   GROUP_MAX_SIZE, isAllowedGroupSize, isGroupSession, maxGroupSizeOf, normalizeGroupSize, organizerIdOf,
-} from '../sessions/group-session';
+} from '@/shared/sessions/group-session';
 import { zonedWallTimeToTimestamp } from '../availability/zoned-time';
 import {
   SESSION_DURATIONS, isAllowedDuration, maxHoursPerDayOf, maxSessionMinutesOf, minutesBetween,
-} from '../sessions/session-duration';
+} from '@/shared/sessions/session-duration';
 
 /** en-US short weekday → JS getDay() (0 Sun … 6 Sat), aligned with Availability.dayOfWeek */
 const WEEKDAY_SHORT_EN_TO_NUM = {

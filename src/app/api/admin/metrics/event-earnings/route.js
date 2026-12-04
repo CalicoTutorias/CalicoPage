@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/auth/guards';
 import * as metricsService from '@/lib/services/admin-metrics.service';
-import { parsePeriod } from '@/lib/metrics/period';
+import { parsePeriod } from '@/shared/metrics/period';
 
 export async function GET(request) {
   const auth = await requireAdminUser(request);

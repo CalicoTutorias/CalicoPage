@@ -9,7 +9,7 @@
  */
 
 import * as Sentry from '@sentry/nextjs';
-import { sanitizeReturnTo } from '../utils/returnTo';
+import { sanitizeReturnTo } from '@/shared/utils/returnTo';
 import { sessionInvitationEmail } from '../emails/session-invitation';
 import { sessionRescheduleEmail } from '../emails/session-reschedule';
 

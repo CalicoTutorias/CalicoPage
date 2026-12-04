@@ -19,7 +19,7 @@ import * as sessionRepo from '@/lib/repositories/session.repository';
 import * as emailService from '@/lib/services/email.service';
 import * as notificationService from '@/lib/services/notification.service';
 import * as calicoCalendar from '@/lib/services/calico-calendar.service';
-import { organizerIdOf } from '@/lib/sessions/group-session';
+import { organizerIdOf } from '@/shared/sessions/group-session';
 
 /**
  * Tell the guests of a group session it was canceled (the student who booked

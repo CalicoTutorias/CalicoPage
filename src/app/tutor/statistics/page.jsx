@@ -25,7 +25,7 @@ import { statisticsCache } from "../../services/utils/StatisticsCache";
 import {
   tutorPayout,
   CALICO_COMMISSION_PCT,
-} from "../../../lib/payments/fees";
+} from "@/shared/payments/fees";
 
 
 /** Badge colour of each tutorPayoutState (see src/lib/payments/tutor-payout-state.js). */
@@ -489,7 +489,7 @@ export default function TutorStatistics() {
       // already transferred, and what is owed because the student paid and the
       // session happened. Sessions still to come or canceled count for neither.
       // The tutor's share comes from the canonical fee math in
-      // src/lib/payments/fees.js — never re-implement the percentage inline.
+      // src/shared/payments/fees.js — never re-implement the percentage inline.
       // `tutorPayoutBase` is what the tutor's share is computed on: the list
       // price when Calico absorbed a coupon, the charged amount otherwise.
       const shareInState = (state) =>

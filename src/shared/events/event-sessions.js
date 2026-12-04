@@ -12,7 +12,7 @@
  * encuesta y materiales siguen leyendo esas dos columnas sin cambios.
  */
 
-import { utcToBogotaLocalInput } from '../utils/event-format';
+import { utcToBogotaLocalInput } from '@/shared/utils/event-format';
 
 export const EVENT_MIN_SESSIONS = 2;
 export const EVENT_MAX_SESSIONS = 10;

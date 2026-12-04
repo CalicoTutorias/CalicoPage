@@ -3,12 +3,12 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import { CheckCircle2, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { computeSessionAmount } from '@/lib/payments/session-amount';
+import { computeSessionAmount } from '@/shared/payments/session-amount';
 import {
   PACKAGE_MAX_HOURS, PACKAGE_MIN_HOURS, isValidPackageHours, packagePricing, tierForHours,
-} from '@/lib/payments/package-math';
-import { SESSION_DURATIONS } from '@/lib/sessions/session-duration';
-import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/lib/utils/event-format';
+} from '@/shared/payments/package-math';
+import { SESSION_DURATIONS } from '@/shared/sessions/session-duration';
+import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/shared/utils/event-format';
 import { createCourseSearcher } from '@/app/services/utils/CourseSearch';
 import { AdminService } from '../../../../services/core/AdminService';
 import { UserService } from '../../../../services/core/UserService';

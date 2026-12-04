@@ -9,7 +9,7 @@ import routes from '../../../routes';
 import CalicoLogo from '../../../../public/CalicoLogo.png';
 import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
 import { Eye, EyeOff, Check, X } from 'lucide-react';
-import { stripWhitespace, PASSWORD_MIN_LENGTH } from '../../../lib/utils/validation';
+import { stripWhitespace, PASSWORD_MIN_LENGTH } from '@/shared/utils/validation';
 import '../login/Login.css';
 
 export default function ResetPasswordPage() {

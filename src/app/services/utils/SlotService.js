@@ -5,7 +5,7 @@ export class SlotService {
 
   /**
    * Bookable slots of one availability window for a session of
-   * `durationMinutes` (60, 90 or 120 — src/lib/sessions/session-duration.js).
+   * `durationMinutes` (60, 90 or 120 — src/shared/sessions/session-duration.js).
    * Starts every hour from the window start (the same grid the server
    * accepts) while the whole session still fits in the window. A window whose
    * tutor caps sessions below `durationMinutes` yields nothing.

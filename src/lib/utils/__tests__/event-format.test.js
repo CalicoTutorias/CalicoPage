@@ -1,5 +1,5 @@
 process.env.TZ = 'Asia/Tokyo';
-const f = require('@/lib/utils/event-format');
+const f = require('@/shared/utils/event-format');
 
 it('parses a Bogotá wall-clock input as UTC−5 regardless of the machine zone', () => {
   expect(f.bogotaLocalToUtc('2026-10-18T18:00').toISOString()).toBe('2026-10-18T23:00:00.000Z');

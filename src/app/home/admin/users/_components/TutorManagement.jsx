@@ -5,7 +5,7 @@ import { Check, X, AlertOctagon, RotateCcw, Mail, Plus, Search, EyeOff } from 'l
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import AvailabilityDot from '@/app/components/AvailabilityStatus/AvailabilityStatus';
-import { isHiddenFromStudents } from '@/lib/availability/listing-visibility';
+import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
 
 function useFormatDateTime() {
   const { locale } = useI18n();

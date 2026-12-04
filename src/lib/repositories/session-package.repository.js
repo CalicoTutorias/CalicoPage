@@ -2,7 +2,7 @@
  * Session Package Repository
  * Prisma wrappers for SessionPackage (paquetes de horas de tutorías manuales).
  * Reglas de negocio en src/lib/services/session-package.service.js; matemática
- * en src/lib/payments/package-math.js.
+ * en src/shared/payments/package-math.js.
  *
  * Models: SessionPackage, Payment (packageId)
  */

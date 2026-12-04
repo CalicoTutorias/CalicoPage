@@ -9,7 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
-import { CALICO_COMMISSION_PCT } from '@/lib/payments/fees';
+import { CALICO_COMMISSION_PCT } from '@/shared/payments/fees';
 import { CHIP, ERROR_BOX, TONE } from '../../eventos/_components/ui';
 import PayoutPaymentsTable from './PayoutPaymentsTable';
 import AdminTabs from '../../_components/AdminTabs';

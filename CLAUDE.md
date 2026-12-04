@@ -49,7 +49,7 @@ React Component → Frontend Service (src/app/services/core/, class singletons)
 
 New domains replicate all four layers — use `notification`, `payment`, `session-attachment`, `tutor-application` as templates.
 
-**Server/client boundary**: anything touching Prisma, repositories, business services, Google APIs, JWT verify, bcrypt, S3, or Brevo is server-only (`src/lib/`, `src/app/api/`). Browser code (`src/app/components|services|hooks|context`) only calls `fetch('/api/...')` and manages the token in `localStorage`.
+**Server/client boundary**: anything touching Prisma, repositories, business services, Google APIs, JWT verify, bcrypt, S3, or Brevo is server-only (`src/lib/`, `src/app/api/`). Browser code (`src/app/components|services|hooks|context`) only calls `fetch('/api/...')` and manages the token in `localStorage`. Pure logic both sides need lives in `src/shared/` (no Next/React/Prisma, imports only from itself); browser code may import from `src/lib` only `@/lib/i18n` and `@/lib/utils` — ESLint enforces both.
 
 **Path alias** `@/` → `src/`. It must be declared in `tsconfig.json` (Turbopack reads it and shadows `jsconfig.json`); `next.config.mjs` also adds a webpack alias. Missing it from `tsconfig.json` breaks every `@/` import under `next dev --turbopack`.
 
@@ -68,7 +68,7 @@ Guards return a `NextResponse` on failure → early-return when `result instance
 
 ## Non-obvious constraints (read before editing)
 
-- **Server-authoritative pricing** — the Wompi charge is computed server-side (course price/hour × duration) via `src/lib/payments/pricing.js`; any `amount` in the request body is ignored. The fee/commission split (Calico 15% / tutor 85%, Wompi fees) has a single source of truth in `src/lib/payments/fees.js` — never re-implement `× 0.15`/`× 0.85` inline.
+- **Server-authoritative pricing** — the Wompi charge is computed server-side (course price/hour × duration) via `src/lib/payments/pricing.js`; any `amount` in the request body is ignored. The fee/commission split (Calico 15% / tutor 85%, Wompi fees) has a single source of truth in `src/shared/payments/fees.js` — never re-implement `× 0.15`/`× 0.85` inline.
 - **Identity from the JWT, never the body/URL** — take `auth.sub` after authenticating; trusting an ID from the request enables IDOR.
 - **Never expose** `passwordHash`, `verificationToken`, `resetToken`, `otpCode`, `studentRating` (private) in API responses — repositories sanitize these.
 - **Await `params`** in dynamic routes (Next 15): `const { id } = await params;`.

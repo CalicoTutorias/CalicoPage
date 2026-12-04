@@ -16,7 +16,7 @@ import {
   PHONE_COUNTRY_CODES,
   DEFAULT_PHONE_COUNTRY_CODE,
   joinPhone,
-} from '../../../lib/utils/phone';
+} from '@/shared/utils/phone';
 import {
   sanitizePhoneDigits,
   isValidPhoneLocal,
@@ -28,8 +28,8 @@ import {
   sanitizeName,
   PHONE_MAX_DIGITS,
   NAME_MAX_LENGTH,
-} from '../../../lib/utils/validation';
-import { sanitizeReturnTo, withReturnTo } from '../../../lib/utils/returnTo';
+} from '@/shared/utils/validation';
+import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
 
 const FORM_STORAGE_KEY = 'register_form_data';
 

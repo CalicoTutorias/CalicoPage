@@ -1,4 +1,4 @@
-import { universityByCode, universityForEmail } from '@/lib/universities/universities';
+import { universityByCode, universityForEmail } from '@/shared/universities/universities';
 
 describe('universityForEmail', () => {
   it('matches the exact domain, case-insensitive', () => {

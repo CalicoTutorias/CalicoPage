@@ -37,15 +37,15 @@ import {
   MIN_LISTING_HOURS,
   CALENDAR_SYNC_STALE_DAYS,
   DEFAULT_TIMEZONE,
-} from '../../config/availability';
-import { selectBookableBlocks } from '../availability/bookable-blocks';
+} from '@/shared/config/availability';
+import { selectBookableBlocks } from '@/shared/availability/bookable-blocks';
 import { getZonedDateParts, timeToMinutes, zonedWallTimeToTimestamp } from '../availability/zoned-time';
 import {
   futureAvailabilityWhere,
   hasBookableFutureBlocks,
   deriveIsListed,
   startOfTodayAsDbDate,
-} from '../availability/listing-visibility';
+} from '@/shared/availability/listing-visibility';
 
 const MS_PER_MINUTE = 60_000;
 const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;

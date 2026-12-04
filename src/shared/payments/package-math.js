@@ -14,7 +14,7 @@
  *
  *   amount          = lista − descuento                 (lo que paga el estudiante)
  *   tutorPayoutBase = lista − descuento × parte del tutor
- *   tutor recibe      85 % de tutorPayoutBase           (src/lib/payments/fees.js)
+ *   tutor recibe      85 % de tutorPayoutBase           (src/shared/payments/fees.js)
  *
  * Wompi, 4x1000 e IVA no cambian: se calculan sobre `amount` como siempre.
  *

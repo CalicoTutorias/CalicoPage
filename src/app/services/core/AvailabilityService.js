@@ -11,7 +11,7 @@ import {
   AVAILABILITY_SOURCE_MANUAL,
   blockAppliesToDate,
   specificDateToIso,
-} from '../../../lib/availability/bookable-blocks';
+} from '@/shared/availability/bookable-blocks';
 
 class AvailabilityServiceClass {
   constructor() {

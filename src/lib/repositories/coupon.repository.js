@@ -11,7 +11,7 @@
  */
 
 import prisma from '../prisma';
-import { COUPON_HOLD_MINUTES } from '../payments/coupon-math';
+import { COUPON_HOLD_MINUTES } from '@/shared/payments/coupon-math';
 
 const COUPON_SELECT = {
   id: true,

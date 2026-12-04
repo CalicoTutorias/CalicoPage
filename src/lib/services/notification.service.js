@@ -7,7 +7,7 @@
  */
 
 import * as notificationRepo from '../repositories/notification.repository';
-import { UNIVERSITY_VERIFICATION_TYPE } from '../universities/universities';
+import { UNIVERSITY_VERIFICATION_TYPE } from '@/shared/universities/universities';
 
 // ─── Core CRUD ────────────────────────────────────────────────────────
 

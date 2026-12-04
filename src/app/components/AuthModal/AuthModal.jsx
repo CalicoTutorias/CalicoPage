@@ -27,7 +27,7 @@ import { X, Eye, EyeOff, CalendarClock } from 'lucide-react';
 import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
 import routes from '../../../routes';
-import { withReturnTo } from '../../../lib/utils/returnTo';
+import { withReturnTo } from '@/shared/utils/returnTo';
 import GoogleSignInButton from '../GoogleSignInButton/GoogleSignInButton';
 import { Button } from '../../../components/ui/button';
 import './AuthModal.css';

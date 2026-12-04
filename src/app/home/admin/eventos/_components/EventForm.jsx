@@ -8,11 +8,11 @@ import { AdminService } from '@/app/services/core/AdminService';
 import { TutorSearchService } from '@/app/services/utils/TutorSearchService';
 import { createCourseSearcher } from '@/app/services/utils/CourseSearch';
 import { useI18n } from '@/lib/i18n';
-import { validateEventDraft } from '@/lib/events/event-rules';
-import { EVENT_MAX_SESSIONS, EVENT_MIN_SESSIONS, normalizeSessions, sessionsEnvelope } from '@/lib/events/event-sessions';
-import { earlyBirdDiscount } from '@/lib/payments/event-pricing';
-import { MIN_CHARGE_COP } from '@/lib/payments/fees';
-import { bogotaLocalToUtc, countKey, utcToBogotaLocalInput } from '@/lib/utils/event-format';
+import { validateEventDraft } from '@/shared/events/event-rules';
+import { EVENT_MAX_SESSIONS, EVENT_MIN_SESSIONS, normalizeSessions, sessionsEnvelope } from '@/shared/events/event-sessions';
+import { earlyBirdDiscount } from '@/shared/payments/event-pricing';
+import { MIN_CHARGE_COP } from '@/shared/payments/fees';
+import { bogotaLocalToUtc, countKey, utcToBogotaLocalInput } from '@/shared/utils/event-format';
 import { CARD, ERROR_BOX, FIELD_ERROR, HINT, INPUT, LABEL, MUTED, errorKey } from './ui';
 
 const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

@@ -1,6 +1,6 @@
 import prisma from '../prisma';
 import crypto from 'crypto';
-import { startOfTodayAsDbDate } from '../availability/listing-visibility';
+import { startOfTodayAsDbDate } from '@/shared/availability/listing-visibility';
 
 const ACTIVE_PENDING_SQL = `"notified_at" IS NULL AND "cancelled_at" IS NULL`;
 

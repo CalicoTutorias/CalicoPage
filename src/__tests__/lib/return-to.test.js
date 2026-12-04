@@ -4,7 +4,7 @@
  * same-origin path; every rejection returns null (callers fall back to HOME).
  */
 
-import { sanitizeReturnTo, withReturnTo } from '@/lib/utils/returnTo';
+import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
 
 describe('sanitizeReturnTo', () => {
   it('accepts a plain internal path', () => {

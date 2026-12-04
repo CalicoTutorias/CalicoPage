@@ -7,7 +7,7 @@ import AvailabilityCalendar from '../../components/AvailabilityCalendar/Availabi
 import PageSectionHeader from '../../components/PageSectionHeader/PageSectionHeader';
 import './JointAvailability.css';
 import { useI18n } from '../../../lib/i18n';
-import { JOINT_AVAILABILITY_ENABLED } from '../../../lib/feature-flags';
+import { JOINT_AVAILABILITY_ENABLED } from '@/shared/feature-flags';
 
 function JointAvailabilityContent() {
     const searchParams = useSearchParams();

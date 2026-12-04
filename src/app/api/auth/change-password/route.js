@@ -11,7 +11,7 @@ import { authenticateRequest } from '@/lib/auth/middleware';
 import * as userRepository from '@/lib/repositories/user.repository';
 import { bumpTokenVersion } from '@/lib/services/user.service';
 import { sendPasswordChangeConfirmation } from '@/lib/services/email.service';
-import { isValidPassword, PASSWORD_MIN_LENGTH } from '@/lib/utils/validation';
+import { isValidPassword, PASSWORD_MIN_LENGTH } from '@/shared/utils/validation';
 
 const PASSWORD_POLICY_MSG =
   `Password must be at least ${PASSWORD_MIN_LENGTH} characters, with one uppercase letter, one special character and no spaces`;

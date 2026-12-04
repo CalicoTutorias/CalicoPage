@@ -2,7 +2,7 @@
 
 import { BadgeCheck } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { universityByCode } from '@/lib/universities/universities';
+import { universityByCode } from '@/shared/universities/universities';
 
 /**
  * "Verified Uniandes" badge: the person proved they own an email of that

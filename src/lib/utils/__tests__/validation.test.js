@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  *
- * Unit tests for `src/lib/utils/validation.js`.
+ * Unit tests for `src/shared/utils/validation.js`.
  *
  * These rules are enforced identically on the client and the server, so the
  * tests double as the spec for the password policy and the email/phone/name
@@ -19,7 +19,7 @@ const {
   sanitizeName,
   isValidName,
   PASSWORD_MIN_LENGTH,
-} = require('@/lib/utils/validation');
+} = require('@/shared/utils/validation');
 
 describe('phone helpers', () => {
   it('sanitizePhoneDigits keeps only digits', () => {

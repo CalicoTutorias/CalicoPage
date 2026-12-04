@@ -9,8 +9,8 @@
 
 import * as repo from '../repositories/finance.repository';
 import * as s3 from '../s3';
-import { DEFAULT_GMF_RATE } from '../finance/ledger-math';
-import { FINANCE_PROOF_TYPES, MAX_FINANCE_PROOF_SIZE, isFinanceProofKey } from '../finance/finance-proof';
+import { DEFAULT_GMF_RATE } from '@/shared/finance/ledger-math';
+import { FINANCE_PROOF_TYPES, MAX_FINANCE_PROOF_SIZE, isFinanceProofKey } from '@/shared/finance/finance-proof';
 
 export class FinanceError extends Error {
   constructor(message, code, extra = {}) {

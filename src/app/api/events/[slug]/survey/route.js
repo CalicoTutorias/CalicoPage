@@ -21,8 +21,8 @@ import { z } from 'zod';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import { rateLimit } from '@/lib/auth/rateLimit';
 import * as eventSurveyService from '@/lib/services/event-survey.service';
-import { HEARD_FROM_DETAIL_MAX, HEARD_FROM_OPTIONS, RECOMMEND_OPTIONS } from '@/lib/events/survey-questions';
-import { EVENT_MAX_SESSIONS } from '@/lib/events/event-sessions';
+import { HEARD_FROM_DETAIL_MAX, HEARD_FROM_OPTIONS, RECOMMEND_OPTIONS } from '@/shared/events/survey-questions';
+import { EVENT_MAX_SESSIONS } from '@/shared/events/event-sessions';
 import { eventsErrorResponse, invalidBody, readJsonBody } from '../../_errors';
 
 const surveySchema = z.object({

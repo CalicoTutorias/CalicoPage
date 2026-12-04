@@ -203,7 +203,7 @@ model User {
   // Correo universitario verificado (sello "Uniandes" en el perfil público).
   // Es independiente del correo de login: alguien que entra con Gmail puede
   // verificar su correo @uniandes.edu.co. verifiedUniversity es el código de
-  // src/lib/universities/universities.js; es lo único que se muestra en público.
+  // src/shared/universities/universities.js; es lo único que se muestra en público.
   universityEmail            String?   @unique @map("university_email")
   verifiedUniversity         String?   @map("verified_university")
   universityEmailVerifiedAt  DateTime? @map("university_email_verified_at")
@@ -327,7 +327,7 @@ model TutorProfile {
   numSessions           Int           @default(0) @map("num_sessions")
   nextPayment           Decimal       @default(0) @map("next_payment") @db.Decimal(12, 2)
   totalEarning          Decimal       @default(0) @map("total_earning") @db.Decimal(12, 2)
-  // 2000 = TUTOR_BIO_MAX_LENGTH en src/config/profile.js y el max() de Zod en
+  // 2000 = TUTOR_BIO_MAX_LENGTH en src/shared/config/profile.js y el max() de Zod en
   // /api/tutor/profile. Los tres tienen que moverse juntos.
   bio                   String?       @map("bio") @db.VarChar(2000)
   llave                 String?
@@ -423,10 +423,10 @@ model Schedule {
   // conserva su nombre histórico para no romper despliegues en curso.
   maxHoursPerDay    Int     @default(5) @map("max_sessions_per_day")
   // Duración máxima que acepta el tutor por tutoría: 60, 90 o 120 minutos
-  // (src/lib/sessions/session-duration.js). Por defecto todas.
+  // (src/shared/sessions/session-duration.js). Por defecto todas.
   maxSessionMinutes Int     @default(120) @map("max_session_minutes")
   // Personas máximas por tutoría, contando a quien agenda (1 = no acepta
-  // grupales, tope 6). Reglas en src/lib/sessions/group-session.js.
+  // grupales, tope 6). Reglas en src/shared/sessions/group-session.js.
   maxGroupSize      Int     @default(6) @map("max_group_size")
   bufferTime        Int     @default(15) @map("buffer_time")
   calendarSyncId    String? @map("calendar_sync_id")
@@ -622,7 +622,7 @@ enum SessionRescheduleStatusEnum {
 // the student who booked proposes; the other one (`respondentId`) accepts or
 // declines. `fromStart`/`fromEnd` freeze the time the session had when it was
 // proposed: a request only counts while the session is still there.
-// Rules: src/lib/sessions/reschedule.js.
+// Rules: src/shared/sessions/reschedule.js.
 model SessionRescheduleRequest {
   id            String                      @id @default(uuid())
   sessionId     String                      @map("session_id")
@@ -694,7 +694,7 @@ model Event {
   // Repaso dividido en varios días: [{ startsAt, endsAt, durationHours }] en
   // orden (ISO UTC; con hora por confirmar cada día va 00:00–23:59 + su
   // duración). null = una sola sesión. startsAt/endsAt del evento = inicio de
-  // la primera y fin de la última (src/lib/events/event-sessions.js).
+  // la primera y fin de la última (src/shared/events/event-sessions.js).
   sessions              Json?
   modality              EventModalityEnum
   autoMeet              Boolean           @default(false) @map("auto_meet")
@@ -823,7 +823,7 @@ model EventPayment {
   @@map("event_payments")
 }
 
-// heardFrom / wouldRecommend: closed answers from src/lib/events/survey-questions.js
+// heardFrom / wouldRecommend: closed answers from src/shared/events/survey-questions.js
 // (plain strings, null on responses older than the questions).
 model EventSurveyResponse {
   id              String   @id @default(uuid())
@@ -919,7 +919,7 @@ model Payment {
   sessionId         String                @map("session_id")
   studentId         String                @map("student_id")
   tutorId           String                @map("tutor_id")
-  // Desglose del cobro (single source of truth: src/lib/payments/fees.js):
+  // Desglose del cobro (single source of truth: src/shared/payments/fees.js):
   //   originalAmount  = precio de lista (precio/hora × horas)
   //   discountAmount  = descuento del cupón (0 sin cupón)
   //   amount          = originalAmount − discountAmount → lo que Wompi cobró
@@ -930,7 +930,7 @@ model Payment {
   discountAmount    Decimal               @default(0) @map("discount_amount") @db.Decimal(10, 2)
   tutorPayoutBase   Decimal               @map("tutor_payout_base") @db.Decimal(10, 2)
   // Recargo de tutoría grupal ya incluido en originalAmount (0 en individuales):
-  // 10.000 por persona extra por hora (src/lib/sessions/group-session.js).
+  // 10.000 por persona extra por hora (src/shared/sessions/group-session.js).
   groupSurcharge    Decimal               @default(0) @map("group_surcharge") @db.Decimal(10, 2)
   couponId          String?               @map("coupon_id")
   // Paquete de horas (solo tutorías manuales). Excluyente con el cupón.
@@ -991,7 +991,7 @@ model PaymentIntent {
 
 // Cupón de descuento que el estudiante escribe antes de pagar. Reglas de
 // negocio en src/lib/services/coupon.service.js; matemática pura en
-// src/lib/payments/coupon-math.js. Borrado lógico (deletedAt) cuando ya tiene
+// src/shared/payments/coupon-math.js. Borrado lógico (deletedAt) cuando ya tiene
 // redenciones, para no perder trazabilidad.
 model Coupon {
   id               String                 @id @default(uuid())
@@ -1021,7 +1021,7 @@ model Coupon {
 
 // ─── PAQUETES DE HORAS (tutorías manuales) ───────────────────────────
 // Un estudiante acuerda con Calico un número de horas con UN tutor en UNA
-// materia. Las horas acordadas fijan el nivel (src/lib/payments/package-math.js):
+// materia. Las horas acordadas fijan el nivel (src/shared/payments/package-math.js):
 // cuánto descuento recibe el estudiante y qué parte de ese descuento pone el
 // tutor. El nivel se copia al crear el paquete para que cambiar la tabla después
 // no reescriba lo acordado. Cada pago de una tutoría del paquete guarda su

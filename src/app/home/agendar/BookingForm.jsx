@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { FaWhatsapp } from 'react-icons/fa';
 import routes from '../../../routes';
 import GroupBookingSection from './GroupBookingSection';
-import { cleanInviteEmails } from '../../../lib/sessions/group-session';
+import { cleanInviteEmails } from '@/shared/sessions/group-session';
 
 /** Slot refusals create-intent answers (409) before any charge — mirrors BOOKING_REFUSAL_CODES on the server. */
 const SLOT_REFUSAL_CODES = new Set([

@@ -19,7 +19,7 @@
  * Everything is integer COP. Never re-implement this rounding inline.
  */
 
-import { MIN_CHARGE_COP } from './fees';
+import { MIN_CHARGE_COP } from '@/shared/payments/fees';
 
 export { MIN_CHARGE_COP };
 

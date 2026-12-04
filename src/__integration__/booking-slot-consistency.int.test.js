@@ -26,7 +26,7 @@ import prisma from '@/lib/prisma';
 import * as calendarService from '@/lib/services/calendar.service';
 import { saveFromOAuth } from '@/lib/services/calendar-credential.service';
 import { assertSlotBookable } from '@/lib/services/session.service';
-import { JOINT_AVAILABILITY_ENABLED } from '@/lib/feature-flags';
+import { JOINT_AVAILABILITY_ENABLED } from '@/shared/feature-flags';
 import { GET as getAvailabilities, POST as postAvailability } from '@/app/api/availabilities/route';
 import { POST as syncFromCalendar } from '@/app/api/availabilities/sync-from-calendar/route';
 import { POST as createIntent } from '@/app/api/payments/create-intent/route';

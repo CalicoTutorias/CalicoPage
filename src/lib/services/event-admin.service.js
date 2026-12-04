@@ -32,17 +32,17 @@ import * as surveyRepo from '../repositories/event-survey.repository';
 import { sendEventCanceledTo, sendRegistrationConfirmed, sendEventDetailsTo } from './event-email.service';
 import { EVENT_EMAIL, isEventEmailConfigured } from './email.service';
 import { resolveEventImageKey } from './event-image.service';
-import { validateEventDraft, assertPublishable, EVENT_TX_OPTIONS } from '../events/event-rules';
+import { validateEventDraft, assertPublishable, EVENT_TX_OPTIONS } from '@/shared/events/event-rules';
 import {
   isSurveySessionIndex, normalizeSessions, sessionsEnvelope, surveySessionCount,
-} from '../events/event-sessions';
+} from '@/shared/events/event-sessions';
 import { buildEventSlug } from '../utils/slug';
-import { toCsv } from '../utils/csv';
-import { utcToBogotaLocalInput } from '../utils/event-format';
-import { eventPaymentTotals } from '../payments/fees';
+import { toCsv } from '@/shared/utils/csv';
+import { utcToBogotaLocalInput } from '@/shared/utils/event-format';
+import { eventPaymentTotals } from '@/shared/payments/fees';
 import { resolveTransfer } from './finance-transfer.service';
-import { quoteEvent, EVENT_HOLD_MINUTES } from '../payments/event-pricing';
-import { HEARD_FROM_OPTIONS, RECOMMEND_OPTIONS } from '../events/survey-questions';
+import { quoteEvent, EVENT_HOLD_MINUTES } from '@/shared/payments/event-pricing';
+import { HEARD_FROM_OPTIONS, RECOMMEND_OPTIONS } from '@/shared/events/survey-questions';
 
 const { ADMIN_ACTIONS } = auditService;
 

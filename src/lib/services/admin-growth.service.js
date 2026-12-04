@@ -6,12 +6,12 @@
  * isn't real-time, so 5-min staleness per Node process is fine. Cache keys
  * include the segmentation params so filtered/unfiltered views don't clash.
  *
- * The fee math (Calico net, break-even) lives in src/lib/payments/fees.js;
+ * The fee math (Calico net, break-even) lives in src/shared/payments/fees.js;
  * this service only orchestrates and shapes the response.
  */
 
 import * as repo from '../repositories/admin-growth.repository';
-import { aggregateFinancialsFromTotals, breakEvenPrice } from '../payments/fees';
+import { aggregateFinancialsFromTotals, breakEvenPrice } from '@/shared/payments/fees';
 
 // ─── In-memory cache (same pattern as admin-metrics.service) ───────────────
 

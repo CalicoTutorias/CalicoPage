@@ -1,5 +1,5 @@
 /**
- * Rules of a reschedule by agreement (src/lib/sessions/reschedule.js) and the
+ * Rules of a reschedule by agreement (src/shared/sessions/reschedule.js) and the
  * emails that go with it (src/lib/emails/session-reschedule.js).
  */
 import {
@@ -10,7 +10,7 @@ import {
   rescheduleRoleOf,
   rescheduleSessionBlocker,
   rescheduledEnd,
-} from '@/lib/sessions/reschedule';
+} from '@/shared/sessions/reschedule';
 import { sessionRescheduleEmail } from '@/lib/emails/session-reschedule';
 
 const NOW = new Date('2026-12-01T15:00:00.000Z');

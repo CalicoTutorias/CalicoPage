@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, CalendarCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '../../../lib/i18n';
-import { formatEventDate, formatEventTime } from '../../../lib/utils/event-format';
+import { formatEventDate, formatEventTime } from '@/shared/utils/event-format';
 import routes from '../../../routes';
 import { EventService } from '../../services/core/EventService';
 import EventCard from './EventCard';

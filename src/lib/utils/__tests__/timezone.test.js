@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  *
- * Unit tests for `src/lib/utils/timezone.js`.
+ * Unit tests for `src/shared/utils/timezone.js`.
  *
  * Colombia is a fixed UTC-5 (no DST), so the conversion logic is deterministic.
  * The strongest assertions here verify the actual UTC→Bogotá shift — including
@@ -16,7 +16,7 @@ const {
   getColombiaTmeComponents,
   convertUTCToColombiaTime,
   formatColombiaTmmeOnly,
-} = require('@/lib/utils/timezone');
+} = require('@/shared/utils/timezone');
 
 // 02:30:45 UTC on Mar 15 → 21:30:45 on Mar 14 in Bogotá (UTC-5).
 const UTC_INSTANT = '2026-03-15T02:30:45Z';

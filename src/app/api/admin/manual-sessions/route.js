@@ -21,7 +21,7 @@ import { z } from 'zod';
 import { requireAdminUser } from '@/lib/auth/guards';
 import * as manualSessionService from '@/lib/services/manual-session.service';
 import { MANUAL_SESSION_DURATIONS } from '@/lib/availability/manual-session-slots';
-import { PACKAGE_MAX_HOURS, PACKAGE_MIN_HOURS } from '@/lib/payments/package-math';
+import { PACKAGE_MAX_HOURS, PACKAGE_MIN_HOURS } from '@/shared/payments/package-math';
 import { emailSchema, invalidInput, manualSessionErrorResponse, readJson } from './_shared';
 
 const querySchema = z.object({

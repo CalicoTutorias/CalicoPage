@@ -39,8 +39,8 @@ import * as emailService from './email.service';
 import * as notificationService from './notification.service';
 import * as auditService from './admin-audit.service';
 import { sessionConfirmedEmailParams } from './session.service';
-import { paymentBreakdown } from '../payments/fees';
-import { isGroupSession, organizerIdOf } from '../sessions/group-session';
+import { paymentBreakdown } from '@/shared/payments/fees';
+import { isGroupSession, organizerIdOf } from '@/shared/sessions/group-session';
 
 const { ADMIN_ACTIONS } = auditService;
 

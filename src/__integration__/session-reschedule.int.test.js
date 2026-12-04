@@ -24,7 +24,7 @@ import { GET as readRoute, POST as proposeRoute } from '@/app/api/sessions/[id]/
 import { DELETE as withdrawRoute } from '@/app/api/sessions/[id]/reschedule-requests/[requestId]/route';
 import { POST as acceptRoute } from '@/app/api/sessions/[id]/reschedule-requests/[requestId]/accept/route';
 import { POST as declineRoute } from '@/app/api/sessions/[id]/reschedule-requests/[requestId]/decline/route';
-import { RESCHEDULE_MAX_PER_USER } from '@/lib/sessions/reschedule';
+import { RESCHEDULE_MAX_PER_USER } from '@/shared/sessions/reschedule';
 import { resetSessionData, createUser, createCourse, createTutor, bearer } from './helpers/factory';
 
 jest.mock('@vercel/functions', () => {

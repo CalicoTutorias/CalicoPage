@@ -3,7 +3,7 @@
  *
  * Presigned S3 PUT for one study-material file of the event (Published
  * events only). The key is generated server-side under the event's folder
- * (layout: src/lib/events/event-materials.js). The browser must PUT with the
+ * (layout: src/shared/events/event-materials.js). The browser must PUT with the
  * returned `contentType` and `x-amz-tagging: status=unconfirmed`, then
  * register the file with POST ../materials.
  *

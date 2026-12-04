@@ -84,6 +84,12 @@ Browser APIs, `fetch('/api/...')` calls only, localStorage token management. Nev
 
 This boundary is also a security boundary — see [Frontend Security](#frontend-security) and [Backend Security](#backend-security).
 
+### Shared pure logic (`src/shared/`)
+
+Rules and math that both the browser and the server need (fees, session durations, event rules, formatters, feature flags) live in `src/shared/`. It is plain JavaScript: no Next, React, Prisma or secrets, and it only imports from `src/shared/` itself. The project is being split into three deployments (front, admin, API) and this folder is copied as it is into each one, so it must stay self-contained.
+
+Browser code may import from `src/lib` only `@/lib/i18n` and `@/lib/utils` (shadcn's `cn`); everything else in `src/lib` is server-only. Both rules are enforced by ESLint (`no-restricted-imports` in `eslint.config.mjs`).
+
 ### Path Alias
 
 `@/` → `src/`. Must be declared in **`tsconfig.json`** (Turbopack reads it; when `tsconfig.json` exists it shadows `jsconfig.json`). `next.config.mjs` adds a webpack alias too. Missing from `tsconfig.json` breaks every `@/` import under `next dev --turbopack`.
@@ -877,9 +883,9 @@ The payment integration is with Wompi (Colombian gateway), called via direct `fe
 The charge amount is always computed server-side. Any `amount` in the request body is ignored.
 
 ```
-src/lib/payments/session-amount.js  — pure helpers: pricePerHour(), sessionDurationHours(), computeSessionAmount()
+src/shared/payments/session-amount.js  — pure helpers: pricePerHour(), sessionDurationHours(), computeSessionAmount()
 src/lib/payments/pricing.js         — resolveSessionAmount({ courseId, start, end }): loads course from DB, computes amount
-src/lib/payments/fees.js            — commission split (Calico 15% / tutor 85%) + Wompi fee math + breakEvenPrice()
+src/shared/payments/fees.js            — commission split (Calico 15% / tutor 85%) + Wompi fee math + breakEvenPrice()
 ```
 
 Never re-implement `× 0.15` / `× 0.85` inline — always use `fees.js`.

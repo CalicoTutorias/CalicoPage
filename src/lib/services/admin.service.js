@@ -33,13 +33,13 @@ import {
   notifyCourseRejected,
 } from './notification.service';
 import { notifyPendingSubscribersForCourse } from './course-notify.service';
-import { isHiddenFromStudents } from '../availability/listing-visibility';
+import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
 import {
   AVAILABILITY_REMINDER_COOLDOWN_DAYS,
   AVAILABILITY_WINDOW_DAYS,
   MIN_HOURS_THRESHOLD,
   MIN_LISTING_HOURS,
-} from '../../config/availability';
+} from '@/shared/config/availability';
 
 const { ADMIN_ACTIONS } = auditService;
 

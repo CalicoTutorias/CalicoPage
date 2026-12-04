@@ -339,7 +339,7 @@ describe('createSession — overlap / conflict', () => {
 // ─── One-time blocks and "busy" sync mode ────────────────────────────
 // A one-time block only covers its own specificDate, and in busy sync mode the
 // manual blocks are just the base of the subtraction — only synced blocks are
-// bookable. Both rules live in src/lib/availability/bookable-blocks.js.
+// bookable. Both rules live in src/shared/availability/bookable-blocks.js.
 
 describe('createSession — one-time blocks and busy sync mode', () => {
   const sameDate = new Date('2026-04-15T00:00:00.000Z'); // Wed, the anchor date

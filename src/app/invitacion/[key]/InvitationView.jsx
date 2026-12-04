@@ -21,7 +21,7 @@ import { useRouter } from 'next/navigation';
 import { BookOpen, Calendar, CheckCircle2, User, Users, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
-import { withReturnTo } from '@/lib/utils/returnTo';
+import { withReturnTo } from '@/shared/utils/returnTo';
 import routes from '../../../routes';
 import { useAuth } from '../../context/SecureAuthContext';
 import { SessionInvitationService } from '../../services/core/SessionInvitationService';

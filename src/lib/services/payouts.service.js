@@ -11,8 +11,8 @@ import * as auditService from './admin-audit.service';
 import { eventTutorBalances, invalidateAllMetrics } from './admin-metrics.service';
 import { resolveTransfer } from './finance-transfer.service';
 import * as s3 from '../s3';
-import { isFinanceProofKey } from '../finance/finance-proof';
-import { tutorPayout, aggregateFinancialsFromTotals, paymentBreakdown } from '../payments/fees';
+import { isFinanceProofKey } from '@/shared/finance/finance-proof';
+import { tutorPayout, aggregateFinancialsFromTotals, paymentBreakdown } from '@/shared/payments/fees';
 import { paymentTypeOf } from '../payments/payment-type';
 
 const { ADMIN_ACTIONS } = auditService;

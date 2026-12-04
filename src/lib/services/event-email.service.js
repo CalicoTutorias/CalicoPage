@@ -6,7 +6,7 @@
 
 import { EVENT_EMAIL, isEventEmailConfigured, sendEventEmail } from './email.service';
 import { buildEventIcs } from '../utils/ics';
-import { formatEventDate, formatEventTimeRange, joinNames, multiDaySessions } from '../utils/event-format';
+import { formatEventDate, formatEventTimeRange, joinNames, multiDaySessions } from '@/shared/utils/event-format';
 
 const appUrl = () => process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 

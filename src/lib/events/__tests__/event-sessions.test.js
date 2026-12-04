@@ -5,9 +5,9 @@
 
 import {
   normalizeSessions, validateSessions, sessionsEnvelope, sessionsTotalHours, eventSessionsOf,
-} from '../event-sessions';
-import { validateEventDraft, assertPublishable } from '../event-rules';
-import { formatEventTime, formatSessionTime, multiDaySessions } from '../../utils/event-format';
+} from '@/shared/events/event-sessions';
+import { validateEventDraft, assertPublishable } from '@/shared/events/event-rules';
+import { formatEventTime, formatSessionTime, multiDaySessions } from '@/shared/utils/event-format';
 import { buildEventIcs } from '../../utils/ics';
 import { buildEventEmailParams } from '../../services/event-email.service';
 

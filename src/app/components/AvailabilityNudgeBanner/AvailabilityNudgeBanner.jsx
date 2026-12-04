@@ -15,7 +15,7 @@
  *   - ámbar (tiene horas, pero por debajo del mínimo) → franja fina
  *
  * `isListed` lo calcula el servidor con la misma regla que filtra los
- * listados (`lib/availability/listing-visibility.js`), así que este aviso y
+ * listados (`shared/availability/listing-visibility.js`), así que este aviso y
  * lo que ven los estudiantes nunca se contradicen.
  */
 
@@ -28,7 +28,7 @@ import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
 import routes from '../../../routes';
 import { formatHours } from '../AvailabilityStatus/AvailabilityStatus';
-import { isHiddenFromStudents } from '../../../lib/availability/listing-visibility';
+import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
 
 /**
  * Tarjeta grande "tu perfil no aparece para los estudiantes". Se exporta para

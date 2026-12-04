@@ -5,7 +5,7 @@
  * minimum, so that is validated when the event is saved, never at checkout.
  */
 
-import { MIN_CHARGE_COP } from './fees';
+import { MIN_CHARGE_COP } from '@/shared/payments/fees';
 
 export const EVENT_HOLD_MINUTES = 30;
 export const EVENT_CANCEL_REFUND_HOURS = 6;

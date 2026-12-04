@@ -5,7 +5,7 @@
  *  - longest session they accept: 1 h, 1 h 30 or 2 h (default 2 h);
  *  - max HOURS of tutoring per day (not number of sessions);
  *  - how many people they accept per session (1 = no group sessions, up to 6).
- * Rules: src/lib/sessions/session-duration.js and group-session.js. Saved
+ * Rules: src/shared/sessions/session-duration.js and group-session.js. Saved
  * through PUT /api/schedules/me.
  */
 
@@ -19,9 +19,9 @@ import {
   SESSION_DURATIONS,
   maxHoursPerDayOf,
   maxSessionMinutesOf,
-} from '@/lib/sessions/session-duration';
-import { GROUP_MAX_SIZE, GROUP_SURCHARGE_PER_HOUR_COP, maxGroupSizeOf } from '@/lib/sessions/group-session';
-import { TUTOR_SHARE_RATE } from '@/lib/payments/fees';
+} from '@/shared/sessions/session-duration';
+import { GROUP_MAX_SIZE, GROUP_SURCHARGE_PER_HOUR_COP, maxGroupSizeOf } from '@/shared/sessions/group-session';
+import { TUTOR_SHARE_RATE } from '@/shared/payments/fees';
 
 const GROUP_SIZES = Array.from({ length: GROUP_MAX_SIZE }, (_, i) => i + 1);
 

@@ -12,10 +12,10 @@
  *     monthly reconciliation fixes them with an ADJUSTMENT.
  *   - The GMF is caused by money LEAVING an account whose `gmfApplies` is on.
  *
- * Fee math lives in src/lib/payments/fees.js — never re-implemented here.
+ * Fee math lives in src/shared/payments/fees.js — never re-implemented here.
  */
 
-import { tutorPayout, wompiFee } from '../payments/fees';
+import { tutorPayout, wompiFee } from '@/shared/payments/fees';
 
 export const ENTRY_TYPES = Object.freeze({
   OPENING_BALANCE: 'OPENING_BALANCE',

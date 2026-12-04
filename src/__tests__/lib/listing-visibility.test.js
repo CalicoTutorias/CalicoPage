@@ -2,7 +2,7 @@
  * @jest-environment node
  *
  * Regla "¿este tutor aparece para los estudiantes?" —
- * src/lib/availability/listing-visibility.js
+ * src/shared/availability/listing-visibility.js
  */
 
 const {
@@ -12,7 +12,7 @@ const {
   hasBookableFutureBlocks,
   deriveIsListed,
   isHiddenFromStudents,
-} = require('@/lib/availability/listing-visibility');
+} = require('@/shared/availability/listing-visibility');
 
 describe('startOfTodayAsDbDate', () => {
   it('returns UTC midnight of the civil date in the given timezone', () => {
