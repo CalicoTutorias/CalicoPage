@@ -657,6 +657,17 @@ ADMIN_SECRET=
 # the Accepted sessions that ended over an hour ago. Without it the route answers 500.
 CRON_SECRET=
 
+# Front and admin proxy (optional). When they run as separate deployments and
+# forward /api/* here, their proxy sends the visitor IP in `x-calico-client-ip`
+# plus this secret in `x-calico-proxy-secret` on the IP-limited routes; the rate
+# limiter trusts that IP only if the secret matches. Unset = headers ignored.
+# Check what the limiter sees with GET /api/health/client-ip (x-admin-secret).
+PROXY_SHARED_SECRET=
+
+# Origin of the API for code that runs on the front's server (generateMetadata).
+# Unset = NEXT_PUBLIC_APP_URL.
+API_ORIGIN=
+
 # Semáforo y visibilidad de tutores (src/shared/config/availability.js).
 # Todas opcionales: si faltan se usan los valores mostrados aquí.
 MIN_HOURS_THRESHOLD=10        # horas libres mínimas para el estado verde (recomendado)

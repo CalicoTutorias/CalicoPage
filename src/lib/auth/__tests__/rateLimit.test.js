@@ -96,4 +96,31 @@ describe('getClientIp', () => {
   it('falls back to "unknown" when no IP headers are present', () => {
     expect(getClientIp(req({}))).toBe('unknown');
   });
+
+  describe('behind our own front/admin proxy', () => {
+    const proxied = { 'x-real-ip': '10.0.0.1', 'x-calico-client-ip': ' 203.0.113.9 ' };
+    afterEach(() => {
+      delete process.env.PROXY_SHARED_SECRET;
+    });
+
+    it('trusts the forwarded IP when the proxy secret matches', () => {
+      process.env.PROXY_SHARED_SECRET = 's3cret';
+      expect(getClientIp(req({ ...proxied, 'x-calico-proxy-secret': 's3cret' }))).toBe('203.0.113.9');
+    });
+
+    it('ignores the forwarded IP when the secret is wrong or missing', () => {
+      process.env.PROXY_SHARED_SECRET = 's3cret';
+      expect(getClientIp(req({ ...proxied, 'x-calico-proxy-secret': 'nope' }))).toBe('10.0.0.1');
+      expect(getClientIp(req(proxied))).toBe('10.0.0.1');
+    });
+
+    it('ignores the forwarded IP when no secret is configured', () => {
+      expect(getClientIp(req({ ...proxied, 'x-calico-proxy-secret': 's3cret' }))).toBe('10.0.0.1');
+    });
+
+    it('falls back to the edge headers when the proxy sends no IP', () => {
+      process.env.PROXY_SHARED_SECRET = 's3cret';
+      expect(getClientIp(req({ 'x-real-ip': '10.0.0.1', 'x-calico-proxy-secret': 's3cret' }))).toBe('10.0.0.1');
+    });
+  });
 });
