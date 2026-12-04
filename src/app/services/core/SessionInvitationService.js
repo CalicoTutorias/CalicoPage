@@ -19,7 +19,7 @@
 
 import { authFetch } from '../authFetch';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
+import { API_URL as API_BASE_URL } from '@/config/api';
 
 /**
  * Same-origin fetch for the two calls a visitor WITHOUT a session makes

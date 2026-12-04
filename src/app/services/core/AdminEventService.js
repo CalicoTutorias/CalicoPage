@@ -12,7 +12,7 @@
 
 import { authFetch, authFetchBlob } from '../authFetch';
 
-const API_BASE_URL = process.env.API_URL || '/api';
+import { API_URL as API_BASE_URL } from '@/config/api';
 const BASE = `${API_BASE_URL}/admin/events`;
 
 const send = (url, method, body) =>

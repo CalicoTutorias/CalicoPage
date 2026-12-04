@@ -8,7 +8,7 @@
 
 import { authFetch, publicFetch } from '../authFetch';
 
-const API_BASE_URL = process.env.API_URL || '/api';
+import { API_URL as API_BASE_URL } from '@/config/api';
 
 class UserServiceClass {
   /**
