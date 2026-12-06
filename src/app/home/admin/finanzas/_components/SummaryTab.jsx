@@ -38,7 +38,12 @@ export default function SummaryTab({ config }) {
   const cutoff = config.settings.cutoffDate;
 
   const profitRows = (p) => [
-    ['sessions', p.sessions.net, t('admin.finance.summary.profit.sessionsDetail', { count: p.sessions.count, gross: money(p.sessions.gross) })],
+    ['sessions', p.sessions.net, [
+      t('admin.finance.summary.profit.sessionsDetail', { count: p.sessions.count, gross: money(p.sessions.gross) }),
+      p.sessions.canceledWompiFees > 0 && t('admin.finance.summary.profit.canceledFeesDetail', {
+        count: p.sessions.canceledCount, amount: money(p.sessions.canceledWompiFees),
+      }),
+    ].filter(Boolean).join(' · ')],
     ['events', p.events.net, t('admin.finance.summary.profit.eventsDetail', { count: p.events.count, collected: money(p.events.collected) })],
     ['gmf', -p.gmf, null],
     ['expenses', -p.expenses, null],

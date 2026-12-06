@@ -374,6 +374,29 @@ export async function heldSessionPayments({ from, to }) {
 }
 
 /**
+ * Wompi charges of canceled / rejected sessions refunded in [from, to). The
+ * session never counts as revenue (heldSessionPayments), but Wompi keeps its
+ * fee: that loss lands in the period of the refund.
+ */
+export async function refundedCanceledWompiCharges({ from, to }) {
+  const rows = await prisma.payment.findMany({
+    where: {
+      status: 'paid',
+      wompiId: { not: null },
+      amount: { gt: 0 },
+      refundStatus: 'Refunded',
+      refundedAt: { gte: from, lt: to },
+      session: {
+        status: { in: ['Canceled', 'Rejected'] },
+        course: { code: { notIn: METRICS_EXCLUDED_COURSE_CODES } },
+      },
+    },
+    select: { amount: true },
+  });
+  return rows.map((p) => Number(p.amount));
+}
+
+/**
  * Tutor shares of paid session payments not transferred yet, split into
  * owed (the session happened) and upcoming (still to come). Refunded and
  * canceled ones are out.

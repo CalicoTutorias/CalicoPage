@@ -32,6 +32,7 @@ jest.mock('@/lib/repositories/finance.repository', () => ({
   manualEventChargeSources: jest.fn(),
   eventTutorPayoutSources: jest.fn(),
   heldSessionPayments: jest.fn(),
+  refundedCanceledWompiCharges: jest.fn().mockResolvedValue([]),
   pendingTutorShares: jest.fn(),
   pendingEventRefunds: jest.fn(),
   pendingEventRefundsByEvent: jest.fn(),
@@ -334,6 +335,29 @@ describe('getSummary', () => {
     expect(p.expensesByCategory).toEqual([{ name: 'Pauta', amount: 100000 }]);
     expect(p.total).toBeCloseTo(3905.6 + 140000 - 100400, 1);
     expect(p.eventsTutorsOwed).toBeUndefined();
+  });
+
+  it('takes the Wompi fee of a canceled, refunded session off the profit', async () => {
+    repo.sumsByAccount.mockResolvedValue([]);
+    repo.pendingTutorShares.mockResolvedValue([]);
+    payouts.listPendingPayoutsByTutor.mockResolvedValue({ totals: { tutorOwed: 0 } });
+    payouts.listEventPayouts.mockResolvedValue({ totalOwed: 0, events: [] });
+    repo.pendingEventRefunds.mockResolvedValue(0);
+    repo.heldSessionPayments.mockResolvedValue([]);
+    repo.profitEntries.mockResolvedValue([]);
+    repo.refundedCanceledWompiCharges.mockResolvedValue([90000, 90000, 90000]);
+    eventFinance.mockResolvedValue({
+      tutorsOwed: 0,
+      earnings: { events: 0, collected: 0, tutorPayout: 0, wompiFees: 0, calicoNet: 0 },
+    });
+
+    const p = (await service.getSummary()).profit.period;
+
+    // 3 × (90 000 × 2.65 % + 700) × 1.19 = 11 013.45
+    expect(p.sessions.canceledWompiFees).toBeCloseTo(11013.45, 1);
+    expect(p.sessions.canceledCount).toBe(3);
+    expect(p.sessions.net).toBeCloseTo(-11013.45, 1);
+    expect(p.total).toBeCloseTo(-11013.45, 1);
   });
 
   it('asks to configure the ledger first', async () => {

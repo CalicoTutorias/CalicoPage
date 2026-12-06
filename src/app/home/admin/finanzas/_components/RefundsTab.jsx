@@ -24,7 +24,7 @@ export default function RefundsTab() {
   const money = (n) => formatCurrency(n ?? 0, 'COP');
   const uid = useId();
   const id = (n) => `${uid}-${n}`;
-  const [data, setData] = useState({ status: 'loading', pending: [], refunded: [], events: [], error: null });
+  const [data, setData] = useState({ status: 'loading', pending: [], refunded: [], events: [], gmfRate: 0, error: null });
   const [refunding, setRefunding] = useState(null);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -34,8 +34,8 @@ export default function RefundsTab() {
 
   const apply = useCallback((res) => {
     setData(res.success
-      ? { status: 'ready', pending: res.pending, refunded: res.refunded, events: res.events || [], error: null }
-      : { status: 'error', pending: [], refunded: [], events: [], error: errorText(t, res) });
+      ? { status: 'ready', pending: res.pending, refunded: res.refunded, events: res.events || [], gmfRate: res.gmfRate ?? 0, error: null }
+      : { status: 'error', pending: [], refunded: [], events: [], gmfRate: 0, error: errorText(t, res) });
   }, [t]);
 
   const load = useCallback(() => AdminFinanceService.listSessionRefunds().then(apply), [apply]);
@@ -87,6 +87,14 @@ export default function RefundsTab() {
     }
     close();
     await load();
+  };
+
+  // What comes off the profit when this refund is recorded: the Wompi fee
+  // (never recovered) and the 4x1000 of the outgoing transfer.
+  const refundCost = (r) => {
+    const refunded = amount.trim() === '' ? r.amount : Number(amount) || 0;
+    const gmf = Math.round(refunded * data.gmfRate);
+    return { wompi: r.wompiFee ?? 0, gmf, total: (r.wompiFee ?? 0) + gmf };
   };
 
   const sessionCell = (r) => (
@@ -158,6 +166,11 @@ export default function RefundsTab() {
                     <td className={`${TD} text-right whitespace-nowrap font-semibold ${INK}`}>{money(r.amount)}</td>
                     <td className={TD}>
                       <Button size="sm" variant="outline" onClick={() => setRefunding(r)}>{t('admin.finance.refunds.refund')}</Button>
+                      {r.viaWompi && (
+                        <p className={`${HINT} mt-1 whitespace-nowrap`}>
+                          {t('admin.finance.refunds.wompiLost', { amount: money(r.wompiFee) })}
+                        </p>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -218,6 +231,29 @@ export default function RefundsTab() {
         onCancel={close}
       >
         <div className="flex flex-col gap-3 mt-3">
+          {refunding && (() => {
+            const cost = refundCost(refunding);
+            return (
+              <div className={`${CARD} p-3 flex flex-col gap-1 text-sm`}>
+                <p className={`font-semibold ${INK}`}>{t('admin.finance.refunds.costTitle')}</p>
+                {refunding.viaWompi && (
+                  <div className="flex justify-between gap-3">
+                    <span className={MUTED}>{t('admin.finance.refunds.costWompi')}</span>
+                    <span className={INK}>{money(cost.wompi)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3">
+                  <span className={MUTED}>{t('admin.finance.refunds.costGmf')}</span>
+                  <span className={INK}>{money(cost.gmf)}</span>
+                </div>
+                <div className="flex justify-between gap-3 font-semibold">
+                  <span className={INK}>{t('admin.finance.refunds.costTotal')}</span>
+                  <span className={INK}>{money(cost.total)}</span>
+                </div>
+                <p className={HINT}>{t('admin.finance.refunds.costHint')}</p>
+              </div>
+            );
+          })()}
           <div className="flex flex-col gap-1">
             <label htmlFor={id('amount')} className={LABEL}>{t('admin.finance.refund.amount')}</label>
             <input

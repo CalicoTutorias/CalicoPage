@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Paperclip, Upload } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { AdminFinanceService } from '@/app/services/core/AdminFinanceService';
 import { useI18n } from '@/lib/i18n';
 import { FINANCE_PROOF_ACCEPT, MAX_FINANCE_PROOF_SIZE } from '@/lib/finance/finance-proof';
@@ -49,6 +51,7 @@ export default function TransferFields({ value, onChange, disabled = false }) {
   const uid = useId();
   const id = (name) => `${uid}-${name}`;
   const [accounts, setAccounts] = useState([]);
+  const fileRef = useRef(null);
 
   useEffect(() => {
     let ignore = false;
@@ -98,15 +101,31 @@ export default function TransferFields({ value, onChange, disabled = false }) {
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor={id('proof')} className={LABEL}>{t('admin.finance.transfer.proof')}</label>
+        {/* The native file input is hidden: its "Choose File" text does not look clickable. */}
         <input
+          ref={fileRef}
           id={id('proof')}
           type="file"
           accept={FINANCE_PROOF_ACCEPT}
           onChange={(e) => set('file', e.target.files?.[0] ?? null)}
           disabled={disabled}
           aria-describedby={id('proof-hint')}
-          className="text-sm text-[var(--calico-ink)]"
+          className="sr-only"
         />
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+          <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => fileRef.current?.click()}>
+            <Upload aria-hidden="true" />
+            {t(value.file ? 'admin.finance.transfer.changeFile' : 'admin.finance.transfer.chooseFile')}
+          </Button>
+          {value.file ? (
+            <span className="flex items-center gap-1 min-w-0 text-sm text-[var(--calico-ink)]">
+              <Paperclip className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{value.file.name}</span>
+            </span>
+          ) : (
+            <span className={HINT}>{t('admin.finance.transfer.noFile')}</span>
+          )}
+        </div>
         <p id={id('proof-hint')} className={HINT}>{t('admin.finance.transfer.proofHint')}</p>
       </div>
     </div>

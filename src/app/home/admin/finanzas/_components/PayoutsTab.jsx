@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Wallet, Users, AlertTriangle, CheckCircle2, Copy, KeyRound,
-  X, ArrowRight, FileWarning,
+  X, ArrowRight, FileWarning, Loader2, Upload,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
@@ -16,6 +16,8 @@ import AdminTabs from '../../_components/AdminTabs';
 import EventPayoutsTable from './EventPayoutsTable';
 import TransferFields, { buildTransfer, emptyTransfer } from './TransferFields';
 import routes from '@/routes';
+import { MAX_PROOF_FILE_SIZE, PROOF_ACCEPT, PROOF_TYPES } from '@/lib/payments/manual-payment-proof';
+import { errorKey } from '../../tutorias/_components/errors';
 
 const TABS = ['byTutor', 'events', 'flat'];
 const TYPE_TONE = { wompi: TONE.info, manual: TONE.warning, courtesy: TONE.neutral };
@@ -61,12 +63,44 @@ function TutorSessionDates({ sessions = [] }) {
 
 /**
  * Manual sessions that ended while the student's payment is still pending: they
- * are not owed to the tutor yet, but the admin has to upload the proof for them
- * to be. Kept out of the totals on purpose.
+ * are not owed to the tutor yet. The admin uploads the student's payment proof
+ * right here (same upload as Tutorías → Manuales); the session then moves into
+ * "Por pagar" and `onUploaded` reloads the tab. Kept out of the totals on purpose.
  */
-function AwaitingProofCard({ items }) {
+function AwaitingProofCard({ items, onUploaded }) {
   const { t, formatDate, formatCurrency } = useI18n();
+  const fileInput = useRef(null);
+  const target = useRef(null);
+  const [uploadingId, setUploadingId] = useState(null);
+  const [rowError, setRowError] = useState(null);
   if (!items?.length) return null;
+
+  const pick = (sessionId) => {
+    target.current = sessionId;
+    setRowError(null);
+    fileInput.current?.click();
+  };
+
+  const upload = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = ''; // so choosing the same file again fires `change`
+    const sessionId = target.current;
+    if (!file || !sessionId) return;
+    const fail = (key) => setRowError({ id: sessionId, message: t(key) });
+    if (!PROOF_TYPES[file.type]) return fail('admin.manualSessions.errors.PROOF_INVALID_TYPE');
+    if (file.size > MAX_PROOF_FILE_SIZE) return fail('admin.manualSessions.errors.PROOF_TOO_LARGE');
+
+    setUploadingId(sessionId);
+    try {
+      const result = await AdminService.uploadManualPaymentProof(sessionId, file);
+      if (result?.success) await onUploaded();
+      else fail(errorKey(result, 'admin.manualSessions.errors.upload'));
+    } catch {
+      fail('admin.manualSessions.errors.upload');
+    } finally {
+      setUploadingId(null);
+    }
+  };
 
   return (
     <div className="bg-amber-50 border border-amber-200 rounded-2xl p-5">
@@ -81,31 +115,52 @@ function AwaitingProofCard({ items }) {
           </p>
         </div>
       </div>
+      <input
+        ref={fileInput}
+        type="file"
+        accept={PROOF_ACCEPT}
+        onChange={upload}
+        className="hidden"
+        aria-label={t('admin.payouts.awaitingProof.upload')}
+      />
       <ul className="flex flex-col divide-y divide-amber-100">
         {items.map((item) => (
-          <li key={item.paymentId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-gray-800 truncate">{item.tutor.name || item.tutor.email}</p>
-              <p className="text-xs text-gray-600">
-                {formatDate(item.startTimestamp)}
-                {item.course?.code && <span className="font-mono text-gray-500"> · {item.course.code}</span>}
-              </p>
+          <li key={item.paymentId} className="flex flex-col gap-1 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-gray-800 truncate">{item.tutor.name || item.tutor.email}</p>
+                <p className="text-xs text-gray-600">
+                  {formatDate(item.startTimestamp)}
+                  {item.course?.code && <span className="font-mono text-gray-500"> · {item.course.code}</span>}
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="text-right">
+                  <p className="text-sm font-semibold text-gray-800">{formatCurrency(item.gross, 'COP')}</p>
+                  <p className="text-[11px] text-gray-500">
+                    {t('admin.payouts.awaitingProof.tutorShare', { amount: formatCurrency(item.tutorOwed, 'COP') })}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={uploadingId !== null}
+                  onClick={() => pick(item.sessionId)}
+                  aria-label={t('admin.payouts.awaitingProof.uploadFor', { date: formatDate(item.startTimestamp) })}
+                >
+                  {uploadingId === item.sessionId ? <Loader2 className="animate-spin" /> : <Upload />}
+                  {t(uploadingId === item.sessionId ? 'admin.payouts.awaitingProof.uploading' : 'admin.payouts.awaitingProof.upload')}
+                </Button>
+              </div>
             </div>
-            <div className="text-right">
-              <p className="text-sm font-semibold text-gray-800">{formatCurrency(item.gross, 'COP')}</p>
-              <p className="text-[11px] text-gray-500">
-                {t('admin.payouts.awaitingProof.tutorShare', { amount: formatCurrency(item.tutorOwed, 'COP') })}
-              </p>
-            </div>
+            {rowError?.id === item.sessionId && <p role="alert" className={ERROR_BOX}>{rowError.message}</p>}
           </li>
         ))}
       </ul>
-      <Button asChild size="sm" variant="outline" className="mt-3">
-        <Link href={routes.ADMIN_MANUAL_SESSIONS}>
-          {t('admin.payouts.awaitingProof.upload')}
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
-      </Button>
+      <Link href={routes.ADMIN_MANUAL_SESSIONS} className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-amber-800 hover:underline">
+        {t('admin.payouts.awaitingProof.openManual')}
+        <ArrowRight className="w-3.5 h-3.5" />
+      </Link>
     </div>
   );
 }
@@ -346,7 +401,7 @@ export default function PayoutsTab() {
         </div>
       )}
 
-      {!loading && !error && <AwaitingProofCard items={data?.awaitingProof} />}
+      {!loading && !error && <AwaitingProofCard items={data?.awaitingProof} onUploaded={load} />}
 
       <AdminTabs
         mode="filter"

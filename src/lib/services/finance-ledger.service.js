@@ -24,7 +24,7 @@ import * as s3 from '../s3';
 import * as auditService from './admin-audit.service';
 import { eventFinance } from './admin-metrics.service';
 import { listEventPayouts, listPendingPayoutsByTutor } from './payouts.service';
-import { aggregateFinancials, tutorPayout } from '../payments/fees';
+import { aggregateFinancials, tutorPayout, wompiFee } from '../payments/fees';
 import {
   ENTRY_TYPES,
   MANUAL_ENTRY_KINDS,
@@ -536,14 +536,17 @@ const stripInternal = ({ eventsTutorsOwed, ...rest }) => rest;
  * other income, adjustments).
  */
 async function profitOf({ from, to, now }) {
-  const [sessionRows, events, ledgerRows] = await Promise.all([
+  const [sessionRows, events, ledgerRows, canceledCharges] = await Promise.all([
     repo.heldSessionPayments({ from, to }),
     eventFinance({ from, to, now }),
     repo.profitEntries({ from, to }),
+    repo.refundedCanceledWompiCharges({ from, to }),
   ]);
 
   const sessions = aggregateFinancials(sessionRows);
   const sessionRefunds = money(sessionRows.reduce((acc, r) => acc + r.refunded, 0));
+  // Wompi fee of canceled sessions that were refunded: lost, never recovered.
+  const canceledWompiFees = money(canceledCharges.reduce((acc, amount) => acc + wompiFee(amount), 0));
   const ledger = ledgerProfitItems(ledgerRows);
 
   const expensesByCategory = new Map();
@@ -555,7 +558,7 @@ async function profitOf({ from, to, now }) {
     expensesByCategory.set(name, money((expensesByCategory.get(name) ?? 0) + v));
   }
 
-  const sessionsNet = money(sessions.calicoNet - sessionRefunds);
+  const sessionsNet = money(sessions.calicoNet - sessionRefunds - canceledWompiFees);
   const eventsNet = money(events.earnings.calicoNet);
   return {
     from,
@@ -566,6 +569,8 @@ async function profitOf({ from, to, now }) {
       tutorPayout: money(sessions.tutorPayout),
       wompiFees: money(sessions.wompiFeeTotal),
       refunds: sessionRefunds,
+      canceledWompiFees,
+      canceledCount: canceledCharges.length,
       net: sessionsNet,
     },
     events: {
@@ -635,6 +640,8 @@ function serializeRefundRow(p) {
     paymentId: p.id,
     amount: Number(p.amount),
     viaWompi: p.wompiId != null,
+    // What Wompi keeps on a refund (Calico loses it).
+    wompiFee: p.wompiId != null ? money(wompiFee(p.amount)) : 0,
     chargedAt: p.createdAt,
     refundStatus: p.refundStatus,
     refundAmount: p.refundAmount == null ? null : Number(p.refundAmount),
@@ -649,13 +656,15 @@ function serializeRefundRow(p) {
 
 /** Paid sessions that were canceled / rejected and not refunded, and the refunds made. */
 export async function listSessionRefunds() {
-  const [{ pending, refunded }, events] = await Promise.all([
+  const [{ pending, refunded }, events, config] = await Promise.all([
     repo.sessionRefundQueue(),
     repo.pendingEventRefundsByEvent(),
+    loadConfig(),
   ]);
   return {
     pending: pending.map(serializeRefundRow),
     refunded: refunded.map(serializeRefundRow),
+    gmfRate: config.gmfRate,
     // Repasos with refunds waiting: listed here so every pending refund is on
     // one screen; each one is recorded in its repaso's Pagos tab.
     events,
