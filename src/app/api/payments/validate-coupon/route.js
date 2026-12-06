@@ -33,8 +33,8 @@ import { z } from 'zod';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import { rateLimit } from '@/lib/auth/rateLimit';
 import { resolveSessionAmount } from '@/lib/payments/pricing';
-import { COUPON_CODE_MAX_LENGTH } from '@/lib/payments/coupon-math';
-import { GROUP_MAX_SIZE } from '@/lib/sessions/group-session';
+import { COUPON_CODE_MAX_LENGTH } from '@/shared/payments/coupon-math';
+import { GROUP_MAX_SIZE } from '@/shared/sessions/group-session';
 import * as couponService from '@/lib/services/coupon.service';
 
 const bodySchema = z.object({

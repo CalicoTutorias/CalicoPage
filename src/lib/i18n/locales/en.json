@@ -2290,6 +2290,32 @@
         "operations": "Operations",
         "system": "System",
         "management": "Management"
+      },
+      "app": {
+        "brand": "Calico Admin",
+        "goToSite": "Go to site",
+        "logout": "Sign out",
+        "login": {
+          "title": "Admin panel",
+          "subtitle": "Access for the Calico team only.",
+          "email": "Email",
+          "emailPlaceholder": "you@email.com",
+          "password": "Password",
+          "passwordPlaceholder": "Your password",
+          "submit": "Sign in",
+          "submitting": "Signing in…",
+          "or": "or",
+          "sessionExpired": "Your session expired. Sign in again.",
+          "errors": {
+            "invalid": "Wrong email or password.",
+            "notAdmin": "This account has no access to the admin panel.",
+            "disabled": "This account is disabled.",
+            "unverified": "Verify your email on the Calico site before signing in to the panel.",
+            "rateLimited": "Too many attempts. Wait a few minutes and try again.",
+            "google": "Your Google account could not be verified.",
+            "generic": "Could not sign in. Try again."
+          }
+        }
       }
     },
     "courseNotify": {

@@ -11,7 +11,7 @@
 import { NextResponse } from 'next/server';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import prisma from '@/lib/prisma';
-import { paymentBreakdown } from '@/lib/payments/fees';
+import { paymentBreakdown } from '@/shared/payments/fees';
 import { tutorPayoutStateOf } from '@/lib/payments/tutor-payout-state';
 
 export async function GET(request) {

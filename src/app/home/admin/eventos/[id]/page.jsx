@@ -9,8 +9,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
-import { MIN_CHARGE_COP } from '@/lib/payments/fees';
-import { countKey, formatEventDate, formatEventTime, formatSessionTime, joinNames, multiDaySessions } from '@/lib/utils/event-format';
+import { MIN_CHARGE_COP } from '@/shared/payments/fees';
+import { countKey, formatEventDate, formatEventTime, formatSessionTime, joinNames, multiDaySessions } from '@/shared/utils/event-format';
 import routes from '@/routes';
 import AttendanceLink from '../_components/AttendanceLink';
 import ConfirmDialog from '../_components/ConfirmDialog';

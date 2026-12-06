@@ -15,7 +15,7 @@
 
 import { authFetch } from '../authFetch';
 
-const API_BASE_URL = process.env.API_URL || '/api';
+import { API_URL as API_BASE_URL } from '@/config/api';
 const baseUrl = (sessionId) => `${API_BASE_URL}/sessions/${encodeURIComponent(sessionId)}/materials`;
 
 class SessionMaterialServiceClass {

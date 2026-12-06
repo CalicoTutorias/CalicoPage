@@ -9,7 +9,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { requireTutor } from '@/lib/auth/guards';
-import { TUTOR_BIO_MAX_LENGTH } from '@/config/profile';
+import { TUTOR_BIO_MAX_LENGTH } from '@/shared/config/profile';
 
 const llaveSchema = z
   .union([z.string().max(200), z.number().int()])

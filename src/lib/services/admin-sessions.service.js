@@ -13,8 +13,8 @@ import * as paymentIntentRepo from '../repositories/payment-intent.repository';
 import { METRICS_EXCLUDED_COURSE_CODES } from '../repositories/metrics-exclusions';
 import { paymentStatusOf } from './admin-metrics.service';
 import { frozenAmountCop, intentKind } from '../payments/checkout';
-import { bogotaLocalToUtc, utcToBogotaLocalInput } from '../utils/event-format';
-import { toCsv } from '../utils/csv';
+import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/shared/utils/event-format';
+import { toCsv } from '@/shared/utils/csv';
 
 export const SESSIONS_PAGE_MAX = 100;
 export const SESSIONS_EXPORT_MAX_ROWS = 5000;

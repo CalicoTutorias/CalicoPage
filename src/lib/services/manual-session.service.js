@@ -30,7 +30,7 @@ import * as emailService from './email.service';
 import * as notificationService from './notification.service';
 import { completeSession, sessionConfirmedEmailParams } from './session.service';
 import { invalidateAllMetrics } from './admin-metrics.service';
-import { normalizePhoneNumber, normalizeWhatsappTag } from '../utils/phone';
+import { normalizePhoneNumber, normalizeWhatsappTag } from '@/shared/utils/phone';
 import { resolveSessionAmount, PricingError } from '../payments/pricing';
 import { buildManualSessionSlots, MANUAL_SLOT_DAYS_AHEAD } from '../availability/manual-session-slots';
 import {
@@ -38,7 +38,7 @@ import {
   PROOF_TYPES,
   isProofKeyOfSession,
   proofFolder,
-} from '../payments/manual-payment-proof';
+} from '@/shared/payments/manual-payment-proof';
 
 const { ADMIN_ACTIONS } = auditService;
 

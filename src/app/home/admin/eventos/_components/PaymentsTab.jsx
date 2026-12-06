@@ -5,7 +5,7 @@ import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
-import { countKey, formatEventDate } from '@/lib/utils/event-format';
+import { countKey, formatEventDate } from '@/shared/utils/event-format';
 import TransferFields, { buildTransfer, emptyTransfer } from '../../finanzas/_components/TransferFields';
 import ConfirmDialog from './ConfirmDialog';
 import {

@@ -56,7 +56,7 @@ export async function revenueThisMonth() {
 
 /**
  * Every paid payment of the current month with its money breakdown, so the
- * service can apply the fee math from `src/lib/payments/fees.js`:
+ * service can apply the fee math from `src/shared/payments/fees.js`:
  * `amount` (charged, what Wompi's fee applies to), `originalAmount` (list
  * price), `discountAmount`, `tutorPayoutBase` (what the tutor's 85 % is
  * computed on — the list price when Calico absorbed a coupon) and

@@ -43,7 +43,7 @@ const couponService = require('@/lib/services/coupon.service');
 const userRepo = require('@/lib/repositories/user.repository');
 const { authenticateRequest } = require('@/lib/auth/middleware');
 const { resolveSessionAmount } = require('@/lib/payments/pricing');
-const { withSurcharge } = require('@/lib/payments/coupon-math');
+const { withSurcharge } = require('@/shared/payments/coupon-math');
 const { POST } = require('@/app/api/payments/create-intent/route');
 
 function makeRequest(body) {

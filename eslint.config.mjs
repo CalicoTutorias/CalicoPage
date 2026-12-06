@@ -15,6 +15,50 @@ const eslintConfig = [
     ],
   },
   ...nextCoreWebVitals,
+
+  // ── Fronteras entre capas ──────────────────────────────────────────────
+  // El proyecto se reparte en tres despliegues (front, admin y API). Lo que
+  // corre en el navegador solo puede traer de `src/lib` el i18n y `utils.js`
+  // (el `cn` de shadcn); la lógica pura que también usa el servidor vive en
+  // `src/shared`. El resto de `src/lib` es de servidor: toca Prisma, secretos,
+  // S3 o Google, y no existe en los repos de front.
+  {
+    files: ['src/app/**/*.{js,jsx}', 'src/components/**/*.{js,jsx}'],
+    ignores: ['src/app/api/**', '**/__tests__/**'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          {
+            regex: '^(@/|(\\.\\./)+)lib/(?!i18n(/|$)|utils$)',
+            message: 'El front solo importa @/lib/i18n, @/lib/utils y @/shared/*. El resto de src/lib es de servidor: pídelo por la API.',
+          },
+          {
+            regex: '^(@/|(\\.\\./)+)generated/',
+            message: 'El cliente de Prisma es de servidor: pídelo por la API.',
+          },
+        ],
+      }],
+    },
+  },
+  // `src/shared` se copia igual en los tres repos: no puede depender de nada
+  // que no esté en esa misma carpeta.
+  {
+    files: ['src/shared/**/*.js'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [
+          {
+            regex: '^(@/(?!shared/)|(\\.\\./)+(lib|app|components|generated|config)/)',
+            message: 'src/shared solo puede importar de src/shared (se copia tal cual a los tres repos).',
+          },
+          {
+            regex: '^(next|react|react-dom|@prisma|pg|jsonwebtoken|bcrypt)(/|$)',
+            message: 'src/shared es lógica pura: sin Next, React ni librerías de servidor.',
+          },
+        ],
+      }],
+    },
+  },
 ];
 
 export default eslintConfig;

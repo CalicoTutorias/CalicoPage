@@ -4,7 +4,7 @@
  * The tutor or the student who booked proposes a new start for a session; the
  * other one accepts or declines. Accepting moves the session — same duration,
  * payment, Meet and Calendar event — and Google tells every attendee. The
- * rules are in src/lib/sessions/reschedule.js; the writes that race are
+ * rules are in src/shared/sessions/reschedule.js; the writes that race are
  * settled in session-reschedule.repository under a lock on the session row.
  *
  * What each person gets:
@@ -32,8 +32,8 @@ import {
   rescheduleRoleOf,
   rescheduleSessionBlocker,
   rescheduledEnd,
-} from '../sessions/reschedule';
-import { organizerIdOf } from '../sessions/group-session';
+} from '@/shared/sessions/reschedule';
+import { organizerIdOf } from '@/shared/sessions/group-session';
 
 /** Codes the routes answer as-is (4xx); anything else is a 500. */
 export const RESCHEDULE_ERROR_STATUS = Object.freeze({

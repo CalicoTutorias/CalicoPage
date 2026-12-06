@@ -14,7 +14,7 @@ const {
   isBaseBlock,
   isBusySyncMode,
   specificDateToIso,
-} = require('@/lib/availability/bookable-blocks');
+} = require('@/shared/availability/bookable-blocks');
 
 const manual = { id: 'm1', source: 'manual', dayOfWeek: 1, recurring: true };
 const synced = { id: 's1', source: 'calendar_sync', dayOfWeek: 1, recurring: false, specificDate: '2026-09-07' };

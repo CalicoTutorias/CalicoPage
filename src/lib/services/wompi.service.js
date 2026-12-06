@@ -18,9 +18,9 @@ import * as notificationService from './notification.service';
 import * as couponRepo from '../repositories/coupon.repository';
 import * as couponService from './coupon.service';
 import { recordPaidSessionBooking, couponLimitError } from './session-checkout.service';
-import { buildCouponSnapshot, readCouponSnapshot } from '../payments/coupon-math';
+import { buildCouponSnapshot, readCouponSnapshot } from '@/shared/payments/coupon-math';
 import { isPaidBookingSettled } from '../payments/booking-settled';
-import { buildGroupSnapshot, readGroupSnapshot } from '../sessions/group-session';
+import { buildGroupSnapshot, readGroupSnapshot } from '@/shared/sessions/group-session';
 
 const WOMPI_API_BASE = 'https://api.wompi.co/v1';
 

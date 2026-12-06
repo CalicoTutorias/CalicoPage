@@ -14,8 +14,8 @@ import {
   PERCENT_MAX,
   FIXED_MIN_COP,
   FIXED_MAX_COP,
-} from '@/lib/payments/coupon-math';
-import { tutorPayout } from '@/lib/payments/fees';
+} from '@/shared/payments/coupon-math';
+import { tutorPayout } from '@/shared/payments/fees';
 
 const STATUS_FILTERS = ['all', 'active', 'scheduled', 'inactive', 'expired', 'exhausted', 'deleted'];
 

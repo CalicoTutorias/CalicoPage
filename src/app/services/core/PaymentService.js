@@ -9,7 +9,7 @@
 
 import { authFetch } from '../authFetch';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
+import { API_URL } from '@/config/api';
 
 /** Statuses after which confirm-payment is worth retrying (server/provider down, network). */
 const CONFIRM_RETRYABLE_STATUSES = new Set([0, 502, 503, 504]);
@@ -49,7 +49,7 @@ class PaymentServiceClass {
   }) {
     const token = localStorage.getItem('calico_auth_token');
     
-    const response = await fetch(`${API_BASE}/api/payments/create-intent`, {
+    const response = await fetch(`${API_URL}/payments/create-intent`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -83,7 +83,7 @@ class PaymentServiceClass {
   async getPayment(paymentId) {
     const token = localStorage.getItem('calico_auth_token');
     
-    const response = await fetch(`${API_BASE}/api/payments/${paymentId}`, {
+    const response = await fetch(`${API_URL}/payments/${paymentId}`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
@@ -114,7 +114,7 @@ class PaymentServiceClass {
     const token = localStorage.getItem('calico_auth_token');
     
     try {
-      const response = await fetch(`${API_BASE}/api/payments/tutor/${tutorId}`, {
+      const response = await fetch(`${API_URL}/payments/tutor/${tutorId}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -184,7 +184,7 @@ class PaymentServiceClass {
       endISO = endTimestamp.toISOString();
     }
 
-    const { ok, status, data } = await authFetch(`${API_BASE}/api/payments/create-intent`, {
+    const { ok, status, data } = await authFetch(`${API_URL}/payments/create-intent`, {
       method: 'POST',
       body: JSON.stringify({
         tutorId,
@@ -238,7 +238,7 @@ class PaymentServiceClass {
   ) {
     let lastError = null;
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
-      const { ok, status, data } = await authFetch(`${API_BASE}/api/payments/confirm-payment`, {
+      const { ok, status, data } = await authFetch(`${API_URL}/payments/confirm-payment`, {
         method: 'POST',
         body: JSON.stringify({ reference, transactionData: { id: transactionId } }),
       });
@@ -263,8 +263,8 @@ class PaymentServiceClass {
    */
   async checkInfraHealth() {
     const [s3Res, wompiRes] = await Promise.all([
-      authFetch(`${API_BASE}/api/health/s3`, { method: 'GET' }),
-      authFetch(`${API_BASE}/api/health/wompi`, { method: 'GET' }),
+      authFetch(`${API_URL}/health/s3`, { method: 'GET' }),
+      authFetch(`${API_URL}/health/wompi`, { method: 'GET' }),
     ]);
 
     const failures = [];
@@ -280,7 +280,7 @@ class PaymentServiceClass {
    * @param {Object} updateData
    */
   async updatePayment(paymentId, updateData) {
-    const { ok, data } = await authFetch(`${API_BASE}/api/payments/${paymentId}`, {
+    const { ok, data } = await authFetch(`${API_URL}/payments/${paymentId}`, {
       method: 'PUT',
       body: JSON.stringify(updateData),
     });

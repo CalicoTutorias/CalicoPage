@@ -14,8 +14,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, FileText, Loader2, Lock, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { MATERIAL_ACCEPT, MAX_MATERIAL_FILE_SIZE, materialContentType } from '@/lib/events/event-materials';
-import { countKey } from '@/lib/utils/event-format';
+import { MATERIAL_ACCEPT, MAX_MATERIAL_FILE_SIZE, materialContentType } from '@/shared/events/event-materials';
+import { countKey } from '@/shared/utils/event-format';
 import { useI18n } from '@/lib/i18n';
 import { SessionMaterialService } from '../../services/core/SessionMaterialService';
 

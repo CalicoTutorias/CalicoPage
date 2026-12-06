@@ -20,9 +20,9 @@ import * as paymentIntentRepo from '../repositories/payment-intent.repository';
 import * as userRepo from '../repositories/user.repository';
 import * as WompiService from './wompi.service';
 import { sendRegistrationConfirmed } from './event-email.service';
-import { quoteEvent, isRefundableAt, EVENT_HOLD_MINUTES } from '../payments/event-pricing';
-import { EVENT_TX_OPTIONS } from '../events/event-rules';
-import { hasPhone } from '../utils/profile';
+import { quoteEvent, isRefundableAt, EVENT_HOLD_MINUTES } from '@/shared/payments/event-pricing';
+import { EVENT_TX_OPTIONS } from '@/shared/events/event-rules';
+import { hasPhone } from '@/shared/utils/profile';
 
 export const EVENT_ERROR = Object.freeze({
   NOT_FOUND: 'EVENT_NOT_FOUND',

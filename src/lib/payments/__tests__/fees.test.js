@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  *
- * Unit tests for the fee math in `src/lib/payments/fees.js`.
+ * Unit tests for the fee math in `src/shared/payments/fees.js`.
  *
  * This module is the single source of truth for how money is split between
  * Calico, the tutor and the Wompi gateway, so the assertions here pin down
@@ -24,7 +24,7 @@ const {
   aggregateFinancials,
   aggregateFinancialsFromTotals,
   breakEvenPrice,
-} = require('@/lib/payments/fees');
+} = require('@/shared/payments/fees');
 
 describe('rate constants', () => {
   it('Calico commission and tutor share sum to 100%', () => {
@@ -173,7 +173,7 @@ describe('aggregateFinancials', () => {
   });
 
   it('paymentBreakdown reports who absorbed the discount', () => {
-    const { paymentBreakdown } = require('../fees');
+    const { paymentBreakdown } = require('@/shared/payments/fees');
     expect(paymentBreakdown(CALICO_ROW)).toMatchObject({
       amount: 54000, originalAmount: 60000, discountAmount: 6000, tutorPayoutBase: 60000,
       tutorOwed: 51000, wompiFee: 2535.89, calicoNet: 464.11, discountAbsorber: 'CALICO',

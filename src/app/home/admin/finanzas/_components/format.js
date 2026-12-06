@@ -1,6 +1,6 @@
 /** Helpers shared by the finance tabs (client-safe). */
 
-import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/lib/utils/event-format';
+import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/shared/utils/event-format';
 
 export const todayInBogota = () => utcToBogotaLocalInput(new Date()).slice(0, 10);
 

@@ -8,7 +8,7 @@ import * as calendarService from './calendar.service';
 import * as calendarCredentialService from './calendar-credential.service';
 import * as courseNotifyService from './course-notify.service';
 import prisma from '../prisma';
-import { DEFAULT_TIMEZONE } from '../../config/availability';
+import { DEFAULT_TIMEZONE } from '@/shared/config/availability';
 import {
   AVAILABILITY_SOURCE_CALENDAR_SYNC,
   AVAILABILITY_SOURCE_MANUAL,
@@ -16,8 +16,8 @@ import {
   blockAppliesToDate,
   getBlockSource,
   selectBookableBlocks,
-} from '../availability/bookable-blocks';
-import { maxSessionMinutesOf } from '../sessions/session-duration';
+} from '@/shared/availability/bookable-blocks';
+import { maxSessionMinutesOf } from '@/shared/sessions/session-duration';
 
 // ===== SERIALIZE @db.Time() FOR JSON =====
 // Prisma maps PostgreSQL TIME → JS Date on 1970-01-01 UTC. API clients expect wall-clock strings.

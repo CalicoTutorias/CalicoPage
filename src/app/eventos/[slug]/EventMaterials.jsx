@@ -17,8 +17,8 @@ import { Download, ExternalLink, FileText, Link2, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EventService } from '../../services/core/EventService';
 import { useI18n } from '../../../lib/i18n';
-import { materialLinkHost } from '../../../lib/events/event-materials';
-import { countKey } from '../../../lib/utils/event-format';
+import { materialLinkHost } from '@/shared/events/event-materials';
+import { countKey } from '@/shared/utils/event-format';
 import styles from '../eventos.module.css';
 
 function formatSize(bytes, locale) {

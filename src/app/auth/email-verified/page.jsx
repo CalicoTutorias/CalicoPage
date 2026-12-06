@@ -14,7 +14,7 @@ import {
   readPendingBooking,
   consumePendingBooking,
 } from '../../services/utils/pendingBooking';
-import { sanitizeReturnTo, withReturnTo } from '../../../lib/utils/returnTo';
+import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
 
 // Cross-tab aware: the 'storage' event re-reads if another tab consumes the
 // pending booking while this page is open.

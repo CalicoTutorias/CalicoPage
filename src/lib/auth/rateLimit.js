@@ -13,8 +13,16 @@
  * X-Forwarded-For that was added by our trusted proxy tier (controlled by
  * TRUSTED_PROXY_COUNT env var, default 1). This prevents a client from faking
  * the IP by prepending arbitrary values to XFF.
+ *
+ * BEHIND THE FRONT'S PROXY: front and admin are separate deployments that
+ * forward `/api/*` here, so the edge headers above may carry the proxy's IP
+ * instead of the visitor's (every user would then share one bucket). On the
+ * IP-limited routes their proxy sends the visitor's IP in `x-calico-client-ip`
+ * together with `x-calico-proxy-secret`; it is trusted only when that secret
+ * equals PROXY_SHARED_SECRET. Without the env var the headers are ignored.
  */
 
+import { createHash } from 'crypto';
 import { NextResponse } from 'next/server';
 
 const buckets = new Map();
@@ -23,12 +31,36 @@ const buckets = new Map();
 // Vercel adds exactly one hop, so the default of 1 is correct for production.
 const TRUSTED_PROXY_COUNT = Math.max(1, parseInt(process.env.TRUSTED_PROXY_COUNT || '1', 10));
 
+export const PROXY_SECRET_HEADER = 'x-calico-proxy-secret';
+export const PROXY_CLIENT_IP_HEADER = 'x-calico-client-ip';
+
+const digest = (value) => createHash('sha256').update(value).digest('hex');
+
+/**
+ * The visitor's IP as reported by our own front/admin proxy, or null when the
+ * request does not come from it (no secret configured, missing or wrong).
+ * @param {Request} request
+ * @returns {string | null}
+ */
+function trustedProxyClientIp(request) {
+  const secret = process.env.PROXY_SHARED_SECRET;
+  if (!secret) return null;
+  const provided = request.headers.get(PROXY_SECRET_HEADER);
+  // Compare digests so the check takes the same time whatever the input.
+  if (!provided || digest(provided) !== digest(secret)) return null;
+  const ip = request.headers.get(PROXY_CLIENT_IP_HEADER)?.trim();
+  return ip || null;
+}
+
 /**
  * Return the best-effort client IP, resistant to XFF spoofing.
  * @param {Request} request
  * @returns {string}
  */
 export function getClientIp(request) {
+  const forwarded = trustedProxyClientIp(request);
+  if (forwarded) return forwarded;
+
   // x-real-ip is injected by the edge (Vercel/nginx) and cannot be spoofed.
   const realIp = request.headers.get('x-real-ip');
   if (realIp) return realIp.trim();

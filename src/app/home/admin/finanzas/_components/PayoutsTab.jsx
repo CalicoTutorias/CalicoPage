@@ -9,14 +9,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
-import { CALICO_COMMISSION_PCT } from '@/lib/payments/fees';
+import { CALICO_COMMISSION_PCT } from '@/shared/payments/fees';
 import { CHIP, ERROR_BOX, TONE } from '../../eventos/_components/ui';
 import PayoutPaymentsTable from './PayoutPaymentsTable';
 import AdminTabs from '../../_components/AdminTabs';
 import EventPayoutsTable from './EventPayoutsTable';
 import TransferFields, { buildTransfer, emptyTransfer } from './TransferFields';
 import routes from '@/routes';
-import { MAX_PROOF_FILE_SIZE, PROOF_ACCEPT, PROOF_TYPES } from '@/lib/payments/manual-payment-proof';
+import { MAX_PROOF_FILE_SIZE, PROOF_ACCEPT, PROOF_TYPES } from '@/shared/payments/manual-payment-proof';
 import { errorKey } from '../../tutorias/_components/errors';
 
 const TABS = ['byTutor', 'events', 'flat'];

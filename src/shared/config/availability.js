@@ -6,7 +6,7 @@
  * No son secretos: tienen valor por defecto y la app arranca sin ellos.
  *
  * Uso:
- *   import { MIN_HOURS_THRESHOLD } from '@/config/availability';
+ *   import { MIN_HOURS_THRESHOLD } from '@/shared/config/availability';
  */
 
 /**
@@ -25,7 +25,7 @@ function readPositiveNumber(key, fallback) {
   const value = Number(raw);
   if (!Number.isFinite(value) || value <= 0) {
     if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[config/availability] ${key}="${raw}" no es un número positivo; usando ${fallback}.`);
+      console.warn(`[shared/config/availability] ${key}="${raw}" no es un número positivo; usando ${fallback}.`);
     }
     return fallback;
   }

@@ -5,8 +5,8 @@ import { Star, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
-import { countKey } from '@/lib/utils/event-format';
-import { eventSessionsOf } from '@/lib/events/event-sessions';
+import { countKey } from '@/shared/utils/event-format';
+import { eventSessionsOf } from '@/shared/events/event-sessions';
 import ConfirmDialog from './ConfirmDialog';
 import { CARD, ERROR_BOX, INK, MUTED, TABLE_WRAP, TD, TH, TR, errorKey, percent } from './ui';
 

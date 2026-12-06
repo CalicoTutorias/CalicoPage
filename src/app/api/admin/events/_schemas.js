@@ -6,7 +6,7 @@
 
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { EVENT_MAX_SESSIONS, EVENT_MIN_SESSIONS, EVENT_MAX_SESSION_HOURS } from '@/lib/events/event-sessions';
+import { EVENT_MAX_SESSIONS, EVENT_MIN_SESSIONS, EVENT_MAX_SESSION_HOURS } from '@/shared/events/event-sessions';
 
 // null / '' are tried first: z.coerce.number() would turn them into 0.
 const nullableInt = z.union([z.null(), z.literal(''), z.coerce.number().int()]).transform((v) => (v === '' ? null : v));

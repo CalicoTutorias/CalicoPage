@@ -18,7 +18,7 @@
 
 import { getAvailabilityStatusForTutors } from './tutor-availability-status.service';
 import * as courseNotifyRepository from '../repositories/course-notify.repository';
-import { isHiddenFromStudents } from '../availability/listing-visibility';
+import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
 
 /**
  * IDs de los tutores (de entre los dados) que aparecen para los estudiantes.

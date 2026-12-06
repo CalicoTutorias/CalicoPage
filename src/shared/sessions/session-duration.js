@@ -6,7 +6,7 @@
  *    `schedules.max_session_minutes` (default 2 h: everyone accepts all three).
  *  - A tutor's daily limit (`schedules.max_sessions_per_day`, field
  *    `maxHoursPerDay`) counts HOURS of tutoring, not sessions.
- *  - Price = course price per hour × hours (src/lib/payments/session-amount.js).
+ *  - Price = course price per hour × hours (src/shared/payments/session-amount.js).
  *
  * Manual sessions (admin) offer the same durations (manual-session-slots.js).
  */

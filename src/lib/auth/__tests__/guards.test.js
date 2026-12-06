@@ -15,6 +15,7 @@
 
 jest.mock('@/lib/auth/middleware', () => ({
   authenticateRequest: jest.fn(),
+  authenticateAdminSession: jest.fn(),
 }));
 jest.mock('@/lib/auth/rateLimit', () => ({
   rateLimit: jest.fn(() => null),
@@ -27,7 +28,7 @@ jest.mock('@/lib/prisma', () => ({
 }));
 
 const { NextResponse } = require('next/server');
-const { authenticateRequest } = require('@/lib/auth/middleware');
+const { authenticateRequest, authenticateAdminSession } = require('@/lib/auth/middleware');
 const { rateLimit } = require('@/lib/auth/rateLimit');
 const prisma = require('@/lib/prisma').default;
 const {
@@ -205,5 +206,61 @@ describe('requireTutor', () => {
 
     const res = await requireTutor(requestWith());
     expect(res).toMatchObject({ sub: 'u1', isTutorApproved: true });
+  });
+});
+
+// ─── requireAdminUser in the split API (ADMIN_SESSION_ONLY) ──────────
+
+describe('requireAdminUser with ADMIN_SESSION_ONLY', () => {
+  const ORIGINAL = process.env.ADMIN_SESSION_ONLY;
+  const adminRow = { id: 'admin-1', email: 'admin@calico.com', role: 'ADMIN', isActive: true };
+
+  afterEach(() => {
+    if (ORIGINAL === undefined) delete process.env.ADMIN_SESSION_ONLY;
+    else process.env.ADMIN_SESSION_ONLY = ORIGINAL;
+  });
+
+  it('monolith (flag off): the site session of an admin opens admin routes', async () => {
+    delete process.env.ADMIN_SESSION_ONLY;
+    authenticateRequest.mockResolvedValue({ sub: 'admin-1' });
+    prisma.user.findUnique.mockResolvedValue(adminRow);
+
+    const result = await requireAdminUser(requestWith());
+
+    expect(result).toMatchObject({ sub: 'admin-1', role: 'ADMIN' });
+    expect(authenticateAdminSession).not.toHaveBeenCalled();
+  });
+
+  it('split API (flag on): only the admin panel session is consulted', async () => {
+    process.env.ADMIN_SESSION_ONLY = 'true';
+    authenticateAdminSession.mockResolvedValue({ sub: 'admin-1', aud: 'calico-admin' });
+    prisma.user.findUnique.mockResolvedValue(adminRow);
+
+    const result = await requireAdminUser(requestWith());
+
+    expect(result).toMatchObject({ sub: 'admin-1', role: 'ADMIN' });
+    expect(authenticateRequest).not.toHaveBeenCalled();
+  });
+
+  it('split API: without the panel session the request stops at 401, before any DB read', async () => {
+    process.env.ADMIN_SESSION_ONLY = 'true';
+    authenticateAdminSession.mockResolvedValue(
+      NextResponse.json({ success: false, error: 'ADMIN_SESSION_REQUIRED' }, { status: 401 }),
+    );
+
+    const result = await requireAdminUser(requestWith());
+
+    expect(result.status).toBe(401);
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('split API: a panel session of an account that is no longer ADMIN is refused', async () => {
+    process.env.ADMIN_SESSION_ONLY = 'true';
+    authenticateAdminSession.mockResolvedValue({ sub: 'admin-1', aud: 'calico-admin' });
+    prisma.user.findUnique.mockResolvedValue({ ...adminRow, role: 'STUDENT' });
+
+    const result = await requireAdminUser(requestWith());
+
+    expect(result.status).toBe(403);
   });
 });

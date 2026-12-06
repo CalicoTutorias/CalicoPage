@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/auth/guards';
 import * as adminSessionsService from '@/lib/services/admin-sessions.service';
-import { utcToBogotaLocalInput } from '@/lib/utils/event-format';
+import { utcToBogotaLocalInput } from '@/shared/utils/event-format';
 import { readSessionQuery, sessionFiltersSchema } from '../_schemas';
 
 export async function GET(request) {

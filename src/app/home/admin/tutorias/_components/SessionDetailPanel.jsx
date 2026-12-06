@@ -18,9 +18,9 @@ import { Button } from '@/components/ui/button';
 import SessionMaterials from '@/app/components/SessionMaterials/SessionMaterials';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
-import { TUTOR_SHARE_PCT } from '@/lib/payments/fees';
-import { GROUP_SURCHARGE_PER_HOUR_COP } from '@/lib/sessions/group-session';
-import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/lib/utils/event-format';
+import { TUTOR_SHARE_PCT } from '@/shared/payments/fees';
+import { GROUP_SURCHARGE_PER_HOUR_COP } from '@/shared/sessions/group-session';
+import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/shared/utils/event-format';
 import { CARD, CHIP, ERROR_BOX, HINT, INFO_BOX, INK, INPUT, LABEL, MUTED, SUCCESS_BOX, TONE } from '../../eventos/_components/ui';
 
 const NS = 'admin.sessions.detail';

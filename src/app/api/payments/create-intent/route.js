@@ -41,8 +41,8 @@ import * as sessionService from '@/lib/services/session.service';
 import { BOOKING_REFUSAL_CODES, isBookingRefusal } from '@/lib/payments/booking-refusals';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import { resolveSessionAmount } from '@/lib/payments/pricing';
-import { noCouponPricing, withSurcharge, isFreePricing, COUPON_CODE_MAX_LENGTH } from '@/lib/payments/coupon-math';
-import { GROUP_MAX_SIZE, cleanInviteEmails } from '@/lib/sessions/group-session';
+import { noCouponPricing, withSurcharge, isFreePricing, COUPON_CODE_MAX_LENGTH } from '@/shared/payments/coupon-math';
+import { GROUP_MAX_SIZE, cleanInviteEmails } from '@/shared/sessions/group-session';
 import * as userRepo from '@/lib/repositories/user.repository';
 
 /** Booking refusals a free checkout reports to the student (409) instead of 500. */

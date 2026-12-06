@@ -27,7 +27,7 @@ import SessionDetailView from "../SessionDetailView/SessionDetailView";
 import "./NotificationDropdown.css";
 import { useRouter } from "next/navigation";
 import routes from "../../../routes";
-import { UNIVERSITY_VERIFICATION_TYPE } from "../../../lib/universities/universities";
+import { UNIVERSITY_VERIFICATION_TYPE } from "@/shared/universities/universities";
 
 /** Group tutoring sessions: invitations and people joining or leaving. */
 const GROUP_TYPES = new Set([

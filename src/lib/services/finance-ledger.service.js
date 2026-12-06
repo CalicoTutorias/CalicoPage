@@ -24,7 +24,7 @@ import * as s3 from '../s3';
 import * as auditService from './admin-audit.service';
 import { eventFinance } from './admin-metrics.service';
 import { listEventPayouts, listPendingPayoutsByTutor } from './payouts.service';
-import { aggregateFinancials, tutorPayout, wompiFee } from '../payments/fees';
+import { aggregateFinancials, tutorPayout, wompiFee } from '@/shared/payments/fees';
 import {
   ENTRY_TYPES,
   MANUAL_ENTRY_KINDS,
@@ -39,13 +39,13 @@ import {
   reversalOf,
   sessionPaymentEntries,
   withGmf,
-} from '../finance/ledger-math';
+} from '@/shared/finance/ledger-math';
 import {
   FINANCE_PROOF_TYPES,
   MAX_FINANCE_PROOF_SIZE,
   financeProofFolder,
   isFinanceProofKey,
-} from '../finance/finance-proof';
+} from '@/shared/finance/finance-proof';
 import {
   FinanceError, assertAccount, confirmProof, invalid, loadConfig, resolveTransfer,
 } from './finance-transfer.service';

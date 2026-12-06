@@ -17,7 +17,7 @@ import crypto from 'crypto';
 import * as universityEmailRepo from '../repositories/university-email.repository';
 import { sendUniversityVerificationEmail } from './email.service';
 import { notifyUniversityVerification } from './notification.service';
-import { normalizeEmail, universityByCode, universityForEmail } from '../universities/universities';
+import { normalizeEmail, universityByCode, universityForEmail } from '@/shared/universities/universities';
 
 export const UNIVERSITY_TOKEN_EXPIRY_HOURS = 24;
 /** Minimum time between two verification emails for the same user. */

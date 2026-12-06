@@ -1,5 +1,5 @@
-import { validateEventPricing } from '../payments/event-pricing';
-import { validateSessions } from './event-sessions';
+import { validateEventPricing } from '@/shared/payments/event-pricing';
+import { validateSessions } from '@/shared/events/event-sessions';
 
 export const EVENT_MAX_DURATION_HOURS = 12;
 

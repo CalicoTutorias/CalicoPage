@@ -7,7 +7,7 @@ import { useI18n } from '../../../lib/i18n';
 import { useAuth } from '../../context/SecureAuthContext';
 import { AuthService } from '../../services/utils/AuthService';
 import { consumePendingBooking } from '../../services/utils/pendingBooking';
-import { sanitizeReturnTo, withReturnTo } from '../../../lib/utils/returnTo';
+import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
 import routes from '../../../routes';
 import CalicoLogo from '../../../../public/CalicoLogo.png';
 import { BrandMascot } from '../../components/BrandMascot/BrandMascot';

@@ -3,7 +3,7 @@
  * Query params: courseId (optional), limit (optional, default 100)
  *
  * Solo devuelve tutores aprobados, activos y con al menos MIN_LISTING_HOURS
- * horas libres publicadas en la ventana (ver lib/availability/listing-visibility.js
+ * horas libres publicadas en la ventana (ver shared/availability/listing-visibility.js
  * y services/tutor-listing.service.js): un tutor sin horario, o con muy poco,
  * no aparece porque no habría nada que reservarle. El panel admin usa otras
  * rutas y sí ve a todos.

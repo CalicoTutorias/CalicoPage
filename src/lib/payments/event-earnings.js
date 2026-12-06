@@ -40,7 +40,7 @@
  * Prisma Decimals.
  */
 
-import { wompiFee } from './fees';
+import { wompiFee } from '@/shared/payments/fees';
 
 export const EVENT_EARNINGS_POLICY = Object.freeze({
   tutorShareOfNet:        0.40,   // tutors' share of the net collection once it beats the minimum

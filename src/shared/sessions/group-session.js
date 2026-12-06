@@ -11,7 +11,7 @@
  *    (1 h 30 with 3 people = 2 × 10 000 × 1.5 = 30 000). The surcharge is part
  *    of the list price, so the 85/15 split applies to it like to the rest.
  *  - Coupons only discount the base price, never the surcharge
- *    (`withSurcharge` in src/lib/payments/coupon-math.js).
+ *    (`withSurcharge` in src/shared/payments/coupon-math.js).
  */
 
 export const GROUP_MAX_SIZE = 6;
@@ -94,7 +94,7 @@ export function cleanInviteEmails(raw, { maxGuests, exclude = [] } = {}) {
 
 // ─── Payment-intent snapshot ─────────────────────────────────────────────
 // Frozen into the intent metadata next to the coupon snapshot
-// (src/lib/payments/coupon-math.js). Strings: Wompi metadata is string-typed.
+// (src/shared/payments/coupon-math.js). Strings: Wompi metadata is string-typed.
 
 /** Metadata keys of a group booking; nothing is added for an individual one. */
 export function buildGroupSnapshot({ groupSize, groupSurcharge: surcharge, inviteEmails = [] }) {

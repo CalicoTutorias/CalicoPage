@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  *
- * Survey and material rules of a multi-day repaso (src/lib/events/event-sessions.js):
+ * Survey and material rules of a multi-day repaso (src/shared/events/event-sessions.js):
  * one survey per day, open from the end of that day; one material package,
  * open with the survey of every ended day and locked again when the next day
  * ends. A one-session event keeps its single survey (index 0) from endsAt.
@@ -9,7 +9,7 @@
 
 import {
   isSurveySessionIndex, materialsUnlocked, pendingSurveySession, surveySessionCount, surveySessionEnd, surveySessionStates,
-} from '@/lib/events/event-sessions';
+} from '@/shared/events/event-sessions';
 
 const HOUR = 3_600_000;
 const D1_END = new Date('2026-11-28T23:00:00.000Z');

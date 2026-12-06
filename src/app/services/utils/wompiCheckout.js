@@ -3,7 +3,7 @@
  * Browser-only: touches `document` / `window.WidgetCheckout`.
  */
 
-import { sanitizeReturnTo } from '../../../lib/utils/returnTo';
+import { sanitizeReturnTo } from '@/shared/utils/returnTo';
 
 const WOMPI_SCRIPT_ID = 'wompi-widget-script';
 

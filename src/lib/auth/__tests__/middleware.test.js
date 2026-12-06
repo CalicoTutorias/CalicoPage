@@ -19,13 +19,17 @@ jest.mock('@/lib/prisma', () => ({
   },
 }));
 
-const { NextResponse } = require('next/server');
+const { NextResponse, NextRequest } = require('next/server');
 const jwt = require('jsonwebtoken');
 const { signToken } = require('@/lib/auth/jwt');
 const prisma = require('@/lib/prisma').default;
 const {
   authenticateRequest,
+  authenticateAdminSession,
   tryAuthenticateRequest,
+  buildAuthCookieHeader,
+  buildAdminCookieHeader,
+  ADMIN_TOKEN_AUDIENCE,
 } = require('@/lib/auth/middleware');
 
 const user = {
@@ -144,5 +148,122 @@ describe('tryAuthenticateRequest', () => {
 
     const result = await tryAuthenticateRequest(requestWith(`Bearer ${token}`));
     expect(result).toBeNull();
+  });
+});
+
+// ─── Two apps, two sessions ──────────────────────────────────────────
+
+/** A browser request: cookies, and optionally the admin panel's marker. */
+function browserRequest({ site, admin, fromAdminApp = false, bearer } = {}) {
+  const cookies = [];
+  if (site) cookies.push(`calico_auth_token=${site}`);
+  if (admin) cookies.push(`calico_admin_token=${admin}`);
+  const headers = {};
+  if (cookies.length) headers.cookie = cookies.join('; ');
+  if (fromAdminApp) headers['x-calico-app'] = 'admin';
+  if (bearer) headers.authorization = `Bearer ${bearer}`;
+  return new NextRequest('http://localhost/api/protected', { headers });
+}
+
+const student = { id: 'student-1', email: 'student@calico.com' };
+const admin = { id: 'admin-1', email: 'admin@calico.com', role: 'ADMIN' };
+const siteToken = (who) => signToken(who);
+const adminToken = (who) => signToken(who, { audience: ADMIN_TOKEN_AUDIENCE });
+
+describe('authenticateRequest — which cookie identifies the caller', () => {
+  it('reads the site cookie for the public site', async () => {
+    const result = await authenticateRequest(browserRequest({ site: siteToken(student) }));
+
+    expect(result.sub).toBe('student-1');
+  });
+
+  it('ignores the admin panel cookie on the public site, even when it is the only one', async () => {
+    // Same host in development: signing in to the panel must not log anyone
+    // into the site.
+    const result = await authenticateRequest(browserRequest({ admin: adminToken(admin) }));
+
+    expect(result).toBeInstanceOf(NextResponse);
+    expect(result.status).toBe(401);
+  });
+
+  it('reads the admin cookie for the admin panel, ignoring the site cookie', async () => {
+    const result = await authenticateRequest(
+      browserRequest({ site: siteToken(student), admin: adminToken(admin), fromAdminApp: true }),
+    );
+
+    expect(result.sub).toBe('admin-1');
+  });
+
+  it('does not fall back to the site cookie for the admin panel', async () => {
+    const result = await authenticateRequest(browserRequest({ site: siteToken(admin), fromAdminApp: true }));
+
+    expect(result).toBeInstanceOf(NextResponse);
+    expect(result.status).toBe(401);
+  });
+
+  it('the marker alone grants nothing', async () => {
+    const result = await authenticateRequest(browserRequest({ fromAdminApp: true }));
+
+    expect(result).toBeInstanceOf(NextResponse);
+    expect(result.status).toBe(401);
+  });
+});
+
+describe('authenticateAdminSession', () => {
+  it('accepts the admin cookie holding a token signed for the admin audience', async () => {
+    const result = await authenticateAdminSession(browserRequest({ admin: adminToken(admin) }));
+
+    expect(result).not.toBeInstanceOf(NextResponse);
+    expect(result.sub).toBe('admin-1');
+    expect(result.aud).toBe(ADMIN_TOKEN_AUDIENCE);
+  });
+
+  it('rejects the public site session, even of an admin account', async () => {
+    const result = await authenticateAdminSession(browserRequest({ site: siteToken(admin) }));
+
+    expect(result.status).toBe(401);
+    expect((await result.json()).code).toBe('ADMIN_SESSION_REQUIRED');
+  });
+
+  it('rejects a site token planted in the admin cookie', async () => {
+    const result = await authenticateAdminSession(browserRequest({ admin: siteToken(admin) }));
+
+    expect(result.status).toBe(401);
+    expect((await result.json()).code).toBe('ADMIN_SESSION_REQUIRED');
+  });
+
+  it('rejects a site token sent as Bearer', async () => {
+    const result = await authenticateAdminSession(browserRequest({ bearer: siteToken(admin) }));
+
+    expect(result.status).toBe(401);
+  });
+
+  it('accepts an admin-audience token sent as Bearer', async () => {
+    const result = await authenticateAdminSession(browserRequest({ bearer: adminToken(admin) }));
+
+    expect(result.sub).toBe('admin-1');
+  });
+
+  it('rejects a revoked or disabled session like any other', async () => {
+    prisma.user.findUnique.mockResolvedValue({ isActive: false, tokenVersion: 0 });
+
+    const result = await authenticateAdminSession(browserRequest({ admin: adminToken(admin) }));
+
+    expect(result.status).toBe(401);
+    expect((await result.json()).code).toBe('ACCOUNT_DISABLED');
+  });
+});
+
+describe('session cookies', () => {
+  it('uses a different cookie for each app, both HttpOnly and SameSite=Strict', () => {
+    const site = buildAuthCookieHeader('t', 60);
+    const panel = buildAdminCookieHeader('t', 60);
+
+    expect(site).toMatch(/^calico_auth_token=t; Max-Age=60; Path=\/; HttpOnly; SameSite=Strict/);
+    expect(panel).toMatch(/^calico_admin_token=t; Max-Age=60; Path=\/; HttpOnly; SameSite=Strict/);
+  });
+
+  it('clears the admin cookie without touching the site one', () => {
+    expect(buildAdminCookieHeader(null, 0)).toMatch(/^calico_admin_token=; Max-Age=0/);
   });
 });

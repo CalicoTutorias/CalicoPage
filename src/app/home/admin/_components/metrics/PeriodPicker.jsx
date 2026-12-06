@@ -8,7 +8,7 @@
 
 import { CalendarRange } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import { PRESETS, bogotaToday, formatDay, weeksAllowed } from '@/lib/metrics/period';
+import { PRESETS, bogotaToday, formatDay, weeksAllowed } from '@/shared/metrics/period';
 import AdminTabs from '../AdminTabs';
 import { INPUT } from '../../eventos/_components/ui';
 

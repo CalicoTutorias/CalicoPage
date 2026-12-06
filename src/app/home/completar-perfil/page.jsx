@@ -16,19 +16,19 @@ import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
 import routes from '../../../routes';
 import { UserService } from '../../services/core/UserService';
-import { isProfileComplete } from '../../../lib/utils/profile';
-import { sanitizeReturnTo, withReturnTo } from '../../../lib/utils/returnTo';
+import { isProfileComplete } from '@/shared/utils/profile';
+import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
 import {
   PHONE_COUNTRY_CODES,
   DEFAULT_PHONE_COUNTRY_CODE,
   joinPhone,
   splitPhone,
-} from '../../../lib/utils/phone';
+} from '@/shared/utils/phone';
 import {
   sanitizePhoneDigits,
   isValidPhoneLocal,
   PHONE_MAX_DIGITS,
-} from '../../../lib/utils/validation';
+} from '@/shared/utils/validation';
 
 export default function CompleteProfilePage() {
   // Suspense boundary required by useSearchParams under static rendering.

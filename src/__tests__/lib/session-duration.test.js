@@ -1,6 +1,6 @@
 import {
   DEFAULT_MAX_HOURS_PER_DAY, durationsUpTo, isAllowedDuration, maxHoursPerDayOf, maxSessionMinutesOf,
-} from '@/lib/sessions/session-duration';
+} from '@/shared/sessions/session-duration';
 import { SlotService } from '@/app/services/utils/SlotService';
 
 describe('session-duration rules', () => {

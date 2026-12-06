@@ -4,7 +4,7 @@
  *
  * Admin upload flow (same shape as the cover images):
  *   1. generateMaterialUploadUrl → presigned PUT under the event's folder
- *      (layout in src/lib/events/event-materials.js), tagged
+ *      (layout in src/shared/events/event-materials.js), tagged
  *      `status=unconfirmed` so lifecycle rules cull abandoned uploads.
  *   2. The browser PUTs the file straight to S3 (no Vercel body limit).
  *   3. registerMaterial → the key must be under this event's folder,
@@ -46,9 +46,9 @@ import {
   MATERIALS_PREFIX, MATERIAL_NAME_MAX, MATERIAL_TYPES, MAX_MATERIALS_PER_EVENT, MAX_MATERIAL_FILE_SIZE,
   cleanMaterialFileName as cleanFileName, cleanMaterialName as cleanName, materialDownloadName as downloadName,
   materialContentType, materialExtension, normalizeMaterialUrl, toKeySegment,
-} from '../events/event-materials';
-import { utcToBogotaLocalInput } from '../utils/event-format';
-import { materialsUnlocked } from '../events/event-sessions';
+} from '@/shared/events/event-materials';
+import { utcToBogotaLocalInput } from '@/shared/utils/event-format';
+import { materialsUnlocked } from '@/shared/events/event-sessions';
 
 const { ADMIN_ACTIONS } = auditService;
 

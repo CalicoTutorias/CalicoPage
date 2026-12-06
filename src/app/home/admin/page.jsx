@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
-import { presetPeriod } from '@/lib/metrics/period';
+import { presetPeriod } from '@/shared/metrics/period';
 import InboxCard from './_components/home/InboxCard';
 import KpiCard from './_components/KpiCard';
 import { ERROR_BOX, INK, MUTED } from './eventos/_components/ui';

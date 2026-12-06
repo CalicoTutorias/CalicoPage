@@ -7,7 +7,7 @@ import PageSectionHeader from "../../components/PageSectionHeader/PageSectionHea
 import { Button } from "../../../components/ui/button";
 import { authFetch } from "@/app/services/authFetch";
 import { TutorCourseService } from "@/app/services/core/TutorCourseService";
-import { CALICO_COMMISSION_PCT } from "../../../lib/payments/fees";
+import { CALICO_COMMISSION_PCT } from "@/shared/payments/fees";
 import SuggestCourseModal from "../../components/SuggestCourseModal/SuggestCourseModal";
 import RequestCoursesModal from "./_components/RequestCoursesModal";
 

@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, FolderOpen, Loader2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { MAX_PROOF_FILE_SIZE, PROOF_ACCEPT, PROOF_TYPES } from '@/lib/payments/manual-payment-proof';
+import { MAX_PROOF_FILE_SIZE, PROOF_ACCEPT, PROOF_TYPES } from '@/shared/payments/manual-payment-proof';
 import SessionMaterials from '../../../../components/SessionMaterials/SessionMaterials';
 import { AdminService } from '../../../../services/core/AdminService';
 import { useI18n } from '../../../../../lib/i18n';

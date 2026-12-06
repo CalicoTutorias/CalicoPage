@@ -20,13 +20,13 @@ import { useI18n } from "../../../lib/i18n";
 import PageSectionHeader from "../../components/PageSectionHeader/PageSectionHeader";
 import TutorReviewsSection from "../../components/TutorProfile/TutorReviewsSection";
 import routes from "../../../routes";
+import { API_URL } from "@/config/api";
 import { statisticsCache } from "../../services/utils/StatisticsCache";
 import {
   tutorPayout,
   CALICO_COMMISSION_PCT,
-} from "../../../lib/payments/fees";
+} from "@/shared/payments/fees";
 
-const API_BASE = "/api";
 
 /** Badge colour of each tutorPayoutState (see src/lib/payments/tutor-payout-state.js). */
 const PAYOUT_BADGE = {
@@ -148,7 +148,7 @@ export default function TutorStatistics() {
 
   const fetchCourseName = async (courseId) => {
     try {
-      const res = await fetch(`${API_BASE}/courses/${courseId}`);
+      const res = await fetch(`${API_URL}/courses/${courseId}`);
       if (!res.ok) return null;
       const json = await res.json();
       return json?.success && json.course?.name ? json.course.name : null;
@@ -159,7 +159,7 @@ export default function TutorStatistics() {
 
   const fetchTutorRecord = async (tutorId) => {
     try {
-      const res = await fetch(`${API_BASE}/tutors/${tutorId}`);
+      const res = await fetch(`${API_URL}/tutors/${tutorId}`);
 
       if (!res.ok) return null;
       const json = await res.json();
@@ -489,7 +489,7 @@ export default function TutorStatistics() {
       // already transferred, and what is owed because the student paid and the
       // session happened. Sessions still to come or canceled count for neither.
       // The tutor's share comes from the canonical fee math in
-      // src/lib/payments/fees.js — never re-implement the percentage inline.
+      // src/shared/payments/fees.js — never re-implement the percentage inline.
       // `tutorPayoutBase` is what the tutor's share is computed on: the list
       // price when Calico absorbed a coupon, the charged amount otherwise.
       const shareInState = (state) =>

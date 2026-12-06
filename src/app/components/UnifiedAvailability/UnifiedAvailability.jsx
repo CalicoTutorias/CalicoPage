@@ -12,7 +12,7 @@ import {
   AVAILABILITY_SOURCE_MANUAL,
   CALENDAR_SYNC_MODE_BUSY,
   getBlockSource,
-} from "../../../lib/availability/bookable-blocks";
+} from "@/shared/availability/bookable-blocks";
 import GoogleCalendarButton from "../GoogleCalendarButton/GoogleCalendarButton";
 import CalendarPickerModal from "../CalendarPickerModal/CalendarPickerModal";
 import SessionDetailView from "../SessionDetailView/SessionDetailView";

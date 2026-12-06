@@ -4,8 +4,8 @@
  */
 
 import prisma from '../prisma';
-import { normalizePhoneNumber } from '../utils/phone';
-import { listingCandidateWhere } from '../availability/listing-visibility';
+import { normalizePhoneNumber } from '@/shared/utils/phone';
+import { listingCandidateWhere } from '@/shared/availability/listing-visibility';
 
 // Fields to never return to the client
 const SENSITIVE_FIELDS = ['passwordHash', 'verificationToken', 'resetToken', 'resetTokenExpiry', 'otpCode', 'otpCodeExpiry', 'universityEmailToken'];

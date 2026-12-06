@@ -9,8 +9,8 @@ import {
   reversalOf,
   sessionPaymentEntries,
   withGmf,
-} from '../ledger-math';
-import { wompiFee } from '../../payments/fees';
+} from '@/shared/finance/ledger-math';
+import { wompiFee } from '@/shared/payments/fees';
 
 const CUTOFF = new Date('2026-11-01T05:00:00Z');
 const ACCOUNTS = { wompi: 'acc-wompi', bank: 'acc-bank', manual: 'acc-bank' };

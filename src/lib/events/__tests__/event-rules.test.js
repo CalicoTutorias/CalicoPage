@@ -1,4 +1,4 @@
-const { validateEventDraft, assertPublishable } = require('@/lib/events/event-rules');
+const { validateEventDraft, assertPublishable } = require('@/shared/events/event-rules');
 
 const valid = {
   startsAt: '2026-10-18T23:00:00.000Z',

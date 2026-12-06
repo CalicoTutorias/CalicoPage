@@ -28,8 +28,8 @@ import {
   AVAILABILITY_SOURCE_CALENDAR_SYNC,
   CALENDAR_SYNC_MODE_BUSY,
   selectBookableBlocks,
-} from './bookable-blocks';
-import { DEFAULT_TIMEZONE } from '../../config/availability';
+} from '@/shared/availability/bookable-blocks';
+import { DEFAULT_TIMEZONE } from '@/shared/config/availability';
 
 /**
  * "Hoy" como `Date` a medianoche UTC del día civil en la zona de Calico. Es el

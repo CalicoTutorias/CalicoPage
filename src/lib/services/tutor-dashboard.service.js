@@ -13,7 +13,7 @@
  */
 
 import * as repo from '../repositories/tutor-dashboard.repository';
-import { tutorPayout } from '../payments/fees';
+import { tutorPayout } from '@/shared/payments/fees';
 import { tutorPayoutStateOf, TUTOR_PAYOUT_STATES } from '../payments/tutor-payout-state';
 
 const BOGOTA_OFFSET_MS = 5 * 60 * 60_000; // UTC-5 all year, no daylight saving

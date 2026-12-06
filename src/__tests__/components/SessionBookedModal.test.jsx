@@ -54,7 +54,7 @@ jest.mock('@/lib/i18n', () => {
 });
 
 // Pin the timezone helpers so date/time strings are deterministic.
-jest.mock('@/lib/utils/timezone', () => ({
+jest.mock('@/shared/utils/timezone', () => ({
   formatColombiaDate: () => '15 de abril de 2026',
   formatColombiaTme:  () => '10:00 a. m.',
 }));

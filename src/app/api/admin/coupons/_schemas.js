@@ -1,6 +1,6 @@
 /**
  * Shared zod field schemas + error mapping for the admin coupon routes.
- * Range rules mirror src/lib/payments/coupon-math.js; the service re-checks
+ * Range rules mirror src/shared/payments/coupon-math.js; the service re-checks
  * the cross-field rules (type/value, date order) on the merged result.
  */
 
@@ -9,7 +9,7 @@ import { z } from 'zod';
 import {
   COUPON_CODE_MAX_LENGTH,
   FIXED_MAX_COP,
-} from '@/lib/payments/coupon-math';
+} from '@/shared/payments/coupon-math';
 
 const nullableDate = z
   .union([z.string().datetime(), z.null(), z.literal('')])

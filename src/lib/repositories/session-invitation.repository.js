@@ -9,7 +9,7 @@
  */
 
 import prisma from '../prisma';
-import { INVITATION_MAX_PER_SESSION } from '../sessions/group-session';
+import { INVITATION_MAX_PER_SESSION } from '@/shared/sessions/group-session';
 
 const ACTIVE_SESSION_STATUSES = ['Pending', 'Accepted'];
 

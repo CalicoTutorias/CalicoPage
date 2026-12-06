@@ -23,7 +23,7 @@ import { authenticateRequest } from '@/lib/auth/middleware';
 import { rateLimit } from '@/lib/auth/rateLimit';
 import * as rescheduleService from '@/lib/services/session-reschedule.service';
 import { rescheduleErrorResponse } from '@/lib/api/reschedule-response';
-import { RESCHEDULE_MESSAGE_MAX } from '@/lib/sessions/reschedule';
+import { RESCHEDULE_MESSAGE_MAX } from '@/shared/sessions/reschedule';
 
 const proposeSchema = z.object({
   startTimestamp: z.string().datetime(),

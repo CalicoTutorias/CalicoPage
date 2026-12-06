@@ -17,7 +17,7 @@
  * degrades to the ?returnTo= query-param mechanism.
  */
 
-import { sanitizeReturnTo } from '../../../lib/utils/returnTo';
+import { sanitizeReturnTo } from '@/shared/utils/returnTo';
 
 const STORAGE_KEY = 'calico_pending_booking';
 export const PENDING_BOOKING_TTL_MS = 45 * 60 * 1000; // 45 min

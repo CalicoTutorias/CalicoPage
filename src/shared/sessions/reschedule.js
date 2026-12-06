@@ -22,7 +22,7 @@
  * src/lib/services/admin-session-detail.service.js → rescheduleSession.
  */
 
-import { organizerIdOf } from './group-session';
+import { organizerIdOf } from '@/shared/sessions/group-session';
 
 export const RESCHEDULABLE_STATUSES = Object.freeze(['Pending', 'Accepted']);
 

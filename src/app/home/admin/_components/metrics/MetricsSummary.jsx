@@ -6,7 +6,7 @@
  * earnings chart by week or month, where the net came from, the rankings
  * and the repasos; the sessions themselves are listed in Tutorías, linked
  * from here with the same dates. Sessions and their money count on the
- * day they are given, in Bogotá time (src/lib/metrics/period.js); what has
+ * day they are given, in Bogotá time (src/shared/metrics/period.js); what has
  * not happened yet is shown apart, as a projection.
  */
 
@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
-import { DEFAULT_PRESET, addDays, formatDay, parseDay, presetPeriod } from '@/lib/metrics/period';
+import { DEFAULT_PRESET, addDays, formatDay, parseDay, presetPeriod } from '@/shared/metrics/period';
 import PeriodPicker from './PeriodPicker';
 import PeriodKpi from './PeriodKpi';
 import ActivityChart from './ActivityChart';

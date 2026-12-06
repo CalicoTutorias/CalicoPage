@@ -31,14 +31,14 @@ Schema source: `prisma/schema.prisma`. Generated client: `src/generated/prisma/`
 | `session_materials` | UUID | Study material of a session, left by the tutor or an admin; the student downloads it after a review with a comment |
 | `payments` | UUID | Payment record per session. Money breakdown: `amount` (charged by Wompi), `original_amount` (list price), `discount_amount`, `tutor_payout_base` (base of the tutor's 85 %), optional `coupon_id`. `group_surcharge` = part of `original_amount` that comes from the extra people of a group session (0 for individual ones). `wompi_id` is unique |
 | `coupons` | UUID | Discount coupons (code, `PERCENT`/`FIXED` value, who absorbs the discount, limits, validity, soft-delete). Admin-managed |
-| `session_packages` | UUID | Hours packages of manual sessions: one student, one tutor, one course, `committed_minutes`, and a snapshot of the tier (`discount_percent`, `tutor_share_percent`) from `src/lib/payments/package-math.js`. `ACTIVE` → `CLOSED` (records `used_minutes` and `settlement_amount`). `payments.package_id` links each session of the package; a payment has a coupon OR a package |
+| `session_packages` | UUID | Hours packages of manual sessions: one student, one tutor, one course, `committed_minutes`, and a snapshot of the tier (`discount_percent`, `tutor_share_percent`) from `src/shared/payments/package-math.js`. `ACTIVE` → `CLOSED` (records `used_minutes` and `settlement_amount`). `payments.package_id` links each session of the package; a payment has a coupon OR a package |
 | `coupon_redemptions` | UUID | One row per payment intent that used a coupon: `RESERVED` hold at intent time → `APPROVED` on payment (linked to the payment + session) or `RELEASED` on failure. Stores the pricing snapshot |
 | `reviews` | UUID | Rating per session **or** per event (exclusive arc: `session_id` XOR `event_id`, enforced by CHECK `reviews_session_xor_event` in `prisma/sql/`). `submitted_at`: when the student rated, set once (a session's row is an empty placeholder before that, so it is not a creation date; editing a review does not move it). `session_id` and `course_id` are nullable; `event_session_index` is the day of a multi-day repaso being reviewed (0 otherwise); `UNIQUE (event_id, event_session_index, student_id, tutor_id)`: one review per tutor per day |
 | `events` | UUID | Group event ("repaso"): slug (unique, immutable once published), COP price (0 = free), early-bird slots/percent, modality, `auto_meet`/`meeting_url`/`location`, `is_listed`, `requires_approval` (registrations wait for an admin; price only informative), `attendance_code` (private post-event attendance link of a free event; null = closed), status Draft/Published/Canceled. "Finished" is derived from `ends_at < now` |
 | `event_tutors` | composite (eventId, tutorId) | Tutors of an event, `position` = display order |
 | `event_registrations` | UUID | One row per (event, user): `PendingPayment` (30-min hold, `reserved_at`) / `PendingApproval` (approval events) / `Confirmed` / `Rejected` / `Canceled`; frozen amounts; `intent_reference` (unique); `source` (?ref=); refund method/details; `survey_reminded_at`; `reviewed_at`/`reviewed_by_id` (approve/reject) |
 | `event_payments` | UUID | Each approved Wompi transaction for an event. `wompi_id` unique = idempotency barrier; `flag` marks anomalies; `refund_status` None/Pending/Refunded |
-| `event_survey_responses` | UUID | Post-event survey, one per registration and `session_index` (`UNIQUE (registration_id, session_index)`: a multi-day repaso has one per day, from 0; any other event only 0) (`attended`, `event_rating`, `heard_from` + `heard_from_detail` for "other", `would_recommend`; the closed values live in `src/lib/events/survey-questions.js`, plain strings, null on older responses) |
+| `event_survey_responses` | UUID | Post-event survey, one per registration and `session_index` (`UNIQUE (registration_id, session_index)`: a multi-day repaso has one per day, from 0; any other event only 0) (`attended`, `event_rating`, `heard_from` + `heard_from_detail` for "other", `would_recommend`; the closed values live in `src/shared/events/survey-questions.js`, plain strings, null on older responses) |
 | `event_tutor_payouts` | UUID | Manual payouts to tutors made outside the platform (traceability only) |
 | `event_materials` | UUID | Study material of an event, a file or an external link (a CHECK requires exactly one of `s3_key` and `url`). `s3_key` (unique per event; private `event-materials/` prefix for uploads), `post_slug` (set when the file is a post's own object in the posts bucket: referenced, not copied), `url` (`https` link, unique per event; `mime_type` and `file_size` are null and `file_name` is the name the admin typed), file name, MIME type, size, uploader. Available only to `Confirmed` registrants with a survey response |
 | `notifications` | UUID | In-app notifications |
@@ -80,7 +80,7 @@ PaymentIntentKindEnum:      session | event
 | `isTutorRequested` | `users` | User submitted a tutor application |
 | `isTutorApproved` | `users` | User has at least one approved tutor subject |
 | `isEmailVerified` | `users` | Hard login gate — JWT not issued until `true` |
-| `verified_university` | `users` | Code of the university whose email the user verified (`'uniandes'`, from `src/lib/universities/universities.js`). The **only** public trace of it: the "Uniandes verificado" badge (tutor cards/profile, session participants, reviews, event tutors/comments) |
+| `verified_university` | `users` | Code of the university whose email the user verified (`'uniandes'`, from `src/shared/universities/universities.js`). The **only** public trace of it: the "Uniandes verificado" badge (tutor cards/profile, session participants, reviews, event tutors/comments) |
 | `university_email` / `university_email_verified_at` | `users` | The verified university email (unique), independent of the login email (a Gmail login can verify an `@uniandes.edu.co` address). Private: stripped from generic reads (`PRIVATE_FIELDS`); the owner reads it through `GET /api/users/me/university-email`. A verified `@uniandes.edu.co` login email (registration link or Google) earns it automatically (`grantFromVerifiedLoginEmail`) |
 | `pending_university_email` / `university_email_token` / `university_email_token_expiry` / `university_email_sent_at` | `users` | Verification in progress: requested email, SHA-256 of the 32-byte link token (24 h, single use), and when the last email went out (60 s cooldown, DB-backed) |
 | `whatsapp_tag` | `users` | WhatsApp username without the `@`, typed by an admin on a manual session. Internal contact data: not unique, stripped from generic user reads (`PRIVATE_FIELDS`), read only through the admin selects `findContactByEmail` and `MANUAL_SESSION_SELECT` |
@@ -177,7 +177,7 @@ From the tutor or an admin to the student, the opposite direction of the attachm
 | Route | Method | Description |
 |---|---|---|
 | `/api/sessions/[id]/materials` | GET | `{ canManage, canUpload, locked, lockReason, count, materials }`. Tutor and admins get the list with `uploadedByTutor` and `canDelete`. The student gets the list only after a review with a comment; before that `count` and `lockReason` (`REVIEW_REQUIRED` / `COMMENT_REQUIRED`) and no names. Anyone else: 403. Never the S3 key |
-| `/api/sessions/[id]/materials/presigned-url` | POST | Tutor or admin. Body `{ fileName, fileSize }`, same file rules as the material of a repaso (`src/lib/events/event-materials.js`, 100 MB), at most 20 per session. Refuses canceled and rejected sessions (`SESSION_NOT_ELIGIBLE`). The browser sends the returned `contentType` and `x-amz-tagging: status=unconfirmed` |
+| `/api/sessions/[id]/materials/presigned-url` | POST | Tutor or admin. Body `{ fileName, fileSize }`, same file rules as the material of a repaso (`src/shared/events/event-materials.js`, 100 MB), at most 20 per session. Refuses canceled and rejected sessions (`SESSION_NOT_ELIGIBLE`). The browser sends the returned `contentType` and `x-amz-tagging: status=unconfirmed` |
 | `/api/sessions/[id]/materials` | POST | Tutor or admin. Body `{ s3Key, fileName }`. Checks the key belongs to this session and the object exists, stores the row and confirms the tag |
 | `/api/sessions/[id]/materials/[materialId]` | DELETE | A tutor only removes their own files; an admin, any. Row first, then the S3 object (best-effort) |
 | `/api/sessions/[id]/materials/[materialId]/download` | GET | `{ url, fileName }`: presigned GET, 5 min, attachment. Same lock as the list (`MATERIALS_LOCKED` 403) |
@@ -209,7 +209,7 @@ Max 5 files per session, ≤10 MB each, types: PDF/PNG/JPG/DOC/DOCX.
 **Published vs base blocks.** `availabilities.source` is `manual` or `calendar_sync`, and
 `recurring=false` rows only apply on their `specificDate`. In sync mode `busy`
 (`schedules.calendarSyncMode`) the manual rows are only the base of the subtraction and
-are **not** published. `src/lib/availability/bookable-blocks.js` (`selectBookableBlocks`,
+are **not** published. `src/shared/availability/bookable-blocks.js` (`selectBookableBlocks`,
 `blockAppliesToDate`) is the single source of truth for both rules; it is used by booking
 validation (`session.service`), `GET /api/availabilities?userId`,
 `POST /api/availability/joint/multiple` and the availability status service. The tutor's
@@ -254,6 +254,19 @@ own view (`/api/availabilities/me`) still returns every row so the base can be e
 | `/api/payments/[id]` | GET | ✓ | Payment details |
 | `/api/payments/student/[email]` | GET | ✓ | Payments by student email |
 | `/api/payments/tutor/[tutorId]` | GET | ✓ tutor | The authenticated tutor's payments (the URL id is ignored). Each one carries `tutorPayoutState` (`paid`, `owed`, `upcoming`, `awaiting_student`, `canceled`, `failed`, `not_applicable`; `src/lib/payments/tutor-payout-state.js`), where `owed` matches what `/api/admin/payouts` lists as pending, and `tutorPayoutAt`. The admin's note stays out |
+
+### Admin — Panel sign-in (`/api/admin/auth/`)
+
+The admin panel's own session, separate from the public site's. Only accounts with `role = 'ADMIN'` get one. Used by the Admin-Calico repo; the monolith's panel still uses the site session. Design and rationale: [docs/SEPARACION.md](../SEPARACION.md), decision 4.
+
+| Route | Method | Auth | Description |
+|---|---|---|---|
+| `/api/admin/auth/login` | POST | — | `{ email, password }`. Sets the `calico_admin_token` cookie (HttpOnly, SameSite=Strict; JWT with `aud: "calico-admin"`) and returns `{ user: { id, email, name, role, profilePictureUrl } }`; the token is never in the body. `400 INVALID_INPUT` · `401 INVALID_CREDENTIALS` · `403 EMAIL_NOT_VERIFIED` / `ACCOUNT_DISABLED` / `NOT_ADMIN` (no cookie on any failure) · `429` (10 attempts / 15 min per IP) |
+| `/api/admin/auth/google` | POST | — | `{ idToken }`. Same result and errors, plus `401 INVALID_GOOGLE_TOKEN`. Looks the account up by Google id, then email; never creates or links accounts (unknown account → `403 NOT_ADMIN`) |
+| `/api/admin/auth/me` | GET | panel session | The signed-in admin. `401 ADMIN_SESSION_REQUIRED` without a panel session (a public-site session does not count) |
+| `/api/admin/auth/logout` | POST | — | Clears `calico_admin_token` only; the public-site cookie is untouched |
+
+Which cookie identifies the caller: a request carrying `x-calico-app: admin` (set by Admin-Calico's `src/proxy.js` on every `/api/*`) is identified by `calico_admin_token`; any other request by `calico_auth_token`. There is no fallback between the two. `requireAdminUser` accepts either session by default (monolith); with `ADMIN_SESSION_ONLY=true` (fixed in Back-Calico's `next.config.mjs`) it accepts **only** the panel session, so `/api/admin/*` answers 401 to a public-site session even of an ADMIN account.
 
 ### Admin — Tutor management (`requireAdminUser`)
 
@@ -372,6 +385,7 @@ Spec: [`../superpowers/specs/2026-10-03-eventos-design.md`](../superpowers/specs
 |---|---|---|---|
 | `/api/events` | GET | public | Listed, published, upcoming events. `{ success, events }`, `s-maxage=30` |
 | `/api/events/[slug]` | GET | optional (`tryAuthenticateRequest`) | `{ success, event, myRegistration }`, `private, no-store`. `Draft` → 404 `EVENT_NOT_FOUND`. `meetingUrl` only for a `Confirmed` viewer of a non-canceled event; tutors get it from `/api/tutor/events`, admins from the admin API |
+| `/api/events/[slug]/meta` | GET | public | `{ success, meta: { title, description, coverImageUrl } }` for the page tags (link previews). Called by the front's server (`generateMetadata` of `/eventos/[slug]`), never the browser. `Draft` or unknown → 404 `EVENT_NOT_FOUND`. `s-maxage=300` |
 | `/api/events/[slug]/register` | POST | `authenticateRequest`, 10/min | Free registration. Body `{ marketingOptIn?, source? }` (invalid `source` dropped). 201. Idempotent. One of the event's own tutors → 409 `EVENT_TUTOR` |
 | `/api/events/[slug]/checkout` | POST | `authenticateRequest`, 10/min | Paid checkout. Same body. `{ success, checkout }` = Wompi widget params (`reference`, `amountInCents`, `publicKey`, integrity `signature`, customer). One of the event's own tutors → 409 `EVENT_TUTOR` |
 | `/api/events/[slug]/cancel-registration` | POST | `authenticateRequest`, 10/min | Body `{ refundMethod?, refundMethodDetails? }`. `{ success, refundable }` |
@@ -422,7 +436,7 @@ Deviations from the design spec: the cover upload route is `/api/admin/events/im
 
 #### Payment contract (`PaymentIntent.kind`)
 
-`payment_intents.kind` is `session` (default) or `event`. `src/lib/services/session-checkout.service.js` owns the booking write shared by every session checkout (`recordPaidSessionBooking`: book → payment row (+ coupon redemption) → tutor balance → consume intent → notify; `wompi.service.processSuccessfulPayment` calls it after the Wompi checks, `bookFreeSession` calls it with amount 0 for 100 % coupons). `src/lib/payments/checkout.js` exports the building blocks and both the webhook and `confirm-payment` compose them: load the intent by `reference`, compute `expectedAmountCents({ stored, metadata })` (the **frozen** amount × 100; events: `finalAmount`), check it with `amountMatches(paid, expected)` (±1 cent), then `fulfilApproved(transaction, stored)` dispatches by `intentKind(stored)` (`session` → `WompiService.processSuccessfulPayment`, `event` → `event-checkout.service.fulfilPaidRegistration`). Deviation from the design spec §3.3: there is no single `reconcileApprovedTransaction`; each route runs the reconcile + dispatch sequence itself. Session checkouts now also reconcile against the frozen snapshot instead of the course's current price; persisting the intent is mandatory; an approved transaction with no stored intent falls back to the legacy recompute. Wompi's API base (sandbox vs production) follows the private key prefix (`prv_test_` → sandbox). Event references look like `EVT-<ts>-<rand>`. Fulfilment is idempotent on `event_payments.wompi_id`, locks the event row then the registration row, and flags `DUPLICATE`, `EVENT_CANCELED`, `REGISTRATION_CANCELED` (refund `Pending`) or `EARLY_BIRD_OVERRUN` (honoured, refund `None`). Because it is idempotent, the webhook answers **500** when fulfilling an event intent fails unexpectedly (DB timeout, `P2028`, connection reset…), so Wompi re-sends the event; business errors and `EVENT_REGISTRATION_MISSING` (the registration row is gone; fatal Sentry alert, manual refund) answer 200, and session intents keep answering 200 on any processing error. **Provider outage (2026-10-09 incident):** `wompi-api.service.fetchTransaction` retries transient failures (5xx, 429, timeout, network) 3× with back-off and then throws `PROVIDER_UNAVAILABLE`; the webhook answers 503 (Wompi re-sends), confirm-payment pins `pendingTransactionId` on the intent + answers a retryable 503, and `payment-reconcile.service.reconcileTransaction` (admin route `/api/admin/payments/reconcile`) replays the transaction through the same contract once Wompi is back. Reconcile by reference alone uses that pinned id. **Lost webhook (2026-11 incident):** `payment-sweeper.service` (`/api/jobs/reconcile-payments`) finds approved charges no confirmation path booked with the keyed search by reference (`wompi-api.service.findTransactionsByReference`) and books them through `reconcileTransaction`. Event-domain interactive transactions (register, checkout, fulfil, cancel, survey, admin cancel) run with `EVENT_TX_OPTIONS = { maxWait: 10_000, timeout: 15_000 }` (`src/lib/events/event-rules.js`), since they all queue on the same event row lock.
+`payment_intents.kind` is `session` (default) or `event`. `src/lib/services/session-checkout.service.js` owns the booking write shared by every session checkout (`recordPaidSessionBooking`: book → payment row (+ coupon redemption) → tutor balance → consume intent → notify; `wompi.service.processSuccessfulPayment` calls it after the Wompi checks, `bookFreeSession` calls it with amount 0 for 100 % coupons). `src/lib/payments/checkout.js` exports the building blocks and both the webhook and `confirm-payment` compose them: load the intent by `reference`, compute `expectedAmountCents({ stored, metadata })` (the **frozen** amount × 100; events: `finalAmount`), check it with `amountMatches(paid, expected)` (±1 cent), then `fulfilApproved(transaction, stored)` dispatches by `intentKind(stored)` (`session` → `WompiService.processSuccessfulPayment`, `event` → `event-checkout.service.fulfilPaidRegistration`). Deviation from the design spec §3.3: there is no single `reconcileApprovedTransaction`; each route runs the reconcile + dispatch sequence itself. Session checkouts now also reconcile against the frozen snapshot instead of the course's current price; persisting the intent is mandatory; an approved transaction with no stored intent falls back to the legacy recompute. Wompi's API base (sandbox vs production) follows the private key prefix (`prv_test_` → sandbox). Event references look like `EVT-<ts>-<rand>`. Fulfilment is idempotent on `event_payments.wompi_id`, locks the event row then the registration row, and flags `DUPLICATE`, `EVENT_CANCELED`, `REGISTRATION_CANCELED` (refund `Pending`) or `EARLY_BIRD_OVERRUN` (honoured, refund `None`). Because it is idempotent, the webhook answers **500** when fulfilling an event intent fails unexpectedly (DB timeout, `P2028`, connection reset…), so Wompi re-sends the event; business errors and `EVENT_REGISTRATION_MISSING` (the registration row is gone; fatal Sentry alert, manual refund) answer 200, and session intents keep answering 200 on any processing error. **Provider outage (2026-10-09 incident):** `wompi-api.service.fetchTransaction` retries transient failures (5xx, 429, timeout, network) 3× with back-off and then throws `PROVIDER_UNAVAILABLE`; the webhook answers 503 (Wompi re-sends), confirm-payment pins `pendingTransactionId` on the intent + answers a retryable 503, and `payment-reconcile.service.reconcileTransaction` (admin route `/api/admin/payments/reconcile`) replays the transaction through the same contract once Wompi is back. Reconcile by reference alone uses that pinned id. **Lost webhook (2026-11 incident):** `payment-sweeper.service` (`/api/jobs/reconcile-payments`) finds approved charges no confirmation path booked with the keyed search by reference (`wompi-api.service.findTransactionsByReference`) and books them through `reconcileTransaction`. Event-domain interactive transactions (register, checkout, fulfil, cancel, survey, admin cancel) run with `EVENT_TX_OPTIONS = { maxWait: 10_000, timeout: 15_000 }` (`src/shared/events/event-rules.js`), since they all queue on the same event row lock.
 
 ### News / Announcements
 
@@ -504,7 +518,7 @@ Uploads go straight to S3 with presigned URLs, so the Vercel body limit does not
 | `/api/users/[id]` | GET/PUT | User profile |
 | `/api/users/me/profile-picture` | PATCH/DELETE | Confirm a freshly-uploaded avatar / remove current avatar |
 | `/api/users/me/profile-picture/presigned-url` | POST | Get presigned PUT URL for avatar upload |
-| `/api/users/me/university-email` | GET/POST/DELETE | Caller's university email: status · `{ email }` sends the verification link (only domains in `src/lib/universities/universities.js`; `DOMAIN_NOT_ALLOWED` 400, `EMAIL_TAKEN`/`ALREADY_VERIFIED` 409, `COOLDOWN` 429) · remove email and badge |
+| `/api/users/me/university-email` | GET/POST/DELETE | Caller's university email: status · `{ email }` sends the verification link (only domains in `src/shared/universities/universities.js`; `DOMAIN_NOT_ALLOWED` 400, `EMAIL_TAKEN`/`ALREADY_VERIFIED` 409, `COOLDOWN` 429) · remove email and badge |
 | `/api/users/[id]/reviews` | GET | Reviews received by user |
 | `/api/users/[id]/reviews/stats` | GET | Avg score + count |
 | `/api/users/tutors` | GET | List tutors **visible to students**: approved + active + at least `MIN_LISTING_HOURS` (3) free hours in the next 7 days (`listingCandidateWhere` pre-filter in DB, then `tutor-listing.service.filterListedTutors`; `limit` applies after filtering). A tutor with no schedule, or under the minimum, is not returned. Public (no login): `findAllTutors`/`findTutorsByCourse` use an explicit `LISTED_TUTOR_SELECT` whitelist (name, photo, bio, ratings, offered courses, `verifiedUniversity`) — never the whole row (until 2026-11-21 it leaked email, phone, `llave` and earnings) |
@@ -651,12 +665,28 @@ WOMPI_INTEGRITY_SECRET=
 # Admin (x-admin-secret header: legacy /api/admin/* and the /api/jobs/* schedulers — required in production)
 ADMIN_SECRET=
 
+# Not set in the monolith. Back-Calico fixes it to `true` in its next.config.mjs:
+# /api/admin/* then accepts only the panel session (cookie calico_admin_token),
+# never the public-site one. See "Admin — Panel sign-in".
+# ADMIN_SESSION_ONLY=
+
 # Vercel Cron (vercel.json): Vercel sends it as `Authorization: Bearer <CRON_SECRET>`.
 # GET /api/cron/complete-sessions runs daily at 11:00 UTC (06:00 Bogotá) and completes
 # the Accepted sessions that ended over an hour ago. Without it the route answers 500.
 CRON_SECRET=
 
-# Semáforo y visibilidad de tutores (src/config/availability.js).
+# Front and admin proxy (optional). When they run as separate deployments and
+# forward /api/* here, their proxy sends the visitor IP in `x-calico-client-ip`
+# plus this secret in `x-calico-proxy-secret` on the IP-limited routes; the rate
+# limiter trusts that IP only if the secret matches. Unset = headers ignored.
+# Check what the limiter sees with GET /api/health/client-ip (x-admin-secret).
+PROXY_SHARED_SECRET=
+
+# Origin of the API for code that runs on the front's server (generateMetadata).
+# Unset = NEXT_PUBLIC_APP_URL.
+API_ORIGIN=
+
+# Semáforo y visibilidad de tutores (src/shared/config/availability.js).
 # Todas opcionales: si faltan se usan los valores mostrados aquí.
 MIN_HOURS_THRESHOLD=10        # horas libres mínimas para el estado verde (recomendado)
 MIN_LISTING_HOURS=3           # horas libres mínimas para APARECER a los estudiantes
@@ -717,7 +747,7 @@ aprobado, activo y tiene **al menos `MIN_LISTING_HOURS` (3 por defecto, env)
 horas libres** en la ventana de `AVAILABILITY_WINDOW_DAYS` días. "Libres" son
 las mismas horas del semáforo (bloques publicados − sesiones Pending/Accepted).
 Como dependen de la zona horaria y de restar sesiones, la regla va en dos pasos
-(`src/lib/availability/listing-visibility.js`):
+(`src/shared/availability/listing-visibility.js`):
 
 1. `listingCandidateWhere()` — pre-filtro Prisma en BD (aprobado + activo + al
    menos un bloque publicado a futuro: semanal, o de fecha ≥ hoy; en modo
@@ -832,7 +862,7 @@ Service: `src/lib/s3.js`. Presigned URLs for direct browser → S3 uploads.
 
 **Event study material (`event_materials`):**
 - Same bucket (`AWS_S3_BUCKET`), **private** prefix — do not add `event-materials/*` to the public-read bucket policy; every download is a presigned GET.
-- Key layout (`src/lib/events/event-materials.js`): `event-materials/{course code in lower case | sin-materia}/{YYYY-MM-DD Bogotá start}_{event slug}/{key-safe name}-{6 hex}.{ext}`. One folder per course, events in date order inside it. The key is fixed at upload time (moving the event date later does not move old files).
+- Key layout (`src/shared/events/event-materials.js`): `event-materials/{course code in lower case | sin-materia}/{YYYY-MM-DD Bogotá start}_{event slug}/{key-safe name}-{6 hex}.{ext}`. One folder per course, events in date order inside it. The key is fixed at upload time (moving the event date later does not move old files).
 - Upload: presign (tag `status=unconfirmed`) → browser PUT → register (tag → `confirmed`), like the cover images. The lifecycle rule for `status=unconfirmed` cleans abandoned uploads.
 
 **Session study material (`session_materials`):**
@@ -842,7 +872,7 @@ Service: `src/lib/s3.js`. Presigned URLs for direct browser → S3 uploads.
 
 **Manual session payment proofs (`payments.proof_s3_key`):**
 - Same bucket (`AWS_S3_BUCKET`), **private** prefix: do not add `manual-payment-proofs/*` to the public-read bucket policy. They are viewed with a presigned GET, admin only.
-- Key layout (`src/lib/payments/manual-payment-proof.js`): `manual-payment-proofs/{sessionId}/{12 hex}.{png|jpg|webp}`, generated by the server.
+- Key layout (`src/shared/payments/manual-payment-proof.js`): `manual-payment-proofs/{sessionId}/{12 hex}.{png|jpg|webp}`, generated by the server.
 - Upload: presign (tag `status=unconfirmed`) → browser PUT → register (tag → `confirmed`, awaited, because the lifecycle rule would delete an object left unconfirmed).
 
 **Session attachments flow:**
@@ -862,9 +892,9 @@ Colombian payments processor. Service: `src/lib/services/wompi.service.js`.
 4. Wompi calls `/api/payments/webhook` → HMAC verified against `WOMPI_INTEGRITY_SECRET` → updates payment + session status + triggers notifications
 
 **Pricing:**
-- `src/lib/payments/session-amount.js` — `pricePerHour(course)`, `sessionDurationHours(start, end)`, `computeSessionAmount(...)` — pure functions, safe to import client-side
+- `src/shared/payments/session-amount.js` — `pricePerHour(course)`, `sessionDurationHours(start, end)`, `computeSessionAmount(...)` — pure functions, safe to import client-side
 - `src/lib/payments/pricing.js` — `resolveSessionAmount({ courseId, start, end })` — server-side only (loads from DB)
-- `src/lib/payments/fees.js` — commission split + break-even math. **Single source of truth.**
+- `src/shared/payments/fees.js` — commission split + break-even math. **Single source of truth.**
 
 ### Google Calendar
 

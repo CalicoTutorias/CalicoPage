@@ -1,6 +1,6 @@
 import { authFetch } from '../authFetch';
 
-const API_BASE_URL = '/api';
+import { API_URL as API_BASE_URL } from '@/config/api';
 
 export const CourseNotifyService = {
   async getState(courseId) {

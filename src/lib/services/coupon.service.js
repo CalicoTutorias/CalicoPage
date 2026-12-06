@@ -15,7 +15,7 @@
 
 import * as couponRepo from '../repositories/coupon.repository';
 import * as auditService from './admin-audit.service';
-import { CALICO_COMMISSION_RATE, TUTOR_SHARE_RATE } from '../payments/fees';
+import { CALICO_COMMISSION_RATE, TUTOR_SHARE_RATE } from '@/shared/payments/fees';
 import {
   applyCoupon,
   normalizeCouponCode,
@@ -26,7 +26,7 @@ import {
   COUPON_ABSORBERS,
   COUPON_DISCOUNT_TYPES,
   COUPON_HOLD_MINUTES,
-} from '../payments/coupon-math';
+} from '@/shared/payments/coupon-math';
 
 const { ADMIN_ACTIONS } = auditService;
 

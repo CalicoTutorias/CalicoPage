@@ -1,4 +1,4 @@
-const fees = require('@/lib/payments/fees');
+const fees = require('@/shared/payments/fees');
 
 it('eventCalicoNet = gross − Wompi fee (tutors are paid outside the split)', () => {
   expect(fees.eventCalicoNet(20000)).toBeCloseTo(20000 - fees.wompiFee(20000), 5);

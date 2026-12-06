@@ -4,8 +4,8 @@ import {
   packageSettlement,
   tierForHours,
   tierForMinutes,
-} from '../package-math';
-import { aggregateFinancials, paymentBreakdown, tutorPayout } from '../fees';
+} from '@/shared/payments/package-math';
+import { aggregateFinancials, paymentBreakdown, tutorPayout } from '@/shared/payments/fees';
 
 describe('tierForHours', () => {
   it.each([

@@ -12,12 +12,12 @@ import {
   DEFAULT_PHONE_COUNTRY_CODE,
   splitPhone,
   joinPhone,
-} from "../../../lib/utils/phone";
+} from "@/shared/utils/phone";
 import {
   sanitizePhoneDigits,
   isValidPhoneLocal,
   PHONE_MAX_DIGITS,
-} from "../../../lib/utils/validation";
+} from "@/shared/utils/validation";
 import "./ApplyTutor.css";
 
 // ─── Custom hook: form logic + API call ──────────────────────────────────────

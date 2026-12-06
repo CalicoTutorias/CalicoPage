@@ -9,16 +9,16 @@
  * (`selectBookableBlocks`), inicios cada hora desde el comienzo del bloque, el
  * tiempo de buffer alrededor de cada sesión y el máximo de HORAS de tutoría
  * por día del tutor. Cada inicio dice qué duraciones caben (1 h, 1 h 30, 2 h;
- * las mismas que la reserva, src/lib/sessions/session-duration.js). El admin
+ * las mismas que la reserva, src/shared/sessions/session-duration.js). El admin
  * no queda limitado por la duración máxima que fije el tutor.
  *
  * Módulo puro (sin Prisma ni fetch).
  */
 
-import { DEFAULT_TIMEZONE } from '../../config/availability';
-import { blockAppliesToDate, selectBookableBlocks } from './bookable-blocks';
+import { DEFAULT_TIMEZONE } from '@/shared/config/availability';
+import { blockAppliesToDate, selectBookableBlocks } from '@/shared/availability/bookable-blocks';
 import { getZonedDateParts, timeToMinutes, zonedWallTimeToTimestamp } from './zoned-time';
-import { SESSION_DURATIONS, maxHoursPerDayOf } from '../sessions/session-duration';
+import { SESSION_DURATIONS, maxHoursPerDayOf } from '@/shared/sessions/session-duration';
 
 /** Duraciones ofrecidas, en minutos. */
 export const MANUAL_SESSION_DURATIONS = SESSION_DURATIONS;

@@ -1,5 +1,5 @@
 /**
- * Group tutoring rules (src/lib/sessions/group-session.js) and the coupon
+ * Group tutoring rules (src/shared/sessions/group-session.js) and the coupon
  * surcharge helper: pure math the booking form and the server share.
  */
 import {
@@ -12,8 +12,8 @@ import {
   normalizeGroupSize,
   organizerIdOf,
   readGroupSnapshot,
-} from '@/lib/sessions/group-session';
-import { applyCoupon, isFreePricing, noCouponPricing, withSurcharge } from '@/lib/payments/coupon-math';
+} from '@/shared/sessions/group-session';
+import { applyCoupon, isFreePricing, noCouponPricing, withSurcharge } from '@/shared/payments/coupon-math';
 
 describe('groupSurcharge', () => {
   it('is 0 for an individual session', () => {

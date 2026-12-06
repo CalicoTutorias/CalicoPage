@@ -11,7 +11,7 @@ import { TutoringSessionService } from '../../services/core/TutoringSessionServi
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import SessionBookedModal from '../../components/SessionBookedModal/SessionBookedModal';
 import routes from '../../../routes';
-import { withReturnTo } from '../../../lib/utils/returnTo';
+import { withReturnTo } from '@/shared/utils/returnTo';
 import {
   savePendingBooking,
   clearPendingBooking,
@@ -19,8 +19,8 @@ import {
 import { Button } from '../../../components/ui/button';
 import BookingSummary from './BookingSummary';
 import BookingForm from './BookingForm';
-import { computeSessionAmount, sessionDurationHours } from '../../../lib/payments/session-amount';
-import { GROUP_MAX_SIZE, groupSurcharge } from '../../../lib/sessions/group-session';
+import { computeSessionAmount, sessionDurationHours } from '@/shared/payments/session-amount';
+import { GROUP_MAX_SIZE, groupSurcharge } from '@/shared/sessions/group-session';
 
 /** Spinner used by the suspense boundary and the in-page slot check. */
 function PageSpinner() {

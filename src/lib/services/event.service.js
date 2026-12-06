@@ -13,10 +13,10 @@ import * as eventRepo from '../repositories/event.repository';
 import * as eventRegRepo from '../repositories/event-registration.repository';
 import * as materialRepo from '../repositories/event-material.repository';
 import { isAdmin } from '../auth/guards';
-import { quoteEvent, isRefundableAt, EVENT_HOLD_MINUTES } from '../payments/event-pricing';
+import { quoteEvent, isRefundableAt, EVENT_HOLD_MINUTES } from '@/shared/payments/event-pricing';
 import {
   eventSessionsOf, materialsUnlocked, pendingSurveySession, surveySessionStates,
-} from '../events/event-sessions';
+} from '@/shared/events/event-sessions';
 
 const PUBLIC_LIMIT = 50;
 /** Below this many ratings the average is not shown: one 5 says little. */

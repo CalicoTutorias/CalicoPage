@@ -16,7 +16,7 @@ import { AlertCircle, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
 import routes from '../../../routes';
-import { isProfileComplete } from '../../../lib/utils/profile';
+import { isProfileComplete } from '@/shared/utils/profile';
 
 export default function CompleteProfileBanner() {
   const { user, loading } = useAuth();

@@ -8,7 +8,7 @@ import {
   sumEventEarnings,
   tutorMinimumOf,
 } from '../event-earnings';
-import { wompiFee } from '../fees';
+import { wompiFee } from '@/shared/payments/fees';
 
 const START = '2026-11-20T14:00:00.000Z';
 const END_4H = '2026-11-20T18:00:00.000Z';

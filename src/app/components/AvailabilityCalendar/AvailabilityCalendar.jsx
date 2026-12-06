@@ -17,7 +17,7 @@ import { Button } from '../../../components/ui/button';
 import {
   DEFAULT_SESSION_MINUTES,
   durationsUpTo,
-} from '../../../lib/sessions/session-duration';
+} from '@/shared/sessions/session-duration';
 import {
   savePendingBooking,
   clearPendingBooking,

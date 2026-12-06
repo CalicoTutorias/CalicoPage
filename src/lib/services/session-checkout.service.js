@@ -21,7 +21,7 @@ import * as notificationService from './notification.service';
 import * as couponService from './coupon.service';
 import * as sessionInvitationService from './session-invitation.service';
 import { invalidateAllMetrics } from './admin-metrics.service';
-import { buildCouponSnapshot, readCouponSnapshot, COUPON_ABSORBERS } from '../payments/coupon-math';
+import { buildCouponSnapshot, readCouponSnapshot, COUPON_ABSORBERS } from '@/shared/payments/coupon-math';
 
 /**
  * Map a coupon rule rejection at payment time to the error the webhook and

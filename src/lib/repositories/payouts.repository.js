@@ -130,7 +130,7 @@ export async function findPayments({ payout = 'pending', type = 'all', limit = 2
  *
  * `totalGross` sums `payments.amount` (charged); `totalTutorBase` sums
  * `tutor_payout_base`, which is what the tutor share (85% by default — see
- * `src/lib/payments/fees.js`) is computed on in the service via
+ * `src/shared/payments/fees.js`) is computed on in the service via
  * `tutorPayout()`, so the percentage lives in one place. `wompiGross` /
  * `wompiCount` cover only real Wompi charges: nothing else pays the gateway fee.
  * `sessions` lists what is being paid for, oldest tutoring session first.

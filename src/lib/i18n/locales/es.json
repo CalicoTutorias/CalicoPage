@@ -2290,6 +2290,32 @@
         "operations": "Operación",
         "system": "Sistema",
         "management": "Gestión"
+      },
+      "app": {
+        "brand": "Calico Admin",
+        "goToSite": "Ir al sitio",
+        "logout": "Cerrar sesión",
+        "login": {
+          "title": "Panel de administración",
+          "subtitle": "Acceso solo para el equipo de Calico.",
+          "email": "Correo electrónico",
+          "emailPlaceholder": "tu@correo.com",
+          "password": "Contraseña",
+          "passwordPlaceholder": "Tu contraseña",
+          "submit": "Iniciar sesión",
+          "submitting": "Entrando…",
+          "or": "o",
+          "sessionExpired": "Tu sesión expiró. Vuelve a iniciar sesión.",
+          "errors": {
+            "invalid": "Correo o contraseña incorrectos.",
+            "notAdmin": "Esta cuenta no tiene acceso al panel de administración.",
+            "disabled": "Esta cuenta está desactivada.",
+            "unverified": "Verifica tu correo en el sitio de Calico antes de entrar al panel.",
+            "rateLimited": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+            "google": "No se pudo verificar tu cuenta de Google.",
+            "generic": "No se pudo iniciar sesión. Inténtalo de nuevo."
+          }
+        }
       }
     },
     "courseNotify": {

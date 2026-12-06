@@ -14,8 +14,8 @@ import {
   pricePerHour,
   sessionDurationHours,
   computeSessionAmount,
-} from './session-amount';
-import { groupSurcharge, normalizeGroupSize } from '../sessions/group-session';
+} from '@/shared/payments/session-amount';
+import { groupSurcharge, normalizeGroupSize } from '@/shared/sessions/group-session';
 
 export { PricingError, pricePerHour, sessionDurationHours, computeSessionAmount };
 
@@ -26,7 +26,7 @@ export { PricingError, pricePerHour, sessionDurationHours, computeSessionAmount 
  *
  * `amount` is always the BASE price (price/hour × hours): it is what a coupon
  * discounts. A group booking adds `groupSurcharge` on top (10 000 COP per
- * extra person per hour — src/lib/sessions/group-session.js); `totalAmount`
+ * extra person per hour — src/shared/sessions/group-session.js); `totalAmount`
  * is the list price of the whole booking.
  *
  * @param {{ courseId: string, startTimestamp: Date|string, endTimestamp: Date|string, groupSize?: number }} args

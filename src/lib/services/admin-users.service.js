@@ -9,14 +9,14 @@
  * verification / reset tokens) — each Prisma `select` is an explicit
  * allow-list, mirroring user.repository's SENSITIVE_FIELDS policy.
  *
- * Money math (tutor's 85% share) goes through src/lib/payments/fees.js.
+ * Money math (tutor's 85% share) goes through src/shared/payments/fees.js.
  */
 
 import prisma from '../prisma';
 import * as statsRepo from '../repositories/admin-users.repository';
 import * as studentReviewRepo from '../repositories/student-review.repository';
 import * as reviewRepo from '../repositories/review.repository';
-import { tutorPayout } from '../payments/fees';
+import { tutorPayout } from '@/shared/payments/fees';
 
 // Allow-list of safe identity fields for list rows. studentRating /
 // studentRatingCount are private app-wide but deliberately visible here:

@@ -1,4 +1,4 @@
-import { API_URL } from '../../../config/api';
+import { API_URL } from '@/config/api';
 
 // Token storage key
 const TOKEN_KEY = 'calico_auth_token';

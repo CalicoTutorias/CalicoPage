@@ -1,4 +1,4 @@
-const { toCsv } = require('@/lib/utils/csv');
+const { toCsv } = require('@/shared/utils/csv');
 
 const cols = [{ key: 'a', header: 'A' }, { key: 'b', header: 'B' }];
 

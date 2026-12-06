@@ -31,10 +31,15 @@ export function tokenMaxAgeSeconds(expiration = JWT_EXPIRATION) {
  * Sign a JWT token with essential user authorization data.
  * Payload is kept lightweight to avoid DB lookups for basic permission checks.
  *
+ * `audience` marks the token for one app. The admin panel's session carries
+ * `ADMIN_TOKEN_AUDIENCE` (see middleware.js); a token without it never opens
+ * an admin-only session.
+ *
  * @param {{ id: string, email: string, role: string, isTutorRequested: boolean, isTutorApproved: boolean, tokenVersion?: number }} user
+ * @param {{ audience?: string }} [options]
  * @returns {string} Signed JWT
  */
-export function signToken(user) {
+export function signToken(user, { audience } = {}) {
   if (!JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is not set');
   }
@@ -48,7 +53,9 @@ export function signToken(user) {
     tokenVersion: user.tokenVersion ?? 0,
   };
 
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: JWT_EXPIRATION });
+  const options = { expiresIn: JWT_EXPIRATION };
+  if (audience) options.audience = audience;
+  return jwt.sign(payload, JWT_SECRET, options);
 }
 
 /**

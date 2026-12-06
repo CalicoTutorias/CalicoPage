@@ -2,7 +2,7 @@
 
 import { Sparkles } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
-import { countKey } from '../../../lib/utils/event-format';
+import { countKey } from '@/shared/utils/event-format';
 import styles from './events.module.css';
 
 /**

@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  *
- * Unit tests for `src/lib/utils/phone.js` — the split/join used by the
+ * Unit tests for `src/shared/utils/phone.js` — the split/join used by the
  * registration and apply-tutor forms to round-trip the stored
  * "<dialCode> <local>" phone format.
  */
@@ -11,7 +11,7 @@ const {
   joinPhone,
   normalizePhoneNumber,
   DEFAULT_PHONE_COUNTRY_CODE,
-} = require('@/lib/utils/phone');
+} = require('@/shared/utils/phone');
 
 describe('splitPhone', () => {
   it('returns the default code and empty local for falsy input', () => {

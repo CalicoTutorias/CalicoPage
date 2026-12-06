@@ -3,7 +3,7 @@
  * Everything period-bound on the admin metrics page: buckets for the
  * activity/earnings chart, KPIs with the previous period of the same size,
  * where the net came from and the course/tutor rankings. `from`/`to` are
- * Bogotá calendar days, `to` exclusive (src/lib/metrics/period.js).
+ * Bogotá calendar days, `to` exclusive (src/shared/metrics/period.js).
  *
  * Auth: admin user. Cached 5 min in the service.
  */
@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { requireAdminUser } from '@/lib/auth/guards';
 import * as metricsService from '@/lib/services/admin-metrics.service';
-import { parsePeriod } from '@/lib/metrics/period';
+import { parsePeriod } from '@/shared/metrics/period';
 
 export async function GET(request) {
   const auth = await requireAdminUser(request);

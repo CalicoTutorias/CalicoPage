@@ -7,8 +7,8 @@ import { AdminService } from '@/app/services/core/AdminService';
 import routes from '@/routes';
 import { useI18n } from '@/lib/i18n';
 import AvailabilityDot, { AvailabilityLegend } from '@/app/components/AvailabilityStatus/AvailabilityStatus';
-import { isHiddenFromStudents } from '@/lib/availability/listing-visibility';
-import { AVAILABILITY_REMINDER_COOLDOWN_DAYS } from '@/config/availability';
+import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
+import { AVAILABILITY_REMINDER_COOLDOWN_DAYS } from '@/shared/config/availability';
 import { INPUT } from '../../eventos/_components/ui';
 
 function useFormatDate() {

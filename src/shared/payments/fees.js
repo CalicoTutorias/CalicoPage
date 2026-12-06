@@ -179,7 +179,7 @@ export function paymentBreakdown(payment) {
   let discountAbsorber = null;
   if (p.discountAmount > 0) {
     // CALICO: tutor kept whole · SHARED: tutor took it all · MIXED: split
-    // (hours packages, src/lib/payments/package-math.js).
+    // (hours packages, src/shared/payments/package-math.js).
     if (p.tutorPayoutBase >= p.originalAmount) discountAbsorber = 'CALICO';
     else if (p.tutorPayoutBase <= p.amount) discountAbsorber = 'SHARED';
     else discountAbsorber = 'MIXED';
