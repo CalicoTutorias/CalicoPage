@@ -27,6 +27,7 @@ import * as eventRegRepo from '../repositories/event-registration.repository';
 import * as reviewRepo from '../repositories/review.repository';
 import * as userRepo from '../repositories/user.repository';
 import * as auditService from './admin-audit.service';
+import { invalidateAllMetrics } from './admin-metrics.service';
 import { createEventMeeting, updateEventMeeting, cancelEventMeeting } from './calico-calendar.service';
 import * as surveyRepo from '../repositories/event-survey.repository';
 import { sendEventCanceledTo, sendRegistrationConfirmed, sendEventDetailsTo } from './event-email.service';
@@ -596,6 +597,45 @@ export async function cancelEvent({ adminId, id, reason, request, now = new Date
 }
 
 // ─── Attendance link ─────────────────────────────────────────────────────
+
+/**
+ * Tutor pay of a repaso, on its own: what each tutor gets (`tutorMinPayout`)
+ * and whether they charge at all (`tutorsUnpaid`). It is the one thing that
+ * can still be corrected after a repaso has finished, when the detail no
+ * longer offers "edit". Internal to Calico: nothing the students see changes,
+ * so no Meet, no emails and no draft validation — only these two columns.
+ */
+export async function updateTutorPay({ adminId, id, data, request, now = new Date() }) {
+  const event = await loadEvent(id);
+  if (event.status === 'Canceled') {
+    throw domainError('Un evento cancelado no se puede editar', 'INVALID_STATE');
+  }
+  const before = {
+    tutorMinPayout: event.tutorMinPayout == null ? null : Number(event.tutorMinPayout),
+    tutorsUnpaid: Boolean(event.tutorsUnpaid),
+  };
+  const after = {
+    tutorMinPayout: intOrNull(data.tutorMinPayout) || null,
+    tutorsUnpaid: Boolean(data.tutorsUnpaid),
+  };
+  const fields = Object.keys(after).filter((k) => before[k] !== after[k]);
+  if (fields.length === 0) return serializeAdminEvent(event, null, now);
+
+  const updated = await eventRepo.update(id, Object.fromEntries(fields.map((k) => [k, after[k]])));
+  // The earnings of the repaso (dashboard, Dinero) are memoised in-process.
+  invalidateAllMetrics();
+
+  await auditService.logAction({
+    adminId,
+    action: ADMIN_ACTIONS.EVENT_UPDATE,
+    targetType: 'Event',
+    targetId: id,
+    payload: { slug: event.slug, fields, before, after, tutorPay: true },
+    request,
+  });
+
+  return serializeAdminEvent(updated, null, now);
+}
 
 /**
  * Open the private attendance link of a free event that already took place

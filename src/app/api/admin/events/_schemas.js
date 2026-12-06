@@ -53,6 +53,12 @@ export const eventFieldSchemas = {
   tutorsUnpaid: z.boolean(),
 };
 
+/** Tutor pay on its own (PATCH /api/admin/events/[id]/tutor-pay): both fields, always. */
+export const tutorPaySchema = z.object({
+  tutorMinPayout: eventFieldSchemas.tutorMinPayout,
+  tutorsUnpaid: eventFieldSchemas.tutorsUnpaid,
+});
+
 export const createEventSchema = z.object({
   ...eventFieldSchemas,
   coverImageKey: eventFieldSchemas.coverImageKey.optional(),

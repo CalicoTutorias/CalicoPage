@@ -3999,7 +3999,8 @@
         "cancel": "Cancelar repaso",
         "surveyReminder": "Recordar encuesta",
         "back": "Volver",
-        "working": "Procesando…"
+        "working": "Procesando…",
+        "tutorPay": "Pago a tutores"
       },
       "confirm": {
         "publish": {
@@ -4031,6 +4032,12 @@
           "title": "¿Recordar la encuesta?",
           "body": "Enviaremos un correo a los inscritos confirmados que no han respondido. Se omite a quien ya se le recordó en las últimas 24 horas.",
           "confirm": "Sí, enviar"
+        },
+        "tutorPay": {
+          "title": "Pago a los tutores",
+          "body": "Cambia lo que se le paga a cada tutor de este repaso. Es interno de Calico: los estudiantes no ven nada y no se envía ningún correo. Las ganancias del repaso y lo que se les debe a los tutores se recalculan con el valor nuevo.",
+          "confirm": "Guardar pago",
+          "invalid": "Escribe un valor en pesos enteros, o deja el campo vacío."
         }
       },
       "messages": {
@@ -4042,7 +4049,8 @@
         "calendarWarning": "Se guardó, pero no se pudo actualizar el repaso en Google Calendar. Revisa el Meet.",
         "canceled": "Repaso cancelado. Los reembolsos pendientes están en la pestaña Pagos.",
         "remindResult": "Enviados {sent} · fallidos {failed}",
-        "surveyReminderResult": "Enviados {sent} · fallidos {failed} · omitidos {skipped}"
+        "surveyReminderResult": "Enviados {sent} · fallidos {failed} · omitidos {skipped}",
+        "tutorPaySaved": "Pago a tutores actualizado. Las ganancias de este repaso ya usan el valor nuevo."
       },
       "errors": {
         "load": "No se pudieron cargar los repasos.",

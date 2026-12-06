@@ -61,6 +61,7 @@ jest.mock('@/lib/services/admin-audit.service', () => ({
   logAction: jest.fn(),
 }));
 jest.mock('@/lib/repositories/user.repository', () => ({ findById: jest.fn() }));
+jest.mock('@/lib/services/admin-metrics.service', () => ({ invalidateAllMetrics: jest.fn() }));
 jest.mock('@/lib/services/finance-transfer.service', () => ({ resolveTransfer: jest.fn() }));
 jest.mock('@/lib/repositories/review.repository', () => ({
   deleteReview: jest.fn(),
@@ -1271,6 +1272,68 @@ describe('attendance link', () => {
     eventRepo.findById.mockResolvedValue(null);
     await expect(service.openAttendanceLink({ adminId: ADMIN, id: ID, now: ENDED }))
       .rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('updateTutorPay', () => {
+  const { invalidateAllMetrics } = require('@/lib/services/admin-metrics.service');
+  const ENDED = new Date(new Date(END).getTime() + 60_000);
+  const save = (data) => service.updateTutorPay({ adminId: ADMIN, id: ID, data, now: ENDED });
+
+  it('corrects the minimum of a repaso that already finished, touching nothing else', async () => {
+    const stored = { status: 'Published', price: '40000.00', tutorMinPayout: '60000.00', tutorsUnpaid: false };
+    eventRepo.findById.mockResolvedValue(storedEvent(stored));
+    eventRepo.update.mockImplementation(async (id, patch) => storedEvent({ ...stored, ...patch }));
+
+    const out = await save({ tutorMinPayout: 180646, tutorsUnpaid: false });
+
+    expect(eventRepo.update).toHaveBeenCalledWith(ID, { tutorMinPayout: 180646 });
+    expect(out).toMatchObject({ tutorMinPayout: 180646, tutorsUnpaid: false, derivedStatus: 'finished' });
+    expect(invalidateAllMetrics).toHaveBeenCalledTimes(1);
+    expect(audit.logAction).toHaveBeenCalledWith(expect.objectContaining({
+      adminId: ADMIN,
+      action: 'EVENT_UPDATE',
+      targetId: ID,
+      payload: expect.objectContaining({
+        fields: ['tutorMinPayout'],
+        before: { tutorMinPayout: 60000, tutorsUnpaid: false },
+        after: { tutorMinPayout: 180646, tutorsUnpaid: false },
+      }),
+    }));
+    // Internal to Calico: no Meet, no emails.
+    expect(calendar.createEventMeeting).not.toHaveBeenCalled();
+    expect(calendar.updateEventMeeting).not.toHaveBeenCalled();
+    expect(email.sendEventDetailsTo).not.toHaveBeenCalled();
+  });
+
+  it('a free repaso whose tutors "did not charge" gets a payment per tutor', async () => {
+    const stored = { status: 'Published', price: '0.00', tutorMinPayout: null, tutorsUnpaid: true };
+    eventRepo.findById.mockResolvedValue(storedEvent(stored));
+    eventRepo.update.mockImplementation(async (id, patch) => storedEvent({ ...stored, ...patch }));
+
+    const out = await save({ tutorMinPayout: 80000, tutorsUnpaid: false });
+
+    expect(eventRepo.update).toHaveBeenCalledWith(ID, { tutorMinPayout: 80000, tutorsUnpaid: false });
+    expect(out).toMatchObject({ tutorMinPayout: 80000, tutorsUnpaid: false });
+  });
+
+  it('writes nothing when the pay is already that', async () => {
+    eventRepo.findById.mockResolvedValue(storedEvent({ status: 'Published', tutorMinPayout: '60000.00', tutorsUnpaid: false }));
+
+    await save({ tutorMinPayout: 60000, tutorsUnpaid: false });
+
+    expect(eventRepo.update).not.toHaveBeenCalled();
+    expect(audit.logAction).not.toHaveBeenCalled();
+    expect(invalidateAllMetrics).not.toHaveBeenCalled();
+  });
+
+  it('refuses a canceled event and 404s an unknown one', async () => {
+    eventRepo.findById.mockResolvedValue(storedEvent({ status: 'Canceled' }));
+    await expect(save({ tutorMinPayout: 80000, tutorsUnpaid: false })).rejects.toMatchObject({ code: 'INVALID_STATE' });
+
+    eventRepo.findById.mockResolvedValue(null);
+    await expect(save({ tutorMinPayout: 80000, tutorsUnpaid: false })).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(eventRepo.update).not.toHaveBeenCalled();
   });
 });
 

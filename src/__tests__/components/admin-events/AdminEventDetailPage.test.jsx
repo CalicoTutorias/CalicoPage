@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import AdminEventDetailPage from '@/app/home/admin/eventos/[id]/page';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import en from '@/lib/i18n/locales/en.json';
@@ -16,7 +16,9 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('@/app/services/core/AdminEventService', () => {
-  const AdminEventService = { get: jest.fn(), publish: jest.fn(), registrations: jest.fn() };
+  const AdminEventService = {
+    get: jest.fn(), publish: jest.fn(), registrations: jest.fn(), updateTutorPay: jest.fn(),
+  };
   return { __esModule: true, AdminEventService, default: AdminEventService };
 });
 
@@ -107,4 +109,72 @@ it('publish answered with INVALID_STATE shows the translated "reload" message in
   expect(await within(dialog).findByText(en.admin.events.errors.INVALID_STATE)).toBeInTheDocument();
   expect(screen.queryByText('Solo se puede publicar un borrador')).toBeNull();
   expect(AdminEventService.publish).toHaveBeenCalledWith('ev-1');
+});
+
+describe('tutor pay of a finished repaso', () => {
+  const FINISHED = {
+    ...DRAFT, status: 'Published', derivedStatus: 'finished', tutorMinPayout: 60000, tutorsUnpaid: false,
+    stats: { confirmed: 25, pending: 0, canceled: 0, responses: 12 },
+  };
+  const open = async (event) => {
+    AdminEventService.get.mockResolvedValue({ success: true, event });
+    render(<AdminEventDetailPage />);
+    await screen.findByText('Repaso parcial');
+    fireEvent.click(screen.getByRole('button', { name: en.admin.events.actions.tutorPay }));
+    return screen.getByRole('alertdialog');
+  };
+  const confirm = (dialog) => fireEvent.click(
+    within(dialog).getByRole('button', { name: en.admin.events.confirm.tutorPay.confirm }),
+  );
+
+  it('a finished repaso cannot be edited, but its tutor pay can be corrected', async () => {
+    AdminEventService.updateTutorPay.mockResolvedValue({ success: true, event: { ...FINISHED, tutorMinPayout: 180646 } });
+    const dialog = await open(FINISHED);
+    expect(screen.queryByRole('button', { name: en.admin.events.actions.edit })).toBeNull();
+
+    const field = within(dialog).getByLabelText(en.admin.events.form.fields.tutorMinPayout);
+    expect(field).toHaveValue(60000);
+    fireEvent.change(field, { target: { value: '180646' } });
+    confirm(dialog);
+
+    await waitFor(() => expect(AdminEventService.updateTutorPay).toHaveBeenCalledWith('ev-1', {
+      tutorMinPayout: 180646, tutorsUnpaid: false,
+    }));
+    expect(await screen.findByText(en.admin.events.messages.tutorPaySaved)).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('a free repaso asks for the payment per tutor and never sends tutorsUnpaid', async () => {
+    AdminEventService.updateTutorPay.mockResolvedValue({ success: true, event: FINISHED });
+    const dialog = await open({ ...FINISHED, price: 0, tutorMinPayout: null, tutorsUnpaid: true });
+    expect(within(dialog).queryByLabelText(en.admin.events.form.fields.tutorsUnpaid)).toBeNull();
+
+    fireEvent.change(within(dialog).getByLabelText(en.admin.events.form.fields.tutorFreePayout), { target: { value: '80000' } });
+    confirm(dialog);
+
+    await waitFor(() => expect(AdminEventService.updateTutorPay).toHaveBeenCalledWith('ev-1', {
+      tutorMinPayout: 80000, tutorsUnpaid: false,
+    }));
+  });
+
+  it('"the tutors don\'t charge" hides the minimum and keeps the stored one', async () => {
+    AdminEventService.updateTutorPay.mockResolvedValue({ success: true, event: FINISHED });
+    const dialog = await open(FINISHED);
+
+    fireEvent.click(within(dialog).getByLabelText(en.admin.events.form.fields.tutorsUnpaid));
+    expect(within(dialog).queryByLabelText(en.admin.events.form.fields.tutorMinPayout)).toBeNull();
+    confirm(dialog);
+
+    await waitFor(() => expect(AdminEventService.updateTutorPay).toHaveBeenCalledWith('ev-1', {
+      tutorMinPayout: 60000, tutorsUnpaid: true,
+    }));
+  });
+
+  it('a failed save keeps the dialog open with the error', async () => {
+    AdminEventService.updateTutorPay.mockResolvedValue(RATE_LIMITED);
+    const dialog = await open(FINISHED);
+    confirm(dialog);
+
+    expect(await within(dialog).findByText(en.admin.events.errors.RATE_LIMITED)).toBeInTheDocument();
+  });
 });

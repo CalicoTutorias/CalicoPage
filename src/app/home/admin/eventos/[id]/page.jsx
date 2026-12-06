@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowLeft, Ban, BellRing, Check, ClipboardList, Copy, EyeOff, Pencil, Send, Trash2,
+  ArrowLeft, Ban, BellRing, Check, ClipboardList, Copy, EyeOff, HandCoins, Pencil, Send, Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
@@ -21,6 +21,7 @@ import PaymentModeChip from '../_components/PaymentModeChip';
 import PaymentsTab from '../_components/PaymentsTab';
 import RegistrationsTab from '../_components/RegistrationsTab';
 import SurveyTab from '../_components/SurveyTab';
+import TutorPayDialog from '../_components/TutorPayDialog';
 import AdminTabs from '../../_components/AdminTabs';
 import {
   CARD, CHIP, ERROR_BOX, INFO_BOX, INK, INPUT, LABEL, MUTED, SUCCESS_BOX, TONE, errorKey,
@@ -34,11 +35,14 @@ const APPROVAL_TABS = TABS.filter((key) => key !== 'payments');
 /** Poster / QR URL: the public listing, tagged so registrations record the source. */
 const POSTER_PATH = `${routes.REPASOS}?ref=afiche`;
 
-/** Actions per derived status (spec §5.9, §7). Finished events only get the survey reminder. */
+/**
+ * Actions per derived status (spec §5.9, §7). A finished event can no longer be
+ * edited: only its tutor pay (internal to Calico) and the survey reminder.
+ */
 const ACTIONS_BY_STATUS = {
   draft: ['publish', 'edit', 'delete'],
   published: ['edit', 'remind', 'cancel'],
-  finished: ['surveyReminder'],
+  finished: ['tutorPay', 'surveyReminder'],
   canceled: [],
 };
 
@@ -47,6 +51,7 @@ const ACTION_UI = {
   edit: { Icon: Pencil, variant: 'outline' },
   remind: { Icon: BellRing, variant: 'outline' },
   surveyReminder: { Icon: ClipboardList, variant: 'outline' },
+  tutorPay: { Icon: HandCoins, variant: 'outline' },
   delete: { Icon: Trash2, variant: 'destructive' },
   cancel: { Icon: Ban, variant: 'destructive' },
 };
@@ -81,6 +86,7 @@ export default function AdminEventDetailPage() {
   const [busy, setBusy] = useState(false);
   const [dialogError, setDialogError] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
+  const [tutorPayOpen, setTutorPayOpen] = useState(false);
 
   const [copied, setCopied] = useState(false);
   const [copyFallback, setCopyFallback] = useState(false);
@@ -151,6 +157,11 @@ export default function AdminEventDetailPage() {
       setEditing(true);
       return;
     }
+    if (action === 'tutorPay') {
+      setNotice(null);
+      setTutorPayOpen(true);
+      return;
+    }
     setDialogError(null);
     setCancelReason('');
     setPending(action);
@@ -199,6 +210,12 @@ export default function AdminEventDetailPage() {
     else if (notified?.failed > 0) setNotice({ tone: 'error', text: t('admin.events.messages.notifiedFailed', { failed: notified.failed }) });
     else if (notified && !notified.skipped && !notified.error) setNotice({ tone: 'success', text: t('admin.events.messages.notified', { count: notified.sent }) });
     else setNotice({ tone: 'success', text: t(`admin.events.messages.${event.status === 'Published' ? 'savedPublished' : 'saved'}`) });
+    await load();
+  };
+
+  const onTutorPaySaved = async () => {
+    setTutorPayOpen(false);
+    setNotice({ tone: 'success', text: t('admin.events.messages.tutorPaySaved') });
     await load();
   };
 
@@ -413,6 +430,10 @@ export default function AdminEventDetailPage() {
           {activeTab === 'materials' && <MaterialsTab eventId={event.id} canUpload={event.status === 'Published'} />}
           {activeTab === 'survey' && <SurveyTab eventId={event.id} sessions={event.sessions} />}
         </section>
+      )}
+
+      {tutorPayOpen && (
+        <TutorPayDialog event={event} onClose={() => setTutorPayOpen(false)} onSaved={onTutorPaySaved} />
       )}
 
       <ConfirmDialog

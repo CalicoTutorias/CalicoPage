@@ -3999,7 +3999,8 @@
         "cancel": "Cancel review session",
         "surveyReminder": "Remind survey",
         "back": "Go back",
-        "working": "Working…"
+        "working": "Working…",
+        "tutorPay": "Tutor pay"
       },
       "confirm": {
         "publish": {
@@ -4031,6 +4032,12 @@
           "title": "Remind the survey?",
           "body": "We'll email the confirmed registrants who haven't answered yet. Anyone reminded in the last 24 hours is skipped.",
           "confirm": "Yes, send"
+        },
+        "tutorPay": {
+          "title": "Tutor pay",
+          "body": "Change what each tutor of this repaso is paid. It is internal to Calico: students see nothing and no email is sent. The earnings of the repaso and what its tutors are owed are recalculated with the new value.",
+          "confirm": "Save pay",
+          "invalid": "Enter a whole amount in pesos, or leave the field empty."
         }
       },
       "messages": {
@@ -4042,7 +4049,8 @@
         "calendarWarning": "Saved, but we couldn't update the Google Calendar review session. Check the Meet.",
         "canceled": "Review session canceled. Pending refunds are in the Payments tab.",
         "remindResult": "Sent {sent} · failed {failed}",
-        "surveyReminderResult": "Sent {sent} · failed {failed} · skipped {skipped}"
+        "surveyReminderResult": "Sent {sent} · failed {failed} · skipped {skipped}",
+        "tutorPaySaved": "Tutor pay updated. The earnings of this repaso now use the new value."
       },
       "errors": {
         "load": "We couldn't load the review sessions.",

@@ -119,6 +119,11 @@ class AdminEventServiceClass {
     return shape(await send(`${BASE}/${id}/reviews/${reviewId}`, 'DELETE'));
   }
 
+  /** Tutor pay on its own ({ tutorMinPayout, tutorsUnpaid }): also works on a finished event. */
+  async updateTutorPay(id, payload) {
+    return shape(await send(`${BASE}/${id}/tutor-pay`, 'PATCH', payload), ['event']);
+  }
+
   /** Private link of a free event that already took place; the event carries its `attendanceCode`. */
   async openAttendanceLink(id) {
     return shape(await send(`${BASE}/${id}/attendance-link`, 'POST'), ['event']);

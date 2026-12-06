@@ -30,6 +30,7 @@ jest.mock('@/lib/services/event-admin.service', () => ({
   openAttendanceLink: jest.fn(),
   closeAttendanceLink: jest.fn(),
   deleteEventReview: jest.fn(),
+  updateTutorPay: jest.fn(),
 }));
 jest.mock('@/lib/services/event-image.service', () => ({
   generateEventImageUploadUrl: jest.fn(),
@@ -46,6 +47,7 @@ const cancelRoute = require('@/app/api/admin/events/[id]/cancel/route');
 const imageRoute = require('@/app/api/admin/events/image/presigned-url/route');
 const attendanceLinkRoute = require('@/app/api/admin/events/[id]/attendance-link/route');
 const reviewRoute = require('@/app/api/admin/events/[id]/reviews/[reviewId]/route');
+const tutorPayRoute = require('@/app/api/admin/events/[id]/tutor-pay/route');
 
 const ID = '3f4c8d6a-1b2c-4d5e-8f90-123456789abc';
 const TUTOR = '11111111-1111-4111-8111-111111111111';
@@ -449,6 +451,51 @@ describe('attendance link', () => {
 
     service.openAttendanceLink.mockRejectedValue(serviceError('INVALID_STATE'));
     expect((await attendanceLinkRoute.POST(req('POST', url), params)).status).toBe(409);
+  });
+});
+
+describe('PATCH /api/admin/events/[id]/tutor-pay', () => {
+  const url = `/api/admin/events/${ID}/tutor-pay`;
+  const patch = (body, p = params) => tutorPayRoute.PATCH(req('PATCH', url, body), p);
+
+  it('needs an admin', async () => {
+    requireAdminUser.mockResolvedValue(NextResponse.json({ error: 'FORBIDDEN' }, { status: 403 }));
+    expect((await patch({ tutorMinPayout: 80000, tutorsUnpaid: false })).status).toBe(403);
+    expect(service.updateTutorPay).not.toHaveBeenCalled();
+  });
+
+  it('saves the pay with the admin from the JWT and returns the event', async () => {
+    service.updateTutorPay.mockResolvedValue({ id: ID, tutorMinPayout: 180646, tutorsUnpaid: false });
+
+    const res = await patch({ tutorMinPayout: '180646', tutorsUnpaid: false });
+
+    expect(res.status).toBe(200);
+    expect((await res.json()).event.tutorMinPayout).toBe(180646);
+    expect(service.updateTutorPay).toHaveBeenCalledWith(expect.objectContaining({
+      id: ID, adminId: 'admin-1', data: { tutorMinPayout: 180646, tutorsUnpaid: false },
+    }));
+  });
+
+  it('an empty or zero amount means "not set"', async () => {
+    service.updateTutorPay.mockResolvedValue({ id: ID });
+    await patch({ tutorMinPayout: '', tutorsUnpaid: true });
+    await patch({ tutorMinPayout: 0, tutorsUnpaid: false });
+    expect(service.updateTutorPay.mock.calls.map(([arg]) => arg.data)).toEqual([
+      { tutorMinPayout: null, tutorsUnpaid: true },
+      { tutorMinPayout: null, tutorsUnpaid: false },
+    ]);
+  });
+
+  it('rejects a body without both fields, a negative amount and a malformed id', async () => {
+    expect((await patch({ tutorMinPayout: 80000 })).status).toBe(400);
+    expect((await patch({ tutorMinPayout: -1, tutorsUnpaid: false })).status).toBe(400);
+    expect((await patch({ tutorMinPayout: 80000, tutorsUnpaid: false }, { params: Promise.resolve({ id: 'nope' }) })).status).toBe(400);
+    expect(service.updateTutorPay).not.toHaveBeenCalled();
+  });
+
+  it('maps INVALID_STATE (canceled event) to 409', async () => {
+    service.updateTutorPay.mockRejectedValue(serviceError('INVALID_STATE'));
+    expect((await patch({ tutorMinPayout: 80000, tutorsUnpaid: false })).status).toBe(409);
   });
 });
 
