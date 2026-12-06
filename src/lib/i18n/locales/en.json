@@ -3011,12 +3011,15 @@
         "charged": "Charged",
         "tutorPayout": "Tutor payout"
       },
+      "amounts": {
+        "tutor": "Tutor payment: {amount}",
+        "total": "Total: {amount}"
+      },
       "awaitingProof": {
         "title_one": "{count} manual session without a payment proof",
         "title_other": "{count} manual sessions without a payment proof",
         "hint": "They already ended, but the student's payment is still pending. Upload here the screenshot of what the student paid: the session moves to \"To pay\", where you record the transfer to the tutor.",
         "tutorShare": "To the tutor: {amount}",
-        "studentPays": "Student pays: {amount}",
         "upload": "Upload student payment",
         "uploadFor": "Upload the student's payment proof for the session on {date}",
         "uploading": "Uploading…",

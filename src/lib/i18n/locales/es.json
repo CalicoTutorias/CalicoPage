@@ -3011,12 +3011,15 @@
         "charged": "Cobrado",
         "tutorPayout": "Pago al tutor"
       },
+      "amounts": {
+        "tutor": "Pago para tutor: {amount}",
+        "total": "Total: {amount}"
+      },
       "awaitingProof": {
         "title_one": "{count} tutoría manual sin comprobante",
         "title_other": "{count} tutorías manuales sin comprobante",
         "hint": "Ya terminaron, pero el pago del estudiante sigue pendiente. Sube aquí la captura de lo que pagó el estudiante: la tutoría pasa a \"Por pagar\" y ahí registras la transferencia al tutor.",
         "tutorShare": "Al tutor: {amount}",
-        "studentPays": "Paga el estudiante: {amount}",
         "upload": "Subir pago del estudiante",
         "uploadFor": "Subir el comprobante de pago del estudiante de la tutoría del {date}",
         "uploading": "Subiendo…",

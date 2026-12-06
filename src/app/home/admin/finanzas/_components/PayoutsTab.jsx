@@ -135,13 +135,13 @@ function AwaitingProofCard({ items, onUploaded }) {
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                {/* What the tutor gets is the headline; the student's charge can be lower (discounts Calico absorbs). */}
+                {/* Big = what the tutor is paid; small = the total charged (can be lower when Calico absorbs a discount). */}
                 <div className="text-right">
                   <p className="text-sm font-semibold text-gray-800">
-                    {t('admin.payouts.awaitingProof.tutorShare', { amount: formatCurrency(item.tutorOwed, 'COP') })}
+                    {t('admin.payouts.amounts.tutor', { amount: formatCurrency(item.tutorOwed, 'COP') })}
                   </p>
                   <p className="text-[11px] text-gray-500">
-                    {t('admin.payouts.awaitingProof.studentPays', { amount: formatCurrency(item.gross, 'COP') })}
+                    {t('admin.payouts.amounts.total', { amount: formatCurrency(item.gross, 'COP') })}
                   </p>
                 </div>
                 <Button
@@ -499,10 +499,10 @@ export default function PayoutsTab() {
                     </td>
                     <td className="px-4 py-3 align-top text-right whitespace-nowrap">
                       <p className="text-sm font-semibold text-emerald-700">
-                        {formatCurrency(g.tutorOwed, 'COP')}
+                        {t('admin.payouts.amounts.tutor', { amount: formatCurrency(g.tutorOwed, 'COP') })}
                       </p>
                       <p className="text-[10px] text-gray-400">
-                        {t('admin.payouts.totals.gross')}: {formatCurrency(g.totalGross, 'COP')}
+                        {t('admin.payouts.amounts.total', { amount: formatCurrency(g.totalGross, 'COP') })}
                       </p>
                     </td>
                     <td className="px-4 py-3 align-top text-right whitespace-nowrap">
