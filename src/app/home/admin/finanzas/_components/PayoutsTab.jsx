@@ -135,10 +135,13 @@ function AwaitingProofCard({ items, onUploaded }) {
                 </p>
               </div>
               <div className="flex items-center gap-3">
+                {/* What the tutor gets is the headline; the student's charge can be lower (discounts Calico absorbs). */}
                 <div className="text-right">
-                  <p className="text-sm font-semibold text-gray-800">{formatCurrency(item.gross, 'COP')}</p>
-                  <p className="text-[11px] text-gray-500">
+                  <p className="text-sm font-semibold text-gray-800">
                     {t('admin.payouts.awaitingProof.tutorShare', { amount: formatCurrency(item.tutorOwed, 'COP') })}
+                  </p>
+                  <p className="text-[11px] text-gray-500">
+                    {t('admin.payouts.awaitingProof.studentPays', { amount: formatCurrency(item.gross, 'COP') })}
                   </p>
                 </div>
                 <Button
