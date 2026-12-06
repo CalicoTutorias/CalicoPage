@@ -316,7 +316,14 @@ describe('getEventEarnings', () => {
         tutorPayouts: [{ tutorId: 't1', amount: 50000 }, { tutorId: 't1', amount: 10000 }],
       }),
       eventRow({ id: 'past', requiresApproval: false, wompiCharges: Array(10).fill(40000) }),
-      eventRow({ id: 'free', requiresApproval: false, price: 0, confirmedAmounts: [0, 0] }),
+      eventRow({ id: 'free', requiresApproval: false, price: 0, tutorMinPayout: null, confirmedAmounts: [0, 0] }),
+      // Free, but Calico pays its two tutors 160 000 each: a loss of 320 000.
+      eventRow({
+        id: 'subsidized', requiresApproval: false, price: 0, tutorMinPayout: 160000,
+        tutors: [{ id: 't1', name: 'Ana' }, { id: 't2', name: 'Luis' }],
+        confirmedAmounts: [0, 0, 0],
+        tutorPayouts: [{ tutorId: 't1', amount: 160000 }],
+      }),
     ]);
 
     const out = await service.getEventEarnings({ months: 12 });
@@ -324,7 +331,7 @@ describe('getEventEarnings', () => {
     expect(repo.eventEarningsRows).toHaveBeenCalledWith({ since: new Date('2025-10-20T12:00:00Z') });
     expect(out.policy).toEqual({ tutorShareOfNet: 0.4, defaultTutorHourlyRate: 60000 });
 
-    const [next, past, free] = out.items;
+    const [next, past, free, subsidized] = out.items;
     expect(next).toMatchObject({
       id: 'next', paymentMode: 'manual', upcoming: true, hours: 3,
       // 2 × 180 000 = 360 000 needed; 9 × 40 000 covers it exactly → Calico 0.
@@ -342,10 +349,23 @@ describe('getEventEarnings', () => {
     expect(past).toMatchObject({ paymentMode: 'wompi', upcoming: false, tutorPayout: 240000, wompiFees: 20944 });
     expect(past.calicoNet).toBe(380000 - 20944 - 240000);
 
-    expect(free).toMatchObject({ paymentMode: 'free', meetsMinimum: true, tutorPayout: 0, calicoNet: 0 });
+    expect(free).toMatchObject({ paymentMode: 'free', meetsMinimum: true, subsidized: false, tutorPayout: 0, calicoNet: 0 });
+
+    expect(subsidized).toMatchObject({
+      paymentMode: 'free', meetsMinimum: true, subsidized: true, collected: 0,
+      tutorPayout: 320000, calicoNet: -320000, tutorPaid: 160000, tutorRemaining: 160000,
+    });
+    expect(subsidized.tutors).toEqual([
+      { id: 't1', name: 'Ana', llave: null, owed: 160000, paid: 160000, remaining: 0 },
+      { id: 't2', name: 'Luis', llave: null, owed: 160000, paid: 0, remaining: 160000 },
+    ]);
 
     expect(out.totals.upcoming).toEqual({ events: 1, collected: 360000, tutorPayout: 360000, wompiFees: 0, calicoNet: 0 });
-    expect(out.totals.held).toMatchObject({ events: 2, collected: 380000, tutorPayout: 240000 });
+    // The subsidized repaso counts as held and its loss comes off Calico's net.
+    expect(out.totals.held).toMatchObject({
+      events: 3, collected: 380000, tutorPayout: 240000 + 320000,
+      calicoNet: 380000 - 20944 - 240000 - 320000,
+    });
   });
 
   it('caches the result per months value', async () => {

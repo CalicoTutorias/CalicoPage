@@ -128,9 +128,58 @@ describe('computeEventEarnings — manual and free repasos', () => {
     expect(e.calicoNet).toBe(80_000);
   });
 
-  it('a free repaso owes nothing and counts as held with any attendee', () => {
-    const e = computeEventEarnings({ hours: 2, amounts: [0, 0], tutorIds: ['t'], tutorMinPayout: 240_000 });
-    expect(e).toMatchObject({ meetsMinimum: true, tutorPayout: 0, calicoNet: 0 });
+  it('a free repaso with no tutor payment owes nothing and counts as held with any attendee', () => {
+    const e = computeEventEarnings({ hours: 2, amounts: [0, 0], tutorIds: ['t'] });
+    expect(e).toMatchObject({
+      meetsMinimum: true, subsidized: false, tutorMin: 0, requiredForTutors: 0, tutorPayout: 0, calicoNet: 0,
+    });
+    expect(e.perTutor).toEqual([{ tutorId: 't', amount: 0 }]);
+  });
+
+  it('a free repaso whose tutors are paid is a loss for Calico: −n × M', () => {
+    // 4 h at 40 000/h = 160 000 per tutor, two tutors, nothing collected.
+    const e = computeEventEarnings({
+      hours: 4, amounts: Array(65).fill(0), tutorIds: ['a', 'b'], tutorMinPayout: 160_000, price: 0,
+    });
+    expect(e).toMatchObject({
+      meetsMinimum: true, subsidized: true, confirmed: 65, minConfirmed: null,
+      collected: 0, wompiFees: 0, netCollected: 0,
+      tutorMin: 160_000, requiredForTutors: 320_000,
+      tutorBase: 320_000, tutorExtra: 0, tutorPayout: 320_000, calicoNet: -320_000,
+    });
+    expect(e.perTutor).toEqual([{ tutorId: 'a', amount: 160_000 }, { tutorId: 'b', amount: 160_000 }]);
+  });
+
+  it('a free repaso is held with a single attendee even when its tutors are paid', () => {
+    const e = computeEventEarnings({ hours: 2, amounts: [0], tutorIds: ['t'], tutorMinPayout: 80_000 });
+    expect(e).toMatchObject({ meetsMinimum: true, tutorPayout: 80_000, calicoNet: -80_000 });
+  });
+
+  it('a free repaso with nobody confirmed owes nothing, whatever its tutor payment', () => {
+    const e = computeEventEarnings({ hours: 2, amounts: [], tutorIds: ['t'], tutorMinPayout: 80_000 });
+    expect(e).toMatchObject({ meetsMinimum: false, subsidized: false, tutorPayout: 0, calicoNet: 0 });
+  });
+
+  it('"the tutors do not charge" wins over a tutor payment on a free repaso', () => {
+    const e = computeEventEarnings({
+      hours: 2, amounts: [0, 0], tutorIds: ['t'], tutorMinPayout: 80_000, tutorsUnpaid: true,
+    });
+    expect(e).toMatchObject({ meetsMinimum: true, subsidized: false, tutorPayout: 0, calicoNet: 0 });
+  });
+
+  it('a priced repaso where nobody paid anything is not a subsidy', () => {
+    const e = computeEventEarnings({
+      hours: 2, amounts: [0, 0], tutorIds: ['t'], tutorMinPayout: 80_000, price: 40_000,
+    });
+    expect(e).toMatchObject({ meetsMinimum: true, subsidized: false, tutorPayout: 0, calicoNet: 0 });
+  });
+
+  it('the loss of a subsidized repaso lowers the totals', () => {
+    const paid = computeEventEarnings({ hours: 4, amounts: Array(8).fill(40_000), tutorIds: ['t'], tutorMinPayout: 240_000 });
+    const free = computeEventEarnings({ hours: 4, amounts: [0, 0], tutorIds: ['a', 'b'], tutorMinPayout: 160_000 });
+    expect(sumEventEarnings([paid, free])).toEqual({
+      events: 2, collected: 320_000, tutorPayout: 560_000, wompiFees: 0, calicoNet: -240_000,
+    });
   });
 
   it('with nobody confirmed it is not held', () => {

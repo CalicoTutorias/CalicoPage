@@ -15,9 +15,14 @@
  *     headcount, because early-bird seats and coupons make prices differ.
  *   - Calico's net = R − tutors' total. Calico also absorbs the 4x1000 of the
  *     transfers, which the ledger records when the money leaves the bank.
- *   - A free repaso collects nothing and owes its tutors nothing, whatever its
- *     headcount (the founders teach those themselves): Calico's net is 0, and
- *     with any attendee at all it counts as held.
+ *   - A free repaso collects nothing and, by default, owes its tutors nothing,
+ *     whatever its headcount (the founders teach those themselves): Calico's
+ *     net is 0, and with any attendee at all it counts as held.
+ *   - A free repaso whose tutors ARE paid: the team sets what each tutor gets
+ *     (`events.tutor_min_payout`, never the hourly fallback). Each tutor is
+ *     owed that amount whatever the headcount and Calico pays it out of
+ *     pocket, so Calico's net is NEGATIVE (−n × M): the repaso is a loss, and
+ *     it is reported as one (`subsidized: true`).
  *   - A repaso marked `tutorsUnpaid` (the team teaches it, paid or not) owes its
  *     tutors nothing either: no minimum, no share, Calico keeps all of R, and
  *     with any confirmed student it counts as held.
@@ -128,7 +133,8 @@ export function splitEqually(total, tutorIds) {
  * @param {Array}    [input.wompiCharges]  every Wompi charge of the event (the fee is kept on
  *                                         refunds too); empty for manual repasos
  * @param {string[]} [input.tutorIds]      the event's tutors, in display order
- * @param {number}   [input.tutorMinPayout] M set by the team (null → hourly fallback)
+ * @param {number}   [input.tutorMinPayout] M set by the team (null → hourly fallback; on a free
+ *                                         repaso, null → its tutors are owed nothing)
  * @param {number}   [input.price]         list price, only for the students estimate
  * @param {string}   [input.earningsRule]  'LEGACY' for repasos held before the rule changed (old hourly rule)
  * @param {boolean}  [input.tutorsUnpaid]  the tutors don't charge for this repaso (MIN_OR_SHARE only)
@@ -139,9 +145,11 @@ export function splitEqually(total, tutorIds) {
  *   tutorMin: number, requiredForTutors: number,
  *   tutorBase: number, tutorExtra: number, tutorPayout: number,
  *   perTutor: Array<{ tutorId: string, amount: number }>, calicoNet: number,
+ *   subsidized: boolean,
  * }} A repaso below the minimum reports what was collected but earns 0 for everyone.
  *   `minConfirmed` is the estimated headcount that covers the minimum (null when
- *   it cannot be estimated).
+ *   it cannot be estimated). `subsidized` marks a free repaso whose tutors Calico
+ *   pays out of pocket: its `calicoNet` is negative.
  */
 export function computeEventEarnings(
   {
@@ -176,15 +184,22 @@ export function computeEventEarnings(
     collected,
     tutorMin,
     requiredForTutors,
+    subsidized: false,
   };
 
-  // Free repaso, or tutors who don't charge: nobody is owed anything and it is
-  // held with any confirmed student; Calico keeps the whole net collection.
+  // Free repaso, or tutors who don't charge: it is held with any confirmed
+  // student and Calico keeps the whole net collection. Nobody is owed anything,
+  // except on a free repaso (list price 0) where the team set what each tutor
+  // gets: Calico pays that out of pocket and the repaso closes at a loss.
   if (paid.length > 0 && (collected === 0 || unpaid)) {
+    const paysTutors = !unpaid && toNumber(price) === 0 && tutorMinPayout != null;
+    const setByTeam = paysTutors ? Math.max(0, Math.round(toNumber(tutorMinPayout))) : 0;
+    const tutorPayout = setByTeam * tutorsCount;
     return {
       ...head, meetsMinimum: true, wompiFees, netCollected,
-      tutorBase: 0, tutorExtra: 0, tutorPayout: 0,
-      perTutor: splitRule(0, tutorIds), calicoNet: netCollected,
+      tutorMin: setByTeam, requiredForTutors: tutorPayout, subsidized: tutorPayout > 0,
+      tutorBase: tutorPayout, tutorExtra: 0, tutorPayout,
+      perTutor: splitRule(tutorPayout, tutorIds), calicoNet: netCollected - tutorPayout,
     };
   }
 

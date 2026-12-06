@@ -2566,7 +2566,8 @@
         "tutorBreakdown": "Mínimo {base} + 40 % adicional {extra}",
         "tutorPaid": "Pagado {amount}",
         "confirmedNoMin": "{confirmed} confirmados",
-        "tutorsUnpaid": "Tutores sin pago"
+        "tutorsUnpaid": "Tutores sin pago",
+        "tutorsSubsidized": "Repaso gratis: lo paga Calico"
       }
     },
     "metrics": {
@@ -3808,6 +3809,7 @@
           "isListed": "Visible en /repasos",
           "paymentMode": "Forma de cobro",
           "tutorMinPayout": "Mínimo por tutor (COP)",
+          "tutorFreePayout": "Pago por tutor (COP)",
           "multiSession": "¿El repaso se divide en varias sesiones (días)?",
           "sessionCount": "¿Cuántos días?",
           "sessionDay": "Día {n}",
@@ -3840,7 +3842,7 @@
           "sessions": "Escribe la fecha y las horas de cada día (hora de Colombia). El estudiante ve todas las sesiones en el repaso.",
           "sessionsTbc": "Escribe la fecha y cuántas horas durará cada día. Cuando tengas las horas, edita el repaso: los inscritos reciben un correo con las horas y el Meet.",
           "tutorsUnpaid": "Para un repaso que dicta el equipo de Calico: no hay mínimo por tutor ni 40 %, todo el recaudo neto queda para Calico y se realiza con cualquier inscrito. No cambia nada para los estudiantes.",
-          "tutorPayFree": "Un repaso gratis no recauda nada, así que no se le paga a los tutores."
+          "tutorPayFree": "Un repaso gratis no recauda nada. Si a los tutores se les paga, escribe cuánto recibe cada uno por todo el repaso (por ejemplo, 2 horas a 40.000 son 80.000). Ese pago lo pone Calico, así que el repaso queda como pérdida en las ganancias. Vacío: los tutores no cobran."
         },
         "modality": {
           "virtual": "Virtual",

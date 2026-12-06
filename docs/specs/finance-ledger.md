@@ -46,6 +46,8 @@ Solo entran hechos con fecha ≥ corte. Los cursos de prueba (`TEST123`) entran 
 
 Ver `src/lib/payments/event-earnings.js`: los tutores reciben `máx(n × M, 40 % × R)`, con `M` = mínimo por tutor (`events.tutor_min_payout`, 60 000/h × horas si no se definió) y `R` = recaudo − comisiones Wompi. El repaso solo se realiza si `R ≥ n × M`.
 
+Repaso gratis: no recauda y, si no se define `tutor_min_payout`, no se le debe nada a los tutores (neto de Calico = 0). Si el equipo define un pago por tutor `M` (total por el repaso, no por hora), a cada tutor se le deben `M` con cualquier inscrito y el neto de Calico es `−n × M`: el repaso es una pérdida y así entra a la ganancia del periodo y a lo que se les debe a los tutores. En un repaso gratis nunca se usa el valor por hora de respaldo.
+
 ### Repasos ya realizados
 
 La migración `20261116170000_event_earnings_rule` marca como `LEGACY` los repasos que ya terminaron: se leen con la regla vieja (60 000/h desde 8 inscritos + 70 % del excedente) y no aparecen como deuda, porque sus tutores ya se pagaron. Los demás (y los nuevos) usan la regla nueva.

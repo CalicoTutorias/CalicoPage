@@ -2566,7 +2566,8 @@
         "tutorBreakdown": "Minimum {base} + 40 % extra {extra}",
         "tutorPaid": "Paid {amount}",
         "confirmedNoMin": "{confirmed} confirmed",
-        "tutorsUnpaid": "Tutors unpaid"
+        "tutorsUnpaid": "Tutors unpaid",
+        "tutorsSubsidized": "Free repaso: paid by Calico"
       }
     },
     "metrics": {
@@ -3808,6 +3809,7 @@
           "isListed": "Listed on /repasos",
           "paymentMode": "Payment method",
           "tutorMinPayout": "Minimum per tutor (COP)",
+          "tutorFreePayout": "Payment per tutor (COP)",
           "multiSession": "Is the review split into several sessions (days)?",
           "sessionCount": "How many days?",
           "sessionDay": "Day {n}",
@@ -3840,7 +3842,7 @@
           "sessions": "Enter the date and hours of each day (Colombia time). Students see every session on the review page.",
           "sessionsTbc": "Enter the date and how many hours each day will last. Once you have the hours, edit the review: registrants get an email with the hours and the Meet.",
           "tutorsUnpaid": "For a repaso taught by the Calico team: no minimum per tutor and no 40 % share, Calico keeps the whole net collection and it is held with any registrant. Nothing changes for students.",
-          "tutorPayFree": "A free repaso collects nothing, so its tutors are not paid."
+          "tutorPayFree": "A free repaso collects nothing. If its tutors are paid, enter what each one gets for the whole repaso (for example, 2 hours at 40,000 is 80,000). Calico pays it, so the repaso shows as a loss in the earnings. Empty: the tutors don't charge."
         },
         "modality": {
           "virtual": "Virtual",

@@ -225,13 +225,18 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
     setForm((f) => ({ ...f, [key]: value }));
     clearErrors(slotsClearedBy(key));
   };
-  /** Free drops the early-bird; leaving free clears the stored 0 so a price must be typed. */
+  /**
+   * Free drops the early-bird; leaving free clears the stored 0 so a price must
+   * be typed. Crossing in or out of free also clears the tutor amount: on a paid
+   * repaso it is a minimum, on a free one it is what Calico pays out of pocket.
+   */
   const setPaymentMode = (mode) => {
     setForm((f) => ({
       ...f,
       paymentMode: mode,
       ...(mode === 'free' ? { earlyBird: false } : {}),
       ...(f.paymentMode === 'free' && mode !== 'free' && Number(f.price) === 0 ? { price: '' } : {}),
+      ...((f.paymentMode === 'free') !== (mode === 'free') ? { tutorMinPayout: '' } : {}),
     }));
     clearErrors(slotsClearedBy('paymentMode'));
   };
@@ -387,7 +392,8 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
       earlyBirdPercent: earlyBird ? intOrNull(form.earlyBirdPercent) : null,
       requiresApproval: form.paymentMode === 'manual',
       tutorMinPayout: String(form.tutorMinPayout ?? '').trim() === '' ? null : Number(form.tutorMinPayout),
-      tutorsUnpaid: form.tutorsUnpaid,
+      // Free: the checkbox is not shown; an empty payment already means "nobody is paid".
+      tutorsUnpaid: isFree ? false : form.tutorsUnpaid,
       isListed: form.isListed,
     };
   };
@@ -1127,9 +1133,24 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
             (it changes nothing for the students). */}
         <fieldset className="flex flex-col gap-3 min-w-0 md:col-span-2">
           <legend className={`${LABEL} mb-1`}>{t('admin.events.form.fields.tutorPay')}</legend>
-          {/* A free repaso collects nothing, so its tutors are never owed anything. */}
+          {/* A free repaso collects nothing: its tutors are only paid what is typed
+              here, and Calico pays it out of pocket (event-earnings.js). */}
           {form.paymentMode === 'free' ? (
-            <p className={HINT}>{t('admin.events.form.hints.tutorPayFree')}</p>
+            <div className="flex flex-col gap-1 sm:max-w-md">
+              <label htmlFor={id('tutorFreePayout')} className={LABEL}>{t('admin.events.form.fields.tutorFreePayout')}</label>
+              <input
+                id={id('tutorFreePayout')}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                step={1000}
+                value={form.tutorMinPayout}
+                onChange={(e) => set('tutorMinPayout', e.target.value)}
+                aria-describedby={id('tutorFreePayout-hint')}
+                className={`${INPUT} sm:max-w-xs`}
+              />
+              <p id={id('tutorFreePayout-hint')} className={HINT}>{t('admin.events.form.hints.tutorPayFree')}</p>
+            </div>
           ) : (
             <div className="flex flex-col gap-1">
               <label className="flex items-center gap-2 text-sm text-[var(--calico-ink)]">

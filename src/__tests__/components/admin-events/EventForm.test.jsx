@@ -252,13 +252,41 @@ describe('EventForm', () => {
     expect(screen.queryByLabelText(en.admin.events.form.fields.price)).toBeNull();
     expect(screen.queryByLabelText('Early-bird discount')).toBeNull();
     expect(screen.queryByLabelText(en.admin.events.form.fields.tutorMinPayout)).toBeNull();
+    expect(screen.queryByLabelText(en.admin.events.form.fields.tutorsUnpaid)).toBeNull();
+    expect(screen.getByLabelText(en.admin.events.form.fields.tutorFreePayout)).toHaveValue(null);
     expect(screen.getByText(en.admin.events.form.hints.tutorPayFree)).toBeInTheDocument();
     submit();
 
     await waitFor(() => expect(AdminEventService.create).toHaveBeenCalledTimes(1));
     expect(AdminEventService.create).toHaveBeenCalledWith(expect.objectContaining({
       price: 0, requiresApproval: false, earlyBirdSlots: null, earlyBirdPercent: null,
+      tutorMinPayout: null, tutorsUnpaid: false,
     }));
+  });
+
+  it('a free repaso can pay its tutors: sends the payment per tutor, never tutorsUnpaid', async () => {
+    setup();
+    await fillValid();
+
+    // Ticked while the repaso was still paid: free must not carry it over.
+    fireEvent.click(screen.getByLabelText(en.admin.events.form.fields.tutorsUnpaid));
+    fireEvent.click(screen.getByLabelText(en.admin.events.form.paymentMode.free));
+    fireEvent.change(screen.getByLabelText(en.admin.events.form.fields.tutorFreePayout), { target: { value: '160000' } });
+    submit();
+
+    await waitFor(() => expect(AdminEventService.create).toHaveBeenCalledTimes(1));
+    expect(AdminEventService.create).toHaveBeenCalledWith(expect.objectContaining({
+      price: 0, tutorMinPayout: 160000, tutorsUnpaid: false,
+    }));
+  });
+
+  it('the minimum of a paid repaso is not carried into free as a payment', async () => {
+    setup();
+    await fillValid();
+
+    fireEvent.change(screen.getByLabelText(en.admin.events.form.fields.tutorMinPayout), { target: { value: '240000' } });
+    fireEvent.click(screen.getByLabelText(en.admin.events.form.paymentMode.free));
+    expect(screen.getByLabelText(en.admin.events.form.fields.tutorFreePayout)).toHaveValue(null);
   });
 
   it('leaving free asks for a price again instead of keeping 0', async () => {

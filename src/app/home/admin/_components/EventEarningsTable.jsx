@@ -118,6 +118,8 @@ export default function EventEarningsTable({ data = null, loading = false, error
                       <p className={`font-semibold ${INK}`}>{money(e.tutorPayout)}</p>
                       {e.tutorsUnpaid ? (
                         <p className={`text-xs ${MUTED}`}>{t('admin.dashboard.events.tutorsUnpaid')}</p>
+                      ) : e.subsidized ? (
+                        <p className={`text-xs ${MUTED}`}>{t('admin.dashboard.events.tutorsSubsidized')}</p>
                       ) : e.meetsMinimum && (
                         <p className={`text-xs ${MUTED}`}>
                           {t('admin.dashboard.events.tutorBreakdown', { base: money(e.tutorBase), extra: money(e.tutorExtra) })}
