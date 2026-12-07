@@ -100,15 +100,30 @@ overrides:
   # GHSA-3g3m-2fjr-6pw4 — glob 9.x..14.0.1 (DoS). Llega por jest>@jest/reporters
   # (glob@10) y @sentry/nextjs>@sentry/bundler-plugins (glob@13). Se acota al
   # selector `glob@>=9` para no tocar glob@7 (API distinta, consumidores viejos).
-  'glob@>=9': '>=14.0.2 <15'
+  # GHSA-c6wh-w8c3-cv3g / GHSA-6w9v-6r8w-5wwx (2026-12): `ignore` absoluto que se
+  # salta con llaves en root/cwd y patrones `ignore` sin el límite braceExpandMax.
+  # Suelo 14.0.6.
+  'glob@>=9': '>=14.0.6 <15'
   # GHSA-g3hv-75wg-m249 — minimatch <11.0.1 (DoS por amplificación de
   # globparts). Selector `minimatch@>=9` para subir las ramas 9/10 (jest,
   # typescript-estree, glob) a 11; la rama 3 NO se toca porque la v11 cambia el
   # export (función por defecto → named `{ minimatch }`) y rompe @eslint/eslintrc.
-  'minimatch@>=9': '>=11.0.1 <12'
+  # GHSA-c859-jr93-m5j4 / GHSA-hqmv-qgp3-jx75 / tiempo cuadrático con comodines
+  # largos (2026-12): escape() incorrecto y caché global sin límite. Suelo 11.0.8.
+  'minimatch@>=9': '>=11.0.8 <12'
   # GHSA-7589-6fvf-x4pw — effect <=3.22.0: ReDoS en la regex compilada de
   # Schema.TemplateLiteral. Llega por prisma>@prisma/config (CLI de Prisma).
   effect: '>=3.22.1 <4'
+  # Tres advisories de cross-spawn <7.1.1 (1 crítica): inyección de comandos y de
+  # argumentos al lanzar .bat/.cmd en Windows. Llega por cross-env (script de
+  # build). La 7.1.1 sigue en la rama 7.
+  cross-spawn: '>=7.1.1 <8'
+  # ws <8.23.0 — DoS por memoria con respuestas pong automáticas sin límite.
+  # Llega por jest-environment-jsdom>jsdom (solo tests).
+  ws: '>=8.23.0 <9'
+  # GHSA-6jpm-p5cq-9q44 — terser <5.51.3 filtra sourcesContent del source map de
+  # entrada. Llega por @sentry/nextjs>@sentry/bundler-plugins (build).
+  terser: '>=5.51.3 <6'
 # Ignorado en pnpm.auditConfig.ignoreGhsas (package.json):
 #   GHSA-hp3w-g68c-fv3c — sprintf-js (DoS con especificadores de precisión sin
 #   límite). No hay versión parcheada (patched: <0.0.0). Solo llega por jest >
@@ -121,3 +136,8 @@ overrides:
 #   @eslint/eslintrc (^3.1.5). No hay backport a 3.x y forzar la v11 rompe
 #   eslintrc (ver el floor `minimatch@>=9` arriba). Solo lint (dev), nunca a
 #   producción. Las ramas 9/10 sí quedaron parcheadas vía override.
+#   GHSA-c6wh-w8c3-cv3g — glob <=14.0.5 en la rama 7 (glob@7.2.3) que pide
+#   jest>@jest/transform>babel-plugin-istanbul>test-exclude. Solo hay parche en
+#   14.0.6 y la v14 cambia la API (sync/callback → promesas), así que forzarla
+#   rompe la cobertura de jest. Solo tests, nunca a producción; las ramas >=9 sí
+#   quedaron en 14.0.6 vía override.
