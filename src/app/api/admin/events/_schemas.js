@@ -103,6 +103,12 @@ const STATUS_BY_CODE = {
   REMINDER_COOLDOWN: 429,
   CALENDAR_ERROR: 502,
   EMAIL_TEMPLATE_NOT_CONFIGURED: 503,
+  // Announcements (event-announcement.service)
+  CONFLICT: 409,
+  PAYLOAD_TOO_LARGE: 413,
+  AI_REFUSED: 422,
+  AI_ERROR: 502,
+  AI_NOT_CONFIGURED: 503,
 };
 
 /** Map a service error to an HTTP response; unknown errors become a 500. */

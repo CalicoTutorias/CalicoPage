@@ -638,6 +638,11 @@ AWS_REGION=us-east-1
 AWS_S3_BUCKET=calico-uploads
 AWS_S3_POSTS_BUCKET=calico-posts   # Admin → Posts (dedicated private bucket; falls back to AWS_S3_BUCKET)
 
+# Claude API (Admin → Eventos → Crear anuncio). Claude Console key, billed apart from any
+# Claude subscription; set a spend limit in the Console. Unset = the editor works, texts by hand.
+ANTHROPIC_API_KEY=
+# ANTHROPIC_ANNOUNCEMENT_MODEL=claude-opus-5-5   # optional override (e.g. claude-sonnet-5-5)
+
 # Brevo (email)
 BREVO_API_KEY=
 BREVO_SENDER_EMAIL=
@@ -860,6 +865,7 @@ Service: `src/lib/s3.js`. Presigned URLs for direct browser → S3 uploads.
 - Objects are **private** (no bucket policy). The app credentials (`calico-s3-backend`) need `s3:ListBucket`, `s3:GetObject`, `s3:DeleteObject` and `s3:PutObject` on `calico-posts`. `PutObject` is needed because the content-creator API signs the upload URLs and writes `manifest.json`.
 - Piece sources (content-creator) live in the same bucket under `marketing-pieces/{slug}/src/`. The admin "Posts" page only lists `marketing-posts/`, so they never show up there.
 - The content-creator tool holds no AWS keys: every upload goes through presigned URLs from `/api/content-creator/*`.
+- **Event announcements** (Admin → Eventos → (event) → Crear anuncio, `event-announcement.service.js`): the single-image post of a repaso (1080×1350, with or without QR), built from the event + one Claude call (`/api/admin/events/[id]/announcement/copy`, structured output, effort `low`) that writes the topics, the "Tipo parcial" line, caption and alt text. The PNG is rendered **in the admin's browser** (`modern-screenshot`, template `eventos/_components/announcement/`, brand fonts and mascot in `public/marca/`) and posted as multipart to `/api/admin/events/[id]/announcement`, which uploads it server-side (no browser→S3 CORS needed), stores the piece in `marketing_pieces` (`meta.origen = 'admin-anuncio'`, source `index.html` + `img/anuncio.png`, so content-creator can open it) and publishes with the same `publishPiece` validation. The QR always points to production (`https://calico-tutorias.com/eventos/{slug}?ref=ig-anuncio`) and is refused for an event that is not Published and listed. The template mirrors content-creator's "infografía" repaso posts: if the brand changes, update both.
 
 **Event study material (`event_materials`):**
 - Same bucket (`AWS_S3_BUCKET`), **private** prefix — do not add `event-materials/*` to the public-read bucket policy; every download is a presigned GET.

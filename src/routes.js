@@ -118,6 +118,7 @@ const routes = {
     ADMIN_EVENTS: '/home/admin/eventos',
     ADMIN_EVENT_NEW: '/home/admin/eventos/nuevo',
     ADMIN_EVENT_DETAIL: (id) => `/home/admin/eventos/${id}`,
+    ADMIN_EVENT_ANNOUNCEMENT: (id) => `/home/admin/eventos/${id}/anuncio`,
     TUTOR_EVENTOS: '/tutor/eventos',
 
     // Tutores: pestaña de Personas; su gestión, pestaña «Tutor» de la ficha.

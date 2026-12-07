@@ -7,7 +7,8 @@
  * Backend: /api/admin/events[/:id[/...]], /api/admin/events/image/presigned-url,
  *          /api/admin/events/:id/registrations/:registrationId/{approve,reject},
  *          /api/admin/events/:id/materials[/presigned-url|/from-post|/link|/:materialId],
- *          /api/admin/events/:id/attendance-link, /api/admin/events/:id/reviews/:reviewId
+ *          /api/admin/events/:id/attendance-link, /api/admin/events/:id/reviews/:reviewId,
+ *          /api/admin/events/:id/announcement[/copy]
  */
 
 import { authFetch, authFetchBlob } from '../authFetch';
@@ -139,6 +140,24 @@ class AdminEventServiceClass {
 
   async createTutorPayout(id, payload) {
     return shape(await send(`${BASE}/${id}/tutor-payouts`, 'POST', payload), ['payout']);
+  }
+
+  /** Facts, default texts and slugs for "Crear anuncio" (no AI call). */
+  async announcement(id) {
+    return shape(await authFetch(`${BASE}/${id}/announcement`), ['facts', 'pose', 'slugs', 'qrUrl', 'aiConfigured']);
+  }
+
+  /** One Claude call that writes the announcement texts. */
+  async announcementCopy(id, { qr }) {
+    return shape(await send(`${BASE}/${id}/announcement/copy`, 'POST', { qr }), ['copy', 'problems', 'usage']);
+  }
+
+  /** Store and publish the announcement: the rendered PNG plus the reviewed texts. */
+  async publishAnnouncement(id, { png, data }) {
+    const form = new FormData();
+    form.append('png', png, 'anuncio.png');
+    form.append('data', JSON.stringify(data));
+    return shape(await authFetch(`${BASE}/${id}/announcement`, { method: 'POST', body: form }), ['slug', 'publishedAt', 'created']);
   }
 
   async materials(id) {

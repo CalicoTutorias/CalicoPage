@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
-  ArrowLeft, Ban, BellRing, Check, ClipboardList, Copy, EyeOff, HandCoins, Pencil, Send, Trash2,
+  ArrowLeft, Ban, BellRing, Check, ClipboardList, Copy, EyeOff, HandCoins, Megaphone, Pencil, Send, Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
@@ -45,6 +45,9 @@ const ACTIONS_BY_STATUS = {
   finished: ['tutorPay', 'surveyReminder'],
   canceled: [],
 };
+
+/** "Crear anuncio" (Instagram post of the repaso): while it can still get sign-ups. */
+const ANNOUNCE_STATUSES = new Set(['draft', 'published']);
 
 const ACTION_UI = {
   publish: { Icon: Send, variant: 'cta' },
@@ -392,9 +395,9 @@ export default function AdminEventDetailPage() {
 
           {status === 'finished' && event.price === 0 && <AttendanceLink event={event} onChange={load} />}
 
-          {ACTIONS_BY_STATUS[status]?.length > 0 && (
+          {(ACTIONS_BY_STATUS[status]?.length > 0 || ANNOUNCE_STATUSES.has(status)) && (
             <div className="flex flex-wrap gap-2 border-t border-[var(--calico-slate-100)] pt-4">
-              {ACTIONS_BY_STATUS[status].map((action) => {
+              {(ACTIONS_BY_STATUS[status] ?? []).map((action) => {
                 const { Icon, variant } = ACTION_UI[action];
                 return (
                   <Button key={action} variant={variant} onClick={() => openAction(action)}>
@@ -403,6 +406,14 @@ export default function AdminEventDetailPage() {
                   </Button>
                 );
               })}
+              {ANNOUNCE_STATUSES.has(status) && (
+                <Button asChild variant="outline">
+                  <Link href={routes.ADMIN_EVENT_ANNOUNCEMENT(event.id)}>
+                    <Megaphone />
+                    {t('admin.events.actions.announce')}
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
         </section>

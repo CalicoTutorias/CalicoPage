@@ -4000,7 +4000,8 @@
         "surveyReminder": "Remind survey",
         "back": "Go back",
         "working": "Working…",
-        "tutorPay": "Tutor pay"
+        "tutorPay": "Tutor pay",
+        "announce": "Create announcement"
       },
       "confirm": {
         "publish": {
@@ -4274,6 +4275,61 @@
           "MATERIAL_URL_INVALID": "Paste the full link, starting with https://",
           "UPLOAD_FAILED": "{name}: the upload failed. Please try again.",
           "generic": "{name}: could not be added."
+        }
+      },
+      "announcement": {
+        "back": "Back to event",
+        "title": "Create announcement",
+        "subtitle": "Single-image Instagram post for the review session “{title}”. Claude writes the copy; review it before publishing.",
+        "withQr": "With QR",
+        "withoutQr": "Without QR",
+        "regenerate": "Rewrite copy with Claude",
+        "generating": "Writing…",
+        "qrDisabled": "The QR can only be used when the event is published and listed on /repasos.",
+        "captionStale": "You changed the QR after generating the copy: regenerate it or adjust the caption.",
+        "fewTopics": "The event description did not include {min} topics: fill in the rest by hand.",
+        "addTopic": "Add topic",
+        "removeTopic": "Remove topic",
+        "qrTopicsHint": "With QR only each topic's title shows; detail and icon appear in the version without QR.",
+        "publish": "Publish to Posts",
+        "publishHint": "It lands in Admin → Marketing → Posts for download. Posting to Instagram is still manual.",
+        "published": "Done: the announcement is in Posts.",
+        "openPost": "Open post",
+        "fields": {
+          "eyebrow": "Top line (code · exam · topic)",
+          "acento": "Course in the headline",
+          "horas": "Hours",
+          "hora": "Time",
+          "modalidad": "Mode",
+          "modalidadHint": "If it is recorded, add it here.",
+          "temas": "Topics ({min} to {max})",
+          "temaTitulo": "Topic",
+          "temaDetalle": "Detail (version without QR)",
+          "icono": "Icon",
+          "tipoParcial": "“Tipo parcial” line",
+          "pose": "Cat pose",
+          "caption": "Caption",
+          "alt": "Alt text",
+          "postTitle": "Post title (in Admin → Posts)",
+          "slugHint": "Saved as {slug}."
+        },
+        "problems": {
+          "title": "Fix this before publishing:",
+          "none": "Everything fits and the copy follows the brand rules.",
+          "qrNotPublic": "The event is not published and listed: use the version without QR.",
+          "qrMissing": "The QR could not be generated."
+        },
+        "confirm": {
+          "title": "Publish to Posts?",
+          "body": "It is published in Admin → Posts as {slug}. An announcement with that name is replaced.",
+          "confirm": "Yes, publish"
+        },
+        "errors": {
+          "load": "Could not load the event.",
+          "ai": "Claude could not write the copy. Try again or write it by hand.",
+          "aiNotConfigured": "ANTHROPIC_API_KEY is not set on the server: you can write the copy by hand.",
+          "publish": "Could not publish the announcement.",
+          "render": "Could not render the image in this browser. Try Chrome."
         }
       }
     },

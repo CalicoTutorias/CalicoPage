@@ -138,3 +138,6 @@ export const removeKeys = (keys) => (keys.length ? deleteObjects(keys, target())
 
 export const putJson = (key, data) =>
   uploadObject(key, JSON.stringify(data, null, 2), 'application/json', target());
+
+/** Server-side upload (no presign): for files the server itself builds or receives, e.g. an admin announcement. */
+export const putObject = (key, body, contentType) => uploadObject(key, body, contentType, target());

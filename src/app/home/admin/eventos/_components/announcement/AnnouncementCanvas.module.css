@@ -1,0 +1,149 @@
+/*
+ * Announcement canvas: 1080×1350 Instagram post, "infografía" art direction.
+ * Port of content-creator/templates/brand.css + the local styles of
+ * piezas/2026-11-21-repaso-eda-parcial-4-post (and its -qr version).
+ * Syne + Poppins, 3 colours (orange, ink, cream/white), spacing in multiples of 8.
+ * Rendered at full size; the editor scales a wrapper, never this node.
+ */
+
+.lienzo {
+  --orange: #ff9505;
+  --amber-label: #b37000;
+  --ink: #15251f;
+  --muted: #5c6f66;
+  --white: #ffffff;
+  --bg-student: #fff8f0;
+  --font-display: 'Calico Syne', sans-serif;
+  --font-ui: 'Calico Poppins', sans-serif;
+  --margin: 88px;
+
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  width: 1080px;
+  height: 1350px;
+  padding: var(--margin);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-student);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-align: left;
+  line-height: normal;
+}
+.lienzo * { box-sizing: border-box; margin: 0; padding: 0; }
+
+.contenido { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; }
+.conQr .contenido { gap: 12px; }
+
+/* ── Cabecera ── */
+.grupo { display: flex; flex-direction: column; gap: 8px; }
+.cabeza { display: flex; justify-content: space-between; align-items: center; }
+.eyebrow {
+  font-weight: 700; font-size: 28px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--amber-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 640px;
+}
+.marca { position: relative; flex: none; }
+.logo { width: 184px; height: auto; display: block; }
+.web { font-weight: 600; letter-spacing: 0.01em; color: var(--ink); white-space: nowrap; }
+.marca .web { position: absolute; top: calc(100% + 8px); right: 0; font-size: 22px; color: var(--muted); }
+.titular {
+  font-family: var(--font-display); font-weight: 700; font-size: 100px; line-height: .98;
+  letter-spacing: -0.03em; margin-top: -8px; max-width: 700px;
+}
+.conQr .titular { font-size: 92px; }
+.acento { color: var(--orange); }
+
+/* ── Sello del descuento ── */
+.sello {
+  position: absolute; z-index: 2; right: 0; top: 120px;
+  width: 224px; height: 224px; border-radius: 50%;
+  background: var(--ink); color: var(--white);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  transform: rotate(-8deg); box-shadow: 0 8px 32px rgba(21,37,31,.18);
+}
+.conQr .sello { top: 112px; width: 208px; height: 208px; }
+.sello::before { content: ""; position: absolute; inset: 10px; border-radius: 50%; border: 3px dashed var(--orange); }
+.sello b { font-family: var(--font-display); font-weight: 700; font-size: 76px; line-height: .9; letter-spacing: -.04em; color: var(--orange); }
+.conQr .sello b { font-size: 70px; }
+.sello span { font-weight: 600; font-size: 22px; line-height: 1.15; margin-top: 4px; }
+.sello small { font-size: 22px; line-height: 1.15; opacity: .85; max-width: 150px; }
+
+/* ── Fechas ── */
+.fechas { display: flex; align-items: center; gap: 24px; }
+.dia {
+  flex: none; width: 136px; border-radius: 24px; overflow: hidden; background: var(--white);
+  box-shadow: 0 4px 32px rgba(0,0,0,.07); text-align: center;
+}
+.dia span { display: block; background: var(--orange); color: var(--ink); font-weight: 700; font-size: 22px; letter-spacing: .12em; padding: 4px 0; }
+.dia b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 54px; line-height: 1; padding: 6px 0 0; letter-spacing: -.03em; }
+.conQr .dia b { font-size: 50px; padding-top: 4px; }
+.dia small { display: block; font-size: 24px; font-weight: 600; color: var(--muted); padding: 0 0 8px; }
+.fechasTxt { display: flex; flex-direction: column; gap: 8px; margin-left: 8px; min-width: 0; }
+.conQr .fechasTxt { gap: 4px; }
+.fechasTxt strong { font-family: var(--font-display); font-weight: 700; font-size: 36px; line-height: 1.1; letter-spacing: -.02em; white-space: nowrap; }
+.fechasTxt p { font-size: 28px; color: var(--muted); line-height: 1.3; display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.conQr .fechasTxt p { font-size: 26px; }
+.fechasTxt svg { width: 32px; height: 32px; flex: none; color: var(--amber-label); }
+
+/* ── Temario ── */
+.temasEti { font-weight: 700; font-size: 26px; letter-spacing: .12em; text-transform: uppercase; color: var(--amber-label); }
+.conQr .temasEti { font-size: 22px; }
+.hilo { position: absolute; z-index: 0; overflow: visible; width: 40px; }
+.hilo path { fill: none; stroke: var(--orange); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 11; }
+.num {
+  border-radius: 24px; background: var(--white); box-shadow: 0 4px 24px rgba(0,0,0,.07);
+  display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 700; letter-spacing: -.02em; color: var(--orange);
+}
+
+/* Sin QR: temario a todo el ancho, con detalle e ícono */
+.temas { position: relative; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+/* The list fills the free height; the thread runs from the first number to the last. */
+.temasLista { position: relative; display: flex; flex-direction: column; justify-content: space-between; flex: 1; gap: 8px; padding-bottom: 16px; }
+/* Explicit height: an absolute SVG takes its height from the viewBox ratio, not from top/bottom. */
+.temasLista .hilo { left: 34px; top: 40px; height: calc(100% - 96px); }
+.tema { position: relative; z-index: 1; display: grid; grid-template-columns: 108px minmax(0, 1fr) 80px; align-items: center; gap: 24px; height: 80px; }
+.tema .num { width: 108px; height: 80px; font-size: 50px; }
+.tema h3 { font-weight: 600; font-size: 34px; line-height: 1.15; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tema p { font-size: 27px; line-height: 1.25; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icono { width: 80px; height: 80px; border-radius: 24px; background: rgba(255,149,5,.12); display: grid; place-items: center; }
+.icono svg { width: 44px; height: 44px; color: var(--amber-label); }
+
+/* Con QR: el QR manda, el temario se compacta a su lado */
+.medio { display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.qr {
+  width: 560px; padding: 39px; background: var(--white); border-radius: 40px;
+  box-shadow: 0 4px 40px rgba(0,0,0,.08); align-self: start;
+}
+.qr img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.temasQr { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 4px 0; }
+.temasQr .hilo { left: 12px; top: 72px; height: calc(100% - 104px); }
+.temaQr { position: relative; z-index: 1; display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 16px; }
+.temaQr .num { width: 64px; height: 64px; border-radius: 20px; font-size: 32px; }
+.temaQr h3 { font-weight: 600; font-size: 27px; line-height: 1.15; color: var(--ink); }
+
+/* ── Cierre: mascota + qué hacer ── */
+.cierre { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: stretch; height: 200px; margin-top: auto; flex: none; }
+.conQr .cierre { grid-template-columns: minmax(0, 1fr) 328px; height: 160px; }
+.gatoCard {
+  background: var(--white); border-radius: 32px; box-shadow: 0 4px 32px rgba(0,0,0,.07);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px; padding: 12px 24px;
+}
+.gatoCard img { height: 176px; width: auto; max-width: 200px; object-fit: contain; display: block; }
+.conQr .gatoCard img { height: 136px; }
+.gatoCard strong { display: block; font-family: var(--font-display); font-weight: 700; font-size: 44px; line-height: 1.05; letter-spacing: -.02em; white-space: nowrap; }
+.conQr .gatoCard strong { font-size: 38px; }
+.gatoCard p { font-size: 27px; line-height: 1.3; color: var(--muted); margin-top: 6px; }
+.conQr .gatoCard p { font-size: 24px; line-height: 1.25; margin-top: 4px; }
+.accion {
+  background: var(--orange); border-radius: 32px; box-shadow: 0 4px 32px rgba(0,0,0,.07);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 12px 24px; text-align: center;
+}
+.accion strong { font-family: var(--font-display); font-weight: 700; font-size: 52px; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
+.conQr .accion { gap: 6px; padding: 8px 12px; }
+.conQr .accion strong { font-size: 44px; line-height: .95; }
+.accion .web { font-size: 20px; color: var(--ink); }
+.conQr .accion .web { font-size: 19px; }

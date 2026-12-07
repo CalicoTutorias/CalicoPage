@@ -4000,7 +4000,8 @@
         "surveyReminder": "Recordar encuesta",
         "back": "Volver",
         "working": "Procesando…",
-        "tutorPay": "Pago a tutores"
+        "tutorPay": "Pago a tutores",
+        "announce": "Crear anuncio"
       },
       "confirm": {
         "publish": {
@@ -4274,6 +4275,61 @@
           "MATERIAL_URL_INVALID": "Pega el enlace completo, empezando por https://",
           "UPLOAD_FAILED": "{name}: la subida falló. Intenta de nuevo.",
           "generic": "{name}: no se pudo agregar."
+        }
+      },
+      "announcement": {
+        "back": "Volver al evento",
+        "title": "Crear anuncio",
+        "subtitle": "Post de una imagen para Instagram del repaso «{title}». Claude escribe el texto; revísalo antes de publicar.",
+        "withQr": "Con QR",
+        "withoutQr": "Sin QR",
+        "regenerate": "Regenerar texto con Claude",
+        "generating": "Escribiendo…",
+        "qrDisabled": "El QR solo se puede usar cuando el evento está publicado y visible en /repasos.",
+        "captionStale": "Cambiaste el QR después de generar el texto: regenera el texto o ajusta el caption (escanear el QR vs. entrar a la web).",
+        "fewTopics": "La descripción del evento no traía {min} temas: completa los que faltan a mano.",
+        "addTopic": "Agregar tema",
+        "removeTopic": "Quitar tema",
+        "qrTopicsHint": "Con QR solo se ve el título de cada tema; el detalle y el ícono salen en la versión sin QR.",
+        "publish": "Publicar en Posts",
+        "publishHint": "Queda en Admin → Marketing → Posts para descargarlo. Subirlo a Instagram sigue siendo a mano.",
+        "published": "Listo: el anuncio quedó en Posts.",
+        "openPost": "Abrir el post",
+        "fields": {
+          "eyebrow": "Línea de arriba (código · parcial · tema)",
+          "acento": "Materia en el titular («Repaso de …»)",
+          "horas": "Horas",
+          "hora": "Hora",
+          "modalidad": "Modalidad",
+          "modalidadHint": "Si queda grabado, agrégalo aquí (p. ej. «Virtual y queda grabado»).",
+          "temas": "Temas ({min} a {max})",
+          "temaTitulo": "Tema",
+          "temaDetalle": "Detalle (versión sin QR)",
+          "icono": "Ícono",
+          "tipoParcial": "Línea «Tipo parcial»",
+          "pose": "Pose del gato",
+          "caption": "Caption",
+          "alt": "Texto alternativo",
+          "postTitle": "Título del post (en Admin → Posts)",
+          "slugHint": "Se guarda como {slug}."
+        },
+        "problems": {
+          "title": "Antes de publicar, corrige esto:",
+          "none": "Todo cabe y el texto cumple las reglas de la marca.",
+          "qrNotPublic": "El evento no está publicado y visible: usa la versión sin QR.",
+          "qrMissing": "No se pudo generar el QR."
+        },
+        "confirm": {
+          "title": "¿Lo subo a Posts?",
+          "body": "Se publica en Admin → Posts como {slug}. Si ya existe un anuncio con ese nombre, se reemplaza.",
+          "confirm": "Sí, publicar"
+        },
+        "errors": {
+          "load": "No se pudo cargar el evento.",
+          "ai": "Claude no pudo escribir el texto. Inténtalo de nuevo o escríbelo a mano.",
+          "aiNotConfigured": "Falta configurar ANTHROPIC_API_KEY en el servidor: puedes escribir el texto a mano.",
+          "publish": "No se pudo publicar el anuncio.",
+          "render": "No se pudo generar la imagen en este navegador. Prueba en Chrome."
         }
       }
     },
