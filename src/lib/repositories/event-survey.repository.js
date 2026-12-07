@@ -57,6 +57,7 @@ export async function findSurveyCandidates(userId, now, take = 50) {
         select: {
           id: true, slug: true, title: true, endsAt: true, sessions: true,
           tutors: { orderBy: { position: 'asc' }, select: { tutor: { select: { id: true, name: true, profilePictureUrl: true } } } },
+          _count: { select: { materials: true } },
         },
       },
     },

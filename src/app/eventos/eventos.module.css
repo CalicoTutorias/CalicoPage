@@ -685,6 +685,11 @@
   font-size: var(--type-caption);
 }
 
+/* Reached through #material: clear the sticky top bar. */
+.materialSection {
+  scroll-margin-top: calc(var(--space-7) + var(--space-3));
+}
+
 .materialLocked {
   display: flex;
   flex-direction: column;

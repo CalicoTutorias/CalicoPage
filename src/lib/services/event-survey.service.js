@@ -34,7 +34,7 @@ import { EVENT_EMAIL, isEventEmailConfigured } from './email.service';
 import { EVENT_TX_OPTIONS } from '@/shared/events/event-rules';
 import { HEARD_FROM_DETAIL_MAX, HEARD_FROM_OPTIONS, RECOMMEND_OPTIONS } from '@/shared/events/survey-questions';
 import {
-  eventSessionsOf, isSurveySessionIndex, pendingSurveySession, surveySessionCount, surveySessionEnd,
+  eventSessionsOf, isSurveySessionIndex, materialsUnlocked, pendingSurveySession, surveySessionCount, surveySessionEnd,
 } from '@/shared/events/event-sessions';
 
 const { ADMIN_ACTIONS } = auditService;
@@ -202,12 +202,17 @@ export async function getPendingFeedback(userId, now = new Date()) {
     const answered = new Set(registration.surveyResponses.map((r) => r.sessionIndex));
     const surveySession = pendingSurveySession(registration.event, answered, now);
     if (surveySession === null) continue;
-    const { id, slug, title, endsAt, tutors } = registration.event;
+    const { id, slug, title, endsAt, tutors, _count: counts } = registration.event;
+    // Whether answering this survey opens the event's material (another ended
+    // day still unanswered keeps it locked), so the thank-you can link to it.
+    const materialsAfterSurvey = (counts?.materials ?? 0) > 0
+      && materialsUnlocked(registration.event, new Set([...answered, surveySession]), now);
     return {
       type: 'event_survey',
       event: {
         id, slug, title, endsAt, sessions: eventSessionsOf(registration.event), surveySession,
         tutors: tutors.map((t) => t.tutor),
+        materialsAfterSurvey,
       },
     };
   }

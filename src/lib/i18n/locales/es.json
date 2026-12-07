@@ -5070,6 +5070,8 @@
       "sending": "Enviando…",
       "thanksTitle": "¡Gracias por tu opinión!",
       "thanksText": "Tus respuestas ayudan a otros estudiantes a elegir y a los tutores a mejorar.",
+      "materialsReady": "Ya puedes ver el material del repaso.",
+      "seeMaterial": "Ver material",
       "close": "Cerrar",
       "error": "No pudimos enviar tus respuestas. Intenta de nuevo.",
       "heardFromQuestion": "¿Cómo te enteraste de {title}?",

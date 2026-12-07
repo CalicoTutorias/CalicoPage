@@ -5070,6 +5070,8 @@
       "sending": "Sending…",
       "thanksTitle": "Thanks for your feedback!",
       "thanksText": "Your answers help other students choose and help tutors improve.",
+      "materialsReady": "The study material is ready for you.",
+      "seeMaterial": "See material",
       "close": "Close",
       "error": "We couldn't send your answers. Please try again.",
       "heardFromQuestion": "How did you hear about {title}?",

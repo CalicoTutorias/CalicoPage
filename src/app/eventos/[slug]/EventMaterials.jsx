@@ -10,9 +10,11 @@
  *    presigned URL at click time and navigates to it (the response is an
  *    attachment, so the page stays put); a link opens in a new tab.
  * Remount it (key) when `materials.unlocked` changes so the list is fetched.
+ * Its anchor is `#material` (the survey thank-you links there): the page
+ * loads before this section exists, so it scrolls itself into view.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, ExternalLink, FileText, Link2, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EventService } from '../../services/core/EventService';
@@ -20,6 +22,8 @@ import { useI18n } from '../../../lib/i18n';
 import { materialLinkHost } from '@/shared/events/event-materials';
 import { countKey } from '@/shared/utils/event-format';
 import styles from '../eventos.module.css';
+
+const MATERIAL_ANCHOR = 'material';
 
 function formatSize(bytes, locale) {
   const fmt = (n) => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'es-CO', { maximumFractionDigits: 1 }).format(n);
@@ -33,6 +37,11 @@ export default function EventMaterials({ slug, materials, perSession = false, su
   const [list, setList] = useState({ status: 'loading', files: [] });
   const [downloading, setDownloading] = useState(null); // material id
   const [downloadError, setDownloadError] = useState(false);
+  const sectionRef = useRef(null);
+
+  useEffect(() => {
+    if (window.location.hash === `#${MATERIAL_ANCHOR}`) sectionRef.current?.scrollIntoView({ block: 'start' });
+  }, []);
 
   useEffect(() => {
     if (!materials.unlocked) return undefined;
@@ -54,7 +63,7 @@ export default function EventMaterials({ slug, materials, perSession = false, su
   };
 
   return (
-    <section>
+    <section id={MATERIAL_ANCHOR} ref={sectionRef} className={styles.materialSection}>
       <h2 className={styles.sectionTitle}>{t('events.materials.title')}</h2>
 
       {!materials.unlocked && (

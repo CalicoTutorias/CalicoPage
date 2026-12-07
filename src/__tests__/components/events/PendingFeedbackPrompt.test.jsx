@@ -107,4 +107,43 @@ describe('PendingFeedbackPrompt', () => {
     expect(await screen.findByText('review-modal-s9')).toBeInTheDocument();
     expect(localStorage.getItem(KEY)).toBeNull();
   });
+
+  it('after a survey that opens material, keeps the thank-you with a "See material" link', async () => {
+    EventService.getPendingFeedback
+      .mockResolvedValueOnce({ success: true, item: { ...surveyItem('e1'), event: { ...surveyItem('e1').event, materialsAfterSurvey: true } } })
+      .mockResolvedValueOnce({ success: true, item: null });
+    EventService.submitSurvey.mockResolvedValue({ success: true });
+    render(<PendingFeedbackPrompt />);
+    fireEvent.click(await screen.findByRole('button', { name: 'No' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Social media (Instagram, TikTok…)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit answers' }));
+
+    const link = await screen.findByRole('link', { name: 'See material' });
+    expect(link).toHaveAttribute('href', '/eventos/ev-e1#material');
+    expect(screen.getByText('The study material is ready for you.')).toBeInTheDocument();
+    // No auto-advance: it waits for the student.
+    await act(async () => {
+      jest.advanceTimersByTime(5000);
+    });
+    expect(screen.getByRole('link', { name: 'See material' })).toBeInTheDocument();
+    expect(EventService.getPendingFeedback).toHaveBeenCalledTimes(1);
+
+    // The modal's own X is also "Close"; the text button sits next to the link.
+    fireEvent.click(screen.getByText('Close', { selector: 'button' }));
+    await waitFor(() => expect(EventService.getPendingFeedback).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'See material' })).not.toBeInTheDocument());
+  });
+
+  it('without material the survey thank-you has no material link', async () => {
+    EventService.getPendingFeedback
+      .mockResolvedValueOnce({ success: true, item: { ...surveyItem('e1'), event: { ...surveyItem('e1').event, materialsAfterSurvey: false } } })
+      .mockResolvedValueOnce({ success: true, item: null });
+    EventService.submitSurvey.mockResolvedValue({ success: true });
+    render(<PendingFeedbackPrompt />);
+    fireEvent.click(await screen.findByRole('button', { name: 'No' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Social media (Instagram, TikTok…)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit answers' }));
+    await waitFor(() => expect(EventService.getPendingFeedback).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('link', { name: 'See material' })).not.toBeInTheDocument();
+  });
 });

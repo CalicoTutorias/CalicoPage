@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
 import { EventService } from '../../services/core/EventService';
+import routes from '../../../routes';
 import ReviewModal from '../ReviewModal/ReviewModal';
 import EventSurveyModal from './EventSurveyModal';
 
@@ -87,6 +88,9 @@ export default function PendingFeedbackPrompt() {
           onClose={dismiss}
           onSubmitted={showNext}
           dismissLabel={t('events.prompt.notNow')}
+          materialsHref={item.event.materialsAfterSurvey
+            ? `${routes.EVENT_DETAIL(item.event.slug)}#material`
+            : undefined}
         />
       </>
     );

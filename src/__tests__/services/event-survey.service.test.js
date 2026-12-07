@@ -513,8 +513,28 @@ describe('getPendingFeedback', () => {
           { id: T1, name: 'Tutor Uno', profilePictureUrl: 'https://img/1' },
           { id: T2, name: 'Tutor Dos', profilePictureUrl: null },
         ],
+        materialsAfterSurvey: false,
       },
     });
+  });
+
+  it('says whether answering opens the material: only with material and no other ended day left unanswered', async () => {
+    const day = (startOffsetH, hours) => {
+      const start = new Date(NOW.getTime() + startOffsetH * HOUR);
+      return { startsAt: start.toISOString(), endsAt: new Date(start.getTime() + hours * HOUR).toISOString(), durationHours: null };
+    };
+    const twoDays = [day(-30, 3), day(-4, 3)];
+    const ask = async (row) => {
+      surveyRepo.findSurveyCandidates.mockResolvedValue([row]);
+      return (await service.getPendingFeedback('u1', NOW)).event.materialsAfterSurvey;
+    };
+
+    expect(await ask(candidate({ _count: { materials: 2 } }))).toBe(true);
+    expect(await ask(candidate({ _count: { materials: 0 } }))).toBe(false);
+    // Day 2 answered: answering day 1 opens it.
+    expect(await ask(candidate({ sessions: twoDays, _count: { materials: 1 } }, [1]))).toBe(true);
+    // Neither day answered: day 1 alone still leaves day 2 pending.
+    expect(await ask(candidate({ sessions: twoDays, _count: { materials: 1 } }))).toBe(false);
   });
 
   it('skips answered and still-running events; on a multi-day repaso it asks for the first ended day not answered', async () => {

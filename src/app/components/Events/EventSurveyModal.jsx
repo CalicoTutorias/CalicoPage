@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, Star } from 'lucide-react';
+import Link from 'next/link';
+import { AlertCircle, CheckCircle2, FileText, Loader2, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '../../context/SecureAuthContext';
@@ -72,8 +73,11 @@ function ChoiceGroup({ options, value, onChange, labelFor, label, className, opt
  * On a multi-day repaso it is the short survey of session `sessionIndex`:
  * "Did you attend session N?", then the session stars and the tutors, with no
  * marketing questions.
+ *
+ * `materialsHref` (set when answering opens the event's material): the
+ * thank-you stays open, whatever the answer, with a "See material" link.
  */
-export default function EventSurveyModal({ event, sessionIndex = 0, onClose, onSubmitted, dismissLabel }) {
+export default function EventSurveyModal({ event, sessionIndex = 0, onClose, onSubmitted, dismissLabel, materialsHref }) {
   const { t } = useI18n();
   const perSession = Boolean(eventSessionsOf(event));
   const { user } = useAuth();
@@ -119,6 +123,11 @@ export default function EventSurveyModal({ event, sessionIndex = 0, onClose, onS
       setError(t('events.survey.error'));
       return;
     }
+    if (materialsHref) {
+      // Stays open until the student picks the material or closes it.
+      setThanks(true);
+      return;
+    }
     if (!showThanks) {
       onSubmitted();
       return;
@@ -160,8 +169,23 @@ export default function EventSurveyModal({ event, sessionIndex = 0, onClose, onS
         <div className={styles.result} role="status">
           <span className={styles.resultIcon} aria-hidden="true"><CheckCircle2 /></span>
           <h2 id={thanksId} className={styles.resultTitle}>{t('events.survey.thanksTitle')}</h2>
-          <p className={styles.resultText}>{t('events.survey.thanksText')}</p>
+          <p className={styles.resultText}>
+            {materialsHref ? t('events.survey.materialsReady') : t('events.survey.thanksText')}
+          </p>
         </div>
+        {materialsHref && (
+          <div className={styles.actions}>
+            <Button type="button" variant="outline" onClick={finishThanks}>
+              {t('events.survey.close')}
+            </Button>
+            <Button asChild variant="cta">
+              <Link href={materialsHref}>
+                <FileText aria-hidden="true" />
+                {t('events.survey.seeMaterial')}
+              </Link>
+            </Button>
+          </div>
+        )}
       </EventModal>
     );
   }
