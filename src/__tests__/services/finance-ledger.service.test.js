@@ -169,14 +169,26 @@ describe('createManualEntry', () => {
     expect(audit.logAction).toHaveBeenCalledWith(expect.objectContaining({ action: 'FINANCE_ENTRY_CREATE' }));
   });
 
-  it('an expense needs a category and a proof', async () => {
+  it('an expense needs a category, not a proof', async () => {
     await expect(service.createManualEntry({
       adminId: 'admin', kind: 'EXPENSE', data: { accountId: 'acc-cash', amount: 1000, proofS3Key: PROOF },
     })).rejects.toMatchObject({ rule: 'CATEGORY_REQUIRED' });
-    await expect(service.createManualEntry({
-      adminId: 'admin', kind: 'EXPENSE', data: { accountId: 'acc-cash', amount: 1000, categoryId: 'cat-1' },
-    })).rejects.toMatchObject({ rule: 'PROOF_REQUIRED' });
     expect(repo.insertEntries).not.toHaveBeenCalled();
+
+    s3.headObject.mockClear();
+    await service.createManualEntry({
+      adminId: 'admin', kind: 'EXPENSE', data: { accountId: 'acc-cash', amount: 1000, categoryId: 'cat-1' },
+    });
+    const [expense] = repo.insertEntries.mock.calls[0][0];
+    expect(expense).toMatchObject({ type: 'EXPENSE', proofS3Key: null });
+    expect(s3.headObject).not.toHaveBeenCalled();
+  });
+
+  it('other income goes in without a proof too', async () => {
+    await service.createManualEntry({
+      adminId: 'admin', kind: 'OTHER_INCOME', data: { accountId: 'acc-cash', amount: 50000 },
+    });
+    expect(repo.insertEntries.mock.calls[0][0][0]).toMatchObject({ type: 'OTHER_INCOME', direction: 'IN', proofS3Key: null });
   });
 
   it('a transfer is a pair OUT / IN with one group (proof optional)', async () => {

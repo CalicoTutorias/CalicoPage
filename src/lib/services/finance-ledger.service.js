@@ -28,7 +28,6 @@ import { aggregateFinancials, tutorPayout, wompiFee } from '@/shared/payments/fe
 import {
   ENTRY_TYPES,
   MANUAL_ENTRY_KINDS,
-  PROOF_REQUIRED_KINDS,
   balancesByAccount,
   eventPaymentEntries,
   expensesByCategory,
@@ -292,9 +291,8 @@ export async function createManualEntry({ adminId, kind, data, request, now = ne
     if (effectiveAt.getTime() > now.getTime() + 60_000) throw invalid('La fecha no puede ser futura', 'effectiveAt', 'DATE_IN_FUTURE');
   }
 
-  let proofS3Key = null;
-  if (PROOF_REQUIRED_KINDS.includes(kind)) proofS3Key = await confirmProof(data.proofS3Key);
-  else if (data.proofS3Key) proofS3Key = await confirmProof(data.proofS3Key);
+  // Optional: checked and kept only when one was attached.
+  const proofS3Key = data.proofS3Key ? await confirmProof(data.proofS3Key) : null;
 
   const base = {
     amount, effectiveAt, description, proofS3Key, createdById: adminId,

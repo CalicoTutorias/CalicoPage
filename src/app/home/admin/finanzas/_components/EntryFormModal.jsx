@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { AdminFinanceService } from '@/app/services/core/AdminFinanceService';
 import { useI18n } from '@/lib/i18n';
 import { FINANCE_PROOF_ACCEPT } from '@/shared/finance/finance-proof';
-import { PROOF_REQUIRED_KINDS } from '@/shared/finance/ledger-math';
 import { bogotaLocalToUtc } from '@/shared/utils/event-format';
 import { ERROR_BOX, HINT, INK, INPUT, LABEL } from '../../eventos/_components/ui';
 import { errorText, todayInBogota } from './format';
@@ -14,8 +13,9 @@ const KINDS = ['EXPENSE', 'OTHER_INCOME', 'TRANSFER', 'ADJUSTMENT', 'OPENING_BAL
 
 /**
  * New manual entry: expense, other income, transfer between accounts,
- * adjustment or opening balance. The proof is uploaded first and its key
- * sent with the entry (the server checks it).
+ * adjustment or opening balance. The proof is optional; when one is
+ * attached it is uploaded first and its key sent with the entry (the server
+ * checks it).
  */
 export default function EntryFormModal({ open, config, initialKind = 'EXPENSE', onClose, onSaved }) {
   const { t } = useI18n();
@@ -40,7 +40,6 @@ export default function EntryFormModal({ open, config, initialKind = 'EXPENSE', 
 
   if (!open) return null;
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const proofRequired = PROOF_REQUIRED_KINDS.includes(form.kind);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -48,10 +47,6 @@ export default function EntryFormModal({ open, config, initialKind = 'EXPENSE', 
     const amount = Number(form.amount);
     if (!form.accountId || !Number.isFinite(amount) || amount <= 0) {
       setError(t('admin.finance.entryForm.required'));
-      return;
-    }
-    if (proofRequired && !form.file) {
-      setError(t('admin.finance.rules.PROOF_REQUIRED'));
       return;
     }
     setBusy(true);
@@ -189,7 +184,7 @@ export default function EntryFormModal({ open, config, initialKind = 'EXPENSE', 
 
         <div className="flex flex-col gap-1">
           <label htmlFor={id('proof')} className={LABEL}>
-            {t(proofRequired ? 'admin.finance.transfer.proof' : 'admin.finance.entryForm.proofOptional')}
+            {t('admin.finance.entryForm.proofOptional')}
           </label>
           <input
             id={id('proof')} type="file" accept={FINANCE_PROOF_ACCEPT}

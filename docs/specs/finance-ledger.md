@@ -34,7 +34,7 @@ Solo entran hechos con fecha ≥ corte. Los cursos de prueba (`TEST123`) entran 
 
 ## Movimientos manuales
 
-`OPENING_BALANCE` (fechado en el corte), `EXPENSE` (con categoría), `OTHER_INCOME` (un aporte de capital se marca fuera de ganancia), `TRANSFER` (par OUT/IN con `transfer_group_id`), `ADJUSTMENT` (con motivo). Saldo inicial, gasto, otro ingreso y ajuste exigen comprobante.
+`OPENING_BALANCE` (fechado en el corte), `EXPENSE` (con categoría), `OTHER_INCOME` (un aporte de capital se marca fuera de ganancia), `TRANSFER` (par OUT/IN con `transfer_group_id`), `ADJUSTMENT` (con motivo). El comprobante de un movimiento manual es opcional (decisión de Felipe, 2026-12-08); si se adjunta, el servidor lo verifica igual.
 
 ## Comprobantes
 

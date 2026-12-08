@@ -38,8 +38,8 @@ export const MANUAL_ENTRY_KINDS = Object.freeze([
   'OPENING_BALANCE', 'EXPENSE', 'OTHER_INCOME', 'ADJUSTMENT', 'TRANSFER',
 ]);
 
-/** Manual kinds that need a proof (spec §8). Transfers between own accounts do not. */
-export const PROOF_REQUIRED_KINDS = Object.freeze(['OPENING_BALANCE', 'EXPENSE', 'OTHER_INCOME', 'ADJUSTMENT']);
+// A manual entry's proof is optional (Felipe, 2026-12-08): when one is
+// attached it is still checked and kept. Paying a tutor still needs one.
 
 /**
  * Types that count in the period's profit straight from the ledger. Charges,
