@@ -201,9 +201,9 @@ export async function profitEntries({ from, to }) {
       ],
     },
     select: {
-      type: true, direction: true, amount: true, excludeFromProfit: true, categoryId: true,
+      type: true, direction: true, amount: true, excludeFromProfit: true, categoryId: true, effectiveAt: true,
       category: { select: { name: true } },
-      reverses: { select: { type: true, categoryId: true } },
+      reverses: { select: { type: true, categoryId: true, category: { select: { name: true } } } },
     },
   });
 }

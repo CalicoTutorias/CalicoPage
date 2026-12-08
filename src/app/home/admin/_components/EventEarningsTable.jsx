@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useI18n } from '../../../../lib/i18n';
+import { useMoney } from './metrics/MoneyPrivacy';
 import { CHIP, ERROR_BOX, INK, MUTED, TD, TH, TONE, TR, percent } from '../eventos/_components/ui';
 
 const PAYMENT_TONE = {
@@ -21,8 +22,8 @@ const PAYMENT_TONE = {
  * GET /api/admin/metrics/event-earnings, or null; loading; error.
  */
 export default function EventEarningsTable({ data = null, loading = false, error = false }) {
-  const { t, formatCurrency, formatDate, formatDateTime } = useI18n();
-  const money = (n) => formatCurrency(n, 'COP');
+  const { t, formatDate, formatDateTime } = useI18n();
+  const { money } = useMoney(); // covered on Métricas until the eye is pressed
   const time = (d) => formatDateTime(d, { hour: 'numeric', minute: '2-digit' });
 
   const items = data?.items ?? [];

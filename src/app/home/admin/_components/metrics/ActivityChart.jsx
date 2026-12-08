@@ -3,9 +3,12 @@
 /**
  * "Actividad y ganancia": per week or month of the period, the tutoring
  * sessions as stacked bars (given / scheduled / canceled, left axis) and
- * Calico's net as a line (right axis). The real net is solid; what is still
- * to happen (paid sessions not given yet, upcoming repasos) continues as a
- * dashed projection. Clicking a bar shows its sessions in the history below.
+ * what Calico really kept as a line (right axis): the net of sessions and
+ * repasos minus the expenses recorded in Dinero (infra, impuestos…) on the
+ * day they were paid, which also get their own line. The real net is solid;
+ * what is still to happen (paid sessions not given yet, upcoming repasos)
+ * continues as a dashed projection. Clicking a bar picks that week or month.
+ * Amounts are masked until the eye of the page is pressed (MoneyPrivacy).
  *
  * Every figure comes from GET /api/admin/metrics/period; nothing is derived
  * here beyond laying it out.
@@ -17,13 +20,15 @@ import {
 import { useI18n } from '@/lib/i18n';
 import { bogotaToday, formatDay } from '@/shared/metrics/period';
 import { CARD, INK, MUTED } from '../../eventos/_components/ui';
-import { bucketLabel, compactMoney, rangeLabel } from './format';
+import { bucketLabel, rangeLabel } from './format';
+import { useMoney } from './MoneyPrivacy';
 
 const COLORS = {
   held: 'var(--calico-green-success)',
   upcoming: 'var(--calico-slate-300)',
   canceled: 'var(--calico-danger)',
   net: 'var(--calico-orange)',
+  costs: 'var(--calico-slate-700)',
   grid: 'var(--calico-slate-100)',
   axis: 'var(--calico-slate-500)',
 };
@@ -40,13 +45,22 @@ function ActivityTooltip({ active, payload, labels, money, locale }) {
       {b.upcoming > 0 && <span>{labels.upcoming}: <strong>{b.upcoming}</strong></span>}
       {b.canceled > 0 && <span>{labels.canceled}: <strong>{b.canceled}</strong></span>}
 
-      <span className={`mt-1 font-semibold ${INK}`}>{labels.net}: {money(b.calicoNet)}</span>
+      <span className={`mt-1 font-semibold ${INK}`}>{labels.net}: {money(b.realNet)}</span>
       <span className={SUB}>{labels.gross}: {money(b.gross)}</span>
       {b.sessions.discount > 0 && <span className={SUB}>{labels.discount}: {money(b.sessions.discount)}</span>}
       <span className={SUB}>{labels.tutors}: {money(b.sessions.tutorPayout + b.events.tutorPayout)}</span>
       <span className={SUB}>{labels.wompi}: {money(b.sessions.wompiFee + b.events.wompiFee)}</span>
       {b.events.count > 0 && (
         <span className={SUB}>{labels.events(b.events.count)}: {money(b.events.calicoNet)}</span>
+      )}
+      {b.costs.total !== 0 && (
+        <>
+          <span className={SUB}>{labels.costs}: − {money(b.costs.total)}</span>
+          {b.costs.byCategory.map((c) => (
+            <span key={c.name ?? '—'} className={`${SUB} pl-2`}>· {c.name ?? labels.uncategorized}: {money(c.amount)}</span>
+          ))}
+          {b.costs.gmf > 0 && <span className={`${SUB} pl-2`}>· {labels.gmf}: {money(b.costs.gmf)}</span>}
+        </>
       )}
       {(b.projected.calicoNet > 0 || b.projected.sessions > 0) && (
         <span className={`mt-1 ${SUB}`}>{labels.projected}: {money(b.projected.calicoNet)}</span>
@@ -56,8 +70,8 @@ function ActivityTooltip({ active, payload, labels, money, locale }) {
 }
 
 export default function ActivityChart({ buckets = [], bucket, loading = false, selectedKey = null, onSelect }) {
-  const { t, locale, formatCurrency } = useI18n();
-  const money = (n) => formatCurrency(n, 'COP');
+  const { t, locale } = useI18n();
+  const { money, compact } = useMoney();
 
   if (loading) {
     return (
@@ -74,7 +88,8 @@ export default function ActivityChart({ buckets = [], bucket, loading = false, s
   const data = buckets.map((b) => ({
     ...b,
     label: bucketLabel(b.key, bucket, locale),
-    net: b.from > today ? null : b.calicoNet,
+    net: b.from > today ? null : b.realNet,
+    costLine: b.from > today ? null : b.costs.total,
     netProjected: null,
   }));
   // Dashed projection: from the last real point through every bucket that has
@@ -87,7 +102,8 @@ export default function ActivityChart({ buckets = [], bucket, loading = false, s
       d.netProjected = (d.net ?? 0) + d.projected.calicoNet;
     }
   }
-  const empty = data.every((d) => d.held + d.upcoming + d.canceled === 0 && !d.calicoNet && !d.projected.calicoNet);
+  const empty = data.every((d) => d.held + d.upcoming + d.canceled === 0 && !d.realNet && !d.projected.calicoNet);
+  const hasCosts = data.some((d) => d.costs.total !== 0);
 
   const labels = {
     held: t('admin.metrics.activity.held'),
@@ -99,6 +115,9 @@ export default function ActivityChart({ buckets = [], bucket, loading = false, s
     discount: t('admin.metrics.activity.discount'),
     tutors: t('admin.metrics.activity.tutors'),
     wompi: t('admin.metrics.activity.wompi'),
+    costs: t('admin.metrics.activity.costs'),
+    gmf: t('admin.metrics.activity.gmf'),
+    uncategorized: t('admin.metrics.costs.uncategorized'),
     hours: (h) => t('admin.metrics.activity.hours', { hours: h }),
     events: (n) => t('admin.metrics.activity.events', { count: n }),
   };
@@ -129,7 +148,7 @@ export default function ActivityChart({ buckets = [], bucket, loading = false, s
                 tick={{ fontSize: 11, fill: COLORS.axis }}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(v) => compactMoney(v, locale)}
+                tickFormatter={compact}
                 width={64}
               />
               <Tooltip content={<ActivityTooltip labels={labels} money={money} locale={locale} />} cursor={{ fill: 'var(--calico-orange-soft)', opacity: 0.5 }} />
@@ -150,6 +169,18 @@ export default function ActivityChart({ buckets = [], bucket, loading = false, s
                 connectNulls
                 legendType="plainline"
               />
+              {hasCosts && (
+                <Line
+                  yAxisId="money"
+                  type="stepAfter"
+                  dataKey="costLine"
+                  name={labels.costs}
+                  stroke={COLORS.costs}
+                  strokeWidth={1.5}
+                  dot={{ r: 2 }}
+                  connectNulls={false}
+                />
+              )}
             </ComposedChart>
           </ResponsiveContainer>
         </div>

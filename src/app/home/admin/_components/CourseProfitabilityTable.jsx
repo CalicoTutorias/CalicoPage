@@ -3,6 +3,7 @@
 import { AlertTriangle } from 'lucide-react';
 import { useI18n } from '../../../../lib/i18n';
 import MetricInfo from './MetricInfo';
+import { useMoney } from './metrics/MoneyPrivacy';
 
 /**
  * Per-course profitability table. Rows where Calico's net is ≤ 0 at the
@@ -17,7 +18,8 @@ import MetricInfo from './MetricInfo';
  *  - days: range label
  */
 export default function CourseProfitabilityTable({ items = [], loading = false, days = 90 }) {
-  const { t, formatCurrency } = useI18n();
+  const { t } = useI18n();
+  const { money } = useMoney();
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-4">
@@ -104,25 +106,25 @@ export default function CourseProfitabilityTable({ items = [], loading = false, 
                   </td>
                   <td className="px-3 py-2 text-right text-gray-700">{c.sessions}</td>
                   <td className="px-3 py-2 text-right text-gray-700 whitespace-nowrap">
-                    {formatCurrency(c.gross, 'COP')}
+                    {money(c.gross)}
                   </td>
                   <td className="px-3 py-2 text-right text-gray-500 whitespace-nowrap">
-                    {c.discount > 0 ? formatCurrency(c.discount, 'COP') : '—'}
+                    {c.discount > 0 ? money(c.discount) : '—'}
                   </td>
                   <td className={`px-3 py-2 text-right font-semibold whitespace-nowrap ${c.calicoNet < 0 ? 'text-rose-600' : 'text-gray-900'}`}>
-                    {formatCurrency(c.calicoNet, 'COP')}
+                    {money(c.calicoNet)}
                   </td>
                   <td className={`px-3 py-2 text-right whitespace-nowrap ${c.margin < 0 ? 'text-rose-600' : 'text-gray-700'}`}>
                     {Math.round(c.margin * 100)}%
                   </td>
                   <td className="px-3 py-2 text-right text-gray-700 whitespace-nowrap">
-                    {formatCurrency(c.netPerSession, 'COP')}
+                    {money(c.netPerSession)}
                   </td>
                   <td className="px-3 py-2 text-right text-gray-700 whitespace-nowrap">
-                    {c.listPrice != null ? formatCurrency(c.listPrice, 'COP') : t('admin.growth.profitability.noPrice')}
+                    {c.listPrice != null ? money(c.listPrice) : t('admin.growth.profitability.noPrice')}
                   </td>
                   <td className="px-3 py-2 text-right text-gray-400 whitespace-nowrap">
-                    {formatCurrency(c.breakEvenPrice, 'COP')}
+                    {money(c.breakEvenPrice)}
                   </td>
                 </tr>
               ))}

@@ -4,6 +4,7 @@ import { Repeat, UserCheck, CalendarClock, DollarSign } from 'lucide-react';
 import { useI18n } from '../../../../lib/i18n';
 import KpiCard from './KpiCard';
 import MetricInfo from './MetricInfo';
+import { useMoney } from './metrics/MoneyPrivacy';
 
 /**
  * Repeat-rate KPI row for the growth page. Reuses KpiCard so it matches the
@@ -15,7 +16,8 @@ import MetricInfo from './MetricInfo';
  *  - loading
  */
 export default function RetentionKpis({ data, loading = false }) {
-  const { t, formatCurrency } = useI18n();
+  const { t } = useI18n();
+  const { money } = useMoney();
 
   const pct = (r) => `${Math.round((r ?? 0) * 100)}%`;
   const studentsLabel = t(
@@ -59,9 +61,9 @@ export default function RetentionKpis({ data, loading = false }) {
       <KpiCard
         icon={DollarSign}
         label={t('admin.growth.retention.kpi.repeatTicket')}
-        value={data?.repeatTicket != null ? formatCurrency(data.repeatTicket, 'COP') : '—'}
+        value={data?.repeatTicket != null ? money(data.repeatTicket) : '—'}
         sub={data?.newTicket != null
-          ? t('admin.growth.retention.kpi.repeatTicketSub', { value: formatCurrency(data.newTicket, 'COP') })
+          ? t('admin.growth.retention.kpi.repeatTicketSub', { value: money(data.newTicket) })
           : t('admin.growth.retention.kpi.repeatTicketSubEmpty')}
         tone="orange"
         loading={loading}

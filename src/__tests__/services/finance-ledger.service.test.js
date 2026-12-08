@@ -47,7 +47,7 @@ jest.mock('@/lib/s3', () => ({
   setObjectTags: jest.fn(),
 }));
 jest.mock('@/lib/services/admin-audit.service', () => ({ logAction: jest.fn() }));
-jest.mock('@/lib/services/admin-metrics.service', () => ({ eventFinance: jest.fn() }));
+jest.mock('@/lib/services/admin-metrics.service', () => ({ eventFinance: jest.fn(), invalidateAllMetrics: jest.fn() }));
 jest.mock('@/lib/services/payouts.service', () => ({
   listPendingPayoutsByTutor: jest.fn(),
   listEventPayouts: jest.fn(),

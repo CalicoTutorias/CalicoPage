@@ -2625,11 +2625,12 @@
         "gross": "Total cobrado",
         "grossSub": "Tutorías {sessions} · Repasos {events}",
         "grossSubDiscount": "Tutorías {sessions} · Repasos {events} · Cupones −{discount}",
-        "net": "Neto Calico",
-        "netSub": "Margen {margin} de lo cobrado",
-        "netSubProjected": "Margen {margin} · +{projected} por venir",
+        "net": "Ganancia real",
+        "netSub": "Margen {margin}",
+        "netSubProjected": "+{projected} por venir",
         "cancellation": "Cancelaciones",
-        "cancellationSub": "{canceled} de {total} tutorías"
+        "cancellationSub": "{canceled} de {total} tutorías",
+        "netSubCosts": "gastos −{costs}"
       },
       "now": {
         "activeTutors": "Ahora: {count} tutores activos (últimos {days} días)",
@@ -2637,12 +2638,12 @@
       },
       "activity": {
         "title": "Actividad y ganancia",
-        "subtitle": "Barras: tutorías del periodo (dadas, programadas y canceladas). Línea: neto de Calico (tutorías + repasos); punteada, lo que aún está por pasar.",
+        "subtitle": "Barras: tutorías del periodo (dadas, programadas y canceladas). Línea naranja: ganancia real (tutorías + repasos − gastos); punteada, lo que aún está por pasar. Línea gris: gastos registrados en esa semana o mes.",
         "empty": "Sin tutorías ni ganancias en este periodo.",
         "held": "Dadas",
         "upcoming": "Programadas",
         "canceled": "Canceladas",
-        "net": "Neto Calico",
+        "net": "Ganancia real",
         "projected": "Neto proyectado",
         "gross": "Cobrado",
         "discount": "Descuentos por cupón",
@@ -2651,11 +2652,13 @@
         "hours": "{hours} h",
         "events": "Repasos ({count})",
         "clickHint": "Haz clic en una barra para elegir esa semana o mes: el botón de abajo te lleva a sus tutorías. Canceladas incluye rechazadas y las que nadie confirmó a tiempo.",
-        "selectedHint": "Haz clic otra vez en la misma barra para volver a todo el periodo."
+        "selectedHint": "Haz clic otra vez en la misma barra para volver a todo el periodo.",
+        "costs": "Gastos",
+        "gmf": "4x1000"
       },
       "composition": {
         "title": "La plata del periodo",
-        "subtitle": "De lo cobrado al neto de Calico, y de dónde sale ese neto. Solo lo que ya pasó.",
+        "subtitle": "De lo cobrado a lo que Calico de verdad se queda: tutores, Wompi, y los gastos registrados (infraestructura, impuestos…) en el día en que se pagaron. Solo lo que ya pasó.",
         "empty": "Todavía no hay ingresos en este periodo.",
         "kinds": {
           "individual": "Tutorías individuales",
@@ -2674,7 +2677,12 @@
           "gross": "Total cobrado",
           "tutors": "Pago a tutores",
           "wompi": "Comisión Wompi",
-          "net": "Neto Calico"
+          "operatingNet": "Neto de tutorías y repasos",
+          "expenses": "Gastos",
+          "gmf": "4x1000",
+          "otherIncome": "Otros ingresos",
+          "adjustments": "Ajustes",
+          "realNet": "Ganancia real"
         }
       },
       "ranking": {
@@ -2692,6 +2700,17 @@
       "tabs": {
         "summary": "Resumen",
         "growth": "Recompra y rentabilidad"
+      },
+      "costs": {
+        "register": "Registrar gasto",
+        "seeAll": "Ver todos los movimientos",
+        "notConfigured": "Para registrar gastos primero configura la fecha de corte y las cuentas en Dinero.",
+        "configure": "Configurar",
+        "uncategorized": "Sin categoría"
+      },
+      "privacy": {
+        "show": "Mostrar cifras",
+        "hide": "Ocultar cifras"
       }
     },
     "courses": {
@@ -4864,7 +4883,7 @@
         "required": "Completa la cuenta y el monto.",
         "submit": "Registrar",
         "kindHints": {
-          "EXPENSE": "Pauta, sacos, almuerzos, hosting… Si sale del banco se suma su 4x1000.",
+          "EXPENSE": "Infraestructura (Vercel, AWS, dominio), impuestos, pauta… Elige la categoría y el día en que se pagó: así cae en su semana y su mes en Métricas. Si sale del banco se suma su 4x1000.",
           "OTHER_INCOME": "Patrocinios u otros ingresos que no son tutorías ni repasos.",
           "TRANSFER": "Mover plata entre cuentas de Calico, p. ej. cuando Wompi deposita al banco.",
           "ADJUSTMENT": "Corrige una diferencia encontrada al conciliar con el extracto.",

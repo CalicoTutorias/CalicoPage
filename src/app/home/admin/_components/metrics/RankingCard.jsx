@@ -11,14 +11,15 @@ import Link from 'next/link';
 import { Star } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import AdminTabs from '../AdminTabs';
+import { useMoney } from './MoneyPrivacy';
 import { CARD, INK, MUTED } from '../../eventos/_components/ui';
 
 const TOP = 8;
 
 export default function RankingCard({ title, items = [], loading = false, hrefOf = null }) {
-  const { t, formatCurrency } = useI18n();
+  const { t } = useI18n();
+  const { money } = useMoney();
   const [sortBy, setSortBy] = useState('sessions');
-  const money = (n) => formatCurrency(n, 'COP');
 
   const sorted = [...items]
     .sort((a, b) => (b[sortBy] - a[sortBy]) || (b.sessions - a.sessions))

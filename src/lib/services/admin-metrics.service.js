@@ -11,6 +11,8 @@
  */
 
 import * as repo from '../repositories/admin-metrics.repository';
+import { profitEntries } from '../repositories/finance.repository';
+import { ledgerCosts } from '@/shared/finance/ledger-math';
 import { getActiveUsers, invalidateGrowth } from './admin-growth.service';
 import { aggregateFinancials, aggregateFinancialsFromTotals } from '@/shared/payments/fees';
 import {
@@ -408,6 +410,18 @@ function finish(acc) {
   };
 }
 
+/**
+ * The operating totals of a period (or bucket) plus what only the finance
+ * ledger knows: expenses by category (infra, impuestos…), 4x1000, other
+ * income and adjustments, counted on the day they happened. `realNet` is
+ * what Calico actually kept.
+ */
+function withCosts(totals, entries) {
+  const costs = ledgerCosts(entries);
+  const realNet = r2(totals.calicoNet - costs.total);
+  return { ...totals, costs, realNet, realMargin: totals.gross > 0 ? realNet / totals.gross : 0 };
+}
+
 /** Repasos dated in [from, to) with their earnings; only those meeting the minimum count. */
 async function periodEvents(fromInstant, toInstant, now) {
   const rows = await repo.eventEarningsRows({ since: fromInstant, until: toInstant });
@@ -417,14 +431,15 @@ async function periodEvents(fromInstant, toInstant, now) {
 async function periodTotals(from, to, now) {
   const fromI = bogotaDayToInstant(from);
   const toI = bogotaDayToInstant(to);
-  const [rows, events] = await Promise.all([
+  const [rows, events, ledger] = await Promise.all([
     repo.periodSessionRows({ from: fromI, to: toI, bucket: 'month' }),
     periodEvents(fromI, toI, now),
+    profitEntries({ from: fromI, to: toI }),
   ]);
   const acc = emptyAccumulator();
   rows.forEach((row) => accumulate(acc, row));
   events.forEach((item) => addEvent(item.upcoming ? acc.eventsUpcoming : acc.events, item));
-  return finish(acc);
+  return withCosts(finish(acc), ledger);
 }
 
 function rankItems(rows) {
@@ -446,9 +461,10 @@ export async function getPeriodMetrics({ from, to, bucket }, now = new Date()) {
     const fromI = bogotaDayToInstant(from);
     const toI = bogotaDayToInstant(to);
     const prev = previousPeriod(from, to);
-    const [rows, events, previous, courses, tutors] = await Promise.all([
+    const [rows, events, ledger, previous, courses, tutors] = await Promise.all([
       repo.periodSessionRows({ from: fromI, to: toI, bucket }),
       periodEvents(fromI, toI, now),
+      profitEntries({ from: fromI, to: toI }),
       periodTotals(prev.from, prev.to, now),
       repo.periodRanking({ from: fromI, to: toI, by: 'course' }),
       repo.periodRanking({ from: fromI, to: toI, by: 'tutor' }),
@@ -476,12 +492,18 @@ export async function getPeriodMetrics({ from, to, bucket }, now = new Date()) {
       addEvent(total[side], item);
     }
 
+    // Ledger costs land on the bucket of the day they were paid (Bogotá).
+    const ledgerByBucket = new Map(keys.map((k) => [k, []]));
+    for (const entry of ledger) ledgerByBucket.get(bucketOfInstant(entry.effectiveAt, bucket))?.push(entry);
+
     const period = { from, to };
-    const current = finish(total);
+    const current = withCosts(finish(total), ledger);
     return {
       period: { from: formatDay(from), to: formatDay(to), bucket },
       previousPeriod: { from: formatDay(prev.from), to: formatDay(prev.to) },
-      buckets: keys.map((k) => ({ key: k, ...bucketRange(k, bucket, period), ...finish(byBucket.get(k)) })),
+      buckets: keys.map((k) => ({
+        key: k, ...bucketRange(k, bucket, period), ...withCosts(finish(byBucket.get(k)), ledgerByBucket.get(k)),
+      })),
       summary: { current, previous },
       // Where the real net came from: held sessions by kind, plus held repasos.
       composition: [

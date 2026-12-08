@@ -7,7 +7,9 @@
  * and the repasos; the sessions themselves are listed in Tutorías, linked
  * from here with the same dates. Sessions and their money count on the
  * day they are given, in Bogotá time (src/shared/metrics/period.js); what has
- * not happened yet is shown apart, as a projection.
+ * not happened yet is shown apart, as a projection. The net KPI is the real
+ * profit: the expenses recorded in Dinero (by category, on the day they were
+ * paid) and the 4x1000 are subtracted. Amounts start covered (MoneyPrivacy).
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -25,14 +27,15 @@ import NetComposition from './NetComposition';
 import RankingCard from './RankingCard';
 import { pct, rangeLabel } from './format';
 import EventEarningsTable from '../EventEarningsTable';
+import { useMoney } from './MoneyPrivacy';
 import { ERROR_BOX, MUTED } from '../../eventos/_components/ui';
 
 /** Last day of a [from, to) range: Tutorías filters by inclusive days. */
 const lastDay = (toExclusive) => formatDay(addDays(parseDay(toExclusive), -1));
 
 export default function MetricsSummary() {
-  const { t, locale, formatCurrency } = useI18n();
-  const money = (n) => formatCurrency(n, 'COP');
+  const { t, locale } = useI18n();
+  const { money } = useMoney();
 
   const [preset, setPreset] = useState(DEFAULT_PRESET);
   const [bucketOverride, setBucketOverride] = useState(null);
@@ -155,14 +158,16 @@ export default function MetricsSummary() {
         <PeriodKpi
           icon={PiggyBank}
           label={t('admin.metrics.kpi.net')}
-          value={money(cur?.calicoNet)}
-          current={cur?.calicoNet}
-          previous={prev?.calicoNet}
+          value={money(cur?.realNet)}
+          current={cur?.realNet}
+          previous={prev?.realNet}
           previousLabel={prevLabel}
           loading={busy}
-          sub={cur && (cur.projected.calicoNet > 0
-            ? t('admin.metrics.kpi.netSubProjected', { margin: pct(cur.margin, locale), projected: money(cur.projected.calicoNet) })
-            : t('admin.metrics.kpi.netSub', { margin: pct(cur.margin, locale) }))}
+          sub={cur && [
+            t('admin.metrics.kpi.netSub', { margin: pct(cur.realMargin, locale) }),
+            cur.costs.total !== 0 && t('admin.metrics.kpi.netSubCosts', { costs: money(cur.costs.total) }),
+            cur.projected.calicoNet > 0 && t('admin.metrics.kpi.netSubProjected', { projected: money(cur.projected.calicoNet) }),
+          ].filter(Boolean).join(' · ')}
         />
         <PeriodKpi
           icon={XCircle}
@@ -205,7 +210,12 @@ export default function MetricsSummary() {
             onSelect={setSelected}
           />
         </div>
-        <NetComposition items={data?.composition} summary={cur} loading={busy} />
+        <NetComposition
+          items={data?.composition}
+          summary={cur}
+          loading={busy}
+          onExpenseSaved={() => setReload((n) => n + 1)}
+        />
       </div>
 
       {/* Rankings of the period */}

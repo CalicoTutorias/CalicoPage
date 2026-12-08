@@ -22,7 +22,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import * as repo from '../repositories/finance.repository';
 import * as s3 from '../s3';
 import * as auditService from './admin-audit.service';
-import { eventFinance } from './admin-metrics.service';
+import { eventFinance, invalidateAllMetrics } from './admin-metrics.service';
 import { listEventPayouts, listPendingPayoutsByTutor } from './payouts.service';
 import { aggregateFinancials, tutorPayout, wompiFee } from '@/shared/payments/fees';
 import {
@@ -31,6 +31,7 @@ import {
   PROOF_REQUIRED_KINDS,
   balancesByAccount,
   eventPaymentEntries,
+  expensesByCategory,
   eventTutorPayoutEntries,
   gmfEntryFor,
   ledgerProfitItems,
@@ -354,6 +355,8 @@ export async function createManualEntry({ adminId, kind, data, request, now = ne
     payload: { kind, amount, accountId: account.id, toAccountId: data.toAccountId ?? null, effectiveAt, ids: created.map((e) => e.id) },
     request,
   });
+  // Métricas resta los gastos del periodo: que el siguiente vistazo ya los vea.
+  invalidateAllMetrics();
   return created.map(serializeEntry);
 }
 
@@ -395,6 +398,7 @@ export async function reverseEntry({ adminId, id, reason, request, now = new Dat
     payload: { reason: text, reversed: [entry, ...linked].map((e) => e.id) },
     request,
   });
+  invalidateAllMetrics();
   return created.map(serializeEntry);
 }
 
@@ -549,14 +553,7 @@ async function profitOf({ from, to, now }) {
   const canceledWompiFees = money(canceledCharges.reduce((acc, amount) => acc + wompiFee(amount), 0));
   const ledger = ledgerProfitItems(ledgerRows);
 
-  const expensesByCategory = new Map();
-  for (const e of ledgerRows) {
-    const type = e.type === 'REVERSAL' ? e.reverses?.type : e.type;
-    if (type !== 'EXPENSE' || e.excludeFromProfit) continue;
-    const name = e.category?.name ?? 'Sin categoría';
-    const v = (e.direction === 'OUT' ? 1 : -1) * Number(e.amount);
-    expensesByCategory.set(name, money((expensesByCategory.get(name) ?? 0) + v));
-  }
+  const byCategory = expensesByCategory(ledgerRows).map((c) => ({ ...c, name: c.name ?? 'Sin categoría' }));
 
   const sessionsNet = money(sessions.calicoNet - sessionRefunds - canceledWompiFees);
   const eventsNet = money(events.earnings.calicoNet);
@@ -582,7 +579,7 @@ async function profitOf({ from, to, now }) {
     },
     gmf: money(-ledger.gmf),
     expenses: money(-ledger.expenses),
-    expensesByCategory: [...expensesByCategory.entries()].map(([name, amount]) => ({ name, amount })),
+    expensesByCategory: byCategory,
     otherIncome: ledger.otherIncome,
     adjustments: ledger.adjustments,
     total: money(sessionsNet + eventsNet + ledger.total),

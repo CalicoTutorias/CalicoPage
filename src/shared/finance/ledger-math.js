@@ -270,6 +270,40 @@ export function ledgerProfitItems(entries) {
   return { ...totals, total: money(totals.gmf + totals.expenses + totals.otherIncome + totals.adjustments) };
 }
 
+/**
+ * Expenses by category: `[{ name, amount }]`, `amount` positive for money spent
+ * (the reversal of an expense subtracts from its original category). `name` is
+ * null for an expense without category. Excluded entries stay out.
+ */
+export function expensesByCategory(entries) {
+  const map = new Map();
+  for (const e of entries) {
+    if (e.excludeFromProfit || profitTypeOf(e) !== ENTRY_TYPES.EXPENSE) continue;
+    const name = e.category?.name ?? e.reverses?.category?.name ?? null;
+    map.set(name, money((map.get(name) ?? 0) - signed(e)));
+  }
+  return [...map.entries()].map(([name, amount]) => ({ name, amount }));
+}
+
+/**
+ * What the ledger takes from (or adds to) an operating net: expenses, 4x1000,
+ * other income and adjustments. `total` is the cost (positive = less profit).
+ */
+export function ledgerCosts(entries) {
+  const l = ledgerProfitItems(entries);
+  const cost = (v) => money(-v) || 0; // never "−0"
+  return {
+    expenses: cost(l.expenses),
+    gmf: cost(l.gmf),
+    otherIncome: l.otherIncome,
+    adjustments: l.adjustments,
+    total: cost(l.total),
+    byCategory: expensesByCategory(entries)
+      .filter((c) => c.amount !== 0)
+      .sort((a, b) => b.amount - a.amount),
+  };
+}
+
 /** The opposite entry of `entry` (same account, amount and date of the reversal). */
 export function reversalOf(entry, { effectiveAt, description, createdById }) {
   return {

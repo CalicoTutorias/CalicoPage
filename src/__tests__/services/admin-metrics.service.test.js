@@ -23,6 +23,9 @@ jest.mock('@/lib/repositories/admin-metrics.repository', () => ({
   periodRanking: jest.fn(),
 }));
 
+// Ledger costs (expenses, 4x1000…) of a period: none unless a test says so.
+jest.mock('@/lib/repositories/finance.repository', () => ({ profitEntries: jest.fn() }));
+
 // "Active tutors" now comes from the growth service (single source of truth
 // shared with the Crecimiento page), not from the metrics repository.
 jest.mock('@/lib/services/admin-growth.service', () => ({
@@ -32,12 +35,14 @@ jest.mock('@/lib/services/admin-growth.service', () => ({
 
 const repo = require('@/lib/repositories/admin-metrics.repository');
 const growthService = require('@/lib/services/admin-growth.service');
+const financeRepo = require('@/lib/repositories/finance.repository');
 const service = require('@/lib/services/admin-metrics.service');
 
 beforeEach(() => {
   jest.clearAllMocks();
   service.invalidateAllMetrics(); // module-level cache — reset between tests
   repo.eventEarningsRows.mockResolvedValue([]); // no repasos unless a test says so
+  financeRepo.profitEntries.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -488,6 +493,41 @@ describe('getPeriodMetrics', () => {
     expect(kinds.manual.calicoNet).toBe(5250);
     expect(kinds.individual.count).toBe(0); // canceled and upcoming do not count
     expect(kinds.events.count).toBe(0);
+  });
+
+  it('subtracts the ledger costs by category from the net, on the bucket of their day', async () => {
+    const at = (iso) => new Date(iso);
+    financeRepo.profitEntries.mockImplementation(async ({ from }) => (from.toISOString().startsWith('2026-10')
+      ? [{ type: 'EXPENSE', direction: 'OUT', amount: '20000', excludeFromProfit: false, effectiveAt: at('2026-10-05T17:00:00Z'), category: { name: 'Impuestos' } }]
+      : [
+        // 23:30 in Bogotá on Sunday 22 Nov = 04:30 UTC on Monday 23 Nov: week of the 16th.
+        { type: 'EXPENSE', direction: 'OUT', amount: '100000', excludeFromProfit: false, effectiveAt: at('2026-11-23T04:30:00Z'), category: { name: 'Infraestructura' } },
+        { type: 'EXPENSE', direction: 'OUT', amount: '30000', excludeFromProfit: false, effectiveAt: at('2026-11-24T17:00:00Z'), category: { name: 'Impuestos' } },
+        // Its reversal gives the money back to the same category.
+        { type: 'REVERSAL', direction: 'IN', amount: '10000', excludeFromProfit: false, effectiveAt: at('2026-11-25T17:00:00Z'), category: null, reverses: { type: 'EXPENSE', category: { name: 'Impuestos' } } },
+        { type: 'GMF', direction: 'OUT', amount: '400', excludeFromProfit: false, effectiveAt: at('2026-11-24T17:00:00Z'), category: null },
+        // A test-course expense never counts.
+        { type: 'EXPENSE', direction: 'OUT', amount: '999999', excludeFromProfit: true, effectiveAt: at('2026-11-24T17:00:00Z'), category: null },
+      ]));
+
+    const res = await service.getPeriodMetrics({ from: day('2026-11-01'), to: day('2026-12-01'), bucket: 'week' }, NOW);
+    const cur = res.summary.current;
+    expect(cur.costs).toEqual({
+      expenses: 120000,
+      gmf: 400,
+      otherIncome: 0,
+      adjustments: 0,
+      total: 120400,
+      byCategory: [{ name: 'Infraestructura', amount: 100000 }, { name: 'Impuestos', amount: 20000 }],
+    });
+    expect(cur.realNet).toBeCloseTo(cur.calicoNet - 120400, 2);
+    expect(res.summary.previous.costs.total).toBe(20000);
+
+    const byKey = Object.fromEntries(res.buckets.map((b) => [b.key, b]));
+    expect(byKey['2026-11-16'].costs.total).toBe(100000);
+    expect(byKey['2026-11-23'].costs.total).toBe(20400);
+    expect(byKey['2026-11-23'].realNet).toBeCloseTo(byKey['2026-11-23'].calicoNet - 20400, 2);
+    expect(byKey['2026-11-02'].costs.total).toBe(0);
   });
 
   it('ranks with the Calico net of each course and keeps the tutor rating', async () => {

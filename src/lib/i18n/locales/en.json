@@ -2625,11 +2625,12 @@
         "gross": "Total charged",
         "grossSub": "Sessions {sessions} · Review sessions {events}",
         "grossSubDiscount": "Sessions {sessions} · Review sessions {events} · Coupons −{discount}",
-        "net": "Calico net",
-        "netSub": "{margin} margin on charges",
-        "netSubProjected": "{margin} margin · +{projected} still to come",
+        "net": "Real profit",
+        "netSub": "Margin {margin}",
+        "netSubProjected": "+{projected} still to come",
         "cancellation": "Cancellations",
-        "cancellationSub": "{canceled} of {total} sessions"
+        "cancellationSub": "{canceled} of {total} sessions",
+        "netSubCosts": "expenses −{costs}"
       },
       "now": {
         "activeTutors": "Right now: {count} active tutors (last {days} days)",
@@ -2637,12 +2638,12 @@
       },
       "activity": {
         "title": "Activity and earnings",
-        "subtitle": "Bars: sessions in the period (given, scheduled and canceled). Line: Calico net (sessions + review sessions); dashed, what is still to happen.",
+        "subtitle": "Bars: sessions in the period (given, scheduled and canceled). Orange line: real profit (sessions + repasos − expenses); dashed, what is still to happen. Grey line: expenses recorded that week or month.",
         "empty": "No sessions or earnings in this period.",
         "held": "Given",
         "upcoming": "Scheduled",
         "canceled": "Canceled",
-        "net": "Calico net",
+        "net": "Real profit",
         "projected": "Projected net",
         "gross": "Charged",
         "discount": "Coupon discounts",
@@ -2651,11 +2652,13 @@
         "hours": "{hours} h",
         "events": "Review sessions ({count})",
         "clickHint": "Click a bar to pick that week or month: the button below takes you to its sessions. Canceled includes rejected ones and those nobody confirmed in time.",
-        "selectedHint": "Click the same bar again to go back to the whole period."
+        "selectedHint": "Click the same bar again to go back to the whole period.",
+        "costs": "Expenses",
+        "gmf": "4x1000 tax"
       },
       "composition": {
         "title": "The period's money",
-        "subtitle": "From what was charged to Calico's net, and where that net comes from. Only what already happened.",
+        "subtitle": "From what was charged to what Calico really keeps: tutors, Wompi, and the recorded expenses (infrastructure, taxes…) on the day they were paid. Only what already happened.",
         "empty": "No income in this period yet.",
         "kinds": {
           "individual": "Individual sessions",
@@ -2674,7 +2677,12 @@
           "gross": "Total charged",
           "tutors": "Tutor payouts",
           "wompi": "Wompi fee",
-          "net": "Calico net"
+          "operatingNet": "Net from sessions and repasos",
+          "expenses": "Expenses",
+          "gmf": "4x1000 tax",
+          "otherIncome": "Other income",
+          "adjustments": "Adjustments",
+          "realNet": "Real profit"
         }
       },
       "ranking": {
@@ -2692,6 +2700,17 @@
       "tabs": {
         "summary": "Summary",
         "growth": "Repeat purchase and profitability"
+      },
+      "costs": {
+        "register": "Record expense",
+        "seeAll": "See all movements",
+        "notConfigured": "To record expenses, first set the cutoff date and the accounts in Money.",
+        "configure": "Set up",
+        "uncategorized": "Uncategorized"
+      },
+      "privacy": {
+        "show": "Show figures",
+        "hide": "Hide figures"
       }
     },
     "courses": {
@@ -4864,7 +4883,7 @@
         "required": "Fill in the account and the amount.",
         "submit": "Record",
         "kindHints": {
-          "EXPENSE": "Ads, merch, lunches, hosting… Leaving the bank adds its 4x1000.",
+          "EXPENSE": "Infrastructure (Vercel, AWS, domain), taxes, ads… Pick the category and the day it was paid: that is the week and month it counts in Metrics. If it leaves the bank, its 4x1000 is added.",
           "OTHER_INCOME": "Sponsorships or other income that is not tutoring or review sessions.",
           "TRANSFER": "Move money between Calico accounts, e.g. when Wompi pays out to the bank.",
           "ADJUSTMENT": "Fixes a difference found when reconciling with the statement.",
