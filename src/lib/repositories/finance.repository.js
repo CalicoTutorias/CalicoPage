@@ -229,6 +229,7 @@ export async function sessionPaymentSources(cutoff) {
       id: true,
       amount: true,
       tutorPayoutBase: true,
+      tutorPayoutAmount: true,
       wompiId: true,
       createdAt: true,
       proofUploadedAt: true,
@@ -249,6 +250,7 @@ export async function sessionPaymentSources(cutoff) {
     id: p.id,
     amount: Number(p.amount),
     tutorPayoutBase: toNumber(p.tutorPayoutBase),
+    tutorPayoutAmount: toNumber(p.tutorPayoutAmount),
     viaWompi: p.wompiId != null,
     // A Wompi charge is paid when it is created; a manual one when its proof arrives.
     chargedAt: p.wompiId != null ? p.createdAt : (p.proofUploadedAt ?? p.createdAt),
@@ -359,8 +361,8 @@ export async function heldSessionPayments({ from, to }) {
       },
     },
     select: {
-      amount: true, originalAmount: true, discountAmount: true, tutorPayoutBase: true, wompiId: true,
-      refundStatus: true, refundAmount: true,
+      amount: true, originalAmount: true, discountAmount: true, tutorPayoutBase: true, tutorPayoutAmount: true,
+      wompiId: true, refundStatus: true, refundAmount: true,
     },
   });
   return rows.map((p) => ({
@@ -368,6 +370,7 @@ export async function heldSessionPayments({ from, to }) {
     originalAmount: toNumber(p.originalAmount),
     discountAmount: toNumber(p.discountAmount),
     tutorPayoutBase: toNumber(p.tutorPayoutBase),
+    tutorPayoutAmount: toNumber(p.tutorPayoutAmount),
     viaWompi: p.wompiId != null,
     refunded: p.refundStatus === 'Refunded' ? Number(p.refundAmount ?? p.amount) : 0,
   }));
@@ -413,12 +416,13 @@ export async function pendingTutorShares(now = new Date()) {
       },
     },
     select: {
-      amount: true, tutorPayoutBase: true,
+      amount: true, tutorPayoutBase: true, tutorPayoutAmount: true,
       session: { select: { status: true, endTimestamp: true } },
     },
   });
   return rows.map((p) => ({
     tutorPayoutBase: Number(p.tutorPayoutBase ?? p.amount),
+    tutorPayoutAmount: toNumber(p.tutorPayoutAmount),
     happened: p.session.status === 'Completed'
       || (p.session.status === 'Accepted' && new Date(p.session.endTimestamp) < now),
   }));

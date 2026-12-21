@@ -20,6 +20,7 @@ import { countedSession, heldSession, COUNTED_SESSION_WHERE, COUNTED_EVENT_WHERE
 // ─── Helpers ────────────────────────────────────────────────────────────
 
 const toNumber = (v) => (v == null ? 0 : Number(v));
+const toNullableNumber = (v) => (v == null ? null : Number(v));
 
 // ─── KPIs ───────────────────────────────────────────────────────────────
 
@@ -59,8 +60,10 @@ export async function revenueThisMonth() {
  * service can apply the fee math from `src/shared/payments/fees.js`:
  * `amount` (charged, what Wompi's fee applies to), `originalAmount` (list
  * price), `discountAmount`, `tutorPayoutBase` (what the tutor's 85 % is
- * computed on — the list price when Calico absorbed a coupon) and
- * `viaWompi` (false for manual sessions: no gateway, no Wompi fee).
+ * computed on — the list price when Calico absorbed a coupon),
+ * `tutorPayoutAmount` (the tutor's share stored on the payment; null on rows
+ * from before it existed) and `viaWompi` (false for manual sessions: no
+ * gateway, no Wompi fee).
  */
 export async function paidPaymentsThisMonth() {
   const rows = await prisma.$queryRaw`
@@ -69,6 +72,7 @@ export async function paidPaymentsThisMonth() {
       p.original_amount::float8   AS original_amount,
       p.discount_amount::float8   AS discount_amount,
       p.tutor_payout_base::float8 AS tutor_payout_base,
+      p.tutor_payout_amount::float8 AS tutor_payout_amount,
       (p.wompi_id IS NOT NULL)    AS via_wompi
     FROM payments p
     JOIN sessions s ON s.id = p.session_id
@@ -83,6 +87,7 @@ export async function paidPaymentsThisMonth() {
     originalAmount:  toNumber(r.original_amount),
     discountAmount:  toNumber(r.discount_amount),
     tutorPayoutBase: toNumber(r.tutor_payout_base),
+    tutorPayoutAmount: toNullableNumber(r.tutor_payout_amount),
     viaWompi:        Boolean(r.via_wompi),
   }));
 }
@@ -140,6 +145,8 @@ export async function sessionsByWeek({ weeks = 12 } = {}) {
  *   listGross      Σ original_amount   — list price before coupons
  *   discount       Σ discount_amount
  *   tutorBase      Σ tutor_payout_base — base of the tutor's 85 %
+ *   tutorOwedStored   Σ tutor_payout_amount — the tutor's share stored on the rows
+ *   tutorBaseUnstored Σ tutor_payout_base of rows without it (before 2026-12-21)
  *   discountCalico Σ (tutor_payout_base − amount) — discount Calico absorbed
  *   wompiGross / wompiCount — Σ amount / count of the real Wompi charges
  *                  (manual sessions and free bookings carry no gateway fee)
@@ -152,6 +159,8 @@ export async function revenueByMonth({ months = 12 } = {}) {
       COALESCE(SUM(p.original_amount), 0)::float8              AS list_gross,
       COALESCE(SUM(p.discount_amount), 0)::float8              AS discount,
       COALESCE(SUM(p.tutor_payout_base), 0)::float8            AS tutor_base,
+      COALESCE(SUM(p.tutor_payout_amount), 0)::float8          AS tutor_owed_stored,
+      COALESCE(SUM(p.tutor_payout_base) FILTER (WHERE p.tutor_payout_amount IS NULL), 0)::float8 AS tutor_base_unstored,
       COALESCE(SUM(p.tutor_payout_base - p.amount), 0)::float8 AS discount_calico,
       COUNT(*)::int                                            AS payments_count,
       COALESCE(SUM(p.amount) FILTER (WHERE p.wompi_id IS NOT NULL AND p.amount > 0), 0)::float8 AS wompi_gross,
@@ -171,6 +180,8 @@ export async function revenueByMonth({ months = 12 } = {}) {
     listGross:      toNumber(r.list_gross),
     discount:       toNumber(r.discount),
     tutorBase:      toNumber(r.tutor_base),
+    tutorOwedStored:   toNumber(r.tutor_owed_stored),
+    tutorBaseUnstored: toNumber(r.tutor_base_unstored),
     discountCalico: toNumber(r.discount_calico),
     paymentsCount:  toNumber(r.payments_count),
     wompiGross:     toNumber(r.wompi_gross),
@@ -192,6 +203,8 @@ const PAID_BY_SESSION = (raw) => raw`
          SUM(p.original_amount)                          AS list_gross,
          SUM(p.discount_amount)                          AS discount,
          SUM(p.tutor_payout_base)                        AS tutor_base,
+         SUM(p.tutor_payout_amount)                      AS tutor_owed_stored,
+         SUM(p.tutor_payout_base) FILTER (WHERE p.tutor_payout_amount IS NULL) AS tutor_base_unstored,
          SUM(p.tutor_payout_base - p.amount)             AS discount_calico,
          COUNT(*)                                        AS payments_count,
          SUM(p.amount) FILTER (WHERE p.wompi_id IS NOT NULL AND p.amount > 0) AS wompi_gross,
@@ -205,6 +218,8 @@ const MONEY_COLUMNS = (raw) => raw`
   COALESCE(SUM(pay.list_gross), 0)::float8      AS list_gross,
   COALESCE(SUM(pay.discount), 0)::float8        AS discount,
   COALESCE(SUM(pay.tutor_base), 0)::float8      AS tutor_base,
+  COALESCE(SUM(pay.tutor_owed_stored), 0)::float8   AS tutor_owed_stored,
+  COALESCE(SUM(pay.tutor_base_unstored), 0)::float8 AS tutor_base_unstored,
   COALESCE(SUM(pay.discount_calico), 0)::float8 AS discount_calico,
   COALESCE(SUM(pay.payments_count), 0)::int     AS payments_count,
   COALESCE(SUM(pay.wompi_gross), 0)::float8     AS wompi_gross,
@@ -215,6 +230,8 @@ const moneyOf = (r) => ({
   listGross:      toNumber(r.list_gross),
   discount:       toNumber(r.discount),
   tutorBase:      toNumber(r.tutor_base),
+  tutorOwedStored:   toNumber(r.tutor_owed_stored),
+  tutorBaseUnstored: toNumber(r.tutor_base_unstored),
   discountCalico: toNumber(r.discount_calico),
   paymentsCount:  toNumber(r.payments_count),
   wompiGross:     toNumber(r.wompi_gross),
@@ -400,6 +417,7 @@ const HISTORY_SELECT = {
       originalAmount:  true,
       discountAmount:  true,
       tutorPayoutBase: true,
+      tutorPayoutAmount: true,
       status:          true,
       createdAt:       true,
       wompiId:         true,
@@ -425,6 +443,7 @@ async function sessionPage({ where, orderBy, select, limit, offset }) {
         originalAmount:  toNumber(p.originalAmount),
         discountAmount:  toNumber(p.discountAmount),
         tutorPayoutBase: toNumber(p.tutorPayoutBase),
+        tutorPayoutAmount: toNullableNumber(p.tutorPayoutAmount),
         status:          p.status,
         createdAt:       p.createdAt,
         viaWompi:        p.wompiId != null, // the id itself never leaves the repository

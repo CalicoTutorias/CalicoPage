@@ -28,6 +28,14 @@ import {
 } from "@/shared/payments/fees";
 
 
+/**
+ * The tutor's share of one payment: `tutorOwed`, stored on the payment when it
+ * was created (GET /api/payments/tutor/:id). A cached response from before it
+ * was served falls back to the share of the payout base (fees.js).
+ */
+const owedOf = (p) =>
+  p.tutorOwed != null ? Number(p.tutorOwed) || 0 : tutorPayout(Number(p.tutorPayoutBase ?? p.amount) || 0);
+
 /** Badge colour of each tutorPayoutState (see src/lib/payments/tutor-payout-state.js). */
 const PAYOUT_BADGE = {
   paid: "completed",
@@ -436,12 +444,11 @@ export default function TutorStatistics() {
         } else {
           key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
         }
-        groups[key] = (groups[key] || 0) + (Number(p.tutorPayoutBase ?? p.amount) || 0);
+        groups[key] = (groups[key] || 0) + owedOf(p);
       });
       const timeRange = buildTimeRange(period.start, period.end, granularity);
-      // tutorPayout() applied per bucket on the summed base — same order of
-      // operations as shareInState(), so chart total === totalEarnings card.
-      return timeRange.map((t) => ({ period: t.label, earnings: tutorPayout(groups[t.key] || 0) }));
+      // Same per-payment shares as shareInState(), so chart total === totalEarnings card.
+      return timeRange.map((t) => ({ period: t.label, earnings: groups[t.key] || 0 }));
     },
     [getTimeGranularity, buildTimeRange]
   );
@@ -488,16 +495,12 @@ export default function TutorStatistics() {
       // server with the same rule as the admin's "Pagos a tutores": what was
       // already transferred, and what is owed because the student paid and the
       // session happened. Sessions still to come or canceled count for neither.
-      // The tutor's share comes from the canonical fee math in
-      // src/shared/payments/fees.js — never re-implement the percentage inline.
-      // `tutorPayoutBase` is what the tutor's share is computed on: the list
-      // price when Calico absorbed a coupon, the charged amount otherwise.
+      // The tutor's share is the one stored on each payment (owedOf) — never
+      // re-implement the percentage inline.
       const shareInState = (state) =>
-        tutorPayout(
-          confirmed
-            .filter((p) => p.tutorPayoutState === state)
-            .reduce((sum, p) => sum + (Number(p.tutorPayoutBase ?? p.amount) || 0), 0)
-        );
+        confirmed
+          .filter((p) => p.tutorPayoutState === state)
+          .reduce((sum, p) => sum + owedOf(p), 0);
       const received = shareInState("paid");
       const nextPayment = shareInState("owed");
       const totalEarnings = received + nextPayment;
@@ -532,7 +535,7 @@ export default function TutorStatistics() {
             p.course ||
             t("tutorStats.transactions.courseFallback", { defaultValue: "General" });
           const studentDisplay = p.studentEmail || p.studentName || "";
-          const amount = tutorPayout(Number(p.tutorPayoutBase ?? p.amount) || 0);
+          const amount = owedOf(p);
           return {
             id: `${p.wompiTransactionId || ""}-${date?.toISOString?.() || ""}`,
             date,

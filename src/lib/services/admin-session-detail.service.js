@@ -124,8 +124,9 @@ function groupInfo(session) {
 
 /**
  * One payment with its price breakdown: list price split into base and group
- * surcharge, the discount, what was charged and where it went (tutor 85 %,
- * Wompi fee, Calico net) — computed by fees.js, the single source of truth.
+ * surcharge, the discount, what was charged and where it went (the tutor's
+ * share stored on the payment, Wompi fee, Calico net) — computed by fees.js,
+ * the single source of truth.
  */
 function serializePayment(p) {
   const viaWompi = Boolean(p.wompiId);
@@ -134,6 +135,7 @@ function serializePayment(p) {
     originalAmount: p.originalAmount,
     discountAmount: p.discountAmount,
     tutorPayoutBase: p.tutorPayoutBase,
+    tutorPayoutAmount: p.tutorPayoutAmount,
     viaWompi,
   });
   const groupSurcharge = toNum(p.groupSurcharge);

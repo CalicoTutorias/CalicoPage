@@ -394,6 +394,7 @@ export async function findAdminDetailById(id) {
           discountAmount: true,
           groupSurcharge: true,
           tutorPayoutBase: true,
+          tutorPayoutAmount: true,
           tutorPayoutStatus: true,
           packageId: true,
           couponId: true,

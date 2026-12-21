@@ -9,6 +9,7 @@
  */
 
 import prisma from '../prisma';
+import { tutorOwedFor } from '@/shared/payments/fees';
 import { paymentTypeOf } from '../payments/payment-type';
 import { COUNTED_SESSION_WHERE } from './metrics-exclusions';
 
@@ -75,6 +76,7 @@ export async function findPayments({ payout = 'pending', type = 'all', limit = 2
         originalAmount: true,
         discountAmount: true,
         tutorPayoutBase: true,
+        tutorPayoutAmount: true,
         wompiId: true,
         createdAt: true,
         tutorPayoutStatus: true,
@@ -126,12 +128,13 @@ export async function findPayments({ payout = 'pending', type = 'all', limit = 2
 /**
  * Aggregated by tutor — what the weekly digest needs.
  * Returns `[{ tutor, totalGross, totalListGross, totalDiscount, totalTutorBase,
- *             wompiGross, wompiCount, typeCounts, sessions, paymentsCount, paymentIds }]`.
+ *             totalTutorOwed, wompiGross, wompiCount, typeCounts, sessions,
+ *             paymentsCount, paymentIds }]`.
  *
  * `totalGross` sums `payments.amount` (charged); `totalTutorBase` sums
- * `tutor_payout_base`, which is what the tutor share (85% by default — see
- * `src/shared/payments/fees.js`) is computed on in the service via
- * `tutorPayout()`, so the percentage lives in one place. `wompiGross` /
+ * `tutor_payout_base`; `totalTutorOwed` sums what each payment owes the
+ * tutor (`tutorOwedFor` in `src/shared/payments/fees.js`: the share stored on
+ * the row, or 85 % of its base for rows from before it). `wompiGross` /
  * `wompiCount` cover only real Wompi charges: nothing else pays the gateway fee.
  * `sessions` lists what is being paid for, oldest tutoring session first.
  */
@@ -144,6 +147,7 @@ export async function aggregatePendingByTutor({ now = new Date() } = {}) {
       originalAmount: true,
       discountAmount: true,
       tutorPayoutBase: true,
+      tutorPayoutAmount: true,
       tutorId: true,
       wompiId: true,
       session: {
@@ -172,6 +176,7 @@ export async function aggregatePendingByTutor({ now = new Date() } = {}) {
       totalListGross: 0,
       totalDiscount: 0,
       totalTutorBase: 0,
+      totalTutorOwed: 0,
       wompiGross: 0,
       wompiCount: 0,
       typeCounts: { wompi: 0, manual: 0, courtesy: 0 },
@@ -188,6 +193,7 @@ export async function aggregatePendingByTutor({ now = new Date() } = {}) {
     entry.totalListGross += Number(p.originalAmount ?? p.amount);
     entry.totalDiscount  += Number(p.discountAmount ?? 0);
     entry.totalTutorBase += Number(p.tutorPayoutBase ?? p.amount);
+    entry.totalTutorOwed += tutorOwedFor(p);
     if (p.wompiId && Number(p.amount) > 0) {
       entry.wompiGross += Number(p.amount);
       entry.wompiCount += 1;
@@ -226,6 +232,7 @@ export async function findManualAwaitingProof({ now = new Date() } = {}) {
       id: true,
       amount: true,
       tutorPayoutBase: true,
+      tutorPayoutAmount: true,
       tutor: { select: { id: true, name: true, email: true } },
       session: {
         select: {

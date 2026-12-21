@@ -203,6 +203,10 @@ export async function courseProfitability({ days = 90 } = {}) {
       COALESCE(SUM(p.original_amount), 0)::float8             AS list_gross,
       COALESCE(SUM(p.discount_amount), 0)::float8             AS discount,
       COALESCE(SUM(p.tutor_payout_base), 0)::float8           AS tutor_base,
+      -- The tutor's share stored on each payment; rows from before it existed
+      -- (tutor_payout_amount NULL) give their base and fees.js applies the rate.
+      COALESCE(SUM(p.tutor_payout_amount), 0)::float8         AS tutor_owed_stored,
+      COALESCE(SUM(p.tutor_payout_base) FILTER (WHERE p.tutor_payout_amount IS NULL), 0)::float8 AS tutor_base_unstored,
       COALESCE(SUM(p.tutor_payout_base - p.amount), 0)::float8 AS discount_calico,
       COUNT(DISTINCT s.id)::int                               AS sessions,
       -- Only real Wompi charges carry the gateway fee (manual sessions don't).
@@ -227,6 +231,8 @@ export async function courseProfitability({ days = 90 } = {}) {
     listGross:      toNumber(r.list_gross),
     discount:       toNumber(r.discount),
     tutorBase:      toNumber(r.tutor_base),
+    tutorOwedStored:   toNumber(r.tutor_owed_stored),
+    tutorBaseUnstored: toNumber(r.tutor_base_unstored),
     discountCalico: toNumber(r.discount_calico),
     sessions:       toNumber(r.sessions),
     wompiGross:     toNumber(r.wompi_gross),

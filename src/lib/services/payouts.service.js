@@ -12,7 +12,7 @@ import { eventTutorBalances, invalidateAllMetrics } from './admin-metrics.servic
 import { resolveTransfer } from './finance-transfer.service';
 import * as s3 from '../s3';
 import { isFinanceProofKey } from '@/shared/finance/finance-proof';
-import { tutorPayout, aggregateFinancialsFromTotals, paymentBreakdown } from '@/shared/payments/fees';
+import { tutorOwedFor, aggregateFinancialsFromTotals, paymentBreakdown } from '@/shared/payments/fees';
 import { paymentTypeOf } from '../payments/payment-type';
 
 const { ADMIN_ACTIONS } = auditService;
@@ -26,9 +26,10 @@ class DomainError extends Error {
 
 /**
  * Aggregated weekly digest. For each tutor with pending payouts:
- *   - sum of what we owe: tutor share (`tutorPayout()` — 85% by default) of
- *     the tutor payout BASE, not of the charged amount, so a coupon Calico
- *     absorbed never shrinks the tutor's transfer
+ *   - sum of what we owe: the tutor's share stored on each payment
+ *     (`tutorOwedFor()`; 85 % of the payout BASE for rows from before it was
+ *     stored), never of the charged amount, so a coupon Calico absorbed never
+ *     shrinks the tutor's transfer
  *   - count of payments / sessions
  *   - their llave (or null if missing — UI flags this)
  *   - the list of payment IDs to mark as paid
@@ -43,7 +44,7 @@ export async function listPendingPayoutsByTutor() {
 
   const enriched = groups.map((g) => {
     const tutorBase = g.totalTutorBase ?? g.totalGross;
-    const owed = tutorPayout(tutorBase);
+    const owed = g.totalTutorOwed;
     return {
       tutor: g.tutor,
       llave: g.tutor.tutorProfile?.llave ?? null,
@@ -72,6 +73,7 @@ export async function listPendingPayoutsByTutor() {
     gross:      sumBy((g) => g.totalGross),
     count:      paymentsCount,
     tutorBase:  sumBy((g) => g.totalTutorBase ?? g.totalGross),
+    tutorOwed:  sumBy((g) => g.totalTutorOwed),
     listGross:  sumBy((g) => g.totalListGross ?? g.totalGross),
     wompiGross: sumBy((g) => g.wompiGross),
     wompiCount: sumBy((g) => g.wompiCount),
@@ -108,7 +110,7 @@ function toAwaitingProofRow(p) {
     course: p.session.course,
     tutor: p.tutor,
     gross: Number(p.amount),
-    tutorOwed: Number(tutorPayout(p.tutorPayoutBase ?? p.amount).toFixed(2)),
+    tutorOwed: Number(tutorOwedFor(p).toFixed(2)),
   };
 }
 
@@ -191,9 +193,9 @@ export async function markPayoutAsPaid({ paymentId, adminId, note, accountId, pa
       accountId: transfer.accountId,
       paidAt: transfer.paidAt,
       gross: Number(updated.amount),
-      // What was actually transferred (85 % of the payout base), so the audit
-      // row is reproducible even if the fee model changes later.
-      tutorOwed: Number(tutorPayout(updated.tutorPayoutBase ?? updated.amount).toFixed(2)),
+      // What was actually transferred (the share stored on the payment), so
+      // the audit row is reproducible even if the fee model changes later.
+      tutorOwed: Number(tutorOwedFor(updated).toFixed(2)),
     },
     request,
   });

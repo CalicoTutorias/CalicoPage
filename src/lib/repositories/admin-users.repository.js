@@ -76,11 +76,11 @@ export async function studentSessionStats(userId) {
 /**
  * Paid-payment totals for the user, both as a paying student (spent = what
  * they were actually charged, plus the coupon discounts they got) and as a
- * tutor (earned = Σ tutor_payout_base, the base of their 85 %, so a coupon
- * Calico absorbed doesn't shrink what the tutor is owed). The 85 % share is
- * applied in the service via fees.js — this only returns bases.
+ * tutor. What the tutor earned comes in two sums per bucket, for fees.js
+ * `tutorOwedFromTotals`: the share stored on each payment
+ * (tutor_payout_amount) and, for rows from before it existed, their base.
  *
- * `earned_gross_pending` uses the same definition as the payouts queue
+ * The pending bucket uses the same definition as the payouts queue
  * (paid + payout pending + session Completed), so "Por transferir" here
  * matches what the payouts page will actually pay.
  */
@@ -95,18 +95,26 @@ export async function financialStats(userId) {
         WHERE student_id = ${userId} AND status = 'paid')::int                               AS spent_payments,
       (SELECT COUNT(*) FROM payments
         WHERE tutor_id = ${userId} AND status = 'paid')::int                                 AS earned_payments,
-      (SELECT COALESCE(SUM(p.tutor_payout_base), 0) FROM payments p
-        JOIN sessions s ON s.id = p.session_id
-        WHERE p.tutor_id = ${userId} AND p.status = 'paid'
-          AND p.tutor_payout_status = 'pending'
-          -- Same rule as payouts.repository.payableSessionWhere.
-          AND (s.status = 'Completed' OR (s.status = 'Accepted' AND s.end_timestamp < NOW()))
-          AND ${countedSession('s')})::float8                                                AS earned_gross_pending,
-      (SELECT COALESCE(SUM(p.tutor_payout_base), 0) FROM payments p
-        JOIN sessions s ON s.id = p.session_id
-        WHERE p.tutor_id = ${userId} AND p.status = 'paid'
-          AND p.tutor_payout_status = 'paid'
-          AND ${countedSession('s')})::float8                                                AS earned_gross_paid_out;
+      e.pending_stored, e.pending_unstored_base, e.paid_out_stored, e.paid_out_unstored_base
+    FROM (
+      SELECT
+        COALESCE(SUM(p.tutor_payout_amount) FILTER (WHERE payable), 0)::float8                AS pending_stored,
+        COALESCE(SUM(p.tutor_payout_base)
+          FILTER (WHERE payable AND p.tutor_payout_amount IS NULL), 0)::float8               AS pending_unstored_base,
+        COALESCE(SUM(p.tutor_payout_amount) FILTER (WHERE paid_out), 0)::float8               AS paid_out_stored,
+        COALESCE(SUM(p.tutor_payout_base)
+          FILTER (WHERE paid_out AND p.tutor_payout_amount IS NULL), 0)::float8              AS paid_out_unstored_base
+      FROM payments p
+      JOIN sessions s ON s.id = p.session_id
+      CROSS JOIN LATERAL (SELECT
+        -- Same rule as payouts.repository.payableSessionWhere.
+        (p.tutor_payout_status = 'pending'
+          AND (s.status = 'Completed' OR (s.status = 'Accepted' AND s.end_timestamp < NOW()))) AS payable,
+        (p.tutor_payout_status = 'paid')                                                     AS paid_out
+      ) b
+      WHERE p.tutor_id = ${userId} AND p.status = 'paid'
+        AND ${countedSession('s')}
+    ) e;
   `;
   const r = rows[0] || {};
   return {
@@ -114,8 +122,8 @@ export async function financialStats(userId) {
     spentDiscount:     toNumber(r.spent_discount),
     spentPayments:     toNumber(r.spent_payments),
     earnedPayments:    toNumber(r.earned_payments),
-    earnedGrossPending: toNumber(r.earned_gross_pending),
-    earnedGrossPaidOut: toNumber(r.earned_gross_paid_out),
+    earnedPending: { stored: toNumber(r.pending_stored), unstoredBase: toNumber(r.pending_unstored_base) },
+    earnedPaidOut: { stored: toNumber(r.paid_out_stored), unstoredBase: toNumber(r.paid_out_unstored_base) },
   };
 }
 

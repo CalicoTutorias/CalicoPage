@@ -15,7 +15,7 @@
  * Fee math lives in src/shared/payments/fees.js — never re-implemented here.
  */
 
-import { tutorPayout, wompiFee } from '@/shared/payments/fees';
+import { tutorOwedFor, wompiFee } from '@/shared/payments/fees';
 
 export const ENTRY_TYPES = Object.freeze({
   OPENING_BALANCE: 'OPENING_BALANCE',
@@ -106,7 +106,7 @@ const auto = (fields) => ({
 
 /**
  * Projected entries of one session payment row:
- *   { id, amount, tutorPayoutBase, viaWompi, chargedAt, excluded,
+ *   { id, amount, tutorPayoutBase, tutorPayoutAmount, viaWompi, chargedAt, excluded,
  *     tutorId, tutorPayoutStatus, tutorPayoutAt, tutorPayoutAccountId,
  *     refundStatus, refundAmount, refundedAt, refundAccountId }
  * Only events on/after `cutoff` produce entries.
@@ -134,7 +134,8 @@ export function sessionPaymentEntries(row, { cutoff, accounts }) {
   }
 
   if (row.tutorPayoutStatus === 'paid' && at(row.tutorPayoutAt)) {
-    const owed = money(tutorPayout(row.tutorPayoutBase ?? row.amount));
+    // The share stored on the payment (85 % of the base for older rows).
+    const owed = money(tutorOwedFor(row));
     if (owed > 0) {
       out.push(auto({
         type: ENTRY_TYPES.TUTOR_PAYOUT, direction: 'OUT', amount: owed,

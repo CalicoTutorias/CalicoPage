@@ -24,6 +24,10 @@ const {
   aggregateFinancials,
   aggregateFinancialsFromTotals,
   breakEvenPrice,
+  paymentBreakdown,
+  tutorPayoutAmount,
+  tutorOwedFor,
+  tutorOwedFromTotals,
 } = require('@/shared/payments/fees');
 
 describe('rate constants', () => {
@@ -292,5 +296,61 @@ describe('manual payments (no Wompi transaction)', () => {
   it('aggregateFinancialsFromTotals without wompi totals keeps the legacy all-Wompi math', () => {
     const out = aggregateFinancialsFromTotals({ gross: 100000, count: 1 });
     expect(out.wompiFeeTotal).toBeCloseTo(3986.5, 2);
+  });
+});
+
+// Plan 2027-1, F0: each payment stores the tutor's share when it is created
+// (payments.tutor_payout_amount), so a later change of the rate never moves
+// what an old payment owes. Rows from before the column fall back to 85 %.
+describe('stored tutor share (payments.tutor_payout_amount)', () => {
+  it('tutorPayoutAmount is 85 % of the base, rounded to the cent', () => {
+    expect(tutorPayoutAmount(45000)).toBe(38250);
+    expect(tutorPayoutAmount(62437)).toBe(53071.45);
+    expect(tutorPayoutAmount('75000.00')).toBe(63750);
+    expect(tutorPayoutAmount(null)).toBe(0);
+    expect(tutorPayoutAmount(100.01)).toBe(85.01); // 85.0085 → cent
+  });
+
+  it('tutorOwedFor reads the stored share as is, whatever the rate', () => {
+    expect(tutorOwedFor({ amount: 100000, tutorPayoutBase: 100000, tutorPayoutAmount: 80000 })).toBe(80000);
+    expect(tutorOwedFor({ amount: 0, tutorPayoutBase: 35000, tutorPayoutAmount: '29750.00' })).toBe(29750);
+  });
+
+  it('tutorOwedFor falls back to 85 % of the base, else of the amount, when nothing was stored', () => {
+    expect(tutorOwedFor({ amount: 49500, tutorPayoutBase: 55000, tutorPayoutAmount: null })).toBeCloseTo(46750, 6);
+    expect(tutorOwedFor({ amount: 40000 })).toBeCloseTo(34000, 6);
+    expect(tutorOwedFor(50000)).toBeCloseTo(42500, 6);
+  });
+
+  it('tutorOwedFromTotals adds the stored sums and 85 % of the bases without one', () => {
+    expect(tutorOwedFromTotals({ stored: 80000, unstoredBase: 10000 })).toBeCloseTo(88500, 6);
+    expect(tutorOwedFromTotals({ stored: '42500', unstoredBase: '0' })).toBe(42500);
+    expect(tutorOwedFromTotals()).toBe(0);
+  });
+
+  it('aggregateFinancials and paymentBreakdown use the stored share', () => {
+    const rows = [
+      { amount: 100000, tutorPayoutBase: 100000, tutorPayoutAmount: 80000, viaWompi: false },
+      { amount: 50000, tutorPayoutBase: 50000, viaWompi: false }, // older row: 42 500
+    ];
+    const agg = aggregateFinancials(rows);
+    expect(agg.tutorPayout).toBe(122500);
+    expect(agg.calicoNet).toBe(27500);
+    expect(paymentBreakdown(rows[0]).tutorOwed).toBe(80000);
+    expect(paymentBreakdown(rows[0]).calicoNet).toBe(20000);
+  });
+
+  it('a stored share equal to 85 % gives exactly the figures of the old math', () => {
+    const base = [{ amount: 49500, originalAmount: 55000, discountAmount: 5500, tutorPayoutBase: 55000 }];
+    const stored = [{ ...base[0], tutorPayoutAmount: tutorPayoutAmount(55000) }];
+    expect(aggregateFinancials(stored)).toEqual(aggregateFinancials(base));
+  });
+
+  it('aggregateFinancialsFromTotals takes tutorOwed over the share of tutorBase', () => {
+    const out = aggregateFinancialsFromTotals({ gross: 100000, count: 1, tutorBase: 100000, tutorOwed: 80000, wompiGross: 0, wompiCount: 0 });
+    expect(out.tutorPayout).toBe(80000);
+    expect(out.calicoNet).toBe(20000);
+    const legacy = aggregateFinancialsFromTotals({ gross: 100000, count: 1, tutorBase: 100000, wompiGross: 0, wompiCount: 0 });
+    expect(legacy.tutorPayout).toBe(85000);
   });
 });

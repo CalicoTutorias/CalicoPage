@@ -33,6 +33,7 @@ function moneySnapshot(payment) {
     originalAmount: toNumber(payment.originalAmount),
     discountAmount: toNumber(payment.discountAmount),
     tutorPayoutBase: toNumber(payment.tutorPayoutBase),
+    tutorPayoutAmount: payment.tutorPayoutAmount == null ? null : toNumber(payment.tutorPayoutAmount),
     couponId: payment.couponId ?? null,
     wompiId: payment.wompiId ?? null,
     status: payment.status,

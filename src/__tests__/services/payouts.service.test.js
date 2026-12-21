@@ -90,6 +90,7 @@ describe('listPendingPayoutsByTutor', () => {
       {
         tutor: { id: 'tA', name: 'Ana', tutorProfile: { llave: 'ana@nequi' } },
         totalGross: 200000,
+        totalTutorOwed: 170000,
         wompiGross: 200000,
         wompiCount: 2,
         typeCounts: { wompi: 2, manual: 0, courtesy: 0 },
@@ -99,6 +100,7 @@ describe('listPendingPayoutsByTutor', () => {
       {
         tutor: { id: 'tB', name: 'Beto', tutorProfile: null },
         totalGross: 50000,
+        totalTutorOwed: 42500,
         wompiGross: 50000,
         wompiCount: 1,
         typeCounts: { wompi: 1, manual: 0, courtesy: 0 },
@@ -108,13 +110,35 @@ describe('listPendingPayoutsByTutor', () => {
     ]);
   });
 
-  it('computes each tutor owed as 85% of their gross', async () => {
+  it('owes each tutor what the repository summed from the payments', async () => {
     const { groups } = await service.listPendingPayoutsByTutor();
 
     const ana = groups.find((g) => g.tutor.id === 'tA');
     const beto = groups.find((g) => g.tutor.id === 'tB');
     expect(ana.tutorOwed).toBeCloseTo(170000, 2);  // 85% of 200000
     expect(beto.tutorOwed).toBeCloseTo(42500, 2);   // 85% of 50000
+  });
+
+  it('test_should_use_the_stored_share_instead_of_recomputing_it_from_the_base', async () => {
+    repo.aggregatePendingByTutor.mockResolvedValue([
+      {
+        tutor: { id: 'tA', name: 'Ana', tutorProfile: null },
+        totalGross: 100000,
+        totalTutorBase: 100000,
+        totalTutorOwed: 80000, // a payment written under another rate keeps its amount
+        wompiGross: 0,
+        wompiCount: 0,
+        typeCounts: { wompi: 0, manual: 1, courtesy: 0 },
+        paymentsCount: 1,
+        paymentIds: ['p1'],
+      },
+    ]);
+
+    const { groups, totals } = await service.listPendingPayoutsByTutor();
+
+    expect(groups[0].tutorOwed).toBe(80000);
+    expect(totals.tutorOwed).toBe(80000);
+    expect(totals.calicoNet).toBe(20000);
   });
 
   it('sorts tutors by amount owed, descending', async () => {
@@ -144,6 +168,7 @@ describe('listPendingPayoutsByTutor', () => {
       {
         tutor: { id: 'tA', name: 'Ana', tutorProfile: null },
         totalGross: 200000,
+        totalTutorOwed: 170000,
         wompiGross: 100000,
         wompiCount: 1,
         typeCounts: { wompi: 1, manual: 1, courtesy: 0 },
@@ -165,6 +190,7 @@ describe('listPendingPayoutsByTutor', () => {
       {
         tutor: { id: 'tA', name: 'Ana', tutorProfile: null },
         totalGross: 50000,
+        totalTutorOwed: 42500,
         wompiGross: 50000,
         wompiCount: 1,
         typeCounts: { wompi: 1, manual: 0, courtesy: 0 },
@@ -184,6 +210,7 @@ describe('listPendingPayoutsByTutor', () => {
       {
         tutor: { id: 'tA', name: 'Ana', tutorProfile: null },
         totalGross: 75000,
+        totalTutorOwed: 63750,
         wompiGross: 0,
         wompiCount: 0,
         typeCounts: { wompi: 0, manual: 1, courtesy: 0 },

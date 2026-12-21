@@ -16,7 +16,7 @@ import prisma from '../prisma';
 import * as statsRepo from '../repositories/admin-users.repository';
 import * as studentReviewRepo from '../repositories/student-review.repository';
 import * as reviewRepo from '../repositories/review.repository';
-import { tutorPayout } from '@/shared/payments/fees';
+import { tutorOwedFromTotals } from '@/shared/payments/fees';
 
 // Allow-list of safe identity fields for list rows. studentRating /
 // studentRatingCount are private app-wide but deliberately visible here:
@@ -289,9 +289,9 @@ export async function getUserProfile(userId) {
         ...tutorStats,
         // What the tutor sees as total earnings: paid out + owed. Sessions canceled
         // or still to come are not earned yet, even if the student paid them.
-        earned:        Number(tutorPayout(financial.earnedGrossPaidOut + financial.earnedGrossPending).toFixed(2)),
-        earnedPending: Number(tutorPayout(financial.earnedGrossPending).toFixed(2)),
-        paidOut:       Number(tutorPayout(financial.earnedGrossPaidOut).toFixed(2)),
+        earned:        Number((tutorOwedFromTotals(financial.earnedPaidOut) + tutorOwedFromTotals(financial.earnedPending)).toFixed(2)),
+        earnedPending: Number(tutorOwedFromTotals(financial.earnedPending).toFixed(2)),
+        paidOut:       Number(tutorOwedFromTotals(financial.earnedPaidOut).toFixed(2)),
         payments:      financial.earnedPayments,
         reviewsReceived: user._count?.reviewsReceived ?? 0,
       },

@@ -43,9 +43,9 @@ export async function GET(request) {
       orderBy: { createdAt: 'desc' },
     });
 
-    // `amount` is what the student was charged; `tutorPayoutBase` is what the
-    // tutor's share is computed on (the list price when Calico absorbed a
-    // coupon). The statistics page applies tutorPayout() to the base.
+    // `amount` is what the student was charged; `tutorOwed` is the tutor's
+    // share stored on the payment (fees.js tutorOwedFor: 85 % of the base,
+    // the list price when Calico absorbed a coupon, for older rows).
     // `tutorPayoutState` says where the tutor's money stands; the admin's note
     // on the transfer stays out, as in GET /api/payments/[id].
     const now = new Date();

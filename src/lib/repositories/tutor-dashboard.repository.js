@@ -32,6 +32,7 @@ export async function findTutorPayments(tutorId, { courseId = null } = {}) {
       id: true,
       amount: true,
       tutorPayoutBase: true,
+      tutorPayoutAmount: true,
       status: true,
       tutorPayoutStatus: true,
       session: {

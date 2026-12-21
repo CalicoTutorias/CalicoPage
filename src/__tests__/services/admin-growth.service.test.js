@@ -184,6 +184,7 @@ describe('getCourseProfitability', () => {
       {
         id: 'course-1', code: 'ISIS3710', name: 'Web',
         gross: 100000, paymentsCount: 1, sessions: 2,
+        tutorOwedStored: 85000, tutorBaseUnstored: 0,
         listPrice: null, basePrice: 50000,
       },
     ]);
@@ -205,6 +206,7 @@ describe('getCourseProfitability', () => {
       {
         id: 'course-2', code: 'LOW1000', name: 'Cheap',
         gross: 1000, paymentsCount: 1, sessions: 1,
+        tutorOwedStored: 0, tutorBaseUnstored: 1000, // written before the stored share
         listPrice: 1000, basePrice: 1000,
       },
     ]);
@@ -220,6 +222,7 @@ describe('getCourseProfitability', () => {
       {
         id: 'course-3', code: 'X', name: 'X',
         gross: 0, paymentsCount: 0, sessions: 0,
+        tutorOwedStored: 0, tutorBaseUnstored: 0,
         listPrice: null, basePrice: null,
       },
     ]);

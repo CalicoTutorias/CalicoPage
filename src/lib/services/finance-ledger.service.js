@@ -24,7 +24,7 @@ import * as s3 from '../s3';
 import * as auditService from './admin-audit.service';
 import { eventFinance, invalidateAllMetrics } from './admin-metrics.service';
 import { listEventPayouts, listPendingPayoutsByTutor } from './payouts.service';
-import { aggregateFinancials, tutorPayout, wompiFee } from '@/shared/payments/fees';
+import { aggregateFinancials, tutorOwedFor, wompiFee } from '@/shared/payments/fees';
 import {
   ENTRY_TYPES,
   MANUAL_ENTRY_KINDS,
@@ -503,7 +503,7 @@ export async function getSummary({ from, to, now = new Date() } = {}) {
   const cash = money(accounts.reduce((acc, a) => acc + a.balance, 0));
 
   const sessionsOwed = money(sessionPayouts.totals.tutorOwed ?? 0);
-  const sessionsUpcoming = money(shares.filter((s) => !s.happened).reduce((acc, s) => acc + tutorPayout(s.tutorPayoutBase), 0));
+  const sessionsUpcoming = money(shares.filter((s) => !s.happened).reduce((acc, s) => acc + tutorOwedFor(s), 0));
 
   const [period, sinceCutoff] = await Promise.all([
     profitOf({ from: clampFrom(periodFrom), to: periodTo, now }),

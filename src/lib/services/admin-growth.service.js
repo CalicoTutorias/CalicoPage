@@ -11,7 +11,7 @@
  */
 
 import * as repo from '../repositories/admin-growth.repository';
-import { aggregateFinancialsFromTotals, breakEvenPrice } from '@/shared/payments/fees';
+import { aggregateFinancialsFromTotals, breakEvenPrice, tutorOwedFromTotals } from '@/shared/payments/fees';
 
 // ─── In-memory cache (same pattern as admin-metrics.service) ───────────────
 
@@ -135,6 +135,7 @@ export async function getCourseProfitability({ days = 90 } = {}) {
         gross: r.gross,
         count: r.paymentsCount,
         tutorBase: r.tutorBase,
+        tutorOwed: tutorOwedFromTotals({ stored: r.tutorOwedStored, unstoredBase: r.tutorBaseUnstored }),
         listGross: r.listGross,
         discountCalico: r.discountCalico,
         wompiGross: r.wompiGross,

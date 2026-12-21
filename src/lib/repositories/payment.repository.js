@@ -6,6 +6,7 @@
  */
 
 import prisma from '../prisma';
+import { tutorPayoutAmount } from '@/shared/payments/fees';
 import * as couponRepo from './coupon.repository';
 
 // A manual session's payment proof is admin-only, and these reads reach the
@@ -18,6 +19,7 @@ const OMIT_PROOF = { proofS3Key: true, proofUploadedAt: true };
  * Build the row for a payment. The money breakdown (see the Payment model)
  * defaults to the no-coupon case: originalAmount = tutorPayoutBase = amount,
  * discountAmount = 0. Callers that applied a coupon pass all four fields.
+ * The tutor's share is fixed here, once, from the base (fees.js).
  */
 function buildPaymentData({
   sessionId,
@@ -33,15 +35,17 @@ function buildPaymentData({
   status = 'pending',
   wompiId = null,
 }) {
+  const base = tutorPayoutBase ?? amount;
   return {
     sessionId,
     studentId,
     tutorId,
     amount,
-    originalAmount:  originalAmount  ?? amount,
-    discountAmount:  discountAmount  ?? 0,
-    tutorPayoutBase: tutorPayoutBase ?? amount,
-    groupSurcharge:  groupSurcharge  ?? 0,
+    originalAmount:    originalAmount  ?? amount,
+    discountAmount:    discountAmount  ?? 0,
+    tutorPayoutBase:   base,
+    tutorPayoutAmount: tutorPayoutAmount(base),
+    groupSurcharge:    groupSurcharge  ?? 0,
     couponId,
     packageId,
     status,
@@ -311,7 +315,9 @@ export async function moveTutorPaymentToEarning(tutorId, amount) {
  * real charge collected by Wompi under `wompiId`, atomically:
  *   amount = tutorPayoutBase = originalAmount, discountAmount 0, couponId
  *   null, wompiId linked; the coupon redemption is RELEASED and detached so
- *   the coupon no longer counts as a discount Calico absorbed.
+ *   the coupon no longer counts as a discount Calico absorbed. The base can
+ *   change (a shared 100 % coupon left it at 0), so the tutor's share is
+ *   fixed again from the list price.
  * The caller has already verified the transaction with Wompi.
  *
  * @returns {Promise<{ payment: object, releasedRedemptions: number }>}
@@ -331,6 +337,7 @@ export async function recordExternalCharge({ paymentId, wompiId }) {
         amount: listPrice,
         discountAmount: 0,
         tutorPayoutBase: listPrice,
+        tutorPayoutAmount: tutorPayoutAmount(listPrice),
         couponId: null,
         wompiId,
       },

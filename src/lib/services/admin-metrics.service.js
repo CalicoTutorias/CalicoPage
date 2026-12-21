@@ -14,7 +14,7 @@ import * as repo from '../repositories/admin-metrics.repository';
 import { profitEntries } from '../repositories/finance.repository';
 import { ledgerCosts } from '@/shared/finance/ledger-math';
 import { getActiveUsers, invalidateGrowth } from './admin-growth.service';
-import { aggregateFinancials, aggregateFinancialsFromTotals } from '@/shared/payments/fees';
+import { aggregateFinancials, aggregateFinancialsFromTotals, tutorOwedFromTotals } from '@/shared/payments/fees';
 import {
   computeEventEarnings, sumEventEarnings, eventHours, EVENT_EARNINGS_POLICY,
 } from '../payments/event-earnings';
@@ -227,11 +227,12 @@ export async function getRevenueSeries({ months = 12 } = {}) {
     // The Wompi fee is linear in (gross, count), so the Wompi charges' gross
     // and count give the EXACT Calico net per month — no per-transaction
     // amounts needed. Manual payments carry no fee.
-    for (const row of series) {
+    for (const { tutorOwedStored, tutorBaseUnstored, ...row } of series) {
       const fin = aggregateFinancialsFromTotals({
         gross: row.gross,
         count: row.paymentsCount,
         tutorBase: row.tutorBase,
+        tutorOwed: tutorOwedFromTotals({ stored: tutorOwedStored, unstoredBase: tutorBaseUnstored }),
         listGross: row.listGross,
         discountCalico: row.discountCalico,
         wompiGross: row.wompiGross,
@@ -314,8 +315,8 @@ const KINDS = ['individual', 'group', 'manual'];
 const r2 = (n) => Math.round(n * 100) / 100;
 
 const EMPTY_MONEY = {
-  gross: 0, listGross: 0, discount: 0, tutorBase: 0, discountCalico: 0,
-  paymentsCount: 0, wompiGross: 0, wompiCount: 0,
+  gross: 0, listGross: 0, discount: 0, tutorBase: 0, tutorOwedStored: 0, tutorBaseUnstored: 0,
+  discountCalico: 0, paymentsCount: 0, wompiGross: 0, wompiCount: 0,
 };
 
 function addMoney(acc, row) {
@@ -329,6 +330,7 @@ function settle(money) {
     gross: money.gross,
     count: money.paymentsCount,
     tutorBase: money.tutorBase,
+    tutorOwed: tutorOwedFromTotals({ stored: money.tutorOwedStored, unstoredBase: money.tutorBaseUnstored }),
     listGross: money.listGross,
     discountCalico: money.discountCalico,
     wompiGross: money.wompiGross,

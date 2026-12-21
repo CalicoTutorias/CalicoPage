@@ -6,14 +6,14 @@
  *  - A session counts as held when it is Completed, or Accepted and already
  *    over (no screen marks sessions Completed; same rule as payouts and
  *    metrics-exclusions.heldSession).
- *  - Money is what the tutor earns: their share (fees.tutorPayout) of the
- *    payout base, only for payments whose tutorPayoutState is `paid` or `owed`
+ *  - Money is what the tutor earns: the share stored on each payment
+ *    (fees.tutorOwedFor), only for payments whose tutorPayoutState is `paid` or `owed`
  *    (the student paid and the session happened). Test courses never count.
  *  - "This week" runs Monday 00:00 to Sunday 24:00 in Bogotá.
  */
 
 import * as repo from '../repositories/tutor-dashboard.repository';
-import { tutorPayout } from '@/shared/payments/fees';
+import { tutorOwedFor } from '@/shared/payments/fees';
 import { tutorPayoutStateOf, TUTOR_PAYOUT_STATES } from '../payments/tutor-payout-state';
 
 const BOGOTA_OFFSET_MS = 5 * 60 * 60_000; // UTC-5 all year, no daylight saving
@@ -68,7 +68,7 @@ export async function getTutorDashboardStats(tutorId, { now = new Date(), course
   let weeklyEarnings = 0;
   for (const payment of payments) {
     if (!EARNED_STATES.has(tutorPayoutStateOf(payment, now))) continue;
-    const share = tutorPayout(Number(payment.tutorPayoutBase ?? payment.amount));
+    const share = tutorOwedFor(payment);
     totalEarnings += share;
     if (inRange(payment.session.startTimestamp, week)) weeklyEarnings += share;
   }

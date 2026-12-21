@@ -2,8 +2,8 @@
  * Tests for admin-users.service (the admin "Usuarios" directory).
  *
  * Focus:
- *   - getUserProfile shapes stats correctly and applies the 85% tutor share
- *     via fees.js for `earned` / `earnedPending`.
+ *   - getUserProfile shapes stats correctly: the tutor's share stored on each
+ *     payment, and the 85% via fees.js for rows from before it was stored.
  *   - The 12-month activity axis is continuous and maps the current month.
  *   - SECURITY: the Prisma `select` allow-lists never request sensitive
  *     columns (passwordHash, verification / reset / OTP tokens). This is the
@@ -53,7 +53,9 @@ function primeStats(overrides = {}) {
   });
   statsRepo.financialStats.mockResolvedValue({
     spentGross: 100000, spentPayments: 2,
-    earnedPayments: 5, earnedGrossPending: 50000, earnedGrossPaidOut: 150000,
+    earnedPayments: 5,
+    earnedPending: { stored: 0, unstoredBase: 50000 },
+    earnedPaidOut: { stored: 0, unstoredBase: 150000 },
     ...overrides,
   });
   statsRepo.monthlyActivity.mockResolvedValue({ tutor: [], student: [] });
@@ -93,6 +95,22 @@ describe('admin-users.service', () => {
       expect(p.stats.asStudent.spent).toBe(100000);
       expect(p.stats.asTutor.reviewsReceived).toBe(3);
       expect(p.stats.asStudent.reviewsWritten).toBe(1);
+    });
+
+    it('uses the share stored on the payments as is, plus 85% of the bases without one', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1', name: 'Ana', isTutorApproved: true, tutorProfile: {}, _count: {},
+      });
+      primeStats({
+        earnedPending: { stored: 40000, unstoredBase: 10000 },
+        earnedPaidOut: { stored: 80000, unstoredBase: 0 },
+      });
+
+      const p = await service.getUserProfile('u1');
+
+      expect(p.stats.asTutor.earnedPending).toBeCloseTo(48500, 2); // 40000 stored + 85% of 10000
+      expect(p.stats.asTutor.paidOut).toBeCloseTo(80000, 2);
+      expect(p.stats.asTutor.earned).toBeCloseTo(128500, 2);
     });
 
     it('builds a continuous 12-month activity axis and maps the current month', async () => {

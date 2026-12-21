@@ -94,10 +94,22 @@ export function tutorPayout(amount) {
 }
 
 /**
+ * The tutor's share of a payment with base `tutorPayoutBase`, rounded to the
+ * cent: the value written ONCE into `payments.tutor_payout_amount` when the
+ * payment is created. Rows already written keep their amount when the rate
+ * changes, so read it back with `tutorOwedFor`, never recompute it.
+ */
+export function tutorPayoutAmount(tutorPayoutBase) {
+  return Math.round(toNumber(tutorPayoutBase) * TUTOR_SHARE_RATE * 100) / 100;
+}
+
+/**
  * Normalise one payment row (or a bare amount) into the four money fields
- * plus `viaWompi`. Missing breakdown fields default to the no-coupon case,
- * and a missing `viaWompi` to a Wompi charge, so legacy callers that pass
- * plain numbers keep working unchanged.
+ * plus `viaWompi` and `tutorOwed`. Missing breakdown fields default to the
+ * no-coupon case, and a missing `viaWompi` to a Wompi charge, so legacy
+ * callers that pass plain numbers keep working unchanged. `tutorOwed` is the
+ * amount stored on the row (`tutorPayoutAmount`); rows written before that
+ * column existed fall back to the share of their base.
  */
 function normalizeRow(row) {
   if (row != null && typeof row === 'object') {
@@ -108,10 +120,35 @@ function normalizeRow(row) {
       ? Math.max(0, originalAmount - amount)
       : toNumber(row.discountAmount);
     const viaWompi        = row.viaWompi == null ? true : Boolean(row.viaWompi);
-    return { amount, originalAmount, tutorPayoutBase, discountAmount, viaWompi };
+    const tutorOwed       = row.tutorPayoutAmount == null
+      ? tutorPayout(tutorPayoutBase)
+      : toNumber(row.tutorPayoutAmount);
+    return { amount, originalAmount, tutorPayoutBase, discountAmount, viaWompi, tutorOwed };
   }
   const amount = toNumber(row);
-  return { amount, originalAmount: amount, tutorPayoutBase: amount, discountAmount: 0, viaWompi: true };
+  return {
+    amount, originalAmount: amount, tutorPayoutBase: amount, discountAmount: 0, viaWompi: true,
+    tutorOwed: tutorPayout(amount),
+  };
+}
+
+/**
+ * What the tutor is owed for ONE payment row (`{ tutorPayoutAmount,
+ * tutorPayoutBase, amount }`): the stored amount, or the share of its base
+ * for rows from before `payments.tutor_payout_amount` existed.
+ */
+export function tutorOwedFor(row) {
+  return normalizeRow(row).tutorOwed;
+}
+
+/**
+ * What the tutor is owed for a GROUP of payments summed in SQL:
+ *   stored       = SUM(tutor_payout_amount) of the rows that have it
+ *   unstoredBase = SUM(tutor_payout_base) of the rows without it (written
+ *                  before the column existed), at today's rate.
+ */
+export function tutorOwedFromTotals({ stored = 0, unstoredBase = 0 } = {}) {
+  return toNumber(stored) + tutorPayout(unstoredBase);
 }
 
 /** Gateway fee of one normalised row: none when it never went through Wompi. */
@@ -122,8 +159,7 @@ function discountAbsorbedByCalico({ amount, tutorPayoutBase, discountAmount }) {
   return Math.max(0, Math.min(discountAmount, tutorPayoutBase - amount));
 }
 
-function finalizeAggregate({ gross, listGross, tutorBase, discount, discountCalico, fees, count }) {
-  const owed = tutorPayout(tutorBase);
+function finalizeAggregate({ gross, listGross, owed, discount, discountCalico, fees, count }) {
   const net  = gross - owed - fees;
   return {
     gross,
@@ -149,7 +185,7 @@ function finalizeAggregate({ gross, listGross, tutorBase, discount, discountCali
 export function aggregateFinancials(rows = []) {
   let gross = 0;
   let listGross = 0;
-  let tutorBase = 0;
+  let owed = 0;
   let discount = 0;
   let discountCalico = 0;
   let fees = 0;
@@ -158,13 +194,13 @@ export function aggregateFinancials(rows = []) {
     const p = normalizeRow(r);
     gross          += p.amount;
     listGross      += p.originalAmount;
-    tutorBase      += p.tutorPayoutBase;
+    owed           += p.tutorOwed;
     discount       += p.discountAmount;
     discountCalico += discountAbsorbedByCalico(p);
     fees           += rowFee(p);
     count          += 1;
   }
-  return finalizeAggregate({ gross, listGross, tutorBase, discount, discountCalico, fees, count });
+  return finalizeAggregate({ gross, listGross, owed, discount, discountCalico, fees, count });
 }
 
 /**
@@ -174,7 +210,7 @@ export function aggregateFinancials(rows = []) {
 export function paymentBreakdown(payment) {
   const p    = normalizeRow(payment);
   const fee  = rowFee(p);
-  const owed = tutorPayout(p.tutorPayoutBase);
+  const owed = p.tutorOwed;
   const net  = p.amount - owed - fee;
   let discountAbsorber = null;
   if (p.discountAmount > 0) {
@@ -213,12 +249,17 @@ export function paymentBreakdown(payment) {
  * group mixes in manual payments. Omitted, every row counts as a Wompi
  * charge (legacy behaviour).
  *
+ * `tutorOwed` is what the tutor is owed for the group (SQL callers: the
+ * stored amounts via `tutorOwedFromTotals`). Omitted, it is the share of
+ * `tutorBase` at today's rate (legacy callers).
+ *
  * @param {{ gross?: number|string, count?: number|string }} totals
  */
 export function aggregateFinancialsFromTotals({
   gross = 0,
   count = 0,
   tutorBase,       // SUM(tutor_payout_base); defaults to gross (no coupons)
+  tutorOwed,       // what the tutor is owed; defaults to the share of tutorBase
   listGross,       // SUM(original_amount);   defaults to gross (no coupons)
   discountCalico,  // SUM(tutor_payout_base − amount); derived when omitted
   wompiGross,      // SUM(amount) of Wompi charges;  defaults to gross
@@ -227,6 +268,7 @@ export function aggregateFinancialsFromTotals({
   const g    = toNumber(gross);
   const n    = toNumber(count);
   const base = tutorBase == null ? g : toNumber(tutorBase);
+  const owed = tutorOwed == null ? tutorPayout(base) : toNumber(tutorOwed);
   const list = listGross == null ? g : toNumber(listGross);
   const discount = Math.max(0, list - g);
   const dCalico  = discountCalico == null
@@ -236,7 +278,7 @@ export function aggregateFinancialsFromTotals({
   const wn   = wompiCount == null ? n : toNumber(wompiCount);
   const fees = (wg * WOMPI_PERCENT + WOMPI_FIXED_COP * wn) * (1 + IVA_RATE);
   return finalizeAggregate({
-    gross: g, listGross: list, tutorBase: base, discount, discountCalico: dCalico, fees, count: n,
+    gross: g, listGross: list, owed, discount, discountCalico: dCalico, fees, count: n,
   });
 }
 

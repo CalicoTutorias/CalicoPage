@@ -146,7 +146,7 @@ describe('what a tutor is owed', () => {
     const stats = await financialStats(ctx.tutor.id);
 
     expect(digest.totalTutorBase).toBe(100000);
-    expect(stats.earnedGrossPending).toBe(100000);
+    expect(stats.earnedPending).toEqual({ stored: 85000, unstoredBase: 0 });
   });
 });
 
@@ -370,7 +370,7 @@ describe('what the admin and the tutor see', () => {
 
     const stats = await financialStats(ctx.tutor.id);
 
-    expect(stats.earnedGrossPaidOut).toBe(50000);
-    expect(stats.earnedGrossPending).toBe(50000);
+    expect(stats.earnedPaidOut).toEqual({ stored: 42500, unstoredBase: 0 });
+    expect(stats.earnedPending).toEqual({ stored: 42500, unstoredBase: 0 });
   });
 });

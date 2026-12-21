@@ -141,7 +141,10 @@ describe('getOverview', () => {
 describe('getRevenueSeries', () => {
   it('adds the exact Calico net and tutor payout to each month', async () => {
     repo.revenueByMonth.mockResolvedValue([
-      { month: '2026-01', monthStart: new Date('2026-01-01T00:00:00Z'), gross: 100000, paymentsCount: 1 },
+      {
+        month: '2026-01', monthStart: new Date('2026-01-01T00:00:00Z'), gross: 100000, paymentsCount: 1,
+        tutorOwedStored: 85000, tutorBaseUnstored: 0,
+      },
     ]);
 
     const [row] = await service.getRevenueSeries({ months: 12 });
@@ -150,6 +153,28 @@ describe('getRevenueSeries', () => {
     expect(row.gross).toBe(100000);
     expect(row.calicoNet).toBeCloseTo(11013.5, 2);
     expect(row.tutorPayout).toBeCloseTo(85000, 2);
+    expect(row).not.toHaveProperty('tutorOwedStored'); // SQL helpers stay internal
+    expect(row).not.toHaveProperty('tutorBaseUnstored');
+  });
+
+  it('uses the tutor share stored on the payments, not a recomputed 85 %', async () => {
+    repo.revenueByMonth.mockResolvedValue([
+      // Stored at another rate (80 %): the month must keep it as is.
+      { monthStart: new Date('2026-01-01T00:00:00Z'), gross: 100000, paymentsCount: 1, tutorOwedStored: 80000, tutorBaseUnstored: 0 },
+    ]);
+    const [row] = await service.getRevenueSeries({ months: 12 });
+    expect(row.tutorPayout).toBeCloseTo(80000, 2);
+    expect(row.calicoNet).toBeCloseTo(16013.5, 2);
+  });
+
+  it('adds payments without a stored share at the current rate', async () => {
+    repo.revenueByMonth.mockResolvedValue([
+      // 50000 stored + 50000 of base from rows written before the column.
+      { monthStart: new Date('2026-01-01T00:00:00Z'), gross: 100000, paymentsCount: 1, tutorOwedStored: 42500, tutorBaseUnstored: 50000 },
+    ]);
+    const [row] = await service.getRevenueSeries({ months: 12 });
+    expect(row.tutorPayout).toBeCloseTo(85000, 2);
+    expect(row.calicoNet).toBeCloseTo(11013.5, 2);
   });
 
   it('clamps months into the 1..36 range', async () => {
@@ -270,7 +295,10 @@ describe('repasos in getRevenueSeries', () => {
   it('puts repasos next to the sessions of the same month and adds a month that only has repasos', async () => {
     jest.useFakeTimers({ now: new Date('2026-10-20T12:00:00Z') });
     repo.revenueByMonth.mockResolvedValue([
-      { monthStart: new Date('2026-09-01T00:00:00Z'), gross: 100000, paymentsCount: 1, wompiGross: 0, wompiCount: 0 },
+      {
+        monthStart: new Date('2026-09-01T00:00:00Z'), gross: 100000, paymentsCount: 1, wompiGross: 0, wompiCount: 0,
+        tutorOwedStored: 85000, tutorBaseUnstored: 0,
+      },
     ]);
     repo.eventEarningsRows.mockResolvedValue([
       eventRow({ id: 'oct', startsAt: new Date('2026-10-10T16:00:00Z'), endsAt: new Date('2026-10-10T20:00:00Z') }),
@@ -435,8 +463,11 @@ describe('getEventEarnings — repaso split over several days', () => {
 
 describe('getPeriodMetrics', () => {
   const day = (s) => new Date(`${s}T00:00:00.000Z`);
-  const money = (gross, { wompi = true, tutorBase = gross, list = gross, discount = 0 } = {}) => ({
+  // `owed` = tutor share stored on the payments; without it the rows behave
+  // like payments written before tutor_payout_amount (share of the base).
+  const money = (gross, { wompi = true, tutorBase = gross, list = gross, discount = 0, owed = null } = {}) => ({
     gross, listGross: list, discount, tutorBase, discountCalico: Math.max(0, tutorBase - gross),
+    tutorOwedStored: owed ?? 0, tutorBaseUnstored: owed == null ? tutorBase : 0,
     paymentsCount: gross > 0 ? 1 : 0, wompiGross: wompi ? gross : 0, wompiCount: wompi && gross > 0 ? 1 : 0,
   });
   const row = (bucket, phase, kind, sessions, hours, m) => ({ bucket, phase, kind, sessions, hours, ...m });
@@ -538,5 +569,14 @@ describe('getPeriodMetrics', () => {
     expect(res.rankings.tutors[0]).toEqual(expect.objectContaining({
       id: 't1', rating: 4.8, numReviews: 5, sessions: 1, gross: 90000, calicoNet: 9828.85,
     }));
+  });
+
+  it('ranks with the tutor share stored on the payments', async () => {
+    repo.periodRanking.mockImplementation(async ({ by }) => (by === 'tutor'
+      ? [{ id: 't1', name: 'Andrés', code: null, rating: 4.8, numReviews: 5, sessions: 1, hours: 2, ...money(90000, { owed: 72000 }) }]
+      : []));
+    const res = await service.getPeriodMetrics({ from: day('2026-11-01'), to: day('2026-12-01'), bucket: 'month' }, NOW);
+    // Same as above with 4500 less owed to the tutor (72000 instead of 76500).
+    expect(res.rankings.tutors[0].calicoNet).toBeCloseTo(14328.85, 2);
   });
 });
