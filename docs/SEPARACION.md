@@ -1,5 +1,11 @@
 # Separación del monolito en tres repos
 
+> **DESCARTADA el 2026-12-11.** La separación no se va a hacer: Calico sigue
+> siendo un solo monolito Next.js (este repo), desplegado como un solo servidor.
+> No hay que sincronizar nada con Back-Calico, Front-Calico ni Admin-Calico, ni
+> usar `scripts/split/sync.mjs`. El resto del documento queda solo como
+> historia de lo que se planeó.
+
 Calico deja de ser un solo proyecto Next.js y pasa a ser tres despliegues que
 comparten una base de datos. Este documento es el mismo en los tres repos (se
 copia desde el monolito) y explica cómo encajan, qué se decidió y por qué, cómo

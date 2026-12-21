@@ -40,8 +40,8 @@ const eslintConfig = [
       }],
     },
   },
-  // `src/shared` se copia igual en los tres repos: no puede depender de nada
-  // que no esté en esa misma carpeta.
+  // `src/shared` es lógica pura que usan tanto el navegador como el servidor:
+  // no puede depender de nada que no esté en esa misma carpeta.
   {
     files: ['src/shared/**/*.js'],
     rules: {
@@ -49,7 +49,7 @@ const eslintConfig = [
         patterns: [
           {
             regex: '^(@/(?!shared/)|(\\.\\./)+(lib|app|components|generated|config)/)',
-            message: 'src/shared solo puede importar de src/shared (se copia tal cual a los tres repos).',
+            message: 'src/shared solo puede importar de src/shared (la usan navegador y servidor).',
           },
           {
             regex: '^(next|react|react-dom|@prisma|pg|jsonwebtoken|bcrypt)(/|$)',

@@ -8,12 +8,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > - [docs/specs/functional.md](docs/specs/functional.md) — user flows and business rules
 > - [docs/PROJECT.md](docs/PROJECT.md) — product overview, pricing model, cancellation policy
 > - [docs/BACKLOG.md](docs/BACKLOG.md) — active tech debt
-> - [docs/SEPARACION.md](docs/SEPARACION.md) — the split into three repos (Back-Calico, Front-Calico, Admin-Calico): decisions, `scripts/split/sync.mjs`, cutover checklist. Until cutover this monolith is the source of truth; edit here and sync.
+> - [docs/SEPARACION.md](docs/SEPARACION.md) — **discarded (2026-12-11)**: the planned split into three repos will not happen. Calico stays this single Next.js monolith. Do not sync to Back/Front/Admin-Calico or use `scripts/split/sync.mjs`. Kept only for history.
 > - [docs/marketing/BACKLOG-MARKETING.md](docs/marketing/BACKLOG-MARKETING.md) — prioritized code backlog derived from the Phase 1 marketing plan
 
 ## Package manager
 
-Use **pnpm** (`pnpm@10.33.4`, pinned in `package.json`). The README still shows `npm` commands — ignore that; this project migrated to pnpm. Native deps that must build are allow-listed under `pnpm.onlyBuiltDependencies` (bcrypt, prisma, esbuild, tailwind oxide…).
+Use **pnpm** (`pnpm@10.33.4`, pinned in `package.json`). Native deps that must build are allow-listed under `onlyBuiltDependencies` in `pnpm-workspace.yaml` (bcrypt, prisma, esbuild, tailwind oxide…).
 
 ## Commands
 
@@ -39,7 +39,7 @@ Tests use `next/jest` + jsdom; discovery is `**/__tests__/**` and `**/tests/**` 
 
 ## Architecture
 
-Monolithic **Next.js 15 (App Router)**, React 19, Tailwind v4, shadcn/ui (JSX, not TSX), PostgreSQL + Prisma, custom JWT auth. Strict layered data flow — **never skip a layer**:
+Monolithic **Next.js 16 (App Router)**, React 19, Tailwind v4, shadcn/ui (JSX, not TSX), PostgreSQL + Prisma, custom JWT auth. Strict layered data flow — **never skip a layer**:
 
 ```
 React Component → Frontend Service (src/app/services/core/, class singletons)
@@ -50,7 +50,7 @@ React Component → Frontend Service (src/app/services/core/, class singletons)
 
 New domains replicate all four layers — use `notification`, `payment`, `session-attachment`, `tutor-application` as templates.
 
-**Server/client boundary**: anything touching Prisma, repositories, business services, Google APIs, JWT verify, bcrypt, S3, or Brevo is server-only (`src/lib/`, `src/app/api/`). Browser code (`src/app/components|services|hooks|context`) only calls `fetch('/api/...')` and manages the token in `localStorage`. Pure logic both sides need lives in `src/shared/` (no Next/React/Prisma, imports only from itself); browser code may import from `src/lib` only `@/lib/i18n` and `@/lib/utils` — ESLint enforces both.
+**Server/client boundary**: anything touching Prisma, repositories, business services, Google APIs, JWT verify, bcrypt, S3, or Brevo is server-only (`src/lib/`, `src/app/api/`). Browser code (`src/app/components|services|hooks|context`) only calls `fetch('/api/...')`; the session rides in the HttpOnly cookie. Pure logic both sides need lives in `src/shared/` (no Next/React/Prisma, imports only from itself); browser code may import from `src/lib` only `@/lib/i18n` and `@/lib/utils` — ESLint enforces both.
 
 **Path alias** `@/` → `src/`. It must be declared in `tsconfig.json` (Turbopack reads it and shadows `jsconfig.json`); `next.config.mjs` also adds a webpack alias. Missing it from `tsconfig.json` breaks every `@/` import under `next dev --turbopack`.
 
@@ -58,12 +58,13 @@ New domains replicate all four layers — use `notification`, `payment`, `sessio
 
 ## Auth & roles
 
-Custom JWT (bcrypt 10 rounds + jsonwebtoken). Client stores the token in `localStorage` as `calico_auth_token` and sends `Authorization: Bearer <token>`. Registration issues **no JWT** — email must be verified first (`isEmailVerified` is a hard login gate). Guards live in `src/lib/auth/guards.js`:
+Custom JWT (bcrypt 10 rounds + jsonwebtoken). Login sets the JWT as the HttpOnly cookie `calico_auth_token` (and also returns it in the body for API clients); the browser relies on the cookie and restores the session through `/api/auth/me`. `src/lib/auth/middleware.js` reads `Authorization: Bearer <token>` first, then the cookie. Registration issues **no JWT** — email must be verified first (`isEmailVerified` is a hard login gate). Guards live in `src/lib/auth/guards.js`:
 
 - `authenticateRequest` — any logged-in user
 - `requireTutor` — authenticated AND `isTutorApproved`
 - `requireAdminUser` — authenticated AND DB `role = 'ADMIN'` (read **fresh from DB**, not the JWT) + `isActive` + rate limit. **Use this for human admins.**
-- `requireAdminSecret` (`x-admin-secret`) — service/cron only; `requireAdmin` is a deprecated alias.
+- `requireAdminSecret` (`x-admin-secret`) — service-to-service only; `requireAdmin` is a deprecated alias.
+- `requireCronSecret` (`Authorization: Bearer <CRON_SECRET>`) — Vercel Cron routes, which cannot send custom headers.
 
 Guards return a `NextResponse` on failure → early-return when `result instanceof NextResponse`.
 
@@ -72,7 +73,7 @@ Guards return a `NextResponse` on failure → early-return when `result instance
 - **Server-authoritative pricing** — the Wompi charge is computed server-side (course price/hour × duration) via `src/lib/payments/pricing.js`; any `amount` in the request body is ignored. The fee/commission split (Calico 15% / tutor 85%, Wompi fees) has a single source of truth in `src/shared/payments/fees.js` — never re-implement `× 0.15`/`× 0.85` inline.
 - **Identity from the JWT, never the body/URL** — take `auth.sub` after authenticating; trusting an ID from the request enables IDOR.
 - **Never expose** `passwordHash`, `verificationToken`, `resetToken`, `otpCode`, `studentRating` (private) in API responses — repositories sanitize these.
-- **Await `params`** in dynamic routes (Next 15): `const { id } = await params;`.
+- **Await `params`** in dynamic routes (Next 15+): `const { id } = await params;`.
 - **Filter on the server** with Prisma `where` — never fetch all rows then filter in JS.
 - **Remote AWS RDS** — the DB is a remote RDS instance. A new Prisma field must be migrated against it (`pnpm exec prisma migrate deploy`) before the regenerated client selects that column, or reads of the table break.
 - **Wompi webhook** must verify the event checksum (`verifyEventChecksum`: SHA-256 of the `signature.properties` values + `timestamp` + `WOMPI_EVENTS_SECRET`) before mutating any payment/session.
