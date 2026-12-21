@@ -26,6 +26,8 @@ const routes = {
     PROFILE: "/home/profile",
     // id of the university-email card on the profile (nudge and notification link here)
     UNIVERSITY_EMAIL_ANCHOR: "correo-universitario",
+    // tutor's "About" card on the profile; arriving with it opens the edit form
+    TUTOR_ABOUT_ANCHOR: "sobre-mi",
     // Lightweight one-screen flow to fill the fields Google sign-up skips
     // (phone + career). Reachable via the soft banner and the post-login
     // redirect for users whose profile is incomplete.

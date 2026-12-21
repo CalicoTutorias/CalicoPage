@@ -16,7 +16,6 @@
 import crypto from 'crypto';
 import * as universityEmailRepo from '../repositories/university-email.repository';
 import { sendUniversityVerificationEmail } from './email.service';
-import { notifyUniversityVerification } from './notification.service';
 import { normalizeEmail, universityByCode, universityForEmail } from '@/shared/universities/universities';
 
 export const UNIVERSITY_TOKEN_EXPIRY_HOURS = 24;
@@ -190,15 +189,15 @@ export async function grantFromVerifiedLoginEmail(user, now = new Date()) {
 
 /**
  * A new account was just verified (registration link or Google sign-up):
- * a university login email earns the badge right away; anyone else gets the
- * one-time in-app invitation to verify theirs. Never throws.
+ * a university login email is recorded as verified right away. Nobody is
+ * invited to verify anymore: since 2026-12 the badge is not shown to anyone
+ * (decision of the team, plan F8.2) and verification stays available, quietly,
+ * from the profile. Never throws.
  */
 export async function onAccountVerified(user, now = new Date()) {
   try {
     if (!user?.id) return;
-    if (await grantFromVerifiedLoginEmail(user, now)) return;
-    if (user.verifiedUniversity || universityForEmail(user.email)) return;
-    await notifyUniversityVerification(user.id);
+    await grantFromVerifiedLoginEmail(user, now);
   } catch (err) {
     console.warn(`[university-email] onAccountVerified failed for user ${user?.id}:`, err?.message);
   }

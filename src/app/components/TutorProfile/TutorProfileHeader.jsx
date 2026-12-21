@@ -4,7 +4,6 @@ import React from 'react';
 import { Star, Calendar as CalendarIcon, MessageSquare } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
 import ProfilePictureViewer from '../ProfilePictureViewer/ProfilePictureViewer';
-import UniversityBadge from '../UniversityBadge/UniversityBadge';
 
 function getInitials(name) {
     if (!name) return 'T';
@@ -47,13 +46,6 @@ export default function TutorProfileHeader({ tutor }) {
                 <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 break-words">
                     {tutor?.name || t('tutorProfile.tutorFallback')}
                 </h1>
-                {tutor?.verifiedUniversity && (
-                    <UniversityBadge code={tutor.verifiedUniversity} className="mt-2" />
-                )}
-
-                {tutor?.bio && (
-                    <p className="text-sm text-gray-600 mt-2 leading-relaxed">{tutor.bio}</p>
-                )}
 
                 {/* Stats row */}
                 <div className="grid grid-cols-3 gap-3 mt-5 pt-5 border-t border-gray-100">
@@ -88,15 +80,18 @@ export default function TutorProfileHeader({ tutor }) {
                     </div>
                 </div>
 
-                {tutor?.experienceDescription && (
-                    <div className="mt-5 pt-5 border-t border-gray-100">
-                        <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
-                            {t('tutorProfile.header.experience')}
-                        </h3>
-                        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
-                            {tutor.experienceDescription}
+                {/* The tutor's own description, written from their profile. The old
+                    tutor-application answer (experienceDescription) is not public:
+                    it read like "I want to be a tutor because…" (plan F8.4). */}
+                {tutor?.bio?.trim() && (
+                    <section className="mt-5 pt-5 border-t border-gray-100" aria-labelledby="tutor-about-title">
+                        <h2 id="tutor-about-title" className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+                            {t('tutorProfile.header.about')}
+                        </h2>
+                        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">
+                            {tutor.bio.trim()}
                         </p>
-                    </div>
+                    </section>
                 )}
             </div>
         </div>

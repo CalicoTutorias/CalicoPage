@@ -30,8 +30,8 @@ import SessionsPanel from "../SessionsPanel/SessionsPanel";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import { authFetch } from "../../services/authFetch";
 import { useAuth } from "../../context/SecureAuthContext";
-import UniversityVerifyNudge from "../UniversityVerifyNudge/UniversityVerifyNudge";
 import PendingRescheduleRequests from "../RescheduleRequest/PendingRescheduleRequests";
+import TutorBioNudge from "../TutorBioNudge/TutorBioNudge";
 import { useI18n } from "../../../lib/i18n";
 import routes from "../../../routes";
 
@@ -52,6 +52,9 @@ export default function TutorHome({ userName }) {
     averageRating: 0,
   });
   const [loading, setLoading] = useState(true);
+  // The tutor's description (null until the profile loads): drives the notice
+  // asking tutors without one to write it (plan F8.4).
+  const [bio, setBio] = useState(null);
   const router = useRouter();
 
   // Cursos del tutor, con cuántos tutores ven los estudiantes en cada uno
@@ -76,6 +79,7 @@ export default function TutorHome({ userName }) {
         // Obtener rating desde tutor_profiles.review
         const averageRating = (ok && data?.profile?.review) ? parseFloat(data.profile.review) : 0;
         setTutorStats((current) => ({ ...current, ...(stats || {}), averageRating }));
+        if (ok && data?.profile) setBio(data.profile.bio ?? '');
       })
       .catch(err => console.error('Error loading tutor stats:', err))
       .finally(() => setLoading(false));
@@ -86,11 +90,11 @@ export default function TutorHome({ userName }) {
       <WelcomeBanner usuario={userName} isTutor />
 
       <div className="page-container !pt-6 sm:!pt-8 !pb-12 sm:!pb-16">
-        {/* Invite to verify the university email (hidden once verified or dismissed). */}
-        <UniversityVerifyNudge role="tutor" className="mb-6 sm:mb-8" />
-
         {/* Changes of time proposed by students, waiting for an answer (hidden when none). */}
         <PendingRescheduleRequests className="mb-6 sm:mb-8" />
+
+        {/* Ask for a description until the tutor writes one (hidden while loading). */}
+        <TutorBioNudge bio={bio} className="mb-6 sm:mb-8" />
 
         {/* Setup guide — shown until the tutor has at least one course */}
         {!loading && tutorCourses.length === 0 && (

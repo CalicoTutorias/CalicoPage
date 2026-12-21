@@ -107,7 +107,6 @@ export async function GET(request, { params }) {
       rating: overallRating,
       numReview: overallCount,
       experience: tutorProfile.experienceYears,
-      experienceDescription: tutorProfile.experienceDescription || null,
       credits: tutorProfile.credits,
       courses: courseIds,
       subjects,

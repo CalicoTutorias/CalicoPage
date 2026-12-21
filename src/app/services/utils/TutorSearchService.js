@@ -1,4 +1,5 @@
 import { authFetch, publicFetch } from '../authFetch';
+import { filterTutorsByQuery } from './TutorSearch';
 
 const API_URL = '/api';
 
@@ -83,22 +84,7 @@ export const TutorSearchService = {
     const tutors = await TutorSearchService.getAllTutors();
     const tutorsArray = Array.isArray(tutors) ? tutors : [];
 
-    if (!query) return tutorsArray;
-
-    const lowerQuery = query.toLowerCase();
-    return tutorsArray.filter((tutor) => {
-      let list = tutor.tutorProfile?.tutorCourses || [];
-      if (typeof list === 'string') list = [list];
-      else if (!Array.isArray(list)) list = [];
-
-      return (
-        tutor.name?.toLowerCase().includes(lowerQuery) ||
-        list.some((course) => {
-          const cName = typeof course === 'string' ? course : course.nombre || course.name || '';
-          return cName.toLowerCase().includes(lowerQuery);
-        })
-      );
-    });
+    return filterTutorsByQuery(tutorsArray, query);
   },
 
   /**

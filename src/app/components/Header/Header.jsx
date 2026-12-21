@@ -10,7 +10,7 @@ import {
   Menu,
   X,
   Home,
-  Search,
+  CalendarPlus,
   BarChart3,
   BookOpen,
   Bell,
@@ -130,7 +130,7 @@ export default function Header() {
   // Navigation items configuration
   const studentNavItems = [
     { href: routes.HOME, label: t('header.navigation.home'), icon: Home },
-    { href: routes.SEARCH_TUTORS, label: t('header.navigation.search'), icon: Search },
+    { href: routes.SEARCH_TUTORS, label: t('header.navigation.book'), icon: CalendarPlus },
     { href: routes.HISTORY, label: t('header.navigation.history'), icon: History }
   ];
 

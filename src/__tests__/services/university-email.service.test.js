@@ -18,15 +18,11 @@ jest.mock('@/lib/repositories/university-email.repository', () => ({
 jest.mock('@/lib/services/email.service', () => ({
   sendUniversityVerificationEmail: jest.fn(),
 }));
-jest.mock('@/lib/services/notification.service', () => ({
-  notifyUniversityVerification: jest.fn(),
-}));
 
 const crypto = require('crypto');
 const repo = require('@/lib/repositories/university-email.repository');
 const { sendUniversityVerificationEmail } = require('@/lib/services/email.service');
 const service = require('@/lib/services/university-email.service');
-const { notifyUniversityVerification } = require('@/lib/services/notification.service');
 
 const NOW = new Date('2026-11-21T15:00:00.000Z');
 const USER = 'user-1';
@@ -187,26 +183,20 @@ describe('grantFromVerifiedLoginEmail', () => {
 });
 
 describe('onAccountVerified (new account just verified)', () => {
-  it('a university login email gets the badge, not the invitation', async () => {
+  it('a university login email is recorded as verified, quietly', async () => {
     repo.grantIfNone.mockResolvedValue(1);
     await service.onAccountVerified({ id: USER, email: 'ana@uniandes.edu.co' }, NOW);
-    expect(repo.grantIfNone).toHaveBeenCalled();
-    expect(notifyUniversityVerification).not.toHaveBeenCalled();
+    expect(repo.grantIfNone).toHaveBeenCalledWith(USER, { email: 'ana@uniandes.edu.co', universityCode: 'uniandes', verifiedAt: NOW });
   });
 
-  it('anyone else gets the one-time invitation', async () => {
+  it('anyone else is left alone: no invitation, the badge is not shown since F8.2', async () => {
     await service.onAccountVerified({ id: USER, email: 'ana@gmail.com' }, NOW);
-    expect(notifyUniversityVerification).toHaveBeenCalledWith(USER);
-  });
-
-  it('a university email taken by another account gets neither (no misleading invite)', async () => {
-    repo.isTakenByOther.mockResolvedValue(true);
-    await service.onAccountVerified({ id: USER, email: 'ana@uniandes.edu.co' }, NOW);
-    expect(notifyUniversityVerification).not.toHaveBeenCalled();
+    expect(repo.grantIfNone).not.toHaveBeenCalled();
+    expect(sendUniversityVerificationEmail).not.toHaveBeenCalled();
   });
 
   it('never throws', async () => {
-    notifyUniversityVerification.mockRejectedValue(new Error('db down'));
-    await expect(service.onAccountVerified({ id: USER, email: 'ana@gmail.com' }, NOW)).resolves.toBeUndefined();
+    repo.isTakenByOther.mockRejectedValue(new Error('db down'));
+    await expect(service.onAccountVerified({ id: USER, email: 'ana@uniandes.edu.co' }, NOW)).resolves.toBeUndefined();
   });
 });

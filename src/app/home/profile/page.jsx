@@ -19,7 +19,7 @@ import { HiddenProfileAlert } from '../../components/AvailabilityNudgeBanner/Ava
 import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import ProfilePictureViewer from '../../components/ProfilePictureViewer/ProfilePictureViewer';
-import UniversityBadge from '../../components/UniversityBadge/UniversityBadge';
+import { Button } from '@/components/ui/button';
 import UniversityEmailCard from './_components/UniversityEmailCard';
 import './Profile.css';
 
@@ -584,6 +584,21 @@ const Profile = () => {
     else setActiveRole('student');
   }, [user?.isLoggedIn, user?.isTutor]);
 
+  // Arriving from the tutor home notice (#sobre-mi): open the edit form so the
+  // tutor can write their description right away. Once per visit.
+  const aboutAnchorHandled = useRef(false);
+  useEffect(() => {
+    if (aboutAnchorHandled.current || activeRole !== 'tutor') return;
+    if (window.location.hash !== `#${routes.TUTOR_ABOUT_ANCHOR}`) return;
+    // State changes in the timer callback, never synchronously in the effect
+    // body (react-hooks/set-state-in-effect).
+    const timer = setTimeout(() => {
+      aboutAnchorHandled.current = true;
+      setEditModalOpen(true);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [activeRole]);
+
   // Fetch student sessions to power stats + next session + subjects chips
   useEffect(() => {
     if (!user?.uid || activeRole !== 'student') {
@@ -787,9 +802,6 @@ const Profile = () => {
                 <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight">
                   {displayData.name || '—'}
                 </h1>
-                {user?.verifiedUniversity && (
-                  <UniversityBadge code={user.verifiedUniversity} className="mt-2" />
-                )}
                 <p className="text-sm text-gray-500 mt-1.5 break-all">{displayData.email}</p>
                 {displayData.phone && (
                   <p className="text-sm text-gray-500 mt-0.5">{displayData.phone}</p>
@@ -842,13 +854,19 @@ const Profile = () => {
           {/* ── Right column: details ──────────────────────── */}
           <div className="flex-1 min-w-0 flex flex-col gap-4">
 
-            {/* University email → public "verified Uniandes" badge (students and tutors) */}
+            {/* University email: verified quietly; only its owner sees the status here (plan F8.2) */}
             <UniversityEmailCard onBadgeChange={(code) => setUserField('verifiedUniversity', code)} />
 
             {/* About - Only for tutors */}
             {activeRole === 'tutor' && (
-              <div className="bg-white rounded-2xl shadow-sm px-5 py-5" data-reveal style={{ transitionDelay: '0.08s' }}>
-                <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2">{t('profile.about')}</h2>
+              <div id={routes.TUTOR_ABOUT_ANCHOR} className="bg-white rounded-2xl shadow-sm px-5 py-5 scroll-mt-24" data-reveal style={{ transitionDelay: '0.08s' }}>
+                <div className="flex items-center justify-between gap-3 mb-2">
+                  <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-widest">{t('profile.about')}</h2>
+                  <Button type="button" variant={displayData.bio ? 'ghost' : 'tutor'} size="sm" onClick={() => setEditModalOpen(true)}>
+                    <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
+                    {displayData.bio ? t('profile.aboutEdit') : t('profile.aboutWrite')}
+                  </Button>
+                </div>
                 {displayData.bio ? (
                   <>
                     <p className="text-sm text-gray-600 leading-relaxed mb-3">

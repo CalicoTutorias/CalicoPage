@@ -14,7 +14,8 @@ const { findAllTutors, findTutorsByCourse } = require('@/lib/repositories/user.r
 
 const PRIVATE_USER = ['email', 'phoneNumber', 'phoneNumberNormalized', 'googleId', 'passwordHash', 'role', 'tokenVersion',
   'universityEmail', 'pendingUniversityEmail', 'whatsappTag', 'studentRating'];
-const PRIVATE_PROFILE = ['llave', 'totalEarning', 'nextPayment', 'credits', 'schoolEmail'];
+// experienceDescription: the old tutor-application answer ("I want to be a tutor because…").
+const PRIVATE_PROFILE = ['llave', 'totalEarning', 'nextPayment', 'credits', 'schoolEmail', 'experienceDescription'];
 
 function collectKeys(select, out = new Set()) {
   for (const [k, v] of Object.entries(select ?? {})) {
@@ -39,6 +40,6 @@ it.each([
   for (const k of PRIVATE_USER) expect(userKeys).not.toContain(k);
   for (const k of PRIVATE_PROFILE) expect(profileKeys).not.toContain(k);
   expect(collectKeys(args.select).has('email')).toBe(false);
-  // The badge is public: only the university code, never the email.
+  // Only the university code (verification is not shown since F8.2), never the email.
   expect(args.select.verifiedUniversity).toBe(true);
 });

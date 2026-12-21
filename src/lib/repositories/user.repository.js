@@ -42,7 +42,7 @@ const LISTED_TUTOR_SELECT = {
     select: {
       bio: true,
       experienceYears: true,
-      experienceDescription: true,
+      // experienceDescription is the old tutor-application answer: not public (plan F8.4).
       review: true,
       numReview: true,
       numSessions: true,

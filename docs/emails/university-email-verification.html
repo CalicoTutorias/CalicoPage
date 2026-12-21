@@ -1,6 +1,9 @@
 <!--
-  Plantilla Brevo — Verificar el correo universitario (sello "Uniandes verificado")
-  =================================================================================
+  Plantilla Brevo — Verificar el correo universitario
+  ===================================================
+
+  Desde 2026-12 (plan F8.2) el sello "Uniandes verificado" no se muestra a nadie:
+  la verificación sigue, pero el texto ya no promete un sello.
 
   Uso en código: src/lib/services/email.service.js → sendUniversityVerificationEmail()
   ID de plantilla en Brevo: 22 (TEMPLATE_IDS.UNIVERSITY_EMAIL_VERIFICATION), creada
@@ -11,7 +14,7 @@
     Confirma tu correo de la {{ params.UNIVERSITY_NAME }}
 
   Preheader sugerido:
-    Un clic y tu perfil de Calico mostrará el sello de tu universidad.
+    Un clic para confirmar tu correo universitario en Calico.
 
   Parámetros (todos strings; usar exactamente estos nombres en Brevo):
     {{ params.NAME }}               Nombre de la persona
@@ -36,7 +39,7 @@
 
   <!-- Preheader (oculto) -->
   <div style="display:none; max-height:0; overflow:hidden; font-size:1px; line-height:1px; color:#f4f6f8; opacity:0;">
-    Un clic y tu perfil de Calico mostrará el sello de tu universidad.
+    Un clic para confirmar tu correo universitario en Calico.
   </div>
 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f6f8;">
@@ -59,11 +62,10 @@
               <p style="margin:0 0 16px 0;">Hola <strong style="color:#0f172a;">{{ params.NAME }}</strong>,</p>
               <p style="margin:0 0 16px 0;">
                 Pediste verificar <strong style="color:#0f172a;">{{ params.EMAIL }}</strong> como tu correo de la
-                <strong>{{ params.UNIVERSITY_NAME }}</strong>. Al confirmarlo, tu perfil de Calico mostrará el sello
-                <strong style="color:#2f855a;">✓ verificado</strong>, para que los demás sepan que de verdad eres de la universidad.
+                <strong>{{ params.UNIVERSITY_NAME }}</strong>. Confírmalo con el botón de abajo.
               </p>
               <p style="margin:0 0 8px 0;">
-                Tu correo universitario no se muestra a nadie: solo se ve el sello. Puedes seguir entrando a Calico con tu correo de siempre.
+                Tu correo universitario no se muestra a nadie. Puedes seguir entrando a Calico con tu correo de siempre.
               </p>
             </td>
           </tr>

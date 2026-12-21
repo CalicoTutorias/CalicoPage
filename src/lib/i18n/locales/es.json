@@ -311,7 +311,7 @@
       "sessionsLabel": "Tutorías dadas",
       "reviewLabel_one": "Reseña",
       "reviewLabel_other": "Reseñas",
-      "experience": "Experiencia"
+      "about": "Sobre mí"
     },
     "subjects": {
       "titleFallback": "Materias",
@@ -698,6 +698,8 @@
     "close": "Cerrar",
     "loadingProfile": "Cargando perfil...",
     "about": "Acerca de",
+    "aboutWrite": "Escribir mi descripción",
+    "aboutEdit": "Editar",
     "courses": "Materias",
     "changeToTutorMode": "Cambiar a Modo Tutor",
     "changeToStudentMode": "Cambiar a Modo Estudiante",
@@ -850,7 +852,7 @@
   "header": {
     "navigation": {
       "home": "Inicio",
-      "search": "Buscar",
+      "book": "Agendar",
       "favorites": "Favoritos",
       "history": "Historial",
       "availability": "Disponibilidad",
@@ -1083,7 +1085,7 @@
       "reviewReceived": "Nueva reseña",
       "notification": "Notificación",
       "universityVerification": "Verifica tu universidad",
-      "universityVerificationBody": "¿Eres de Uniandes? Verifica tu correo universitario desde tu perfil y mostrarás el sello de verificado.",
+      "universityVerificationBody": "¿Eres de Uniandes? Puedes verificar tu correo universitario desde tu perfil.",
       "sessionReassigned": "Tutoría reasignada"
     },
     "pendingSessionRequest": {
@@ -1507,6 +1509,11 @@
       "coursesAdmin": "Administración de materias",
       "availabilityManagement": "Gestión de disponibilidad",
       "paymentControl": "Control de pagos e ingresos"
+    },
+    "bioNudge": {
+      "title": "Escribe tu descripción",
+      "body": "Los estudiantes la leen en tu perfil antes de reservar. Cuéntales quién eres, qué materias dominas y cómo explicas.",
+      "cta": "Escribirla ahora"
     },
     "setupCard": {
       "title": "Empieza a recibir estudiantes",
@@ -5378,7 +5385,7 @@
     "title": "Correo universitario",
     "loading": "Cargando…",
     "retry": "Reintentar",
-    "description": "Verifica tu correo universitario ({domains}) y tu perfil mostrará un sello de que eres de la universidad. Puedes seguir entrando con tu correo de siempre.",
+    "description": "Verifica tu correo universitario ({domains}). Puedes seguir entrando con tu correo de siempre.",
     "emailLabel": "Correo universitario",
     "placeholder": "tu.usuario@uniandes.edu.co",
     "send": "Enviar verificación",
@@ -5386,12 +5393,12 @@
     "cancel": "Cancelar",
     "change": "Cambiar correo",
     "remove": "Quitar",
-    "removeConfirm": "¿Quitar tu correo universitario? Tu perfil dejará de mostrar el sello.",
-    "sent": "Te enviamos un link a {email}. Ábrelo y confirma para recibir el sello.",
+    "removeConfirm": "¿Quitar tu correo universitario?",
+    "sent": "Te enviamos un link a {email}. Ábrelo para confirmar tu correo.",
     "pending": "Falta confirmar {email}: revisa tu bandeja (y la carpeta de spam).",
     "resend": "Reenviar correo",
     "verifiedOn": "Verificado el {date}",
-    "privacy": "Tu correo universitario no se muestra a nadie: los demás solo ven el sello.",
+    "privacy": "Tu correo universitario no se muestra a nadie.",
     "badge": {
       "label": "{university} verificado",
       "title": "Correo de la {university} verificado"
@@ -5415,21 +5422,13 @@
       "goProfile": "Ir a mi perfil",
       "goLogin": "Iniciar sesión",
       "result": {
-        "success": "¡Listo! Tu correo de la {university} quedó verificado y tu perfil ya muestra el sello.",
+        "success": "¡Listo! Tu correo de la {university} quedó verificado.",
         "invalid": "Este enlace no es válido o ya se usó. Pide uno nuevo desde tu perfil.",
         "expired": "Este enlace venció. Pide uno nuevo desde tu perfil.",
         "taken": "Ese correo ya está verificado en otra cuenta de Calico.",
         "unsupported": "Ese correo ya no se puede verificar. Escríbenos si crees que es un error.",
         "error": "Algo salió mal. Intenta de nuevo en un momento."
       }
-    },
-    "nudge": {
-      "studentTitle": "¿Eres de Uniandes? Demuéstralo en tu perfil",
-      "studentBody": "Verifica tu correo @uniandes.edu.co y tus tutores verán el sello de verificado junto a tu nombre.",
-      "tutorTitle": "Los estudiantes confían más en tutores verificados",
-      "tutorBody": "Verifica tu correo @uniandes.edu.co y tu perfil mostrará el sello \"Uniandes verificado\" en las búsquedas.",
-      "cta": "Verificar ahora",
-      "dismiss": "Ocultar aviso"
     }
   },
   "sessionPreferences": {

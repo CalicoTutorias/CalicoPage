@@ -7,7 +7,10 @@ import { universityByCode } from '@/shared/universities/universities';
 /**
  * "Verified Uniandes" badge: the person proved they own an email of that
  * university (src/lib/services/university-email.service.js). Renders nothing
- * without a known university code, so it can be dropped next to any name.
+ * without a known university code.
+ *
+ * Since 2026-12 (plan F8.2) it is NOT shown to other people: only the owner
+ * sees it, in their own university email card. Don't put it next to names.
  *
  * Props:
  *  - code: `verifiedUniversity` from the API (e.g. 'uniandes'), or null
