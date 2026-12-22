@@ -74,7 +74,8 @@ export default function BookingSummary({ session, pricing = null }) {
                     </div>
                     <div className="min-w-0">
                         <p className="font-semibold text-gray-900 text-sm">{timeRange}</p>
-                        <p className="text-xs text-[#FF8C00] capitalize mt-0.5">{formattedDate}</p>
+                        {/* Only the first letter: "capitalize" would give "22 De Diciembre". */}
+                        <p className="text-xs text-[#FF8C00] first-letter:uppercase mt-0.5">{formattedDate}</p>
                     </div>
                 </div>
             </div>

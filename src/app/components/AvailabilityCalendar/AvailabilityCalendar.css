@@ -525,8 +525,12 @@
   font-size: var(--type-label);
   color: var(--calico-body-muted);
   margin: 0;
-  text-transform: capitalize;
   line-height: 1.4;
+}
+
+/* Only the first letter: "capitalize" would give "22 De Diciembre". */
+.selected-date::first-letter {
+  text-transform: uppercase;
 }
 
 @media (min-width: 640px) {
