@@ -13,6 +13,9 @@
  *   - Manual payments (sessions an admin recorded, settled outside the
  *     platform: `payments.wompi_id IS NULL`) went through no gateway, so they
  *     carry no Wompi fee. Rows say so with `viaWompi: false`.
+ *   - Sessions of a prepaid package have no charge of their own, but each one
+ *     carries its part of the fee of the purchase: rows bring it in `wompiFee`
+ *     (src/shared/payments/prepaid-package.js `prepaidWompiShare`).
  *
  * For very small transactions Calico's net can still go negative (the
  * fixed $700 + IVA component of Wompi dominates). The dashboard surfaces
@@ -153,7 +156,8 @@ function normalizeRow(row) {
     const tutorOwed       = row.tutorPayoutAmount == null
       ? tutorPayout(tutorPayoutBase)
       : toNumber(row.tutorPayoutAmount);
-    return { amount, originalAmount, tutorPayoutBase, discountAmount, viaWompi, tutorOwed };
+    const ownFee          = row.wompiFee == null ? null : toNumber(row.wompiFee);
+    return { amount, originalAmount, tutorPayoutBase, discountAmount, viaWompi, tutorOwed, ownFee };
   }
   const amount = toNumber(row);
   return {
@@ -182,8 +186,8 @@ export function tutorOwedFromTotals({ stored = 0, unstoredBase = 0 } = {}) {
   return toNumber(stored) + tutorPayout(unstoredBase);
 }
 
-/** Gateway fee of one normalised row: none when it never went through Wompi. */
-const rowFee = (p) => (p.viaWompi ? wompiFee(p.amount) : 0);
+/** Gateway fee of one normalised row: its own when it brings one, none when it never went through Wompi. */
+const rowFee = (p) => p.ownFee ?? (p.viaWompi ? wompiFee(p.amount) : 0);
 
 /** Part of a row's discount that Calico ate by keeping the tutor whole. */
 function discountAbsorbedByCalico({ amount, tutorPayoutBase, discountAmount }) {

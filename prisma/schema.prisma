@@ -173,6 +173,7 @@ enum EventRefundStatusEnum {
 enum PaymentIntentKindEnum {
   session
   event
+  package
 }
 
 model User {
@@ -1142,6 +1143,12 @@ enum SessionPackageStatusEnum {
   CLOSED
 }
 
+// Por qué se cerró un paquete prepagado. NULL = lo cerró un admin a mano.
+enum PackageCloseReasonEnum {
+  Expired
+  Refunded
+}
+
 model SessionPackage {
   id                String                   @id @default(uuid())
   studentId         String                   @map("student_id")
@@ -1163,15 +1170,43 @@ model SessionPackage {
   usedMinutes       Int?                     @map("used_minutes")
   settlementAmount  Decimal?                 @map("settlement_amount") @db.Decimal(10, 2)
 
+  // Paquete prepagado (src/shared/payments/prepaid-package.js): un solo cobro de
+  // Wompi por todas las horas, que después se agendan. `paidAt` NULL = paquete
+  // manual, que se cobra tutoría por tutoría. El precio por hora es el de lista
+  // del día de la compra.
+  pricePerHour        Decimal?                @map("price_per_hour") @db.Decimal(10, 2)
+  amount              Decimal?                @db.Decimal(10, 2)
+  wompiId             String?                 @unique @map("wompi_id")
+  intentReference     String?                 @unique @map("intent_reference")
+  paidAt              DateTime?               @map("paid_at")
+  termsAcceptedAt     DateTime?               @map("terms_accepted_at")
+  expiresAt           DateTime?               @map("expires_at")
+  expiryRemindedAt    DateTime?               @map("expiry_reminded_at")
+  closeReason         PackageCloseReasonEnum? @map("close_reason")
+  // Horas pagadas que se vencieron sin usar: quedan para Calico el día del cierre.
+  forfeitedAmount     Decimal?                @map("forfeited_amount") @db.Decimal(10, 2)
+  // Devolución de las horas sin usar.
+  refundStatus        EventRefundStatusEnum   @default(None) @map("refund_status")
+  refundAmount        Decimal?                @map("refund_amount") @db.Decimal(10, 2)
+  refundReason        String?                 @map("refund_reason")
+  refundMethod        String?                 @map("refund_method")
+  refundMethodDetails String?                 @map("refund_method_details")
+  refundedAt          DateTime?               @map("refunded_at")
+  refundedById        String?                 @map("refunded_by_id")
+  refundAccountId     String?                 @map("refund_account_id")
+  refundProofS3Key    String?                 @map("refund_proof_s3_key")
+
   student   User      @relation("PackageStudent", fields: [studentId], references: [id], onDelete: Restrict)
   tutor     User      @relation("PackageTutor", fields: [tutorId], references: [id], onDelete: Restrict)
   course    Course    @relation(fields: [courseId], references: [id], onDelete: Restrict)
   createdBy User?     @relation("PackageCreator", fields: [createdById], references: [id], onDelete: SetNull)
   closedBy  User?     @relation("PackageCloser", fields: [closedById], references: [id], onDelete: SetNull)
+  refundAccount FinanceAccount? @relation("PackageRefundAccount", fields: [refundAccountId], references: [id], onDelete: Restrict)
   payments  Payment[]
 
   @@index([studentId, tutorId, courseId, status])
   @@index([status, createdAt(sort: Desc)])
+  @@index([status, expiresAt])
   @@map("session_packages")
 }
 
@@ -1479,6 +1514,7 @@ model FinanceAccount {
   paymentRefunds       Payment[]          @relation("PaymentRefundAccount")
   eventTutorPayouts    EventTutorPayout[] @relation("EventTutorPayoutAccount")
   eventPaymentRefunds  EventPayment[]     @relation("EventPaymentRefundAccount")
+  packageRefunds       SessionPackage[]   @relation("PackageRefundAccount")
 
   @@map("finance_accounts")
 }
