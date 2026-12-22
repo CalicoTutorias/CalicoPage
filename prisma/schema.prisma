@@ -599,7 +599,7 @@ model SessionNoShow {
   decidedAt        DateTime?               @map("decided_at")
   decidedById      String?                 @map("decided_by_id")
   decisionNote     String?                 @map("decision_note")
-  // Multa (solo si no llegó el tutor): la siguiente tutoría que da paga 30 %
+  // Multa (solo si no llegó el tutor y se devolvió el dinero): la siguiente tutoría que da paga 30 %
   // de comisión. Vacío = pendiente; al aplicarla guarda en qué pago y cuánto.
   penaltyPaymentId String?                 @unique @map("penalty_payment_id")
   penaltyAmount    Decimal?                @map("penalty_amount") @db.Decimal(10, 2)

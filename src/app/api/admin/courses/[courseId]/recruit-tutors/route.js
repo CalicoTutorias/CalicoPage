@@ -6,7 +6,8 @@
  * la carrera de la materia que todavía no la tienen, correo por Brevo +
  * notificación de campana. Solo si hay estudiantes esperando («Avísame») y
  * ningún tutor visible. Respeta un margen por tutor y materia
- * (`COURSE_RECRUIT_COOLDOWN_DAYS`); los saltados vuelven en `skipped`.
+ * (`COURSE_RECRUIT_COOLDOWN_DAYS`) y un tope de un aviso por tutor al día; los
+ * saltados vuelven en `skipped` (RECENTLY_INVITED | DAILY_LIMIT).
  *
  * Auth: admin user (JWT + role lookup in DB).
  * Response 200: { success, course, waiting, sent: [...], failed: [...], skipped: [...] }

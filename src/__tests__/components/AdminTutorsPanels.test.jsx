@@ -99,6 +99,24 @@ describe('RecruitmentPanel — notify tutors', () => {
     expect(within(row('ISIS1221')).queryByRole('button')).toBeNull();
   });
 
+  it('says how many have to wait until tomorrow because of the daily limit', async () => {
+    AdminService.getRecruitmentDemand.mockResolvedValue({
+      success: true,
+      items: [
+        demandRow({ courseId: 'a', courseCode: 'MATE1203', recruitableTutors: 2, recruitableTomorrow: 1 }),
+        demandRow({ courseId: 'b', courseCode: 'FISI1018', recruitableTutors: 0, recruitableTomorrow: 3, lastInvitedAt: null }),
+      ],
+    });
+    render(<RecruitmentPanel />);
+    await screen.findByText('MATE1203');
+
+    expect(within(row('MATE1203')).getByRole('button', { name: fill(rc.button_other, { count: 2 }) })).toBeInTheDocument();
+    expect(within(row('MATE1203')).getByText(fill(rc.tomorrow_one, { count: 1 }))).toBeInTheDocument();
+    expect(within(row('FISI1018')).queryByRole('button')).toBeNull();
+    expect(within(row('FISI1018')).getByText(fill(rc.tomorrow_other, { count: 3 }))).toBeInTheDocument();
+    expect(within(row('FISI1018')).queryByText(rc.nobody)).toBeNull();
+  });
+
   it('asks before sending, sends for that course, shows the result and reloads the board', async () => {
     AdminService.getRecruitmentDemand.mockResolvedValue({
       success: true,

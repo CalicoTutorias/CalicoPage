@@ -204,6 +204,12 @@ describe('the tutor did not come', () => {
     expect(await prisma.payment.findUnique({ where: { id: payment.id } })).toMatchObject({ status: 'paid', refundStatus: 'None' });
     await settlePenalties({ tutorId: ctx.tutor.id });
     expect(await owed(payment.id)).toBe(36000); // still to come
+    // Moving the session has no penalty, not even on a later one already given.
+    expect((await listPendingPenalties()).filter((p) => p.tutor.id === ctx.tutor.id)).toEqual([]);
+    await prisma.sessionNoShow.updateMany({ where: { sessionId: session.id }, data: { decidedAt: new Date(Date.now() - 3 * DAY) } });
+    const next = await paidSession(ctx, { startedAgo: DAY });
+    expect(await settlePenalties({ tutorId: ctx.tutor.id })).toEqual({ applied: 0 });
+    expect(await owed(next.payment.id)).toBe(36000);
     const later = new Date(start.getTime() + 20 * 60_000);
     await noShowService.report({ sessionId: session.id, userId: ctx.student.id, now: later });
     expect(await prisma.sessionNoShow.count({ where: { sessionId: session.id } })).toBe(2);

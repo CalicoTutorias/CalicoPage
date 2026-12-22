@@ -1591,7 +1591,7 @@
         },
         "calendar": {
           "title": "Connect Google Calendar",
-          "body": "Calico can take the hours when you are busy out of your schedule, so nobody books them.",
+          "body": "Calico can take the hours when you are busy out of your schedule. If you prefer to set your schedule by hand, you don't need it.",
           "cta": "Connect"
         },
         "availability": {
@@ -2091,7 +2091,7 @@
         "The tutor may decline a session request before accepting it, without penalty.",
         "Whoever comes to the session must wait 15 minutes. After that they can report on the platform that the other side did not come, up to 48 hours after the end time. Calico reviews every report and decides.",
         "If the student does not come, there is no refund: what is left after the payment gateway fee is split in half between the tutor and Calico. In a group session this applies only if no student comes.",
-        "If the tutor does not come, the student gets a full refund or the session is rescheduled at no cost, and Calico's fee on that tutor's next session, and only that one, is 30% instead of 20%."
+        "If the tutor does not come, the student gets a full refund or the session is rescheduled at no cost. If there is a refund, Calico's fee on that tutor's next session, and only that one, is 30% instead of 20%."
       ]
     },
     "s7": {
@@ -2570,6 +2570,8 @@
           "button_other": "Notify {count} tutors",
           "nobody": "No tutors in this major to notify",
           "allInvited": "Everyone was already notified",
+          "tomorrow_one": "{count} tutor already got a notice today: you can write to them from tomorrow",
+          "tomorrow_other": "{count} tutors already got a notice today: you can write to them from tomorrow",
           "lastInvited": "Last notice: {date}",
           "confirmTitle": "Notify tutors about {code}",
           "confirmBody_one": "We'll write to {count} tutor in this major who doesn't teach {course} yet: an email and a bell notification asking them to request it.",
@@ -2577,6 +2579,7 @@
           "confirmWaiting_one": "The notice says 1 student is waiting for it.",
           "confirmWaiting_other": "The notice says {count} students are waiting for it.",
           "confirmCooldown": "Tutors already notified about this course won't get it again for {days} days.",
+          "confirmDailyLimit": "Each tutor gets at most one notice a day.",
           "confirm": "Send notice",
           "cancel": "Cancel",
           "result": "{code}: notice sent to {sent} tutors · {skipped} notified recently · {failed} failed.",
@@ -4868,7 +4871,7 @@
             },
             "tutorReschedule": {
               "label": "The tutor did not come: reschedule at no cost",
-              "hint": "Same session and payment at another time. On the next session of {tutor}, and only that one, the fee is {rate}."
+              "hint": "Same session and payment at another time. No fee for {tutor}."
             },
             "dismiss": {
               "label": "The session did take place",
@@ -4878,7 +4881,7 @@
           "confirm": {
             "studentAbsent": "Confirm that the student did not come? There is no refund and {tutor} gets {amount}. This cannot be undone.",
             "tutorRefund": "Confirm that {tutor} did not come? The session is canceled and their next session pays a {rate} fee. This cannot be undone.",
-            "tutorReschedule": "Confirm that {tutor} did not come and move the session to {when}? Their next session pays a {rate} fee.",
+            "tutorReschedule": "Confirm that {tutor} did not come and move the session to {when}?",
             "dismiss": "Close the report and count the session as given?"
           },
           "dateLabel": "New date",
@@ -5965,7 +5968,7 @@
         "student": "Calico confirmed your tutor did not come and canceled the session. If you paid for it, choose in your history how to get the refund."
       },
       "Reschedule": {
-        "tutor": "Calico confirmed you did not come and moved the session to another time. On your next session, and only that one, Calico's fee will be 30%.",
+        "tutor": "Calico confirmed you did not come and moved the session to another time.",
         "student": "Calico confirmed your tutor did not come and moved the session to another time, at no extra cost."
       },
       "Split": {

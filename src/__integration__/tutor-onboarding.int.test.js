@@ -31,7 +31,7 @@ it('each step is checked off when its data is saved', async () => {
   await addBlock(tutor.id, { recurring: false, specificDate: new Date('2020-01-06') });
   expect(await missing(tutor.id)).toContain('availability');
   await addBlock(tutor.id, { recurring: true });
-  expect(await missing(tutor.id)).toEqual(['calendar', 'photo', 'bio', 'payoutKey']);
+  expect(await missing(tutor.id)).toEqual(['photo', 'bio', 'payoutKey']); // by hand: no calendar needed
 
   await prisma.googleCalendarCredential.create({ data: { userId: tutor.id, refreshTokenEncrypted: 'x' } });
   await prisma.user.update({ where: { id: tutor.id }, data: { profilePictureUrl: 'https://s3/foto.png' } });
@@ -39,6 +39,8 @@ it('each step is checked off when its data is saved', async () => {
   expect(await missing(tutor.id)).toEqual([]);
 
   await prisma.googleCalendarCredential.update({ where: { userId: tutor.id }, data: { revokedAt: new Date() } });
+  expect(await missing(tutor.id)).toEqual([]);
+  await prisma.availability.updateMany({ where: { userId: tutor.id }, data: { source: 'calendar_sync' } });
   expect(await getTutorOnboarding(tutor.id)).toMatchObject({ calendarNeedsReconnect: true });
   expect(await missing(tutor.id)).toEqual(['calendar']);
 });

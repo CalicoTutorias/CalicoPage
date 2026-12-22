@@ -173,6 +173,7 @@ export async function getRecruitmentDemand() {
         listedTutors,
         needsTutor: listedTutors === 0,
         recruitableTutors: invite?.recruitableTutors ?? 0,
+        recruitableTomorrow: invite?.recruitableTomorrow ?? 0,
         lastInvitedAt: invite?.lastInvitedAt ?? null,
       };
     })

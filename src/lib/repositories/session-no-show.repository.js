@@ -199,7 +199,10 @@ function falseWhenChanged(err) {
 
 // ─── Penalty: 30 % commission on the tutor's next session ───────────────
 
-const PENDING_PENALTY_WHERE = { status: 'Confirmed', absentParty: 'Tutor', penaltyPaymentId: null };
+// Only when the student got the money back: moving the session has no penalty.
+const PENDING_PENALTY_WHERE = {
+  status: 'Confirmed', absentParty: 'Tutor', resolution: 'Refund', penaltyPaymentId: null,
+};
 
 /** Tutors who still have to pay a penalty, oldest first. */
 export async function listPendingPenalties({ tutorId = null } = {}) {

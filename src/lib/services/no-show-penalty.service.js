@@ -1,6 +1,7 @@
 /**
- * Penalty of a tutor who did not show up (plan F7-A): Calico keeps 30 %
- * instead of 20 % of the next session they give, and only of that one.
+ * Penalty of a tutor who did not show up and whose student got the money back
+ * (plan F7-A): Calico keeps 30 % instead of 20 % of the next session they give,
+ * and only of that one. Moving the session to another time has no penalty.
  *
  * The share is stored on each payment when it is created, so the penalty is
  * charged once that next session is over: `settlePenalties` runs before anyone

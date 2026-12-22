@@ -39,7 +39,7 @@ it('a brand new tutor, without profile or schedule rows, has everything missing'
 
 it.each([
   ['courses', { tutorProfile: { ...COMPLETE.tutorProfile, tutorCourses: [] } }],
-  ['calendar', { googleCalendarCredential: null }],
+  ['calendar', { googleCalendarCredential: null, availabilities: [{ source: 'calendar_sync' }] }],
   ['availability', { availabilities: [] }],
   ['photo', { profilePictureUrl: '  ' }],
   ['bio', { tutorProfile: { ...COMPLETE.tutorProfile, bio: ' \n ' } }],
@@ -48,8 +48,21 @@ it.each([
   expect(await missing(facts)).toEqual([id]);
 });
 
-it('a calendar Google disconnected is missing and asks to reconnect', async () => {
-  findOnboardingFacts.mockResolvedValue({ ...COMPLETE, googleCalendarCredential: { revokedAt: new Date() } });
+it.each([
+  ['never connected', null],
+  ['disconnected by Google', { revokedAt: new Date() }],
+])('leaves the calendar out when the schedule was published by hand (%s)', async (_, googleCalendarCredential) => {
+  findOnboardingFacts.mockResolvedValue({ ...COMPLETE, googleCalendarCredential });
+  const { steps, calendarNeedsReconnect } = await getTutorOnboarding('t1');
+  expect(steps.map((s) => s.id)).toEqual(['courses', 'availability', 'photo', 'bio', 'payoutKey']);
+  expect(steps.every((s) => s.done)).toBe(true);
+  expect(calendarNeedsReconnect).toBe(false);
+});
+
+it('a schedule that comes from a calendar Google disconnected asks to reconnect', async () => {
+  findOnboardingFacts.mockResolvedValue({
+    ...COMPLETE, availabilities: [{ source: 'calendar_sync' }], googleCalendarCredential: { revokedAt: new Date() },
+  });
   const { steps, calendarNeedsReconnect } = await getTutorOnboarding('t1');
   expect(steps.find((s) => s.id === 'calendar').done).toBe(false);
   expect(calendarNeedsReconnect).toBe(true);

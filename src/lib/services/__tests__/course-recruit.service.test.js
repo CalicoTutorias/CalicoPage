@@ -44,6 +44,7 @@ const {
   sendCourseRecruitInvites,
   getRecruitableTutorsByCourse,
   recruitCooldownSince,
+  recruitDayStart,
 } = require('@/lib/services/course-recruit.service');
 const { COURSE_RECRUIT_COOLDOWN_DAYS } = require('@/shared/config/availability');
 
@@ -118,6 +119,20 @@ describe('sendCourseRecruitInvites', () => {
     expect(emailService.sendTutorCourseRecruit).toHaveBeenCalledTimes(1);
   });
 
+  it('writes to a tutor at most once a day, whatever the course', async () => {
+    const dayStart = recruitDayStart().getTime();
+    notifyRepo.findRecruitCandidates.mockResolvedValue([
+      { ...T1, lastAnyInviteAt: new Date(dayStart) },
+      { ...T2, lastAnyInviteAt: new Date(dayStart - 1) },
+    ]);
+
+    const result = await sendCourseRecruitInvites({ courseId: 'c1', adminId: 'a1' });
+
+    expect(result.sent).toEqual([{ userId: 't2', email: T2.email }]);
+    expect(result.skipped).toEqual([{ userId: 't1', email: T1.email, reason: 'DAILY_LIMIT', lastInvitedAt: null }]);
+    expect(emailService.sendTutorCourseRecruit).toHaveBeenCalledTimes(1);
+  });
+
   it('reports a bounced email as failed, without the notification, and keeps sending the rest', async () => {
     emailService.sendTutorCourseRecruit.mockImplementation(async (to) => {
       if (to.email === T1.email) throw new Error('Brevo 400');
@@ -173,6 +188,12 @@ describe('getRecruitableTutorsByCourse', () => {
     expect(opts.inviteType).toBe('course_recruit_invite');
     const expected = before - COURSE_RECRUIT_COOLDOWN_DAYS * DAY;
     expect(Math.abs(opts.since.getTime() - expected)).toBeLessThan(5000);
+    expect(opts.dayStart).toEqual(recruitDayStart());
+  });
+
+  it('the day of the limit starts at midnight in Bogotá', () => {
+    expect(recruitDayStart(new Date('2026-12-23T04:59:00Z')).toISOString()).toBe('2026-12-22T05:00:00.000Z');
+    expect(recruitDayStart(new Date('2026-12-23T05:00:00Z')).toISOString()).toBe('2026-12-23T05:00:00.000Z');
   });
 
   it('recruitCooldownSince goes back exactly the configured days', () => {

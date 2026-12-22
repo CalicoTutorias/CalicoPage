@@ -11,6 +11,8 @@
  * - Margen: no se le vuelve a escribir al mismo tutor por la misma materia
  *   antes de `COURSE_RECRUIT_COOLDOWN_DAYS`; los saltados vuelven en
  *   `skipped` con `RECENTLY_INVITED`.
+ * - Tope: máximo un aviso por tutor al día (día de Bogotá), de la materia que
+ *   sea; los saltados vuelven con `DAILY_LIMIT` y se les puede escribir mañana.
  * - La notificación se crea solo si el correo salió, y hace de registro del
  *   aviso (metadata.courseId), como el recordatorio de horario.
  * - Cada envío queda en la auditoría del admin (TUTOR_COURSE_RECRUIT).
@@ -23,6 +25,7 @@ import { isTutorCourseRecruitConfigured, sendTutorCourseRecruit } from './email.
 import { COURSE_RECRUIT_TYPE, notifyCourseRecruit } from './notification.service';
 import { countListedTutorsForCourses } from './tutor-listing.service';
 import { COURSE_RECRUIT_COOLDOWN_DAYS } from '@/shared/config/availability';
+import { bogotaDayToInstant, bogotaToday } from '@/shared/metrics/period';
 
 const { ADMIN_ACTIONS } = auditService;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -38,16 +41,22 @@ export function recruitCooldownSince(now = Date.now()) {
   return new Date(now - COURSE_RECRUIT_COOLDOWN_DAYS * MS_PER_DAY);
 }
 
+/** Medianoche de hoy en Bogotá: un aviso desde entonces gasta el tope del día. */
+export function recruitDayStart(now = new Date()) {
+  return bogotaDayToInstant(bogotaToday(now));
+}
+
 /**
- * Por materia, para el tablero: a cuántos tutores se les puede escribir hoy
- * y cuándo salió el último aviso.
+ * Por materia, para el tablero: a cuántos tutores se les puede escribir hoy,
+ * a cuántos solo desde mañana (tope diario) y cuándo salió el último aviso.
  * @param {string[]} courseIds
- * @returns {Promise<Map<string, { recruitableTutors: number, lastInvitedAt: Date|null }>>}
+ * @returns {Promise<Map<string, { recruitableTutors: number, recruitableTomorrow: number, lastInvitedAt: Date|null }>>}
  */
 export async function getRecruitableTutorsByCourse(courseIds) {
   return notifyRepo.countRecruitableTutorsByCourse(courseIds, {
     inviteType: COURSE_RECRUIT_TYPE,
     since: recruitCooldownSince(),
+    dayStart: recruitDayStart(),
   });
 }
 
@@ -91,6 +100,7 @@ export async function sendCourseRecruitInvites({ courseId, adminId, request }) {
 
   const candidates = await notifyRepo.findRecruitCandidates(courseId, COURSE_RECRUIT_TYPE);
   const since = recruitCooldownSince().getTime();
+  const dayStart = recruitDayStart().getTime();
 
   const sent = [];
   const failed = [];
@@ -101,6 +111,10 @@ export async function sendCourseRecruitInvites({ courseId, adminId, request }) {
     const lastInvitedAt = tutor.lastInvitedAt ?? null;
     if (lastInvitedAt && new Date(lastInvitedAt).getTime() > since) {
       skipped.push({ userId: tutor.id, email: tutor.email, reason: 'RECENTLY_INVITED', lastInvitedAt });
+      continue;
+    }
+    if (tutor.lastAnyInviteAt && new Date(tutor.lastAnyInviteAt).getTime() >= dayStart) {
+      skipped.push({ userId: tutor.id, email: tutor.email, reason: 'DAILY_LIMIT', lastInvitedAt });
       continue;
     }
     targets.push(tutor);

@@ -1591,7 +1591,7 @@
         },
         "calendar": {
           "title": "Conecta Google Calendar",
-          "body": "Calico puede restar de tu horario las horas en que estás ocupado, para que nadie reserve ahí.",
+          "body": "Calico puede restar de tu horario las horas en que estás ocupado. Si prefieres poner tu horario a mano, no hace falta.",
           "cta": "Conectar"
         },
         "availability": {
@@ -2274,7 +2274,7 @@
         "El tutor puede rechazar una solicitud de sesión antes de aceptarla, sin penalización.",
         "Quien llegue a la sesión debe esperar 15 minutos. Pasado ese tiempo puede reportar en la plataforma que la otra parte no llegó, hasta 48 horas después de la hora de fin. Calico revisa cada reporte y decide.",
         "Si el estudiante no llega, no hay reembolso: lo que queda después de la comisión de la pasarela de pago se reparte por mitades entre el tutor y Calico. En una sesión grupal esto aplica solo si no llega ningún estudiante.",
-        "Si el tutor no llega, el estudiante recibe el reembolso completo o la sesión se reagenda sin costo, y la comisión de Calico en la siguiente sesión de ese tutor, y solo en esa, es del 30 % en lugar del 20 %."
+        "Si el tutor no llega, el estudiante recibe el reembolso completo o la sesión se reagenda sin costo. Si hay reembolso, la comisión de Calico en la siguiente sesión de ese tutor, y solo en esa, es del 30 % en lugar del 20 %."
       ]
     },
     "s7": {
@@ -2570,6 +2570,8 @@
           "button_other": "Avisar a {count} tutores",
           "nobody": "Nadie de la carrera para avisar",
           "allInvited": "Ya se les avisó a todos",
+          "tomorrow_one": "{count} tutor ya recibió un aviso hoy: puedes escribirle desde mañana",
+          "tomorrow_other": "{count} tutores ya recibieron un aviso hoy: puedes escribirles desde mañana",
           "lastInvited": "Último aviso: {date}",
           "confirmTitle": "Avisar a tutores de {code}",
           "confirmBody_one": "Le escribiremos a {count} tutor de la carrera que todavía no tiene {course}: un correo y un aviso en la campana para que la pida.",
@@ -2577,6 +2579,7 @@
           "confirmWaiting_one": "El aviso dice que 1 estudiante la está esperando.",
           "confirmWaiting_other": "El aviso dice que {count} estudiantes la están esperando.",
           "confirmCooldown": "A quien ya se le avisó de esta materia no se le vuelve a escribir en {days} días.",
+          "confirmDailyLimit": "Cada tutor recibe máximo un aviso al día.",
           "confirm": "Enviar aviso",
           "cancel": "Cancelar",
           "result": "{code}: aviso enviado a {sent} tutores · {skipped} ya avisados hace poco · {failed} con error.",
@@ -4868,7 +4871,7 @@
             },
             "tutorReschedule": {
               "label": "No llegó el tutor: reagendar sin costo",
-              "hint": "Misma tutoría y mismo pago en otro horario. En la siguiente tutoría de {tutor}, y solo en esa, la comisión es {rate}."
+              "hint": "Misma tutoría y mismo pago en otro horario. Sin multa para {tutor}."
             },
             "dismiss": {
               "label": "La tutoría sí se dio",
@@ -4878,7 +4881,7 @@
           "confirm": {
             "studentAbsent": "¿Confirmar que no llegó el estudiante? No hay devolución y {tutor} recibe {amount}. No se puede deshacer.",
             "tutorRefund": "¿Confirmar que {tutor} no llegó? La tutoría se cancela y su siguiente tutoría paga {rate} de comisión. No se puede deshacer.",
-            "tutorReschedule": "¿Confirmar que {tutor} no llegó y mover la tutoría a {when}? Su siguiente tutoría paga {rate} de comisión.",
+            "tutorReschedule": "¿Confirmar que {tutor} no llegó y mover la tutoría a {when}?",
             "dismiss": "¿Cerrar el reporte y contar la tutoría como dictada?"
           },
           "dateLabel": "Nueva fecha",
@@ -5965,7 +5968,7 @@
         "student": "Calico confirmó que tu tutor no llegó y canceló la tutoría. Si la pagaste, elige en tu historial cómo quieres la devolución."
       },
       "Reschedule": {
-        "tutor": "Calico confirmó que no llegaste y movió la tutoría a otro horario. En tu siguiente tutoría, y solo en esa, la comisión de Calico será del 30 %.",
+        "tutor": "Calico confirmó que no llegaste y movió la tutoría a otro horario.",
         "student": "Calico confirmó que tu tutor no llegó y movió la tutoría a otro horario, sin costo adicional."
       },
       "Split": {

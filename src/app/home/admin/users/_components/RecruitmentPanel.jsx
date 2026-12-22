@@ -216,14 +216,20 @@ export default function RecruitmentPanel() {
                         <td className={TD}>
                           {r.needsTutor ? (
                             <div className="flex flex-col items-start gap-1">
-                              {r.recruitableTutors > 0 ? (
+                              {r.recruitableTutors > 0 && (
                                 <Button size="sm" variant="outline" onClick={() => { setFlash(null); setRecruitRow(r); }}>
                                   <Megaphone />
                                   {t(plural(`${NS}.recruit.button`, r.recruitableTutors), { count: r.recruitableTutors })}
                                 </Button>
-                              ) : (
+                              )}
+                              {!r.recruitableTutors && !r.recruitableTomorrow && (
                                 <span className={`text-xs ${MUTED}`}>
                                   {t(r.lastInvitedAt ? `${NS}.recruit.allInvited` : `${NS}.recruit.nobody`)}
+                                </span>
+                              )}
+                              {r.recruitableTomorrow > 0 && (
+                                <span className={`text-xs ${MUTED}`}>
+                                  {t(plural(`${NS}.recruit.tomorrow`, r.recruitableTomorrow), { count: r.recruitableTomorrow })}
                                 </span>
                               )}
                               {r.lastInvitedAt && (
@@ -263,6 +269,8 @@ export default function RecruitmentPanel() {
               {t(plural(`${NS}.recruit.confirmWaiting`, recruitRow.waiting), { count: recruitRow.waiting })}
               {' '}
               {t(`${NS}.recruit.confirmCooldown`, { days: COURSE_RECRUIT_COOLDOWN_DAYS })}
+              {' '}
+              {t(`${NS}.recruit.confirmDailyLimit`)}
             </p>
           </>
         )}

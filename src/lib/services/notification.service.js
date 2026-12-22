@@ -223,18 +223,17 @@ export async function notifyNoShowDecided({ session, organizerId, outcome, start
       weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota',
     })
     : '';
-  const penalty = 'En tu siguiente tutoría, y solo en esa, la comisión de Calico será del 30 %.';
   const [toTutor, toStudent] = {
     studentAbsent: [
       `Confirmamos que nadie llegó a tu tutoría de ${courseName}. Recibes la mitad de lo que queda después de la pasarela de pagos.`,
       `Confirmamos que no llegaste a tu tutoría de ${courseName}, así que no hay devolución. Si quieres que analicemos tu caso, escríbenos.`,
     ],
     tutorRefund: [
-      `Confirmamos que no llegaste a la tutoría de ${courseName}: se canceló y no genera pago. ${penalty}`,
+      `Confirmamos que no llegaste a la tutoría de ${courseName}: se canceló y no genera pago. En tu siguiente tutoría, y solo en esa, la comisión de Calico será del 30 %.`,
       `Confirmamos que tu tutor no llegó a la tutoría de ${courseName}. Si la pagaste, elige en tu historial cómo quieres la devolución.`,
     ],
     tutorReschedule: [
-      `Confirmamos que no llegaste a la tutoría de ${courseName}: quedó para el ${when}. ${penalty}`,
+      `Confirmamos que no llegaste a la tutoría de ${courseName}: quedó para el ${when}.`,
       `Tu tutoría de ${courseName} quedó para el ${when}, sin costo adicional.`,
     ],
     dismiss: [

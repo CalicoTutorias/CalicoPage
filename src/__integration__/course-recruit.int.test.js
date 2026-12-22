@@ -11,6 +11,7 @@ import prisma from '@/lib/prisma';
 import * as emailService from '@/lib/services/email.service';
 import {
   getRecruitableTutorsByCourse,
+  recruitDayStart,
   sendCourseRecruitInvites,
 } from '@/lib/services/course-recruit.service';
 import { getRecruitmentDemand } from '@/lib/services/course-notify.service';
@@ -103,7 +104,7 @@ describe('who gets "request this course"', () => {
     await waitFor(course);
 
     expect((await getRecruitableTutorsByCourse([course.id])).get(course.id))
-      .toEqual({ recruitableTutors: 3, lastInvitedAt: null });
+      .toEqual({ recruitableTutors: 3, recruitableTomorrow: 0, lastInvitedAt: null });
 
     const result = await sendCourseRecruitInvites({ courseId: course.id, adminId: admin.id });
 
@@ -153,17 +154,28 @@ describe('who gets "request this course"', () => {
     expect(third.sent.map((s) => s.userId)).toEqual([reached[0].id]);
   });
 
-  it('does not count an invite for another course of the same career', async () => {
+  it('an invite for another course counts today (one a day), not since yesterday', async () => {
     const course = await createCourse();
     const { reached, sibling } = await cast(course);
     await waitFor(course);
-    await prisma.notification.create({
+    const other = await prisma.notification.create({
       data: { userId: reached[0].id, type: INVITE, message: 'otra', metadata: { courseId: sibling.id } },
     });
+    const board = async () => (await getRecruitableTutorsByCourse([course.id])).get(course.id);
 
-    const result = await sendCourseRecruitInvites({ courseId: course.id, adminId: admin.id });
+    // Invited today for the sibling: left for tomorrow, on the board and on the send.
+    expect(await board()).toEqual({ recruitableTutors: 2, recruitableTomorrow: 1, lastInvitedAt: null });
+    const today = await sendCourseRecruitInvites({ courseId: course.id, adminId: admin.id });
+    expect(sortedIds(today.sent)).toEqual(sortedIds(reached.slice(1)));
+    expect(today.skipped).toMatchObject([{ userId: reached[0].id, reason: 'DAILY_LIMIT' }]);
 
-    expect(sortedIds(result.sent)).toEqual(sortedIds(reached));
+    // The same invite, a minute before today started.
+    await prisma.notification.update({
+      where: { id: other.id }, data: { createdAt: new Date(recruitDayStart().getTime() - 60_000) },
+    });
+    expect(await board()).toMatchObject({ recruitableTutors: 1, recruitableTomorrow: 0 });
+    const next = await sendCourseRecruitInvites({ courseId: course.id, adminId: admin.id });
+    expect(next.sent.map((s) => s.userId)).toEqual([reached[0].id]);
   });
 
   it('refuses when nobody waits or a tutor already shows, and writes to nobody', async () => {
@@ -193,6 +205,6 @@ describe('who gets "request this course"', () => {
 
     const row = (await getRecruitmentDemand()).find((r) => r.courseId === course.id);
 
-    expect(row).toMatchObject({ needsTutor: true, waiting: 1, recruitableTutors: 3, lastInvitedAt: null });
+    expect(row).toMatchObject({ needsTutor: true, waiting: 1, recruitableTutors: 3, recruitableTomorrow: 0, lastInvitedAt: null });
   });
 });

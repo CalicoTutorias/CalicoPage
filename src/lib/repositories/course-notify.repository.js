@@ -370,12 +370,13 @@ function recruitInviteSql(inviteType) {
 
 /**
  * Tutores a los que se les puede pedir la materia, con el último aviso que
- * recibieron POR ESTA materia (la notificación de campana hace de registro).
- * El margen entre avisos lo aplica el servicio.
+ * recibieron POR ESTA materia y el último por CUALQUIER materia (la
+ * notificación de campana hace de registro). El margen entre avisos y el tope
+ * diario los aplica el servicio.
  *
  * @param {string} courseId
  * @param {string} inviteType  tipo de notificación del aviso
- * @returns {Promise<Array<{ id: string, email: string, name: string|null, lastInvitedAt: Date|null }>>}
+ * @returns {Promise<Array<{ id: string, email: string, name: string|null, lastInvitedAt: Date|null, lastAnyInviteAt: Date|null }>>}
  */
 export async function findRecruitCandidates(courseId, inviteType) {
   return prisma.$queryRaw`
@@ -386,7 +387,11 @@ export async function findRecruitCandidates(courseId, inviteType) {
       (
         SELECT MAX(n.created_at) FROM notifications n
         WHERE n.user_id = u.id AND ${recruitInviteSql(inviteType)}
-      ) AS "lastInvitedAt"
+      ) AS "lastInvitedAt",
+      (
+        SELECT MAX(n.created_at) FROM notifications n
+        WHERE n.user_id = u.id AND n.type = ${inviteType}
+      ) AS "lastAnyInviteAt"
     FROM courses c
     JOIN users u ON ${RECRUIT_ELIGIBLE_SQL}
     WHERE c.id = ${courseId}
@@ -396,39 +401,52 @@ export async function findRecruitCandidates(courseId, inviteType) {
 
 /**
  * Por materia: a cuántos tutores se les puede escribir HOY (sin contar a los
- * que ya recibieron el aviso de esa materia después de `since`) y cuándo salió
- * el último aviso de esa materia.
+ * que ya recibieron el aviso de esa materia después de `since`), a cuántos hay
+ * que esperar a mañana porque hoy (desde `dayStart`) ya recibieron el de otra
+ * materia, y cuándo salió el último aviso de esa materia.
  *
  * @param {string[]} courseIds
- * @param {{ inviteType: string, since: Date }} opts
- * @returns {Promise<Map<string, { recruitableTutors: number, lastInvitedAt: Date|null }>>}
+ * @param {{ inviteType: string, since: Date, dayStart: Date }} opts
+ * @returns {Promise<Map<string, { recruitableTutors: number, recruitableTomorrow: number, lastInvitedAt: Date|null }>>}
  */
-export async function countRecruitableTutorsByCourse(courseIds, { inviteType, since }) {
+export async function countRecruitableTutorsByCourse(courseIds, { inviteType, since, dayStart }) {
   const ids = [...new Set((courseIds ?? []).filter(Boolean))];
   if (ids.length === 0) return new Map();
 
   const rows = await prisma.$queryRaw`
     SELECT
       c.id AS "courseId",
+      tutors.today AS "recruitableTutors",
+      tutors.tomorrow AS "recruitableTomorrow",
       (
-        SELECT COUNT(*)::int FROM users u
+        SELECT MAX(n.created_at) FROM notifications n
+        WHERE ${recruitInviteSql(inviteType)}
+      ) AS "lastInvitedAt"
+    FROM courses c
+    CROSS JOIN LATERAL (
+      SELECT
+        COUNT(*) FILTER (WHERE NOT t."invitedToday")::int AS today,
+        COUNT(*) FILTER (WHERE t."invitedToday")::int AS tomorrow
+      FROM (
+        SELECT EXISTS (
+          SELECT 1 FROM notifications n
+          WHERE n.user_id = u.id AND n.type = ${inviteType} AND n.created_at >= ${dayStart}
+        ) AS "invitedToday"
+        FROM users u
         WHERE ${RECRUIT_ELIGIBLE_SQL}
           AND NOT EXISTS (
             SELECT 1 FROM notifications n
             WHERE n.user_id = u.id AND ${recruitInviteSql(inviteType)}
               AND n.created_at > ${since}
           )
-      ) AS "recruitableTutors",
-      (
-        SELECT MAX(n.created_at) FROM notifications n
-        WHERE ${recruitInviteSql(inviteType)}
-      ) AS "lastInvitedAt"
-    FROM courses c
+      ) t
+    ) tutors
     WHERE c.id IN (${Prisma.join(ids)})
   `;
 
   return new Map(rows.map((r) => [r.courseId, {
     recruitableTutors: Number(r.recruitableTutors ?? 0),
+    recruitableTomorrow: Number(r.recruitableTomorrow ?? 0),
     lastInvitedAt: r.lastInvitedAt ?? null,
   }]));
 }

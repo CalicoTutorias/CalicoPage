@@ -187,8 +187,9 @@ async function noShowInfo(session) {
     decidedAt: r.decidedAt,
     decidedBy: r.decidedBy?.name ?? null,
     decisionNote: r.decisionNote,
-    // Only a tutor who did not come has a penalty; pending until their next session.
-    penalty: r.status === 'Confirmed' && r.absentParty === 'Tutor'
+    // Only a tutor who did not come, when it was refunded (moving the session
+    // has no penalty); pending until their next session.
+    penalty: r.status === 'Confirmed' && r.absentParty === 'Tutor' && r.resolution === 'Refund'
       ? { charged: Boolean(r.penaltyPaymentId), amount: r.penaltyAmount == null ? null : Number(r.penaltyAmount) }
       : null,
   });

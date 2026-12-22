@@ -12,7 +12,7 @@
  *                    session is Completed and nobody is asked for a review
  *   tutorRefund      canceled and charged to the tutor; a paid one lands in
  *                    Dinero → Devoluciones. Penalty on their next session
- *   tutorReschedule  same session and payment at a new time. Same penalty
+ *   tutorReschedule  same session and payment at a new time. No penalty
  *   dismiss          the session took place: everything goes on as usual
  */
 

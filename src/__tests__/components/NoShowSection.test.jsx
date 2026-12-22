@@ -145,18 +145,19 @@ describe('after the decision', () => {
         open: null,
         decided: [
           decided('a', { resolution: 'Refund', penalty: { charged: true, amount: 4500 } }),
-          decided('b', { resolution: 'Reschedule', penalty: { charged: false }, decisionNote: 'Se quedó dormido' }),
+          decided('b', { resolution: 'Refund', penalty: { charged: false }, decisionNote: 'Se quedó dormido' }),
+          decided('e', { resolution: 'Reschedule' }),
           decided('c', { status: 'Dismissed', resolution: null }),
           decided('d', { resolution: 'Split' }),
         ],
       }),
     });
-    ['Refund', 'Reschedule', 'Dismissed', 'Split'].forEach((key) => (
-      expect(screen.getByText(es.history[key])).toBeInTheDocument()
+    Object.entries({ Refund: 2, Reschedule: 1, Dismissed: 1, Split: 1 }).forEach(([key, count]) => (
+      expect(screen.getAllByText(es.history[key])).toHaveLength(count)
     ));
     expect(container).toHaveTextContent(/30% ya cobrada en su siguiente tutoría: \$\s?4\.500 menos/);
     expect(container).toHaveTextContent('Comisión del 30% pendiente');
     expect(screen.getByText('Nota: Se quedó dormido')).toBeInTheDocument();
-    expect(screen.getAllByText(/decidió Felipe/)).toHaveLength(4);
+    expect(screen.getAllByText(/decidió Felipe/)).toHaveLength(5);
   });
 });

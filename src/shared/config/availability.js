@@ -78,6 +78,6 @@ export const AVAILABILITY_REMINDER_COOLDOWN_DAYS = readPositiveNumber('AVAILABIL
 /**
  * Días que el aviso "pide esta materia" (admin → Personas → Reclutamiento)
  * espera antes de volver a escribirle al mismo tutor por la MISMA materia
- * (plan F9.2). Por otra materia sí le puede llegar antes.
+ * (plan F9.2). Por otra materia sí le puede llegar antes, máximo un aviso al día.
  */
 export const COURSE_RECRUIT_COOLDOWN_DAYS = readPositiveNumber('COURSE_RECRUIT_COOLDOWN_DAYS', 7);
