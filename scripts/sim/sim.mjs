@@ -219,6 +219,8 @@ function cmdDb(flags) {
   psql('postgres', ['-c', `DROP DATABASE IF EXISTS ${DB_NAME} WITH (FORCE)`]);
   psql('postgres', ['-c', `CREATE DATABASE ${DB_NAME}`]);
 
+  // With --estructura rds the table exists only once its migration is on the RDS.
+  let hasMaterialRatings = true;
   if (estructura === 'rds') {
     // Solo lectura: Prisma introspecta el RDS (DATABASE_URL de .env) y escribe
     // el SQL que crearía esa estructura en una base vacía.
@@ -232,10 +234,15 @@ function cmdDb(flags) {
     const sql = lines.slice(first).join('\n');
     fs.writeFileSync(path.join(OUT, 'estructura-rds.sql'), sql);
     psql(DB_NAME, ['-f', '-'], sql);
+    hasMaterialRatings = sql.includes('"material_ratings"');
   } else {
     run(process.execPath, [PRISMA_BIN, 'db', 'push'], { env: simEnv() });
   }
+  // Prisma no introspecta ni crea los CHECK: se vuelven a poner aquí.
   psql(DB_NAME, ['-f', '-'], fs.readFileSync(path.join(ROOT, 'prisma/sql/reviews_session_xor_event.sql'), 'utf8'));
+  if (hasMaterialRatings) {
+    psql(DB_NAME, ['-f', '-'], fs.readFileSync(path.join(ROOT, 'prisma/sql/material_ratings_checks.sql'), 'utf8'));
+  }
 
   console.log('[sim] sembrando…');
   run(process.execPath, [path.join(ROOT, 'scripts/sim/seed.cjs')], { env: simEnv() });

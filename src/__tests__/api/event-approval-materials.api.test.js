@@ -9,6 +9,7 @@
  *   DELETE /api/admin/events/[id]/materials/[materialId]
  *   GET    /api/events/[slug]/materials
  *   GET    /api/events/[slug]/materials/[materialId]/download
+ *   PUT    /api/events/[slug]/materials/rating
  */
 
 jest.mock('@/lib/auth/guards', () => ({ requireAdminUser: jest.fn() }));
@@ -24,6 +25,8 @@ jest.mock('@/lib/services/event-material.service', () => ({
   deleteMaterial: jest.fn(),
   listMaterialsForStudent: jest.fn(),
   getMaterialDownloadUrl: jest.fn(),
+  getMaterialRatingSummary: jest.fn(),
+  rateMaterials: jest.fn(),
 }));
 
 jest.mock('@/lib/services/marketing-post.service', () => ({ SLUG_RE: /^[a-z0-9][a-z0-9-]{0,99}$/ }));
@@ -43,6 +46,7 @@ const linkRoute = require('@/app/api/admin/events/[id]/materials/link/route');
 const materialRoute = require('@/app/api/admin/events/[id]/materials/[materialId]/route');
 const studentListRoute = require('@/app/api/events/[slug]/materials/route');
 const downloadRoute = require('@/app/api/events/[slug]/materials/[materialId]/download/route');
+const ratingRoute = require('@/app/api/events/[slug]/materials/rating/route');
 
 const ID = '3f4c8d6a-1b2c-4d5e-8f90-123456789abc';
 const REG = '11111111-1111-4111-8111-111111111111';
@@ -190,8 +194,10 @@ describe('admin: materials', () => {
     }));
 
     materialService.listMaterialsAdmin.mockResolvedValue([{ id: MAT }]);
+    materialService.getMaterialRatingSummary.mockResolvedValue({ average: 4.5, count: 2 });
     const list = await materialsRoute.GET(req('GET'), p({ id: ID }));
-    expect(await list.json()).toEqual({ success: true, materials: [{ id: MAT }] });
+    expect(await list.json()).toEqual({ success: true, materials: [{ id: MAT }], rating: { average: 4.5, count: 2 } });
+    expect(materialService.getMaterialRatingSummary).toHaveBeenCalledWith(ID);
     expect(list.headers.get('Cache-Control')).toBe('private, no-store');
 
     materialService.deleteMaterial.mockResolvedValue({ id: MAT });
@@ -210,9 +216,9 @@ describe('student: materials', () => {
   });
 
   it('uses auth.sub and never caches', async () => {
-    materialService.listMaterialsForStudent.mockResolvedValue([{ id: MAT, fileName: 'guia.pdf' }]);
+    materialService.listMaterialsForStudent.mockResolvedValue({ materials: [{ id: MAT, fileName: 'guia.pdf' }], myRating: 3 });
     const res = await studentListRoute.GET(req('GET'), p({ slug: 'repaso' }));
-    expect(await res.json()).toEqual({ success: true, materials: [{ id: MAT, fileName: 'guia.pdf' }] });
+    expect(await res.json()).toEqual({ success: true, materials: [{ id: MAT, fileName: 'guia.pdf' }], myRating: 3 });
     expect(res.headers.get('Cache-Control')).toBe('private, no-store');
     expect(materialService.listMaterialsForStudent).toHaveBeenCalledWith({ slug: 'repaso', userId: 'u1' });
 
@@ -245,5 +251,51 @@ describe('student: materials', () => {
     rateLimit.mockReturnValueOnce(NextResponse.json({ success: false, error: 'RATE_LIMITED' }, { status: 429 }));
     expect((await downloadRoute.GET(req('GET'), p({ slug: 'repaso', materialId: MAT }))).status).toBe(429);
     expect(materialService.getMaterialDownloadUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe('student: rating the material (F8.8)', () => {
+  const put = (body) => ratingRoute.PUT(req('PUT', body), p({ slug: 'repaso' }));
+
+  it('requires a session', async () => {
+    authenticateRequest.mockResolvedValue(NextResponse.json({ success: false }, { status: 401 }));
+    expect((await put({ rating: 4 })).status).toBe(401);
+    expect(materialService.rateMaterials).not.toHaveBeenCalled();
+  });
+
+  it('saves for auth.sub, never for a user in the body', async () => {
+    materialService.rateMaterials.mockResolvedValue({ rating: 4 });
+    const res = await put({ rating: 4, userId: 'evil' });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true, rating: 4 });
+    expect(materialService.rateMaterials).toHaveBeenCalledWith({ slug: 'repaso', userId: 'u1', rating: 4 });
+    expect(rateLimit).toHaveBeenCalledWith('material-rating:u1', { max: 20, windowMs: 60_000 });
+  });
+
+  it.each([[{}], [{ rating: 0 }], [{ rating: 6 }], [{ rating: 4.5 }], [{ rating: '4' }], ['not json']])(
+    'rejects the body %p with 400',
+    async (body) => {
+      const res = await put(body);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ success: false, error: 'INVALID_BODY' });
+      expect(materialService.rateMaterials).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['MATERIALS_LOCKED', 403],
+    ['NO_MATERIALS', 409],
+    ['EVENT_NOT_FOUND', 404],
+  ])('%s → %i', async (code, status) => {
+    materialService.rateMaterials.mockRejectedValue(serviceError(code));
+    const res = await put({ rating: 5 });
+    expect(res.status).toBe(status);
+    expect(await res.json()).toEqual({ success: false, error: code });
+  });
+
+  it('rate limited answers the limiter response', async () => {
+    rateLimit.mockReturnValueOnce(NextResponse.json({ success: false, error: 'RATE_LIMITED' }, { status: 429 }));
+    expect((await put({ rating: 5 })).status).toBe(429);
+    expect(materialService.rateMaterials).not.toHaveBeenCalled();
   });
 });

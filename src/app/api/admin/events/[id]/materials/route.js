@@ -5,7 +5,8 @@
  *      with a URL from ./presigned-url. Body: { s3Key, fileName }.
  *
  * Auth: requireAdminUser. POST is audit-logged by the service.
- * Returns: GET { success, materials } · POST 201 { success, material }
+ * Returns: GET { success, materials, rating: { average, count } } (rating: the
+ *          students' stars for the material) · POST 201 { success, material }
  */
 
 export const dynamic = 'force-dynamic';
@@ -29,8 +30,11 @@ export async function GET(request, { params }) {
   if (!eventIdSchema.safeParse(id).success) return invalidEventId();
 
   try {
-    const materials = await eventMaterialService.listMaterialsAdmin(id);
-    return NextResponse.json({ success: true, materials }, { headers: { 'Cache-Control': 'private, no-store' } });
+    const [materials, rating] = await Promise.all([
+      eventMaterialService.listMaterialsAdmin(id),
+      eventMaterialService.getMaterialRatingSummary(id),
+    ]);
+    return NextResponse.json({ success: true, materials, rating }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
     return eventErrorResponse(err, 'GET /api/admin/events/[id]/materials');
   }

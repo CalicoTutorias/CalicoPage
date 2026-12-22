@@ -1,7 +1,8 @@
 /**
  * MaterialsTab (admin event detail) — list with download links, multi-file
  * upload one after the other (client-side type check first), per-file error
- * messages, delete behind a ConfirmDialog, and no upload on unpublished events.
+ * messages, delete behind a ConfirmDialog, no upload on unpublished events, and
+ * the students' average rating of the material (F8.8).
  */
 
 import React from 'react';
@@ -42,6 +43,17 @@ describe('MaterialsTab', () => {
     expect(await screen.findByText('Guía de ejercicios.pdf')).toBeInTheDocument();
     expect(screen.getByText('2 MB')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: m.download })).toHaveAttribute('href', FILE.downloadUrl);
+  });
+
+  it('shows how the students rated the material, or that nobody did yet', async () => {
+    AdminEventService.materials.mockResolvedValueOnce({ success: true, materials: [FILE], rating: { average: 4.3, count: 7 } });
+    const { unmount } = render(<MaterialsTab eventId="ev-1" canUpload />);
+    expect(await screen.findByText('Material rating: 4.3 out of 5 (7 students)')).toBeInTheDocument();
+    unmount();
+
+    AdminEventService.materials.mockResolvedValueOnce({ success: true, materials: [FILE], rating: { average: null, count: 0 } });
+    render(<MaterialsTab eventId="ev-1" canUpload />);
+    expect(await screen.findByText('No ratings for the material yet.')).toBeInTheDocument();
   });
 
   it('uploads the allowed files one by one, reports the rest, then reloads', async () => {

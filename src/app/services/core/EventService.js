@@ -5,7 +5,7 @@
  * and the "my events" / tutor views. Every method resolves to
  * `{ success, ...data, error?, status? }` and never throws.
  *
- * Backend: /api/events, /api/events/past, /api/events/:slug/{results,register,checkout,cancel-registration,survey,attendance,materials},
+ * Backend: /api/events, /api/events/past, /api/events/:slug/{results,register,checkout,cancel-registration,survey,attendance,materials,materials/rating},
  *          /api/payments/confirm-payment, /api/me/events, /api/me/pending-feedback,
  *          /api/tutor/events
  */
@@ -103,7 +103,18 @@ class EventServiceClass {
 
   /** Study material (Confirmed + survey answered; otherwise 403 MATERIALS_LOCKED). */
   async listMaterials(slug) {
-    return shape(await authFetch(`${API_BASE_URL}/events/${encodeURIComponent(slug)}/materials`), ['materials']);
+    return shape(await authFetch(`${API_BASE_URL}/events/${encodeURIComponent(slug)}/materials`), ['materials', 'myRating']);
+  }
+
+  /** The student's 1-5 stars for all the event's material. */
+  async rateMaterials(slug, rating) {
+    return shape(
+      await authFetch(`${API_BASE_URL}/events/${encodeURIComponent(slug)}/materials/rating`, {
+        method: 'PUT',
+        body: JSON.stringify({ rating }),
+      }),
+      ['rating'],
+    );
   }
 
   /** A short-lived download URL for one material file. */

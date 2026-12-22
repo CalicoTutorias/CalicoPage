@@ -11,6 +11,7 @@
  *   POST   /api/sessions/:id/materials/presigned-url
  *   DELETE /api/sessions/:id/materials/:materialId
  *   GET    /api/sessions/:id/materials/:materialId/download
+ *   PUT    /api/sessions/:id/materials/rating
  */
 
 import { authFetch } from '../authFetch';
@@ -56,6 +57,15 @@ class SessionMaterialServiceClass {
   async remove(sessionId, materialId) {
     const { ok, status, data } = await authFetch(`${baseUrl(sessionId)}/${encodeURIComponent(materialId)}`, {
       method: 'DELETE',
+    });
+    return { ok, status, ...(data || {}) };
+  }
+
+  /** The student's 1-5 stars for all the session's material. */
+  async rate(sessionId, rating) {
+    const { ok, status, data } = await authFetch(`${baseUrl(sessionId)}/rating`, {
+      method: 'PUT',
+      body: JSON.stringify({ rating }),
     });
     return { ok, status, ...(data || {}) };
   }

@@ -4,6 +4,7 @@
  * Unit tests for src/lib/services/session-material.service.js. The rule that
  * matters: a student gets neither the names nor a download until they left a
  * review with a comment, and only the session's tutor and admins add material.
+ * The same student may rate all of it (F8.8); the tutor and admins see the average.
  * Repositories, S3 and audit are mocked; the file rules are REAL.
  */
 
@@ -21,6 +22,11 @@ jest.mock('@/lib/repositories/session-material.repository', () => ({
   countBySession: jest.fn(),
   deleteById: jest.fn(),
 }));
+jest.mock('@/lib/repositories/material-rating.repository', () => ({
+  upsert: jest.fn(),
+  findRating: jest.fn(),
+  summary: jest.fn(),
+}));
 jest.mock('@/lib/repositories/review.repository', () => ({ findBySession: jest.fn() }));
 jest.mock('@/lib/repositories/session.repository', () => ({ findById: jest.fn() }));
 jest.mock('@/lib/services/admin-audit.service', () => ({
@@ -34,6 +40,7 @@ jest.mock('@/lib/services/admin-audit.service', () => ({
 const s3 = require('@/lib/s3');
 const materialRepo = require('@/lib/repositories/session-material.repository');
 const reviewRepo = require('@/lib/repositories/review.repository');
+const ratingRepo = require('@/lib/repositories/material-rating.repository');
 const sessionRepo = require('@/lib/repositories/session.repository');
 const audit = require('@/lib/services/admin-audit.service');
 const service = require('@/lib/services/session-material.service');
@@ -80,6 +87,9 @@ beforeEach(() => {
   materialRepo.countBySession.mockResolvedValue(0);
   materialRepo.create.mockImplementation(async (data) => ({ id: 'm9', createdAt: new Date(), ...data }));
   reviewRepo.findBySession.mockResolvedValue([]);
+  ratingRepo.findRating.mockResolvedValue(null);
+  ratingRepo.summary.mockResolvedValue({ average: null, count: 0 });
+  ratingRepo.upsert.mockImplementation(async (target, studentId, rating) => ({ ...target, studentId, rating }));
   s3.generateUploadUrl.mockResolvedValue('https://s3.example/put');
   s3.generateDownloadUrl.mockResolvedValue('https://s3.example/get');
   s3.headObject.mockResolvedValue({ contentLength: 2048, contentType: 'application/pdf' });
@@ -98,8 +108,9 @@ describe('listMaterials', () => {
     const result = await list(STUDENT);
 
     expect(result).toEqual({
-      canManage: false, canUpload: false, locked: true, lockReason: 'REVIEW_REQUIRED', count: 1, materials: [],
+      canManage: false, canUpload: false, locked: true, lockReason: 'REVIEW_REQUIRED', count: 1, materials: [], myRating: null,
     });
+    expect(ratingRepo.findRating).not.toHaveBeenCalled();
     expect(JSON.stringify(result)).not.toContain('Guía');
   });
 
@@ -127,6 +138,29 @@ describe('listMaterials', () => {
     expect(result.locked).toBe(false);
     expect(result.canManage).toBe(false);
     expect(result.materials.map((m) => m.fileName)).toEqual(['Guía.pdf']);
+    expect(result.myRating).toBeNull();
+    expect(result).not.toHaveProperty('rating');
+  });
+
+  it('test_should_give_the_student_their_own_rating_once_unlocked', async () => {
+    reviewRepo.findBySession.mockResolvedValue([review()]);
+    ratingRepo.findRating.mockResolvedValue(4);
+
+    const result = await list(STUDENT);
+
+    expect(result.myRating).toBe(4);
+    expect(ratingRepo.findRating).toHaveBeenCalledWith({ sessionId: SESSION_ID }, STUDENT.id);
+    expect(ratingRepo.summary).not.toHaveBeenCalled();
+  });
+
+  it.each([['the tutor', TUTOR], ['an admin', ADMIN]])('test_should_give_%s_the_average_rating', async (_label, actor) => {
+    ratingRepo.summary.mockResolvedValue({ average: 4.5, count: 2 });
+
+    const result = await list(actor);
+
+    expect(result.rating).toEqual({ average: 4.5, count: 2 });
+    expect(result).not.toHaveProperty('myRating');
+    expect(ratingRepo.summary).toHaveBeenCalledWith({ sessionId: SESSION_ID });
   });
 
   it.each([['the tutor', TUTOR], ['an admin', ADMIN]])('test_should_let_%s_see_the_files_without_a_review', async (_label, actor) => {
@@ -174,6 +208,54 @@ describe('listMaterials', () => {
     sessionRepo.findById.mockResolvedValue(null);
 
     await expect(list(TUTOR)).rejects.toEqual(code('SESSION_NOT_FOUND'));
+  });
+});
+
+describe('rateMaterials', () => {
+  const rate = (actor, rating = 4) => service.rateMaterials({ sessionId: SESSION_ID, actor, rating });
+
+  beforeEach(() => {
+    reviewRepo.findBySession.mockResolvedValue([review()]);
+    materialRepo.countBySession.mockResolvedValue(2);
+  });
+
+  it('test_should_save_the_stars_of_a_student_who_can_download', async () => {
+    await expect(rate(STUDENT, 4)).resolves.toEqual({ rating: 4 });
+
+    expect(ratingRepo.upsert).toHaveBeenCalledWith({ sessionId: SESSION_ID }, STUDENT.id, 4);
+  });
+
+  it.each([
+    ['no review', []],
+    ['a review without a comment', [review({ comment: null })]],
+  ])('test_should_refuse_a_student_with_%s', async (_label, reviews) => {
+    reviewRepo.findBySession.mockResolvedValue(reviews);
+
+    await expect(rate(STUDENT)).rejects.toEqual(code('MATERIALS_LOCKED'));
+    expect(ratingRepo.upsert).not.toHaveBeenCalled();
+  });
+
+  it.each([['the tutor', TUTOR], ['an admin', ADMIN], ['a stranger', STRANGER]])('test_should_refuse_%s', async (_label, actor) => {
+    await expect(rate(actor)).rejects.toEqual(code('FORBIDDEN'));
+    expect(ratingRepo.upsert).not.toHaveBeenCalled();
+  });
+
+  it('test_should_refuse_when_there_is_no_material', async () => {
+    materialRepo.countBySession.mockResolvedValue(0);
+
+    await expect(rate(STUDENT)).rejects.toEqual(code('NO_MATERIALS'));
+    expect(ratingRepo.upsert).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 6, 3.5, '4', null])('test_should_refuse_the_rating_%p', async (value) => {
+    await expect(rate(STUDENT, value)).rejects.toEqual(code('RATING_INVALID'));
+    expect(sessionRepo.findById).not.toHaveBeenCalled();
+  });
+
+  it('test_should_answer_not_found_for_an_unknown_session', async () => {
+    sessionRepo.findById.mockResolvedValue(null);
+
+    await expect(rate(STUDENT)).rejects.toEqual(code('SESSION_NOT_FOUND'));
   });
 });
 

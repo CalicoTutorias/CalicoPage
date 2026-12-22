@@ -21,4 +21,5 @@ module.exports = async () => {
   const env = { ...process.env, DATABASE_URL: url };
   execSync('pnpm exec prisma db push', { env, stdio: 'inherit' });
   execSync('pnpm exec prisma db execute --file prisma/sql/reviews_session_xor_event.sql', { env, stdio: 'inherit' });
+  execSync('pnpm exec prisma db execute --file prisma/sql/material_ratings_checks.sql', { env, stdio: 'inherit' });
 };

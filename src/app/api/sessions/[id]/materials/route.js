@@ -2,6 +2,8 @@
  * GET  /api/sessions/:id/materials  The session's material for the caller. The
  *   student gets the list only after leaving a review with a comment; before that,
  *   only how many files there are. No URLs here: see ./[materialId]/download.
+ *   The tutor and admins also get `rating` (the students' average stars for the
+ *   material); a student who can download gets `myRating` (see ./rating).
  * POST /api/sessions/:id/materials  Register a file uploaded with ./presigned-url.
  *
  * Auth: authenticateRequest; the service allows the session's tutor and admins to

@@ -9,6 +9,9 @@
  * what shows up on the tutor's public profile (reviews are public as soon as they
  * are `done`). While locked they only learn how many files there are.
  *
+ * The student who can download the material may also rate all of it, 1 to 5
+ * stars (F8.8), and change it later. The tutor and admins see the average.
+ *
  * Upload flow: presigned PUT under session-materials/{sessionId}/ tagged
  * `status=unconfirmed`, browser PUT, then registerMaterial checks the key and the
  * object and flips the tag. Objects are private: every download is a presigned GET.
@@ -20,6 +23,7 @@
 import { randomUUID } from 'crypto';
 import * as s3 from '../s3';
 import * as materialRepo from '../repositories/session-material.repository';
+import * as ratingRepo from '../repositories/material-rating.repository';
 import * as reviewRepo from '../repositories/review.repository';
 import * as sessionRepo from '../repositories/session.repository';
 import * as auditService from './admin-audit.service';
@@ -31,6 +35,7 @@ import {
   materialExtension,
   toKeySegment,
 } from '@/shared/events/event-materials';
+import { isMaterialRating } from '@/shared/materials/material-rating';
 
 const { ADMIN_ACTIONS } = auditService;
 
@@ -137,8 +142,10 @@ async function auditIfAdmin(session, actor, action, payload, request) {
 // ─── Reading ─────────────────────────────────────────────────────────────
 
 /**
- * What this user sees of the session's material.
- * @returns {Promise<{ canManage, canUpload, locked, lockReason, count, materials }>}
+ * What this user sees of the session's material. The tutor and admins also get
+ * `rating` ({ average, count } of the students' stars); a student who can
+ * download gets `myRating` (their stars, or null).
+ * @returns {Promise<{ canManage, canUpload, locked, lockReason, count, materials, rating?, myRating? }>}
  */
 export async function listMaterials({ sessionId, actor }) {
   const session = await loadSession(sessionId);
@@ -154,10 +161,12 @@ export async function listMaterials({ sessionId, actor }) {
       lockReason: null,
       count: materials.length,
       materials: materials.map((m) => serializeForManager(m, session, actor)),
+      rating: await ratingRepo.summary({ sessionId }),
     };
   }
 
   const reason = await lockReason(session, actor.id);
+  const canRate = !reason && materials.length > 0;
   return {
     canManage: false,
     canUpload: false,
@@ -165,7 +174,25 @@ export async function listMaterials({ sessionId, actor }) {
     lockReason: reason,
     count: materials.length,
     materials: reason ? [] : materials.map(serializeMaterial),
+    myRating: canRate ? await ratingRepo.findRating({ sessionId }, actor.id) : null,
   };
+}
+
+/**
+ * The student's 1-5 stars for ALL the session's material (not per file). Only
+ * a student who can download it may rate it, and only when there is something
+ * to rate. Rating again changes it.
+ * @returns {Promise<{ rating: number }>}
+ */
+export async function rateMaterials({ sessionId, actor, rating }) {
+  if (!isMaterialRating(rating)) throw materialError('RATING_INVALID');
+  const session = await loadSession(sessionId);
+  if (!accessOf(session, actor).isStudent) throw materialError('FORBIDDEN');
+  if (await lockReason(session, actor.id)) throw materialError('MATERIALS_LOCKED');
+  if (await materialRepo.countBySession(sessionId) === 0) throw materialError('NO_MATERIALS');
+
+  const row = await ratingRepo.upsert({ sessionId }, actor.id, rating);
+  return { rating: row.rating };
 }
 
 /** @returns {Promise<{ url: string, fileName: string }>} a short-lived presigned download */

@@ -24,12 +24,14 @@ jest.mock('@/lib/repositories/event-registration.repository', () => ({
   findUserRegistrations: jest.fn(),
 }));
 jest.mock('@/lib/repositories/event-material.repository', () => ({ countByEvent: jest.fn() }));
+jest.mock('@/lib/repositories/material-rating.repository', () => ({ summariesByEvent: jest.fn() }));
 jest.mock('@/lib/auth/guards', () => ({ isAdmin: jest.fn() }));
 jest.mock('@/lib/prisma', () => ({ __esModule: true, default: { client: 'prisma' } }));
 
 const eventRepo = require('@/lib/repositories/event.repository');
 const regRepo = require('@/lib/repositories/event-registration.repository');
 const materialRepo = require('@/lib/repositories/event-material.repository');
+const ratingRepo = require('@/lib/repositories/material-rating.repository');
 const { isAdmin } = require('@/lib/auth/guards');
 const prisma = require('@/lib/prisma').default;
 const service = require('@/lib/services/event.service');
@@ -547,6 +549,7 @@ describe('getTutorEvents', () => {
       ['e1', { confirmed: 7, pending: 1, canceled: 0, responses: 0 }],
       ['e2', { confirmed: 0, pending: 0, canceled: 3, responses: 0 }],
     ]));
+    ratingRepo.summariesByEvent.mockResolvedValue(new Map([['e1', { average: 4.5, count: 4 }]]));
 
     const result = await service.getTutorEvents('t1', NOW);
 
@@ -558,6 +561,9 @@ describe('getTutorEvents', () => {
     ]);
     expect(result[0]).toMatchObject({ slug: 'repaso-x', registrationOpen: true, hasEnded: false });
     expect(result[0]).not.toHaveProperty('googleCalendarEventId');
+    // F8.8: the students' stars for each repaso's material; none yet on e2.
+    expect(ratingRepo.summariesByEvent).toHaveBeenCalledWith(['e1', 'e2']);
+    expect(result.map((e) => e.materialRating)).toEqual([{ average: 4.5, count: 4 }, { average: null, count: 0 }]);
   });
 });
 

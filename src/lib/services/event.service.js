@@ -12,6 +12,7 @@ import prisma from '../prisma';
 import * as eventRepo from '../repositories/event.repository';
 import * as eventRegRepo from '../repositories/event-registration.repository';
 import * as materialRepo from '../repositories/event-material.repository';
+import * as materialRatingRepo from '../repositories/material-rating.repository';
 import { isAdmin } from '../auth/guards';
 import { quoteEvent, isRefundableAt, EVENT_HOLD_MINUTES } from '@/shared/payments/event-pricing';
 import {
@@ -254,15 +255,19 @@ export async function getMyEvents(userId, now = new Date()) {
 /** The tutor needs the link and the headcount of their own events. */
 export async function getTutorEvents(tutorId, now = new Date()) {
   const events = await eventRepo.findManyForTutor(tutorId);
-  const [usage, stats] = await Promise.all([
+  const ids = events.map((e) => e.id);
+  const [usage, stats, ratings] = await Promise.all([
     earlyBirdUsage(events),
-    eventRepo.adminStatsByEvent(events.map((e) => e.id)),
+    eventRepo.adminStatsByEvent(ids),
+    materialRatingRepo.summariesByEvent(ids),
   ]);
   return events.map((event) => ({
     ...publicEvent(event, usage, now),
     meetingUrl: event.meetingUrl ?? null,
     whatsappUrl: event.whatsappUrl ?? null,
     confirmedCount: stats.get(event.id)?.confirmed ?? 0,
+    // The students' stars for the repaso's material (F8.8).
+    materialRating: ratings.get(event.id) ?? { average: null, count: 0 },
   }));
 }
 

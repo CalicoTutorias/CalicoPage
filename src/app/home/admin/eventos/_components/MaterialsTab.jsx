@@ -10,6 +10,7 @@ import {
   MATERIAL_ACCEPT, MATERIAL_NAME_MAX, MAX_MATERIALS_PER_EVENT, MAX_MATERIAL_FILE_SIZE, materialContentType, normalizeMaterialUrl,
 } from '@/shared/events/event-materials';
 import { countKey, formatEventDate } from '@/shared/utils/event-format';
+import { MaterialRatingSummary } from '@/app/components/MaterialRating/MaterialRating';
 import ConfirmDialog from './ConfirmDialog';
 import {
   CHIP, ERROR_BOX, HINT, INFO_BOX, INK, INPUT, LABEL, MUTED, SUCCESS_BOX, TABLE_WRAP, TD, TH, TONE, TR, errorKey,
@@ -38,6 +39,7 @@ function formatSize(bytes, locale) {
 export default function MaterialsTab({ eventId, canUpload }) {
   const { t, locale } = useI18n();
   const [materials, setMaterials] = useState(null);
+  const [rating, setRating] = useState(null); // students' { average, count } for the material
   const [loadError, setLoadError] = useState(null); // i18n key
   const [progress, setProgress] = useState(null); // { current, total } while uploading
   const [result, setResult] = useState(null); // { uploaded, errors: string[] }
@@ -58,6 +60,7 @@ export default function MaterialsTab({ eventId, canUpload }) {
     () => AdminEventService.materials(eventId).then((res) => {
       if (res.success) {
         setMaterials(res.materials || []);
+        setRating(res.rating ?? null);
         setLoadError(null);
       } else {
         setLoadError(errorKey(res, 'admin.events.materials.load'));
@@ -241,6 +244,8 @@ export default function MaterialsTab({ eventId, canUpload }) {
           {result.errors.map((text, i) => <li key={i}>{text}</li>)}
         </ul>
       )}
+
+      {materials.length > 0 && <MaterialRatingSummary rating={rating} className="text-sm" />}
 
       {materials.length === 0 ? (
         <p className={`text-sm ${MUTED}`}>{t('admin.events.materials.empty')}</p>

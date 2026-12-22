@@ -8,7 +8,8 @@
  *    again when another day ends, until that day's survey is answered;
  *  - unlocked: the list. Each file download asks the API for a 5-minute
  *    presigned URL at click time and navigates to it (the response is an
- *    attachment, so the page stays put); a link opens in a new tab.
+ *    attachment, so the page stays put); a link opens in a new tab. Under it,
+ *    the stars to rate all of it (F8.8).
  * Remount it (key) when `materials.unlocked` changes so the list is fetched.
  * Its anchor is `#material` (the survey thank-you links there): the page
  * loads before this section exists, so it scrolls itself into view.
@@ -18,6 +19,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Download, ExternalLink, FileText, Link2, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EventService } from '../../services/core/EventService';
+import { MaterialRatingInput } from '../../components/MaterialRating/MaterialRating';
 import { useI18n } from '../../../lib/i18n';
 import { materialLinkHost } from '@/shared/events/event-materials';
 import { countKey } from '@/shared/utils/event-format';
@@ -48,7 +50,9 @@ export default function EventMaterials({ slug, materials, perSession = false, su
     let active = true;
     EventService.listMaterials(slug).then((res) => {
       if (!active) return;
-      setList(res.success ? { status: 'ready', files: res.materials ?? [] } : { status: 'error', files: [] });
+      setList(res.success
+        ? { status: 'ready', files: res.materials ?? [], myRating: res.myRating ?? null }
+        : { status: 'error', files: [] });
     });
     return () => { active = false; };
   }, [slug, materials.unlocked]);
@@ -129,6 +133,12 @@ export default function EventMaterials({ slug, materials, perSession = false, su
             </li>
           ))}
         </ul>
+      )}
+      {materials.unlocked && list.status === 'ready' && list.files.length > 0 && (
+        <MaterialRatingInput
+          initialRating={list.myRating}
+          onRate={(rating) => EventService.rateMaterials(slug, rating)}
+        />
       )}
       {downloadError && (
         <p className={`${styles.callout} ${styles.calloutDanger}`} role="alert">{t('events.materials.downloadError')}</p>

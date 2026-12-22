@@ -8,6 +8,7 @@ import { useI18n } from "../../../lib/i18n";
 import { countKey, formatEventDate, formatEventTime } from "@/shared/utils/event-format";
 import routes from "../../../routes";
 import { EventService } from "../../services/core/EventService";
+import { MaterialRatingSummary } from "../../components/MaterialRating/MaterialRating";
 import "./TutorEventos.css";
 
 const isCanceled = (event) => event.status === "Canceled";
@@ -41,6 +42,7 @@ function EventRow({ event, t, locale }) {
         <p className="tutor-eventos-row__meta">
           {t(countKey("events.tutor.confirmed", event.confirmedCount), { count: event.confirmedCount })} · {where}
         </p>
+        <MaterialRatingSummary rating={event.materialRating} hideEmpty className="mt-1" />
       </div>
       <Button asChild variant="tutor" size="sm">
         <Link href={routes.EVENT_DETAIL(event.slug)}>{t("events.tutor.publicLink")}</Link>

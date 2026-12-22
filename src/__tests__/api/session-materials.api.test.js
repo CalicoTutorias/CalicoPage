@@ -16,6 +16,7 @@ jest.mock('@/lib/services/session-material.service', () => ({
   generateUploadUrl: jest.fn(),
   deleteMaterial: jest.fn(),
   getMaterialDownloadUrl: jest.fn(),
+  rateMaterials: jest.fn(),
 }));
 
 const { NextResponse } = require('next/server');
@@ -27,6 +28,7 @@ const root = require('@/app/api/sessions/[id]/materials/route');
 const presigned = require('@/app/api/sessions/[id]/materials/presigned-url/route');
 const item = require('@/app/api/sessions/[id]/materials/[materialId]/route');
 const download = require('@/app/api/sessions/[id]/materials/[materialId]/download/route');
+const rating = require('@/app/api/sessions/[id]/materials/rating/route');
 
 const UUID = '11111111-1111-4111-8111-111111111111';
 const MATERIAL = '22222222-2222-4222-8222-222222222222';
@@ -46,6 +48,7 @@ const ROUTES = [
   ['POST /presigned-url', () => presigned.POST(request({ method: 'POST', body: { fileName: 'a.pdf', fileSize: 10 } }), params())],
   ['DELETE /:id', () => item.DELETE(request({ method: 'DELETE' }), params())],
   ['GET /:id/download', () => download.GET(request(), params())],
+  ['PUT /rating', () => rating.PUT(request({ method: 'PUT', body: { rating: 4 } }), params())],
 ];
 
 beforeEach(() => {
@@ -229,5 +232,53 @@ describe('GET /materials/:id/download', () => {
     const res = await download.GET(request(), params());
 
     expect(res.status).toBe(404);
+  });
+});
+
+describe('PUT /materials/rating', () => {
+  const put = (body, id = UUID) => rating.PUT(request({ method: 'PUT', body }), params(id));
+
+  it('test_should_rate_as_the_authenticated_user', async () => {
+    service.rateMaterials.mockResolvedValue({ rating: 4 });
+
+    const res = await put({ rating: 4, studentId: 'attacker' });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true, rating: 4 });
+    expect(service.rateMaterials).toHaveBeenCalledWith({ sessionId: UUID, actor: STUDENT_ACTOR, rating: 4 });
+  });
+
+  it.each([
+    ['no rating', {}],
+    ['zero stars', { rating: 0 }],
+    ['six stars', { rating: 6 }],
+    ['half a star', { rating: 3.5 }],
+    ['a string', { rating: '4' }],
+    ['a malformed body', '{not json'],
+  ])('test_should_answer_422_with_%s', async (_label, body) => {
+    const res = await put(body);
+
+    expect(res.status).toBe(422);
+    expect(service.rateMaterials).not.toHaveBeenCalled();
+  });
+
+  it('test_should_answer_422_on_a_session_id_that_is_not_a_uuid', async () => {
+    expect((await put({ rating: 4 }, 'x')).status).toBe(422);
+    expect(service.rateMaterials).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['FORBIDDEN', 403],
+    ['MATERIALS_LOCKED', 403],
+    ['SESSION_NOT_FOUND', 404],
+    ['NO_MATERIALS', 409],
+    ['RATING_INVALID', 400],
+  ])('test_should_map_%s_to_%i', async (code, status) => {
+    service.rateMaterials.mockRejectedValue(coded(code));
+
+    const res = await put({ rating: 4 });
+
+    expect(res.status).toBe(status);
+    expect((await res.json()).error).toBe(code);
   });
 });

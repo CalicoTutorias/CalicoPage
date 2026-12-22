@@ -278,6 +278,7 @@ model User {
   tutorApplications TutorApplication[]
   notifications     Notification[]
   courseNotifySubscriptions CourseNotifySubscription[]
+  materialRatings   MaterialRating[]
 
   // Moderación: quién suspendió a este usuario (self-relation)
   suspendedBy   User?  @relation("UserSuspendedBy", fields: [suspendedById], references: [id])
@@ -524,6 +525,7 @@ model Session {
   notifications Notification[]
   attachments   SessionAttachment[]
   materials     SessionMaterial[]
+  materialRatings MaterialRating[]
   couponRedemptions CouponRedemption[]
   invitations   SessionInvitation[]
   rescheduleRequests SessionRescheduleRequest[]
@@ -564,6 +566,31 @@ model SessionMaterial {
   @@unique([sessionId, s3Key])
   @@index([sessionId, createdAt])
   @@map("session_materials")
+}
+
+// A student's rating (1-5) of ALL the study material of one tutoring session
+// (SessionMaterial) or of one repaso (EventMaterial): one per student and
+// session/event, and they may change it. Exactly one of sessionId and eventId,
+// as in reviews. Two CHECKs (material_ratings_session_xor_event,
+// material_ratings_rating_range) live in the migration and in
+// prisma/sql/material_ratings_checks.sql. Who may rate:
+// session-material.service.js and event-material.service.js.
+model MaterialRating {
+  id        String   @id @default(uuid())
+  studentId String   @map("student_id")
+  sessionId String?  @map("session_id")
+  eventId   String?  @map("event_id")
+  rating    Int
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  session   Session? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  event     Event?   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, studentId])
+  @@unique([eventId, studentId])
+  @@index([studentId])
+  @@map("material_ratings")
 }
 
 model SessionParticipant {
@@ -739,6 +766,7 @@ model Event {
   tutorPayouts  EventTutorPayout[]
   reviews       Review[]
   materials     EventMaterial[]
+  materialRatings MaterialRating[]
 
   @@index([status, isListed, startsAt])
   @@map("events")

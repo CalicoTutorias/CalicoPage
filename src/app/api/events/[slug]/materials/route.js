@@ -3,7 +3,8 @@
  *
  * Only for a Confirmed registrant who already answered the survey; anyone
  * else gets 403 MATERIALS_LOCKED. No URLs here: each download asks
- * ./[materialId]/download for a short-lived one.
+ * ./[materialId]/download for a short-lived one. `myRating` is the caller's
+ * stars for the material (null until rated; see ./rating).
  *
  * Auth: authenticateRequest; the user is always auth.sub.
  */
@@ -21,8 +22,8 @@ export async function GET(request, { params }) {
 
   const { slug } = await params;
   try {
-    const materials = await eventMaterialService.listMaterialsForStudent({ slug, userId: auth.sub });
-    return NextResponse.json({ success: true, materials }, { headers: { 'Cache-Control': 'private, no-store' } });
+    const { materials, myRating } = await eventMaterialService.listMaterialsForStudent({ slug, userId: auth.sub });
+    return NextResponse.json({ success: true, materials, myRating }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (err) {
     return eventsErrorResponse(err, 'GET /api/events/[slug]/materials');
   }

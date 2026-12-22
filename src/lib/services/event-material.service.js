@@ -29,9 +29,12 @@
  * A link's URL comes in the (gated) list, and never expires: who can open it
  * once they have it depends on how it is shared where it lives.
  *
+ * The same students may rate all the event's material, 1 to 5 stars (F8.8),
+ * and change it later; the admin sees the average.
+ *
  * Admin errors carry VALIDATION_ERROR (+ rule, field) / NOT_FOUND /
  * INVALID_STATE; student errors EVENT_NOT_FOUND / MATERIALS_LOCKED /
- * MATERIAL_NOT_FOUND.
+ * MATERIAL_NOT_FOUND / NO_MATERIALS / RATING_INVALID.
  */
 
 import { randomUUID } from 'crypto';
@@ -39,6 +42,7 @@ import * as s3 from '../s3';
 import * as eventRepo from '../repositories/event.repository';
 import * as eventRegRepo from '../repositories/event-registration.repository';
 import * as materialRepo from '../repositories/event-material.repository';
+import * as ratingRepo from '../repositories/material-rating.repository';
 import * as marketingPostRepo from '../repositories/marketing-post.repository';
 import * as marketingPostService from './marketing-post.service';
 import * as auditService from './admin-audit.service';
@@ -49,12 +53,15 @@ import {
 } from '@/shared/events/event-materials';
 import { utcToBogotaLocalInput } from '@/shared/utils/event-format';
 import { materialsUnlocked } from '@/shared/events/event-sessions';
+import { isMaterialRating } from '@/shared/materials/material-rating';
 
 const { ADMIN_ACTIONS } = auditService;
 
 export const MATERIAL_ERROR = Object.freeze({
   LOCKED: 'MATERIALS_LOCKED',
   NOT_FOUND: 'MATERIAL_NOT_FOUND',
+  NONE: 'NO_MATERIALS',
+  RATING_INVALID: 'RATING_INVALID',
 });
 
 const UPLOAD_URL_EXPIRY = 900; // 15 min: a 100 MB upload on a slow connection
@@ -307,6 +314,11 @@ export async function addMaterialLink({ adminId, eventId, name, url, request }) 
   return serializeAdminMaterial(material);
 }
 
+/** What students gave the event's material: { average (one decimal, null with none), count }. */
+export async function getMaterialRatingSummary(eventId) {
+  return ratingRepo.summary({ eventId });
+}
+
 /** Every material of the event, each with the URL to open it (presigned, for a file). */
 export async function listMaterialsAdmin(eventId) {
   await loadEvent(eventId);
@@ -366,10 +378,32 @@ async function loadUnlockedEvent(slug, userId, now) {
   return event;
 }
 
-/** @returns {Promise<object[]>} the event's materials (a link's URL, but none for a file: see getMaterialDownloadUrl) */
+/**
+ * The event's materials (a link's URL, but none for a file: see
+ * getMaterialDownloadUrl) and the student's own stars for them (null until rated).
+ * @returns {Promise<{ materials: object[], myRating: number | null }>}
+ */
 export async function listMaterialsForStudent({ slug, userId, now = new Date() }) {
   const event = await loadUnlockedEvent(slug, userId, now);
-  return (await materialRepo.findByEvent(event.id)).map(serializeMaterial);
+  const [materials, myRating] = await Promise.all([
+    materialRepo.findByEvent(event.id),
+    ratingRepo.findRating({ eventId: event.id }, userId),
+  ]);
+  return { materials: materials.map(serializeMaterial), myRating };
+}
+
+/**
+ * The student's 1-5 stars for ALL the event's material (not per file). Same
+ * gate as the downloads; rating again changes it.
+ * @returns {Promise<{ rating: number }>}
+ */
+export async function rateMaterials({ slug, userId, rating, now = new Date() }) {
+  if (!isMaterialRating(rating)) throw domainError(MATERIAL_ERROR.RATING_INVALID, MATERIAL_ERROR.RATING_INVALID);
+  const event = await loadUnlockedEvent(slug, userId, now);
+  if (await materialRepo.countByEvent(event.id) === 0) throw domainError(MATERIAL_ERROR.NONE, MATERIAL_ERROR.NONE);
+
+  const row = await ratingRepo.upsert({ eventId: event.id }, userId, rating);
+  return { rating: row.rating };
 }
 
 /** @returns {Promise<{ url: string, fileName: string }>} a short-lived presigned download */

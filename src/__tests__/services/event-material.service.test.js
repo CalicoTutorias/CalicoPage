@@ -3,7 +3,8 @@
  *
  * Unit tests for src/lib/services/event-material.service.js: the S3 key
  * layout, the admin upload (presign → register) and delete, and the student
- * gate (Confirmed + survey answered → short-lived presigned download). S3,
+ * gate (Confirmed + survey answered → short-lived presigned download) and the
+ * stars the same students give to all the material (F8.8). S3,
  * repositories and audit are mocked; the shared rules in
  * src/shared/events/event-materials.js are REAL.
  */
@@ -24,6 +25,11 @@ jest.mock('@/lib/repositories/event-material.repository', () => ({
   countByEvent: jest.fn(),
   deleteById: jest.fn(),
 }));
+jest.mock('@/lib/repositories/material-rating.repository', () => ({
+  upsert: jest.fn(),
+  findRating: jest.fn(),
+  summary: jest.fn(),
+}));
 jest.mock('@/lib/repositories/marketing-post.repository', () => ({ getFileUrl: jest.fn(), headFile: jest.fn() }));
 jest.mock('@/lib/services/marketing-post.service', () => ({ getPostDocument: jest.fn() }));
 jest.mock('@/lib/services/admin-audit.service', () => ({
@@ -36,6 +42,7 @@ const eventRepo = require('@/lib/repositories/event.repository');
 const regRepo = require('@/lib/repositories/event-registration.repository');
 const materialRepo = require('@/lib/repositories/event-material.repository');
 const postRepo = require('@/lib/repositories/marketing-post.repository');
+const ratingRepo = require('@/lib/repositories/material-rating.repository');
 const postService = require('@/lib/services/marketing-post.service');
 const audit = require('@/lib/services/admin-audit.service');
 const service = require('@/lib/services/event-material.service');
@@ -83,6 +90,9 @@ beforeEach(() => {
   eventRepo.findById.mockResolvedValue(event());
   eventRepo.findBySlug.mockResolvedValue(event());
   materialRepo.countByEvent.mockResolvedValue(0);
+  ratingRepo.findRating.mockResolvedValue(null);
+  ratingRepo.summary.mockResolvedValue({ average: null, count: 0 });
+  ratingRepo.upsert.mockImplementation(async (target, studentId, rating) => ({ ...target, studentId, rating }));
   s3.generateUploadUrl.mockResolvedValue('https://s3.example/put');
   s3.generateDownloadUrl.mockResolvedValue('https://s3.example/get');
   s3.setObjectTags.mockResolvedValue();
@@ -338,7 +348,7 @@ describe('material from a post', () => {
 
     it('never see the key or the post it comes from', async () => {
       materialRepo.findByEvent.mockResolvedValue([postMaterial()]);
-      const list = await service.listMaterialsForStudent({ slug: SLUG, userId: 'u1' });
+      const { materials: list } = await service.listMaterialsForStudent({ slug: SLUG, userId: 'u1' });
       expect(JSON.stringify(list)).not.toMatch(/marketing-posts|repaso-ip"/);
       expect(list[0]).not.toHaveProperty('postSlug');
     });
@@ -441,7 +451,7 @@ describe('material that is a link', () => {
     materialRepo.findByEvent.mockResolvedValue([linkMaterial()]);
     materialRepo.findForEvent.mockResolvedValue(linkMaterial());
 
-    const [item] = await service.listMaterialsForStudent({ slug: SLUG, userId: 'u1' });
+    const { materials: [item] } = await service.listMaterialsForStudent({ slug: SLUG, userId: 'u1' });
     expect(item).toMatchObject({ fileName: 'Grabación del repaso', url: URL });
 
     await expect(service.getMaterialDownloadUrl({ slug: SLUG, userId: 'u1', materialId: 'm1' }))
@@ -467,9 +477,12 @@ describe('student access', () => {
     materialRepo.findByEvent.mockResolvedValue([material()]);
     materialRepo.findForEvent.mockResolvedValue(material());
 
-    const list = await service.listMaterialsForStudent({ slug: SLUG, userId: 'u1' });
+    ratingRepo.findRating.mockResolvedValue(5);
+    const { materials: list, myRating } = await service.listMaterialsForStudent({ slug: SLUG, userId: 'u1' });
     expect(regRepo.findViewerRegistration).toHaveBeenCalledWith(ID, 'u1');
     expect(list).toEqual([expect.objectContaining({ id: 'm1', fileName: 'Guía de ejercicios.pdf' })]);
+    expect(myRating).toBe(5);
+    expect(ratingRepo.findRating).toHaveBeenCalledWith({ eventId: ID }, 'u1');
     expect(JSON.stringify(list).includes('event-materials/')).toBe(false);
 
     const download = await service.getMaterialDownloadUrl({ slug: SLUG, userId: 'u1', materialId: 'm1' });
@@ -508,7 +521,7 @@ describe('student access', () => {
     const answered = (...days) => ({
       status: 'Confirmed', surveyResponses: days.map((sessionIndex) => ({ sessionIndex, attended: true })),
     });
-    const list = (now) => service.listMaterialsForStudent({ slug: SLUG, userId: 'u1', now });
+    const list = (now) => service.listMaterialsForStudent({ slug: SLUG, userId: 'u1', now }).then((r) => r.materials);
 
     beforeEach(() => {
       eventRepo.findBySlug.mockResolvedValue(multiDay);
@@ -541,6 +554,48 @@ describe('student access', () => {
     it('someone who skipped day 1 but answered day 2 still needs day 1', async () => {
       regRepo.findViewerRegistration.mockResolvedValue(answered(1));
       await expect(list(new Date(DAY2_END.getTime() + HOUR))).rejects.toEqual(err('MATERIALS_LOCKED'));
+    });
+  });
+
+  describe('rating all the material (F8.8)', () => {
+    const rate = (rating = 4, now) => service.rateMaterials({ slug: SLUG, userId: 'u1', rating, now });
+
+    beforeEach(() => {
+      regRepo.findViewerRegistration.mockResolvedValue(confirmedWithSurvey);
+      materialRepo.countByEvent.mockResolvedValue(3);
+    });
+
+    it('saves the stars of a registrant who can download, and changes them later', async () => {
+      await expect(rate(4)).resolves.toEqual({ rating: 4 });
+      await expect(rate(2)).resolves.toEqual({ rating: 2 });
+      expect(ratingRepo.upsert.mock.calls).toEqual([[{ eventId: ID }, 'u1', 4], [{ eventId: ID }, 'u1', 2]]);
+    });
+
+    it.each([
+      ['not registered', null],
+      ['Pending approval', { status: 'Pending', surveyResponses: [] }],
+      ['Confirmed without the survey', { status: 'Confirmed', surveyResponses: [] }],
+    ])('refuses someone %s', async (_label, registration) => {
+      regRepo.findViewerRegistration.mockResolvedValue(registration);
+      await expect(rate()).rejects.toEqual(err('MATERIALS_LOCKED'));
+      expect(ratingRepo.upsert).not.toHaveBeenCalled();
+    });
+
+    it('refuses when the event has no material', async () => {
+      materialRepo.countByEvent.mockResolvedValue(0);
+      await expect(rate()).rejects.toEqual(err('NO_MATERIALS'));
+      expect(ratingRepo.upsert).not.toHaveBeenCalled();
+    });
+
+    it.each([0, 6, 2.5, '5', null])('refuses the rating %p before reading anything', async (value) => {
+      await expect(rate(value)).rejects.toEqual(err('RATING_INVALID'));
+      expect(eventRepo.findBySlug).not.toHaveBeenCalled();
+    });
+
+    it('gives the admin the average', async () => {
+      ratingRepo.summary.mockResolvedValue({ average: 4.3, count: 7 });
+      await expect(service.getMaterialRatingSummary(ID)).resolves.toEqual({ average: 4.3, count: 7 });
+      expect(ratingRepo.summary).toHaveBeenCalledWith({ eventId: ID });
     });
   });
 

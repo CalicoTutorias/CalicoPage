@@ -1,5 +1,6 @@
 /**
- * Tutor "Mis eventos" — upcoming/past split by endsAt, canceled badge, empty state.
+ * Tutor "Mis eventos" — upcoming/past split by endsAt, canceled badge, empty state,
+ * and the students' rating of each repaso's material once someone rated (F8.8).
  */
 
 import React from 'react';
@@ -30,6 +31,25 @@ const ev = (id, startH, endH, extra = {}) => ({
 beforeEach(() => jest.clearAllMocks());
 
 describe('Tutor events page', () => {
+  it('shows the material rating only on the repasos that have one', async () => {
+    EventService.getTutorEvents.mockResolvedValue({
+      success: true,
+      events: [
+        ev('rated', -48, -47, { materialRating: { average: 4.5, count: 12 } }),
+        ev('unrated', -24, -23, { materialRating: { average: null, count: 0 } }),
+      ],
+    });
+    render(<TutorEventosPage />);
+
+    const past = await screen.findByTestId('tutor-events-past');
+    const row = (title) => within(past).getAllByRole('listitem').find((li) => li.textContent.includes(title));
+    const rated = row('Evento rated');
+    const unrated = row('Evento unrated');
+    expect(rated).toHaveTextContent(/4[.,]5/);
+    expect(rated).toHaveTextContent(/12/);
+    expect(unrated.textContent).not.toMatch(/4[.,]5|rating|calificaci/i);
+  });
+
   it('splits upcoming and past by endsAt and shows the canceled badge', async () => {
     EventService.getTutorEvents.mockResolvedValue({
       success: true,

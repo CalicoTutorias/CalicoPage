@@ -2,8 +2,10 @@
 
 /**
  * Study material of one tutoring session. What it shows comes from the server:
- *  - tutor or admin: the list, plus uploading and removing files;
- *  - student with a review and a comment: the list, to download;
+ *  - tutor or admin: the list, plus uploading and removing files, and the
+ *    students' average rating of it;
+ *  - student with a review and a comment: the list, to download, and the stars
+ *    to rate all of it (F8.8);
  *  - student without them: how many files there are and what unlocks them;
  *  - anyone else, or a student when there is nothing: nothing.
  * Each download asks for a 5-minute presigned URL at click time and navigates to
@@ -18,6 +20,7 @@ import { MATERIAL_ACCEPT, MAX_MATERIAL_FILE_SIZE, materialContentType } from '@/
 import { countKey } from '@/shared/utils/event-format';
 import { useI18n } from '@/lib/i18n';
 import { SessionMaterialService } from '../../services/core/SessionMaterialService';
+import { MaterialRatingInput, MaterialRatingSummary } from '../MaterialRating/MaterialRating';
 
 const SECTION = 'flex flex-col gap-2 rounded-[var(--radius-xl)] border border-[var(--calico-slate-200)] bg-white p-4';
 const MUTED = 'text-xs text-[var(--calico-body-muted)]';
@@ -201,6 +204,14 @@ export default function SessionMaterials({ sessionId, onCountChange }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {view.canManage && view.materials.length > 0 && <MaterialRatingSummary rating={view.rating} />}
+      {!view.canManage && view.materials.length > 0 && (
+        <MaterialRatingInput
+          initialRating={view.myRating}
+          onRate={(rating) => SessionMaterialService.rate(sessionId, rating)}
+        />
       )}
 
       {view.canUpload && (

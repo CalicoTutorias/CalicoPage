@@ -139,7 +139,8 @@ describe('study material (real Postgres)', () => {
 
     const unlocked = await getPublicEvent({ slug: event.slug, viewerId: student.id });
     expect(unlocked.myRegistration.materials).toEqual({ count: 1, unlocked: true });
-    const files = await listMaterialsForStudent({ slug: event.slug, userId: student.id });
+    const { materials: files, myRating } = await listMaterialsForStudent({ slug: event.slug, userId: student.id });
+    expect(myRating).toBeNull();
     expect(files).toEqual([expect.objectContaining({ fileName: 'Guía.pdf', fileSize: 1234 })]);
     expect(files[0]).not.toHaveProperty('s3Key');
 

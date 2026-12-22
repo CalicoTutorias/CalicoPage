@@ -5263,6 +5263,16 @@
       "stars": "{rating} out of 5 stars"
     }
   },
+  "materialRating": {
+    "question": "Was this material helpful?",
+    "starOne": "1 star",
+    "stars": "{count} stars",
+    "saved": "Thanks! You can change your rating anytime.",
+    "error": "We couldn't save your rating. Please try again.",
+    "summary": "Material rating: {average} out of 5 ({count} students)",
+    "summaryOne": "Material rating: {average} out of 5 (1 student)",
+    "summaryNone": "No ratings for the material yet."
+  },
   "sessionMaterials": {
     "title": "Session material",
     "locked": "There are {count} material files. Leave your review with a comment to download them: the comment will be public on the tutor's profile.",

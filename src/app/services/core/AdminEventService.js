@@ -161,7 +161,7 @@ class AdminEventServiceClass {
   }
 
   async materials(id) {
-    return shape(await authFetch(`${BASE}/${id}/materials`), ['materials']);
+    return shape(await authFetch(`${BASE}/${id}/materials`), ['materials', 'rating']);
   }
 
   /** Use the PDF of a post as material, without copying it. */

@@ -109,4 +109,24 @@ describe('EventService', () => {
     });
     expect(await EventService.register('x', {})).toMatchObject({ rule: 'R', field: 'f', code: 'C' });
   });
+
+  test('listMaterials returns the files and the caller\'s own material rating', async () => {
+    authFetch.mockResolvedValue({ ok: true, status: 200, data: { success: true, materials: [{ id: 'm1' }], myRating: 4 } });
+    const res = await EventService.listMaterials('repaso eda');
+    expect(authFetch).toHaveBeenCalledWith('/api/events/repaso%20eda/materials');
+    expect(res).toEqual({ success: true, materials: [{ id: 'm1' }], myRating: 4 });
+  });
+
+  test('rateMaterials PUTs the stars to /materials/rating', async () => {
+    authFetch.mockResolvedValue({ ok: true, status: 200, data: { success: true, rating: 5 } });
+    const res = await EventService.rateMaterials('repaso eda', 5);
+    const call = authFetch.mock.calls[0];
+    expect(call[0]).toBe('/api/events/repaso%20eda/materials/rating');
+    expect(call[1].method).toBe('PUT');
+    expect(body(call)).toEqual({ rating: 5 });
+    expect(res).toEqual({ success: true, rating: 5 });
+
+    authFetch.mockResolvedValue({ ok: false, status: 403, data: { success: false, error: 'MATERIALS_LOCKED' } });
+    expect(await EventService.rateMaterials('x', 5)).toMatchObject({ success: false, error: 'MATERIALS_LOCKED', status: 403 });
+  });
 });

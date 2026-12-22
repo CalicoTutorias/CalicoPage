@@ -5263,6 +5263,16 @@
       "stars": "{rating} de 5 estrellas"
     }
   },
+  "materialRating": {
+    "question": "¿Te sirvió este material?",
+    "starOne": "1 estrella",
+    "stars": "{count} estrellas",
+    "saved": "¡Gracias! Puedes cambiar tu calificación cuando quieras.",
+    "error": "No se pudo guardar tu calificación. Intenta de nuevo.",
+    "summary": "Calificación del material: {average} de 5 ({count} estudiantes)",
+    "summaryOne": "Calificación del material: {average} de 5 (1 estudiante)",
+    "summaryNone": "El material todavía no tiene calificaciones."
+  },
   "sessionMaterials": {
     "title": "Material de la tutoría",
     "locked": "Hay {count} archivos de material. Deja tu reseña con un comentario para descargarlos: el comentario será público en el perfil del tutor.",

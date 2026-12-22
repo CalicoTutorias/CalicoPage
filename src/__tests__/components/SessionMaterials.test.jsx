@@ -1,7 +1,8 @@
 /**
  * SessionMaterials: what each person sees of a session's material. A locked
- * student only learns how many files there are and what unlocks them; the tutor
- * and admins upload and remove.
+ * student only learns how many files there are and what unlocks them, and once
+ * unlocked rates all of it (F8.8); the tutor and admins upload and remove, and
+ * see the average.
  */
 
 import React from 'react';
@@ -19,7 +20,7 @@ jest.mock('@/lib/i18n', () => {
 
 jest.mock('@/app/services/core/SessionMaterialService', () => ({
   __esModule: true,
-  SessionMaterialService: { list: jest.fn(), upload: jest.fn(), remove: jest.fn(), getDownloadUrl: jest.fn() },
+  SessionMaterialService: { list: jest.fn(), upload: jest.fn(), remove: jest.fn(), getDownloadUrl: jest.fn(), rate: jest.fn() },
 }));
 
 const FILE = { id: 'm1', fileName: 'Guia.pdf', mimeType: 'application/pdf', fileSize: 2048, createdAt: '2026-11-03T12:00:00.000Z' };
@@ -47,6 +48,7 @@ beforeEach(() => {
   SessionMaterialService.upload.mockResolvedValue({ success: true, material: managed() });
   SessionMaterialService.remove.mockResolvedValue({ success: true });
   SessionMaterialService.getDownloadUrl.mockResolvedValue({ success: true, url: 'https://s3.example/get', fileName: 'Guia.pdf' });
+  SessionMaterialService.rate.mockImplementation(async (_id, rating) => ({ success: true, rating }));
 });
 
 describe('student', () => {
@@ -99,6 +101,45 @@ describe('student', () => {
 
     await waitFor(() => expect(SessionMaterialService.getDownloadUrl).toHaveBeenCalledWith('s1', 'm1'));
     expect(await screen.findByText(/Leave your review with a comment to download this material/)).toBeInTheDocument();
+  });
+});
+
+describe('rating the material (F8.8)', () => {
+  it('test_should_not_offer_the_stars_while_locked', async () => {
+    SessionMaterialService.list.mockResolvedValue(lockedView('REVIEW_REQUIRED'));
+    render(<SessionMaterials sessionId="s1" />);
+
+    await screen.findByText(/There are 2 material files/);
+    expect(screen.queryByText('Was this material helpful?')).toBeNull();
+  });
+
+  it('test_should_let_an_unlocked_student_rate_all_of_it_and_show_their_rating', async () => {
+    SessionMaterialService.list.mockResolvedValue(studentView({ myRating: 3 }));
+    render(<SessionMaterials sessionId="s1" />);
+
+    expect(await screen.findByText('Was this material helpful?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '3 stars' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: '5 stars' }));
+
+    await waitFor(() => expect(SessionMaterialService.rate).toHaveBeenCalledWith('s1', 5));
+    expect(await screen.findByText('Thanks! You can change your rating anytime.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '5 stars' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('test_should_show_the_tutor_the_average_and_no_stars_to_press', async () => {
+    SessionMaterialService.list.mockResolvedValue(managerView([managed()], { rating: { average: 4.5, count: 2 } }));
+    render(<SessionMaterials sessionId="s1" />);
+
+    expect(await screen.findByText('Material rating: 4.5 out of 5 (2 students)')).toBeInTheDocument();
+    expect(screen.queryByText('Was this material helpful?')).toBeNull();
+  });
+
+  it('test_should_tell_the_tutor_when_nobody_rated_yet', async () => {
+    SessionMaterialService.list.mockResolvedValue(managerView([managed()], { rating: { average: null, count: 0 } }));
+    render(<SessionMaterials sessionId="s1" />);
+
+    expect(await screen.findByText('No ratings for the material yet.')).toBeInTheDocument();
   });
 });
 

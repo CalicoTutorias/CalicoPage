@@ -31,6 +31,7 @@ jest.mock('@/app/services/core/EventService', () => {
     claimAttendance: jest.fn(),
     listMaterials: jest.fn(),
     getMaterialDownloadUrl: jest.fn(),
+    rateMaterials: jest.fn(),
     // The results block of an ended event; its own behaviour is not under test here.
     getResults: jest.fn(() => Promise.resolve({ success: true, ended: false, results: null, comments: [] })),
   };
@@ -706,6 +707,30 @@ describe('EventDetailView', () => {
       expect(screen.getByText('youtube.com')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Download Session recording' })).toBeNull();
       expect(EventService.getMaterialDownloadUrl).not.toHaveBeenCalled();
+    });
+
+    it('locked: no stars to rate the material', async () => {
+      mockEvent(endedEvent, { ...confirmedRegistration, surveyStatus: 'pending', materials: { count: 2, unlocked: false } });
+      render(<EventDetailView slug={SLUG} />);
+
+      await screen.findByText('There are 2 study materials. Answer the survey to see them.');
+      expect(screen.queryByText('Was this material helpful?')).toBeNull();
+    });
+
+    it('unlocked: rates all the material from the saved stars (F8.8)', async () => {
+      mockEvent(endedEvent, { ...confirmedRegistration, surveyStatus: 'submitted', materials: { count: 1, unlocked: true } });
+      EventService.listMaterials.mockResolvedValue({ success: true, materials: FILES, myRating: 2 });
+      EventService.rateMaterials.mockResolvedValue({ success: true, rating: 4 });
+      render(<EventDetailView slug={SLUG} />);
+
+      const group = await screen.findByRole('group', { name: 'Was this material helpful?' });
+      expect(within(group).getByRole('button', { name: '2 stars' })).toHaveAttribute('aria-pressed', 'true');
+
+      fireEvent.click(within(group).getByRole('button', { name: '4 stars' }));
+
+      expect(await screen.findByText('Thanks! You can change your rating anytime.')).toBeInTheDocument();
+      expect(EventService.rateMaterials).toHaveBeenCalledWith(SLUG, 4);
+      expect(within(group).getByRole('button', { name: '4 stars' })).toHaveAttribute('aria-pressed', 'true');
     });
 
     it('no section without material or for someone not Confirmed', async () => {
