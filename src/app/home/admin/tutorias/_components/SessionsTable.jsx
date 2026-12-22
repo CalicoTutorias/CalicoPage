@@ -51,16 +51,17 @@ const isHttps = (url) => /^https:\/\//i.test(url);
 export default function SessionsTable({ refreshToken = 0 }) {
   const { t, formatCurrency, formatDate, formatDateTime } = useI18n();
   // Métricas links here with ?from=&to= (the sessions of a period or of one
-  // bar of the chart) and Inicio with ?noShow=true (reports to decide): they
-  // seed the filters once, on arrival.
+  // bar of the chart), Inicio with ?noShow=true (reports to decide) and Paquetes
+  // with ?search= (a student's sessions): they seed the filters once, on arrival.
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState(() => ({
     ...EMPTY_FILTERS,
     from: dayParam(searchParams?.get('from')),
     to: dayParam(searchParams?.get('to')),
     noShow: searchParams?.get('noShow') === 'true',
+    search: (searchParams?.get('search') || '').trim().slice(0, 100),
   }));
-  const [searchDraft, setSearchDraft] = useState('');
+  const [searchDraft, setSearchDraft] = useState(filters.search);
   const [page, setPage] = useState(0);
   const [reload, setReload] = useState(0);
   // Last settled response, tagged with the request it answers; the table is

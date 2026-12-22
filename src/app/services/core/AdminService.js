@@ -458,6 +458,40 @@ class AdminServiceClass {
     return { ok, status, ...(data || {}) };
   }
 
+  // ─── Prepaid packages (bought on the page) ───────────────────────────
+
+  /** @param {{ status?: 'ACTIVE'|'CLOSED', search?: string, limit?: number, offset?: number }} query */
+  async listPrepaidPackages({ status, search, limit = 25, offset = 0 } = {}) {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (status) params.set('status', status);
+    if (search) params.set('search', search);
+    const { ok, status: httpStatus, data } = await authFetch(`${BASE}/packages?${params}`);
+    return { ok, status: httpStatus, ...(data || {}) };
+  }
+
+  /** Close the package and give back every hour left. */
+  async refundPackage(packageId, reason) {
+    const { ok, status, data } = await authFetch(`${BASE}/packages/${packageId}/refund`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+    return { ok, status, ...(data || {}) };
+  }
+
+  async listPackageTutors(packageId) {
+    const { ok, status, data } = await authFetch(`${BASE}/packages/${packageId}/tutor`);
+    return { ok, status, ...(data || {}) };
+  }
+
+  /** The hours left go to another tutor, at the same price. */
+  async changePackageTutor(packageId, tutorId) {
+    const { ok, status, data } = await authFetch(`${BASE}/packages/${packageId}/tutor`, {
+      method: 'POST',
+      body: JSON.stringify({ tutorId }),
+    });
+    return { ok, status, ...(data || {}) };
+  }
+
   /** Presign -> PUT to S3 -> register, which marks the payment as paid. */
   async uploadManualPaymentProof(sessionId, file) {
     const proofUrl = `${BASE}/manual-sessions/${sessionId}/payment-proof`;

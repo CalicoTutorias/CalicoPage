@@ -3479,7 +3479,8 @@
         "INTEGRATION_KEY_REVOKE": "Llave de integración anulada",
         "TUTOR_COURSE_RECRUIT": "Aviso de materia a tutores",
         "SESSION_PACKAGE_REFUND": "Paquete de horas devuelto",
-        "SESSION_PACKAGE_TUTOR": "Paquete de horas: cambio de tutor"
+        "SESSION_PACKAGE_TUTOR": "Paquete de horas: cambio de tutor",
+        "FINANCE_PACKAGE_REFUND": "Devolución de paquete"
       },
       "tabs": {
         "log": "Auditoría",
@@ -4734,6 +4735,7 @@
       },
       "tabs": {
         "all": "Todas",
+        "packages": "Paquetes",
         "manual": "Registrar manual",
         "unbooked": "Pagos sin reserva"
       },
@@ -4979,7 +4981,91 @@
         "hoursReturned": "Era de un paquete prepagado: las horas volvieron al paquete del estudiante. No hay dinero por devolver."
       },
       "createdOn": "Creada {date}",
-      "noShowOpen": "No llegó: por decidir"
+      "noShowOpen": "No llegó: por decidir",
+      "packages": {
+        "subtitle": "Los paquetes que los estudiantes compran en la página. Si el tutor no puede seguir, pasa las horas que quedan a otro tutor o devuelve su plata. Los que se arman a mano están en Registrar manual.",
+        "filterLabel": "Estado del paquete",
+        "filters": {
+          "ACTIVE": "Abiertos",
+          "CLOSED": "Cerrados",
+          "all": "Todos"
+        },
+        "search": "Estudiante, tutor o materia",
+        "searchSubmit": "Buscar",
+        "retry": "Intentar de nuevo",
+        "empty": {
+          "ACTIVE": "No hay paquetes abiertos.",
+          "CLOSED": "No hay paquetes cerrados.",
+          "all": "Todavía nadie ha comprado un paquete."
+        },
+        "noMatches": "Ningún paquete coincide con la búsqueda.",
+        "columns": {
+          "course": "Materia",
+          "hours": "Horas",
+          "paid": "Pagó"
+        },
+        "with": "con {tutor}",
+        "left": "Quedan {left} de {total} h por agendar",
+        "until": "Sirven hasta el {date}",
+        "closedOn": "Se cerró el {date}",
+        "status": {
+          "active": "Abierto",
+          "expired": "Vencido, por cerrar",
+          "closed": "Cerrado",
+          "refundPending": "Por devolver",
+          "refunded": "Devuelto"
+        },
+        "refundPending": "Hay que devolverle {amount}.",
+        "refundDone": "Se le devolvieron {amount}.",
+        "goToRefunds": "Ir a Devoluciones",
+        "forfeited": "Venció con horas sin usar: {amount} quedaron para Calico.",
+        "openSessions": "Para devolver o cambiar de tutor, primero cancela estas tutorías o decide su reporte de «No llegó»:",
+        "sessionEnded": "ya terminó; si no hay un reporte, se cierra sola",
+        "seeSessions": "Ver sus tutorías",
+        "allUsed": "Ya no quedan horas por agendar.",
+        "refund": {
+          "open": "Devolver la plata",
+          "title": "Devolver las horas que quedan",
+          "body": "El paquete de {student} se cierra y se le devuelven {amount}, el 100 % de las {hours} h que le quedan. No se puede deshacer.",
+          "next": "Le avisamos para que diga cómo quiere recibirlos. Cuando hagas la transferencia, regístrala en Dinero → Devoluciones.",
+          "reason": "Motivo",
+          "reasonPlaceholder": "Ej.: el tutor no puede seguir",
+          "confirm": "Cerrar y devolver",
+          "done": "Listo: hay que devolverle {amount} a {student}. La devolución quedó en Dinero → Devoluciones."
+        },
+        "tutor": {
+          "open": "Cambiar de tutor",
+          "title": "Pasar las horas a otro tutor",
+          "body": "Las {hours} h que le quedan a {student} dejan de ser con {tutor}. El precio no cambia.",
+          "next": "Las tutorías que ya se dictaron se le pagan al tutor anterior. Les avisamos a los tres.",
+          "label": "Nuevo tutor",
+          "placeholder": "Elige un tutor",
+          "declined": "{name} (no acepta paquetes)",
+          "none": "No hay otro tutor de esta materia que acepte paquetes. Puedes devolver la plata.",
+          "confirm": "Cambiar de tutor",
+          "done": "Listo: las {hours} h de {student} ahora son con {tutor}."
+        },
+        "page": "Página {page} de {total}",
+        "previous": "Página anterior",
+        "next": "Página siguiente",
+        "errors": {
+          "load": "No se pudieron cargar los paquetes.",
+          "generic": "Algo falló. Intenta de nuevo.",
+          "RATE_LIMITED": "Demasiadas acciones seguidas. Espera un minuto e inténtalo de nuevo.",
+          "REASON_REQUIRED": "Escribe el motivo.",
+          "TUTOR_REQUIRED": "Elige el nuevo tutor.",
+          "PACKAGE_NOT_FOUND": "Este paquete ya no existe.",
+          "PACKAGE_CLOSED": "Este paquete ya está cerrado.",
+          "PACKAGE_EXPIRED": "Este paquete ya venció.",
+          "PACKAGE_HAS_SESSIONS": "Todavía tiene tutorías agendadas o un reporte de «No llegó» sin decidir.",
+          "PACKAGE_NO_HOURS_LEFT": "Ya no le quedan horas.",
+          "PACKAGE_TUTOR_DECLINED": "Ese tutor no acepta paquetes.",
+          "SAME_TUTOR": "Ese ya es el tutor del paquete.",
+          "SELF_BOOKING": "El tutor elegido es el mismo estudiante.",
+          "TUTOR_NOT_OFFERING": "Ese tutor ya no da esta materia."
+        },
+        "used": "Usó {used} de {total} h"
+      }
     },
     "home": {
       "title": "Inicio",

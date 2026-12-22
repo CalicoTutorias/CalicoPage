@@ -6,14 +6,16 @@ import { useI18n } from '@/lib/i18n';
 import UnbookedPaymentsPanel from './_components/UnbookedPaymentsPanel';
 import SessionsTable from './_components/SessionsTable';
 import ManualSessionsView from './_components/ManualSessionsView';
+import PrepaidPackagesView from './_components/PrepaidPackagesView';
 import AdminTabs, { AdminTabsFallback, useAdminTab } from '../_components/AdminTabs';
 import { INK, MUTED } from '../eventos/_components/ui';
 
-const SESSIONS_TABS = ['all', 'manual', 'unbooked'];
+const SESSIONS_TABS = ['all', 'packages', 'manual', 'unbooked'];
 
 /**
- * /home/admin/tutorias — operación de tutorías en tres sub-pestañas:
+ * /home/admin/tutorias — operación de tutorías en cuatro sub-pestañas:
  *   - all:      todas las sesiones con filtros y CSV
+ *   - packages: paquetes de horas comprados en la página (devolver, cambiar de tutor)
  *   - manual:   registrar una sesión pagada por fuera (ex Tutorías manuales)
  *   - unbooked: pagos que cobraron sin agendar nada (también en el Inicio)
  * Admin-guarded por el layout y, en el servidor, por requireAdminUser.
@@ -44,6 +46,7 @@ function AdminSessionsView() {
       />
 
       {tab === 'all' && <SessionsTable refreshToken={refreshToken} />}
+      {tab === 'packages' && <PrepaidPackagesView />}
       {tab === 'manual' && <ManualSessionsView />}
       {tab === 'unbooked' && (
         <UnbookedPaymentsPanel showEmpty onBooked={() => setRefreshToken((n) => n + 1)} />

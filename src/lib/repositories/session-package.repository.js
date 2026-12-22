@@ -32,6 +32,7 @@ const PACKAGE_SELECT = {
   refundStatus: true,
   refundAmount: true,
   refundMethod: true,
+  forfeitedAmount: true,
   student: { select: { id: true, name: true, email: true, kind: true } },
   tutor: { select: { id: true, name: true } },
   course: { select: { id: true, code: true, name: true } },
@@ -75,6 +76,29 @@ export async function findPrepaidByStudent(studentId) {
     orderBy: [{ status: 'asc' }, { paidAt: 'desc' }],
     select: PACKAGE_SELECT,
   });
+}
+
+/**
+ * Every prepaid package for the admin, active ones first, newest first.
+ * @param {{ status?: 'ACTIVE'|'CLOSED', search?: string, limit: number, offset: number }} query
+ */
+export async function findPrepaidPage({ status, search, limit, offset }) {
+  const contains = { contains: search, mode: 'insensitive' };
+  const where = {
+    paidAt: { not: null },
+    ...(status ? { status } : {}),
+    ...(search ? { OR: [
+      { student: { name: contains } }, { student: { email: contains } }, { tutor: { name: contains } },
+      { course: { name: contains } }, { course: { code: contains } },
+    ] } : {}),
+  };
+  const [items, total] = await Promise.all([
+    prisma.sessionPackage.findMany({
+      where, orderBy: [{ status: 'asc' }, { paidAt: 'desc' }, { id: 'asc' }], take: limit, skip: offset, select: PACKAGE_SELECT,
+    }),
+    prisma.sessionPackage.count({ where }),
+  ]);
+  return { items, total };
 }
 
 /**

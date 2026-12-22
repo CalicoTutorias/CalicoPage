@@ -88,6 +88,23 @@ async function loadPrepaid(id) {
   return pkg;
 }
 
+/** Why Calico cannot give back the hours left (an error code), or null. */
+function refundBlocker(pkg) {
+  if (pkg.status !== 'ACTIVE') return 'PACKAGE_CLOSED';
+  if (hasOpenSessions(pkg.payments)) return 'PACKAGE_HAS_SESSIONS';
+  if (prepaidRefund(pkg, pkg.payments, PREPAID_REFUND_CAUSES.PROVIDER) <= 0) return 'PACKAGE_NO_HOURS_LEFT';
+  return null;
+}
+
+/** Why the hours left cannot go to another tutor (an error code), or null. */
+function tutorChangeBlocker(pkg, now) {
+  if (pkg.status !== 'ACTIVE') return 'PACKAGE_CLOSED';
+  if (now >= pkg.expiresAt) return 'PACKAGE_EXPIRED';
+  if (hasOpenSessions(pkg.payments)) return 'PACKAGE_HAS_SESSIONS';
+  if (prepaidBalance(pkg, pkg.payments).remainingMinutes === 0) return 'PACKAGE_NO_HOURS_LEFT';
+  return null;
+}
+
 const closing = (pkg, closeReason, now) => ({
   status: 'CLOSED', closedAt: now, closeReason, usedMinutes: prepaidBalance(pkg, pkg.payments).usedMinutes,
 });
@@ -117,6 +134,50 @@ export async function listForStudent(studentId, now = new Date()) {
       refundable: open ? prepaidRefund(pkg, pkg.payments, PREPAID_REFUND_CAUSES.STUDENT) : 0,
     };
   });
+}
+
+// ─── The admin's list ────────────────────────────────────────────────────
+
+/**
+ * Every prepaid package with what an admin can do with it today. `blocked` says
+ * why an action is not possible; `openSessions` are the ones that must be
+ * canceled (or decided, if someone reported a "No llegó") first.
+ */
+export async function listForAdmin({ status, search, limit = 25, offset = 0 } = {}, now = new Date()) {
+  const { items, total } = await packageRepo.findPrepaidPage({ status, search, limit, offset });
+  return {
+    total,
+    limit,
+    offset,
+    items: items.map((pkg) => {
+      const { student, course, payments } = pkg;
+      return {
+        ...toResult(pkg),
+        student: { id: student.id, name: student.name, email: student.email },
+        course,
+        hours: hoursOf(pkg.committedMinutes),
+        amount: Number(pkg.amount),
+        paidAt: pkg.paidAt,
+        lastDay: lastDayOf(pkg),
+        closedAt: pkg.closedAt,
+        forfeitedAmount: Number(pkg.forfeitedAmount ?? 0),
+        refundable: prepaidRefund(pkg, payments, PREPAID_REFUND_CAUSES.PROVIDER),
+        openSessions: payments.filter((p) => hasOpenSessions([p])).map(({ session }) => ({
+          id: session.id, startTimestamp: session.startTimestamp, ended: new Date(session.endTimestamp) <= now,
+        })),
+        blocked: { refund: refundBlocker(pkg), tutor: tutorChangeBlocker(pkg, now) },
+      };
+    }),
+  };
+}
+
+/** Who could take the hours left: the other tutors of the course. */
+export async function listTutorCandidates(packageId) {
+  const pkg = await loadPrepaid(packageId);
+  const tutors = await academicRepo.findOfferingTutorsForCourse(pkg.course.id);
+  return tutors
+    .filter((t) => t.id !== pkg.tutor.id && t.id !== pkg.student.id)
+    .map(({ id, name, email, acceptsPackages }) => ({ id, name, email, acceptsPackages }));
 }
 
 // ─── Expiry ──────────────────────────────────────────────────────────────
@@ -228,10 +289,9 @@ export async function refundByStudent({ packageId, studentId, refundMethod, refu
 export async function refundByCalico({ packageId, adminId, reason, request = null, now = new Date() }) {
   await loadPrepaid(packageId);
   const pkg = await packageRepo.updateLocked(packageId, (locked) => {
-    assertOpen(locked);
-    if (hasOpenSessions(locked.payments)) throw packageError('PACKAGE_HAS_SESSIONS');
+    const blocker = refundBlocker(locked);
+    if (blocker) throw packageError(blocker);
     const refundAmount = prepaidRefund(locked, locked.payments, PREPAID_REFUND_CAUSES.PROVIDER);
-    if (refundAmount <= 0) throw packageError('PACKAGE_NO_HOURS_LEFT');
     return { ...closing(locked, 'Refunded', now), closedById: adminId, refundStatus: 'Pending', refundAmount, refundReason: reason };
   });
   invalidateAllMetrics();
@@ -257,11 +317,9 @@ export async function changeTutor({ packageId, tutorId, adminId, request = null,
 
   let fromTutor;
   const pkg = await packageRepo.updateLocked(packageId, (locked) => {
-    assertOpen(locked);
-    if (now >= locked.expiresAt) throw packageError('PACKAGE_EXPIRED');
     if (locked.tutor.id === tutorId) throw packageError('SAME_TUTOR');
-    if (hasOpenSessions(locked.payments)) throw packageError('PACKAGE_HAS_SESSIONS');
-    if (prepaidBalance(locked, locked.payments).remainingMinutes === 0) throw packageError('PACKAGE_NO_HOURS_LEFT');
+    const blocker = tutorChangeBlocker(locked, now);
+    if (blocker) throw packageError(blocker);
     fromTutor = locked.tutor;
     return { tutorId };
   });

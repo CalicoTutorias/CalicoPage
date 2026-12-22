@@ -18,7 +18,8 @@ import { prepaidBalance, prepaidPurchase } from '@/shared/payments/prepaid-packa
 import { GET as listRoute } from '@/app/api/packages/route';
 import { POST as refundRoute } from '@/app/api/packages/[id]/refund/route';
 import { POST as adminRefundRoute } from '@/app/api/admin/packages/[id]/refund/route';
-import { POST as adminTutorRoute } from '@/app/api/admin/packages/[id]/tutor/route';
+import { GET as adminTutorsRoute, POST as adminTutorRoute } from '@/app/api/admin/packages/[id]/tutor/route';
+import { GET as adminListRoute } from '@/app/api/admin/packages/route';
 import { authHeaders, createCourse, createTutorWithAvailability, createUser, offerCourse, slotAt } from './helpers/factory';
 
 jest.mock('@vercel/functions', () => ({ ...jest.requireActual('@vercel/functions'), waitUntil: (p) => void Promise.resolve(p).catch(() => {}) }));
@@ -270,4 +271,55 @@ it('GET /api/packages: each student sees only their packages, with what they can
   await prisma.sessionPackage.updateMany({ where: { studentId: mine.student.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
   expect(await list(mine.student)).toEqual([expect.objectContaining({ durations: [], refundable: 0 })]);
   expect((await listRoute(new Request('http://t/api/packages'))).status).toBe(401);
+});
+
+describe('the admin list', () => {
+  const list = async (query, user = admin) => {
+    const res = await adminListRoute(new Request(`http://t/api/admin/packages?${new URLSearchParams(query)}`, { headers: authHeaders(user) }));
+    return { status: res.status, ...(await res.json()) };
+  };
+
+  it('finds a package by student, tutor or course, and says what can be done with it', async () => {
+    const ctx = await setup(3);
+    for (const search of [ctx.student.email.toUpperCase(), ctx.course.code]) {
+      expect(await list({ search, status: 'ACTIVE' })).toMatchObject({ total: 1, items: [{
+        id: ctx.pkg.id, hours: 3, remainingMinutes: 180, amount: 121_500, refundable: 121_500, openSessions: [], blocked: { refund: null, tutor: null },
+        student: { email: ctx.student.email }, tutor: { id: ctx.tutor.id },
+      }] });
+    }
+    expect(await list({ search: ctx.student.email, status: 'CLOSED' })).toMatchObject({ total: 0, items: [] });
+
+    const booked = await ctx.book();
+    expect((await list({ search: ctx.student.email })).items[0]).toMatchObject({
+      refundable: 81_000, openSessions: [{ id: booked.id, ended: false }],
+      blocked: { refund: 'PACKAGE_HAS_SESSIONS', tutor: 'PACKAGE_HAS_SESSIONS' },
+    });
+
+    // What it announces is what the actions answer.
+    await cancelSession({ sessionId: booked.id, adminId: admin.id, reason: 'x' });
+    expect(await post(adminRefundRoute, ctx.pkg.id, admin, { reason: 'x' })).toMatchObject({ status: 200, package: { refund: { amount: 121_500 } } });
+    expect((await list({ search: ctx.student.email })).items[0]).toMatchObject({
+      status: 'CLOSED', refund: { status: 'Pending', amount: 121_500 }, blocked: { refund: 'PACKAGE_CLOSED', tutor: 'PACKAGE_CLOSED' },
+    });
+  });
+
+  it('an expired one can still be refunded, but not given to another tutor', async () => {
+    const ctx = await setup(3);
+    await prisma.sessionPackage.update({ where: { id: ctx.pkg.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    expect((await list({ search: ctx.student.email })).items[0].blocked).toEqual({ refund: null, tutor: 'PACKAGE_EXPIRED' });
+  });
+
+  it('offers the other tutors of the course, saying who declined packages; only to admins', async () => {
+    const ctx = await setup(3);
+    const [yes, no] = [await createTutorWithAvailability(), await createTutorWithAvailability()];
+    await Promise.all([offerCourse(yes, ctx.course), offerCourse(no, ctx.course)]);
+    await prisma.schedule.update({ where: { userId: no.id }, data: { acceptsPackages: false } });
+    const ask = async (user) => {
+      const res = await adminTutorsRoute(new Request('http://t/api', { headers: authHeaders(user) }), { params: Promise.resolve({ id: ctx.pkg.id }) });
+      return { status: res.status, ...(await res.json()) };
+    };
+    const { candidates } = await ask(admin);
+    expect(Object.fromEntries(candidates.map((c) => [c.id, c.acceptsPackages]))).toEqual({ [yes.id]: true, [no.id]: false });
+    expect([(await ask(ctx.student)).status, (await list({}, ctx.student)).status, (await list({ status: 'x' })).status]).toEqual([403, 403, 400]);
+  });
 });

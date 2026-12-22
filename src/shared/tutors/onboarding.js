@@ -20,10 +20,11 @@ export const ONBOARDING_STEPS = Object.freeze(Object.values(ONBOARDING_STEP));
 
 /**
  * Welcome videos for new tutors: how to use the page and Calico's principles.
- * The team has not recorded them yet. Paste the link here (YouTube, Drive…)
- * and it shows up in the first-steps card; while it is null, nothing is shown.
+ * PROVISIONAL: the team has not recorded theirs yet, so these are public videos
+ * by others (a Google Meet tutorial and advice for tutors). Replace each link
+ * with Calico's own; a null one is not shown.
  */
 export const ONBOARDING_VIDEOS = Object.freeze({
-  howToUse: null,
-  principles: null,
+  howToUse: 'https://www.youtube.com/watch?v=IjcZnouXvNE',
+  principles: 'https://www.youtube.com/watch?v=_vE4c28qioE',
 });

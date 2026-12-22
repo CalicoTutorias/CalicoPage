@@ -3479,7 +3479,8 @@
         "INTEGRATION_KEY_REVOKE": "Integration key revoked",
         "TUTOR_COURSE_RECRUIT": "Course notice to tutors",
         "SESSION_PACKAGE_REFUND": "Hours package refunded",
-        "SESSION_PACKAGE_TUTOR": "Hours package: tutor changed"
+        "SESSION_PACKAGE_TUTOR": "Hours package: tutor changed",
+        "FINANCE_PACKAGE_REFUND": "Package refund"
       },
       "tabs": {
         "log": "Audit",
@@ -4734,6 +4735,7 @@
       },
       "tabs": {
         "all": "All",
+        "packages": "Packages",
         "manual": "Record manual",
         "unbooked": "Unbooked payments"
       },
@@ -4979,7 +4981,91 @@
         "hoursReturned": "It was booked with a prepaid package: the hours went back to the student’s package. There is no money to refund."
       },
       "createdOn": "Created {date}",
-      "noShowOpen": "No-show: to decide"
+      "noShowOpen": "No-show: to decide",
+      "packages": {
+        "subtitle": "The packages students buy on the page. When the tutor cannot go on, give the hours left to another tutor or give the money back. The ones set up by hand are in Record manually.",
+        "filterLabel": "Package status",
+        "filters": {
+          "ACTIVE": "Open",
+          "CLOSED": "Closed",
+          "all": "All"
+        },
+        "search": "Student, tutor or course",
+        "searchSubmit": "Search",
+        "retry": "Try again",
+        "empty": {
+          "ACTIVE": "There are no open packages.",
+          "CLOSED": "There are no closed packages.",
+          "all": "Nobody has bought a package yet."
+        },
+        "noMatches": "No package matches the search.",
+        "columns": {
+          "course": "Course",
+          "hours": "Hours",
+          "paid": "Paid"
+        },
+        "with": "with {tutor}",
+        "left": "{left} of {total} h left to book",
+        "until": "Valid until {date}",
+        "closedOn": "Closed on {date}",
+        "status": {
+          "active": "Open",
+          "expired": "Expired, closing soon",
+          "closed": "Closed",
+          "refundPending": "To refund",
+          "refunded": "Refunded"
+        },
+        "refundPending": "{amount} must be refunded.",
+        "refundDone": "{amount} was refunded.",
+        "goToRefunds": "Go to Refunds",
+        "forfeited": "It expired with unused hours: {amount} stayed with Calico.",
+        "openSessions": "To refund it or change the tutor, first cancel these sessions or decide their no-show report:",
+        "sessionEnded": "already ended; without a report, it closes by itself",
+        "seeSessions": "See their sessions",
+        "allUsed": "There are no hours left to book.",
+        "refund": {
+          "open": "Refund the money",
+          "title": "Refund the hours left",
+          "body": "{student}'s package is closed and they get {amount} back, 100% of the {hours} h they have left. This cannot be undone.",
+          "next": "We ask them how they want to receive it. Once you make the transfer, record it in Money → Refunds.",
+          "reason": "Reason",
+          "reasonPlaceholder": "E.g.: the tutor cannot go on",
+          "confirm": "Close and refund",
+          "done": "Done: {amount} must be refunded to {student}. The refund is in Money → Refunds."
+        },
+        "tutor": {
+          "open": "Change tutor",
+          "title": "Give the hours to another tutor",
+          "body": "The {hours} h {student} has left are no longer with {tutor}. The price does not change.",
+          "next": "The sessions already given are paid to the previous tutor. We let the three of them know.",
+          "label": "New tutor",
+          "placeholder": "Choose a tutor",
+          "declined": "{name} (does not accept packages)",
+          "none": "No other tutor of this course accepts packages. You can refund the money.",
+          "confirm": "Change tutor",
+          "done": "Done: {student}'s {hours} h are now with {tutor}."
+        },
+        "page": "Page {page} of {total}",
+        "previous": "Previous page",
+        "next": "Next page",
+        "errors": {
+          "load": "The packages could not be loaded.",
+          "generic": "Something failed. Try again.",
+          "RATE_LIMITED": "Too many actions in a row. Wait a minute and try again.",
+          "REASON_REQUIRED": "Write the reason.",
+          "TUTOR_REQUIRED": "Choose the new tutor.",
+          "PACKAGE_NOT_FOUND": "This package no longer exists.",
+          "PACKAGE_CLOSED": "This package is already closed.",
+          "PACKAGE_EXPIRED": "This package already expired.",
+          "PACKAGE_HAS_SESSIONS": "It still has booked sessions or an undecided no-show report.",
+          "PACKAGE_NO_HOURS_LEFT": "There are no hours left.",
+          "PACKAGE_TUTOR_DECLINED": "That tutor does not accept packages.",
+          "SAME_TUTOR": "That is already the tutor of the package.",
+          "SELF_BOOKING": "The chosen tutor is the student.",
+          "TUTOR_NOT_OFFERING": "That tutor no longer offers this course."
+        },
+        "used": "Used {used} of {total} h"
+      }
     },
     "home": {
       "title": "Home",

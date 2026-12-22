@@ -31,7 +31,7 @@ beforeEach(() => {
 
 it('checks off what is done and links each missing step to where it is fixed', async () => {
   answer(['calendar', 'photo', 'payoutKey']);
-  render(<TutorOnboarding />);
+  render(<TutorOnboarding videos={{}} />);
 
   const region = await card();
   expect(within(region).getByText('3 de 6 listos')).toBeInTheDocument();
