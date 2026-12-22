@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CreditCard, TicketPercent, X } from 'lucide-react';
 import { PaymentService, PENDING_CONFIRM_POLLING } from '../../services/core/PaymentService';
 import { CouponService } from '../../services/core/CouponService';
+import { PackageService } from '../../services/core/PackageService';
 import { useFileUpload } from '../../hooks/useFileUpload';
 import { useI18n } from '../../../lib/i18n';
 import FileUploader from '../../components/FileUploader/FileUploader';
@@ -13,6 +14,9 @@ import { Button } from '@/components/ui/button';
 import { FaWhatsapp } from 'react-icons/fa';
 import routes from '../../../routes';
 import GroupBookingSection from './GroupBookingSection';
+import PackageHoursBox from './PackageHoursBox';
+import { packageErrorKey } from '../../components/PackageOffer/packageFormat';
+import { minutesBetween } from '@/shared/sessions/session-duration';
 import { cleanInviteEmails } from '@/shared/sessions/group-session';
 
 /** Slot refusals create-intent answers (409) before any charge — mirrors BOOKING_REFUSAL_CODES on the server. */
@@ -64,6 +68,9 @@ const GROUP_ERROR_KEYS = {
  * Group booking: `groupSize` (people, counting the student) lives in the page
  * because the summary card prices it too; the guests' emails live here. The
  * server computes the surcharge and validates both again before charging.
+ *
+ * `hoursPackage`: the student's prepaid package that can take this session.
+ * While `usesPackage`, the CTA books on its hours: no Wompi, coupon or group.
  */
 export default function BookingForm({
     session,
@@ -72,6 +79,9 @@ export default function BookingForm({
     groupSize = 1,
     maxGroupSize = 1,
     onGroupSizeChange,
+    hoursPackage = null,
+    usesPackage = false,
+    onTogglePackage,
 }) {
     const { t, formatCurrency } = useI18n();
     const [topicsToReview, setTopicsToReview] = useState('');
@@ -134,9 +144,10 @@ export default function BookingForm({
         if (unregisteredPayment) return t(unregisteredPayment.pending ? 'booking.payment.pendingCta' : 'booking.payment.lockedCta');
         if (isPaymentInitiated) return 'Procesando…';
         if (hasUnsettledFiles) return 'Subiendo archivos…';
+        if (usesPackage) return t('packages.booking.cta');
         if (isFreeBooking) return t('booking.payment.freeCta');
         return 'Pagar con Wompi';
-    }, [isPaymentInitiated, hasUnsettledFiles, unregisteredPayment, isFreeBooking, t]);
+    }, [isPaymentInitiated, hasUnsettledFiles, unregisteredPayment, usesPackage, isFreeBooking, t]);
 
     const supportWhatsAppHref = unregisteredPayment
         ? buildWhatsAppLink(
@@ -248,6 +259,24 @@ export default function BookingForm({
             const durationMinutes = Math.round((endTime - startTime) / (1000 * 60));
             if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) {
                 setError('La duración de la sesión no es válida.');
+                setIsPaymentInitiated(false);
+                return;
+            }
+
+            if (usesPackage) {
+                const res = await PackageService.bookSession(hoursPackage.id, {
+                    startTimestamp: startTime.toISOString(),
+                    endTimestamp: endTime.toISOString(),
+                    topicsToReview: trimmedTopics,
+                    attachments: fileUpload.uploadedFiles,
+                });
+                if (res.success) {
+                    onSuccess({ transaction: null, reference: null, session: res.session });
+                    return; // booked: the form stays locked
+                }
+                setError(SLOT_REFUSAL_CODES.has(res.code)
+                    ? t(res.code === 'SESSION_CONFLICT' ? 'booking.slotGone.message' : 'booking.slotGone.unbookable')
+                    : t(packageErrorKey(res.code)));
                 setIsPaymentInitiated(false);
                 return;
             }
@@ -449,7 +478,7 @@ export default function BookingForm({
             </div>
 
             {/* Group — only when the tutor accepts more than one person */}
-            {maxGroupSize > 1 && (
+            {maxGroupSize > 1 && !usesPackage && (
                 <GroupBookingSection
                     maxGroupSize={maxGroupSize}
                     surchargePerHour={session.groupSurchargePerHour ?? null}
@@ -478,7 +507,21 @@ export default function BookingForm({
                 />
             </div>
 
+            {hoursPackage && (
+                <PackageHoursBox
+                    pkg={hoursPackage}
+                    minutes={minutesBetween(session.scheduledDateTime, session.endDateTime)}
+                    inUse={usesPackage}
+                    onToggle={() => {
+                        if (!usesPackage) removeCoupon();
+                        onTogglePackage();
+                    }}
+                    disabled={isPaymentInitiated}
+                />
+            )}
+
             {/* Wompi info card */}
+            {!usesPackage && (
             <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4 space-y-3">
                 <h3 className="text-sm font-semibold text-blue-900 flex items-center gap-2">
                     <CreditCard className="w-5 h-5" />
@@ -593,6 +636,7 @@ export default function BookingForm({
                     Aceptamos tarjetas, PSE, Nequi y Bancolombia. El cobro se procesa al confirmar la sesión.
                 </p>
             </div>
+            )}
 
             {/* Status messages */}
             {paymentApprovedMsg && (

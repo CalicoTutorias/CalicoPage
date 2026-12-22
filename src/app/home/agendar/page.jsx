@@ -8,6 +8,7 @@ import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
 import { SlotService } from '../../services/utils/SlotService';
 import { TutoringSessionService } from '../../services/core/TutoringSessionService';
+import { PackageService } from '../../services/core/PackageService';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import SessionBookedModal from '../../components/SessionBookedModal/SessionBookedModal';
 import routes from '../../../routes';
@@ -21,6 +22,7 @@ import PackageOffer from '../../components/PackageOffer/PackageOffer';
 import BookingSummary from './BookingSummary';
 import BookingForm from './BookingForm';
 import { computeSessionAmount, pricePerHour, sessionDurationHours } from '@/shared/payments/session-amount';
+import { minutesBetween } from '@/shared/sessions/session-duration';
 import { GROUP_MAX_SIZE, groupSurcharge, groupSurchargePerHour } from '@/shared/sessions/group-session';
 
 /** Spinner used by the suspense boundary and the in-page slot check. */
@@ -62,9 +64,15 @@ function AgendarContent() {
     const [maxGroupSize, setMaxGroupSize] = useState(1);
     // Whether to tell the student about hour packages with this tutor.
     const [tutorAcceptsPackages, setTutorAcceptsPackages] = useState(false);
-    // Re-scan for [data-reveal] children once the slot becomes available and
-    // the booking layout mounts (initial render only has spinner/error states).
-    const containerRef = useScrollReveal([slotStatus]);
+    // The student's prepaid package with this tutor and course that can take
+    // this session (null: none, undefined: still loading). It is used unless
+    // they choose to pay the session apart.
+    const [hoursPackage, setHoursPackage] = useState(undefined);
+    const [payApart, setPayApart] = useState(false);
+    // Re-scan for [data-reveal] children once the booking layout mounts, which
+    // waits for the slot check AND the packages: missing either leaves the page
+    // invisible (initial render only has spinner/error states).
+    const containerRef = useScrollReveal([slotStatus, hoursPackage === undefined]);
 
     // Canonical session snapshot from URL params. Memoized so the slot-check
     // effect only fires when params actually change.
@@ -189,6 +197,25 @@ function AgendarContent() {
         };
     }, [sessionFromUrl?.tutorId]);
 
+    const loggedIn = Boolean(user?.isLoggedIn);
+    useEffect(() => {
+        if (!sessionFromUrl || !loggedIn) return undefined;
+        let cancelled = false;
+        const { tutorId, courseId, scheduledDateTime, endDateTime } = sessionFromUrl;
+        PackageService.listMine().then((res) => {
+            if (cancelled) return;
+            const minutes = minutesBetween(scheduledDateTime, endDateTime);
+            // On failure the student can still pay the session as always.
+            setHoursPackage((res.packages ?? []).find((pkg) => pkg.tutor.id === tutorId
+                && pkg.course.id === courseId
+                && pkg.durations.includes(minutes)
+                && new Date(scheduledDateTime) < new Date(pkg.expiresAt)) ?? null);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [sessionFromUrl, loggedIn]);
+
     // Re-validate slot availability against the server. Same call the calendar
     // makes before opening the booking flow — guards against the slot getting
     // booked by someone else between selection and confirmation.
@@ -222,7 +249,7 @@ function AgendarContent() {
         };
     }, [sessionFromUrl]);
 
-    if (authLoading || !sessionFromUrl || slotStatus === 'checking') {
+    if (authLoading || !sessionFromUrl || slotStatus === 'checking' || (loggedIn && hoursPackage === undefined)) {
         return <PageSpinner />;
     }
 
@@ -288,6 +315,7 @@ function AgendarContent() {
         surcharge = 0; // bad interval or price not loaded: the price itself is unresolved too
     }
 
+    const usesPackage = Boolean(hoursPackage) && !payApart;
     const fullSession = {
         ...sessionFromUrl,
         // Authoritative base price from the course (overrides the URL `price`,
@@ -327,13 +355,16 @@ function AgendarContent() {
                 <aside data-reveal className="lg:sticky lg:top-24 flex flex-col gap-4">
                     <BookingSummary
                         session={fullSession}
+                        packageMinutes={usesPackage ? minutesBetween(sessionFromUrl.scheduledDateTime, sessionFromUrl.endDateTime) : null}
                         pricing={appliedCoupon ? { ...appliedCoupon.pricing, couponCode: appliedCoupon.code } : null}
                     />
                     {/* Packages are for individual sessions only. */}
-                    {tutorAcceptsPackages && groupSize === 1 && (
+                    {tutorAcceptsPackages && groupSize === 1 && !hoursPackage && (
                         <PackageOffer
                             pricePerHour={coursePerHour}
+                            courseId={fullSession.courseId}
                             courseName={fullSession.course}
+                            tutorId={fullSession.tutorId}
                             tutorName={fullSession.tutorName}
                         />
                     )}
@@ -346,6 +377,14 @@ function AgendarContent() {
                         groupSize={groupSize}
                         maxGroupSize={maxGroupSize}
                         onGroupSizeChange={setGroupSize}
+                        hoursPackage={hoursPackage}
+                        usesPackage={usesPackage}
+                        onTogglePackage={() => {
+                            // Packages are individual and take no coupon.
+                            setGroupSize(1);
+                            setAppliedCoupon(null);
+                            setPayApart(!payApart);
+                        }}
                     />
                 </section>
             </div>

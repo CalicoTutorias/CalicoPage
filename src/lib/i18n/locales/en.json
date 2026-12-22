@@ -523,11 +523,11 @@
     "return": {
       "confirming": "We are confirming your payment...",
       "confirmedTitle": "Payment confirmed!",
-      "confirmedBody": "Your booking is registered.",
+      "confirmedBody": "Your purchase is registered.",
       "pendingTitle": "Your payment is in progress",
       "pendingBody": "Your bank has not approved it yet. Do not pay again: as soon as it is approved it will be registered and we will let you know.",
       "receivedTitle": "We received your payment",
-      "receivedBody": "We are confirming it. If it was approved, you will see your session in My tutoring sessions. If it does not show up in a few minutes, write to us.",
+      "receivedBody": "We are confirming it. If it was approved, you will see your session in My sessions or your hours in My packages. If nothing shows up in a few minutes, write to us.",
       "continue": "Continue"
     }
   },
@@ -890,7 +890,8 @@
       "title": "Quick Access",
       "history": "Tutoring history",
       "favorites": "Favorite tutors",
-      "profile": "My profile"
+      "profile": "My profile",
+      "packages": "My packages"
     },
     "noCourses": {
       "title": "Explore new courses!",
@@ -1261,6 +1262,13 @@
     "noShow": {
       "no_show_reported": "You were reported as a no-show",
       "no_show_decided": "Calico decided a no-show report"
+    },
+    "package": {
+      "package_purchased": "Hours package bought",
+      "package_expiring": "Your package is about to expire",
+      "package_expired": "Package expired",
+      "package_refunded": "Package closed",
+      "package_tutor_changed": "Package moved to another tutor"
     }
   },
   "review": {
@@ -6064,6 +6072,128 @@
       "tutor": "Hi, Calico. I want an hours package for {course} with {tutor}.",
       "course": "Hi, Calico. I want an hours package for {course}.",
       "any": "Hi, Calico. I want an hours package."
+    },
+    "buy": "Buy a package",
+    "how": "How they work"
+  },
+  "packages": {
+    "highlight": {
+      "title": "Pay up to {percent}% less per hour",
+      "text": "Buy a package of hours of one course with your tutor and book them when you need them.",
+      "choose": "Choose a course",
+      "how": "How they work",
+      "tierOff": "{percent}% off"
+    },
+    "page": {
+      "title": "Hour packages",
+      "intro": "You buy several hours of one course with one tutor, pay less for each and book them whenever you want.",
+      "rulesTitle": "How they work"
+    },
+    "rules": {
+      "book": "The hours are for one course with one tutor. You book individual sessions with them without paying again.",
+      "expiresOn": "You can use them until {date}. The ones you don't use expire and are not refunded.",
+      "expires": "You can use them until the semester ends. The ones you don't use expire and are not refunded.",
+      "cancel": "If you cancel at least 1 hour before, the hours go back to your package. Later than that, or if you don't show up, they are used.",
+      "refund": "If you change your mind before booking the first session, we refund 95%. The other 5% covers the cost of the payment.",
+      "tutor": "If your tutor can't go on, we find you another one or fully refund the hours you have left."
+    },
+    "mine": {
+      "title": "My packages",
+      "empty": "You don't have any packages yet.",
+      "loading": "Loading your packages…",
+      "error": "We couldn't load your packages.",
+      "retry": "Try again",
+      "with": "with {tutor}",
+      "left": "You have {left} of {total} h left",
+      "short": "You have {left} h of {course} left",
+      "until": "Use them by {date}",
+      "book": "Book",
+      "buyMore": "Buy another package",
+      "status": {
+        "used": "Fully used",
+        "expired": "Expired",
+        "closed": "Closed"
+      },
+      "giveBack": "Return the package",
+      "refundPending": "We will transfer {amount} to you.",
+      "refundDone": "We transferred {amount} to you.",
+      "refundAsk": "We are refunding {amount}. Tell us how you want to receive it."
+    },
+    "refund": {
+      "title": "Return the package",
+      "body": "We refund {amount}, 95% of the {paid} you paid. The package closes and you can no longer book with it.",
+      "method": "How do you want to receive the money?",
+      "llave": "Llave (Bre-B)",
+      "nequi": "Nequi",
+      "llaveDetail": "Your Llave",
+      "nequiDetail": "Your Nequi number",
+      "confirm": "Request the refund",
+      "keep": "Keep the package",
+      "sending": "Sending…"
+    },
+    "buy": {
+      "title": "Buy a package",
+      "back": "Hour packages",
+      "loading": "Loading…",
+      "course": "Course",
+      "tutor": "Tutor",
+      "chooseCourse": "Choose the course",
+      "chooseTutor": "Choose the tutor",
+      "hours": "How many hours?",
+      "less": "One hour less",
+      "more": "One hour more",
+      "hoursValue": "{hours} h",
+      "nextTier": "With {hours} h you pay {price} per hour.",
+      "list": "{hours} h at {price}",
+      "discount": "{percent}% discount",
+      "total": "Total",
+      "perHour": "That is {price} per hour",
+      "terms": "I read how packages work and accept the",
+      "termsLink": "Terms and conditions",
+      "pay": "Pay {amount} with Wompi",
+      "login": "Log in to buy",
+      "processing": "Processing…",
+      "methods": "You can pay by card, PSE, Nequi or Bancolombia.",
+      "closedPayment": "You closed the payment window before finishing. You were not charged.",
+      "declined": "The payment was declined. Try another payment method.",
+      "paymentError": "We couldn't process the payment. Try again.",
+      "confirming": "We are confirming your payment. Don't close this page.",
+      "stuckTitle": "We received your payment, but the package is not showing yet.",
+      "stuckBody": "Don't pay again. Write to us on WhatsApp with this reference and we will set it up.",
+      "pendingTitle": "Your bank is processing the payment.",
+      "pendingBody": "Don't pay again. When the bank approves it, you will see the hours in My packages and we will let you know.",
+      "whatsapp": "Hi, I paid for an hours package on Calico and I can't see it. Reference: {reference}",
+      "doneTitle": "Done! You have {hours} h of {course}",
+      "doneBody": "Book them with {tutor} until {date}.",
+      "bookFirst": "Book the first session",
+      "seeMine": "See my packages",
+      "unavailableTitle": "This package is not available",
+      "unavailableBody": "The tutor is not offering packages right now. You can choose another tutor or book a single session.",
+      "closedTitle": "Ask for your package on WhatsApp",
+      "closedBody": "You will be able to buy it here very soon. For now we set it up over WhatsApp."
+    },
+    "booking": {
+      "title": "You are using your package",
+      "body": "This session uses {hours} h. You will have {left} of {total} h left.",
+      "cta": "Book with my package",
+      "payApart": "I'd rather pay for it separately",
+      "usePackage": "Use my package",
+      "available": "You have {left} h of this course with this tutor.",
+      "summary": "{hours} h of your package"
+    },
+    "errors": {
+      "generic": "Something failed on our side. Try again.",
+      "RATE_LIMITED": "Too many attempts in a row. Wait a minute.",
+      "SELF_BOOKING": "You can't buy a package from yourself.",
+      "TUTOR_NOT_APPROVED": "This tutor is no longer available.",
+      "COURSE_NOT_OFFERED": "This tutor no longer teaches this course.",
+      "PACKAGE_TUTOR_DECLINED": "This tutor is not offering packages right now.",
+      "PRICE_CHANGED": "The price of the course changed. Reload the page to see the new total.",
+      "PACKAGE_CLOSED": "This package is already closed.",
+      "PACKAGE_EXPIRED": "Your package expires before that date.",
+      "PACKAGE_HOURS_EXCEEDED": "You don't have enough hours in the package.",
+      "PACKAGE_DURATION_NOT_ALLOWED": "With that length you would have 30 minutes left that you couldn't use. Choose another length.",
+      "PACKAGE_STARTED": "You already booked or used hours of this package, so it can't be returned."
     }
   }
 }

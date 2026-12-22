@@ -15,7 +15,7 @@ import { UserService } from '../../services/core/UserService';
 import { formatEventDate, formatEventTime } from '@/shared/utils/event-format';
 import { EventService } from '../../services/core/EventService';
 import {
-  createWompiWidget, loadWompiScript, openWompiCheckout,
+  createWompiWidget, loadWompiScript, openWompiCheckout, waitForWompi,
 } from '../../services/utils/wompiCheckout';
 import routes from '../../../routes';
 import EventModal from './EventModal';
@@ -24,21 +24,7 @@ import styles from './events.module.css';
 
 const POLL_INTERVAL_MS = 3000;
 const POLL_ATTEMPTS = 10; // 3 s × 10 = 30 s
-const WOMPI_WAIT_MS = 8000;
 const KNOWN_ERRORS = ['EVENT_NOT_OPEN', 'EVENT_TUTOR', 'RATE_LIMITED', 'REGISTRATION_REJECTED'];
-
-/** Resolve once Wompi's widget.js has defined window.WidgetCheckout (or give up). */
-function waitForWompi() {
-  return new Promise((resolve) => {
-    const started = Date.now();
-    const check = () => {
-      if (window.WidgetCheckout) return resolve(true);
-      if (Date.now() - started >= WOMPI_WAIT_MS) return resolve(false);
-      setTimeout(check, 100);
-    };
-    check();
-  });
-}
 
 /**
  * Confirmation step before registering. Never registers silently: it shows the

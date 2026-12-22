@@ -3,6 +3,7 @@
 import React from 'react';
 import { BookOpen, User, Calendar } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
+import { formatPackageHours } from '../../components/PackageOffer/packageFormat';
 
 /**
  * Read-only summary card. Lives in the left column on desktop (sticky) and
@@ -16,8 +17,10 @@ import { useI18n } from '../../../lib/i18n';
  * Group booking: `session.price` is the base price, `session.groupSurcharge`
  * what the extra people add and `session.totalPrice` their sum (the coupon's
  * `originalAmount` already includes the surcharge).
+ *
+ * `packageMinutes`: taken from a prepaid package, so there is no price to show.
  */
-export default function BookingSummary({ session, pricing = null }) {
+export default function BookingSummary({ session, pricing = null, packageMinutes = null }) {
     const { t, locale, formatCurrency } = useI18n();
     const hasDiscount = Boolean(pricing && pricing.discountAmount > 0);
     const total = hasDiscount ? pricing.amount : (session.totalPrice || null);
@@ -117,7 +120,11 @@ export default function BookingSummary({ session, pricing = null }) {
                     <span className="text-sm text-gray-500">
                         {t('availability.confirmationModal.total')}
                     </span>
-                    {total ? (
+                    {packageMinutes ? (
+                        <span className="text-base font-bold text-gray-900">
+                            {t('packages.booking.summary', { hours: formatPackageHours(packageMinutes, locale) })}
+                        </span>
+                    ) : total ? (
                         <span className="text-xl font-bold text-gray-900">
                             {formatCurrency(total)}
                         </span>

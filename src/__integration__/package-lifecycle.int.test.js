@@ -15,6 +15,7 @@ import { propose } from '@/lib/services/session-reschedule.service';
 import { runPackageExpiry } from '@/lib/services/package-lifecycle.service';
 import { findPayments } from '@/lib/repositories/payouts.repository';
 import { prepaidBalance, prepaidPurchase } from '@/shared/payments/prepaid-package';
+import { GET as listRoute } from '@/app/api/packages/route';
 import { POST as refundRoute } from '@/app/api/packages/[id]/refund/route';
 import { POST as adminRefundRoute } from '@/app/api/admin/packages/[id]/refund/route';
 import { POST as adminTutorRoute } from '@/app/api/admin/packages/[id]/tutor/route';
@@ -256,4 +257,17 @@ it('another tutor takes the hours left; what was given stays with the first', as
   expect(await change()).toMatchObject({ status: 200, package: { tutor: { id: other.id }, remainingMinutes: 120 } });
   const next = await ctx.book(5);
   expect([next.tutorId, (await ctx.paymentOf(next)).tutorId, (await ctx.paymentOf(given)).tutorId]).toEqual([other.id, other.id, ctx.tutor.id]);
+});
+
+it('GET /api/packages: each student sees only their packages, with what they can do today', async () => {
+  const mine = await setup(3);
+  const list = async (user) => (await (await listRoute(new Request('http://t/api/packages', { headers: authHeaders(user) }))).json()).packages;
+  expect(await list(mine.student)).toEqual([expect.objectContaining({
+    status: 'ACTIVE', hours: 3, remainingMinutes: 180, amount: 121500, durations: [60, 90, 120], refundable: 115425, refund: null,
+    tutor: expect.objectContaining({ id: mine.tutor.id }), course: expect.objectContaining({ id: mine.course.id }),
+  })]);
+  expect(await list(mine.tutor)).toEqual([]);
+  await prisma.sessionPackage.updateMany({ where: { studentId: mine.student.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+  expect(await list(mine.student)).toEqual([expect.objectContaining({ durations: [], refundable: 0 })]);
+  expect((await listRoute(new Request('http://t/api/packages'))).status).toBe(401);
 });

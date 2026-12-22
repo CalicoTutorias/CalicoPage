@@ -68,6 +68,15 @@ export async function findAllManual() {
   });
 }
 
+/** The prepaid packages of a student, active ones first, newest first. */
+export async function findPrepaidByStudent(studentId) {
+  return prisma.sessionPackage.findMany({
+    where: { studentId, paidAt: { not: null } },
+    orderBy: [{ status: 'asc' }, { paidAt: 'desc' }],
+    select: PACKAGE_SELECT,
+  });
+}
+
 /**
  * The package as it is now, held until the transaction ends. Writing the row is
  * what makes a concurrent booking of the same package fail with P2034 instead of

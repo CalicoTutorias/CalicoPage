@@ -50,6 +50,13 @@ const SHORTEST_SESSION = Math.min(...SESSION_DURATIONS);
 export const isPrepaid = (pkg) => pkg?.paidAt != null;
 
 /**
+ * Si ya se pueden comprar paquetes en la página. Mientras no, la página los
+ * muestra y el botón va a WhatsApp. Solo la simulación lo prende, hasta que
+ * Dinero cuente bien la compra (plan F5-B, B6). Next escribe el valor al compilar.
+ */
+export const isPurchaseOpen = () => process.env.NEXT_PUBLIC_PREPAID_PACKAGES === 'true';
+
+/**
  * La compra: lo que se cobra y el nivel que queda guardado en el paquete.
  * @param {{ pricePerHour: number, hours: number }} args
  * @returns {object|null} null si las horas o el precio no son válidos

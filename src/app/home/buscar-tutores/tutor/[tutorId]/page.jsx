@@ -164,7 +164,9 @@ function TutorDetailContent() {
                     {tutor.acceptsPackages && tutor.subjects?.length > 0 && (
                         <PackageOffer
                             pricePerHour={selectedSubject?.price}
+                            courseId={selectedSubject?.courseId}
                             courseName={selectedSubject?.courseName}
+                            tutorId={tutorId}
                             tutorName={tutor.name}
                         />
                     )}

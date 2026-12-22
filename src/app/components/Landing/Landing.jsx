@@ -21,6 +21,7 @@ import Logo from "../../../../public/CalicoLogo.png";
 import routes from "../../../routes";
 import styles from "./Landing.module.css";
 import YarnPathOverlay from "./YarnPathOverlay";
+import PackageHighlight from "../PackageOffer/PackageHighlight";
 import { useAuth } from "../../context/SecureAuthContext";
 import { useI18n } from "../../../lib/i18n";
 import LocaleSwitcher from "../LocaleSwitcher";
@@ -277,6 +278,11 @@ export default function Landing() {
           </svg>
         </div>
       </section>
+
+      {/* ─── HOUR PACKAGES ───────────────────────── */}
+      <div className={styles.packages}>
+        <PackageHighlight />
+      </div>
 
       {/* ─── STUDENT / TUTOR TOGGLE ─────────────── */}
       <section id="student-section" className={styles.toggleSection} style={accentVars}>

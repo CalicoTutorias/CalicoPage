@@ -52,6 +52,7 @@ jest.mock('@/app/services/utils/wompiCheckout', () => ({
   loadWompiScript: jest.fn(),
   createWompiWidget: jest.fn(),
   openWompiCheckout: jest.fn(),
+  waitForWompi: jest.fn(async () => true),
 }));
 
 const SLUG = 'repaso-calculo-ab12';

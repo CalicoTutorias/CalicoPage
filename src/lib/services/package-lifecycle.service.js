@@ -14,6 +14,7 @@
  */
 
 import * as academicRepo from '../repositories/academic.repository';
+import * as availabilityRepo from '../repositories/availability.repository';
 import * as packageRepo from '../repositories/session-package.repository';
 import * as auditService from './admin-audit.service';
 import * as emailService from './email.service';
@@ -21,8 +22,10 @@ import * as notificationService from './notification.service';
 import { invalidateAllMetrics } from './admin-metrics.service';
 import { MINUTES_PER_HOUR } from '@/shared/payments/package-math';
 import {
-  PREPAID_CLOSE_GRACE_DAYS, PREPAID_REFUND_CAUSES, PREPAID_REMIND_DAYS, hasOpenSessions, isPrepaid, prepaidBalance, prepaidRefund,
+  PREPAID_CLOSE_GRACE_DAYS, PREPAID_REFUND_CAUSES, PREPAID_REMIND_DAYS, hasOpenSessions, isPrepaid, prepaidBalance,
+  prepaidDurations, prepaidRefund,
 } from '@/shared/payments/prepaid-package';
+import { maxSessionMinutesOf } from '@/shared/sessions/session-duration';
 
 const { ADMIN_ACTIONS } = auditService;
 const DAY_MS = 24 * 3_600_000;
@@ -88,6 +91,33 @@ async function loadPrepaid(id) {
 const closing = (pkg, closeReason, now) => ({
   status: 'CLOSED', closedAt: now, closeReason, usedMinutes: prepaidBalance(pkg, pkg.payments).usedMinutes,
 });
+
+// ─── The student's packages ──────────────────────────────────────────────
+
+/**
+ * What a student bought: hours left, until when, which lengths they can still
+ * book and what they would get back today.
+ */
+export async function listForStudent(studentId, now = new Date()) {
+  const packages = await packageRepo.findPrepaidByStudent(studentId);
+  const schedules = await availabilityRepo.findSchedulesByUserIds([...new Set(packages.map((p) => p.tutor.id))]);
+  const scheduleOf = new Map(schedules.map((s) => [s.userId, s]));
+  return packages.map((pkg) => {
+    const { remainingMinutes } = prepaidBalance(pkg, pkg.payments);
+    const open = pkg.status === 'ACTIVE' && now < pkg.expiresAt;
+    return {
+      ...toResult(pkg),
+      course: pkg.course,
+      hours: pkg.committedMinutes / MINUTES_PER_HOUR,
+      amount: Number(pkg.amount),
+      paidAt: pkg.paidAt,
+      expiresAt: pkg.expiresAt,
+      lastDay: lastDayOf(pkg),
+      durations: open ? prepaidDurations(remainingMinutes, maxSessionMinutesOf(scheduleOf.get(pkg.tutor.id))) : [],
+      refundable: open ? prepaidRefund(pkg, pkg.payments, PREPAID_REFUND_CAUSES.STUDENT) : 0,
+    };
+  });
+}
 
 // ─── Expiry ──────────────────────────────────────────────────────────────
 

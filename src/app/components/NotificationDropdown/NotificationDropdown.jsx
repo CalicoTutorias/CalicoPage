@@ -39,6 +39,11 @@ const GROUP_TYPES = new Set([
   'student_left_group',
 ]);
 
+/** Prepaid hour packages: bought, about to expire, expired, refunded, moved to another tutor. */
+const PACKAGE_TYPES = new Set([
+  'package_purchased', 'package_expiring', 'package_expired', 'package_refunded', 'package_tutor_changed',
+]);
+
 /** A change of time by agreement: proposed, answered, withdrawn, or done (guests). */
 const RESCHEDULE_TYPES = new Set([
   'reschedule_requested',
@@ -227,6 +232,7 @@ export default function NotificationDropdown() {
 
   const getNotificationTypeLabel = (type) => {
     if (GROUP_TYPES.has(type)) return t(`notifications.group.${type}`);
+    if (PACKAGE_TYPES.has(type)) return t(`notifications.package.${type}`);
     if (RESCHEDULE_TYPES.has(type)) return t(`notifications.reschedule.${type}`);
     if (NO_SHOW_TYPES.has(type)) return t(`notifications.noShow.${type}`);
     if (type === 'review_received') return t('notifications.common.reviewReceived');
@@ -367,6 +373,12 @@ export default function NotificationDropdown() {
     if (RESCHEDULE_TYPES.has(notification.type) || NO_SHOW_TYPES.has(notification.type)) {
       setIsOpen(false);
       if (notification.sessionId) router.push(routes.SESSION_DETAIL(notification.sessionId));
+      return;
+    }
+    if (PACKAGE_TYPES.has(notification.type)) {
+      setIsOpen(false);
+      // The tutor of the package has nothing to do there: only the buyer does.
+      if (!isTutor) router.push(routes.PACKAGES);
       return;
     }
     if (GROUP_TYPES.has(notification.type)) {

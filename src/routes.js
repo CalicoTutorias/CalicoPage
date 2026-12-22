@@ -34,6 +34,15 @@ const routes = {
     COMPLETE_PROFILE: "/home/completar-perfil",
 
     HISTORY: "/home/history",
+    // Hour packages: how they work and the student's own ("Mis paquetes").
+    PACKAGES: "/home/paquetes",
+    // Buy one. With only the course the page asks for the tutor, and the other way round.
+    PACKAGE_BUY: ({ tutorId, courseId } = {}) => {
+        const params = new URLSearchParams();
+        if (tutorId) params.set('tutorId', String(tutorId));
+        if (courseId) params.set('courseId', String(courseId));
+        return `/home/paquetes/comprar?${params.toString()}`;
+    },
     // Invitation to a group tutoring session. `key` is the token of the
     // invitation email or, for the invited account, the invitation id.
     INVITATION: (key) => `/invitacion/${encodeURIComponent(key)}`,

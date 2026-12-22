@@ -25,6 +25,21 @@ export function loadWompiScript() {
     document.body.appendChild(script);
 }
 
+const WOMPI_WAIT_MS = 8000;
+
+/** Resolve once Wompi's widget.js has defined window.WidgetCheckout (false: it gave up). */
+export function waitForWompi() {
+    return new Promise((resolve) => {
+        const started = Date.now();
+        const check = () => {
+            if (window.WidgetCheckout) return resolve(true);
+            if (Date.now() - started >= WOMPI_WAIT_MS) return resolve(false);
+            setTimeout(check, 100);
+        };
+        check();
+    });
+}
+
 /**
  * Build a `WidgetCheckout` from the server-signed checkout data.
  * `customer`: { email, fullName, phoneNumber, legalId? }.

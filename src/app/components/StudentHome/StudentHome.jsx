@@ -7,6 +7,7 @@ import {
   Calendar,
   CalendarPlus,
   Search,
+  Layers,
   Star,
   TrendingUp,
   Clock,
@@ -25,10 +26,12 @@ import SessionsPanel from "../SessionsPanel/SessionsPanel";
 import PendingInvitations from "../GroupSessionPanel/PendingInvitations";
 import PendingRescheduleRequests from "../RescheduleRequest/PendingRescheduleRequests";
 import StudentEventsSection from "../Events/StudentEventsSection";
+import PackageHighlight from "../PackageOffer/PackageHighlight";
 import PendingFeedbackPrompt from "../Events/PendingFeedbackPrompt";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import { useI18n } from "../../../lib/i18n";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
+import { isPurchaseOpen } from "@/shared/payments/prepaid-package";
 import routes from "../../../routes";
 
 
@@ -107,6 +110,9 @@ export default function StudentHome({ userName }) {
 
         {/* Repasos first, then the student's own tutoring sessions. */}
         <StudentEventsSection />
+
+        {/* Hour packages: the discounts and the way to get one. */}
+        <PackageHighlight className="mb-8" />
 
         {/* Today / upcoming / history, each row opens the session detail */}
         <div className="mb-8" data-reveal style={{ transitionDelay: '0.18s' }}>
@@ -207,6 +213,21 @@ export default function StudentHome({ userName }) {
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-[#ff9505] transition-colors" />
               </Link>
+
+              {isPurchaseOpen() && (
+                <Link
+                  href={routes.PACKAGES}
+                  className="flex items-center justify-between p-4 bg-[#f5f0e5] hover:bg-[#ede8d8] rounded-xl transition-colors duration-200 group"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-[#ff9505]/15 rounded-lg">
+                      <Layers className="w-4 h-4 text-[#ff9505]" />
+                    </div>
+                    <span className="font-medium text-[#262528] text-sm">{t('studentHome.quickAccess.packages')}</span>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-[#ff9505] transition-colors" />
+                </Link>
+              )}
 
               <Link
                 href={routes.PROFILE}

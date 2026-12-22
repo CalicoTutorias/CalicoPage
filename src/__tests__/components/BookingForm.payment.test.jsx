@@ -11,6 +11,7 @@ import BookingForm from '@/app/home/agendar/BookingForm';
 import { PaymentService } from '@/app/services/core/PaymentService';
 import { openWompiCheckout } from '@/app/services/utils/wompiCheckout';
 import { CouponService } from '@/app/services/core/CouponService';
+import { PackageService } from '@/app/services/core/PackageService';
 
 jest.mock('@/app/services/core/PaymentService', () => {
   const PaymentService = { createWompiPayment: jest.fn(), confirmWompiPayment: jest.fn() };
@@ -25,6 +26,7 @@ jest.mock('@/app/services/core/CouponService', () => {
   const CouponService = { validateForBooking: jest.fn() };
   return { __esModule: true, CouponService, default: CouponService };
 });
+jest.mock('@/app/services/core/PackageService', () => ({ PackageService: { bookSession: jest.fn() } }));
 jest.mock('@/app/services/utils/wompiCheckout', () => ({
   loadWompiScript: jest.fn(),
   createWompiWidget: jest.fn(() => ({})),
@@ -188,5 +190,38 @@ describe('100 % courtesy coupon', () => {
     expect(openWompiCheckout).not.toHaveBeenCalled();
     expect(PaymentService.confirmWompiPayment).not.toHaveBeenCalled();
     expect(screen.queryByTestId('unregistered-payment')).not.toBeInTheDocument();
+  });
+});
+
+describe('with a prepaid package', () => {
+  const pkg = { id: 'pkg-1', hours: 6, remainingMinutes: 270 };
+  const renderForm = (props) => {
+    const onSuccess = jest.fn();
+    render(<BookingForm session={SESSION} onSuccess={onSuccess} hoursPackage={pkg} usesPackage onTogglePackage={jest.fn()} {...props} />);
+    return onSuccess;
+  };
+  const book = () => {
+    fireEvent.change(screen.getByLabelText(/qué temas quieres repasar/i), { target: { value: 'Integrales' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Book with my package' }));
+  };
+
+  it('books on its hours without going through Wompi', async () => {
+    PackageService.bookSession.mockResolvedValue({ success: true, session: { id: 'sess-9' } });
+    const onSuccess = renderForm();
+    book();
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith(expect.objectContaining({ session: { id: 'sess-9' } })));
+    expect(PackageService.bookSession).toHaveBeenCalledWith('pkg-1', expect.objectContaining({
+      startTimestamp: SESSION.scheduledDateTime, endTimestamp: SESSION.endDateTime, topicsToReview: 'Integrales',
+    }));
+    expect(PaymentService.createWompiPayment).not.toHaveBeenCalled();
+  });
+
+  it('a refusal shows why and lets them try again', async () => {
+    PackageService.bookSession.mockResolvedValue({ success: false, code: 'PACKAGE_HOURS_EXCEEDED' });
+    const onSuccess = renderForm();
+    book();
+    await screen.findByText("You don't have enough hours in the package.");
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Book with my package' })).toBeEnabled();
   });
 });

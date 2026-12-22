@@ -19,19 +19,13 @@ import * as notificationService from './notification.service';
 import * as WompiService from './wompi.service';
 import { pricePerHour } from '@/shared/payments/session-amount';
 import { MINUTES_PER_HOUR, acceptsPackages } from '@/shared/payments/package-math';
-import { prepaidExpiresAt, prepaidPurchase } from '@/shared/payments/prepaid-package';
+import { isPurchaseOpen, prepaidExpiresAt, prepaidPurchase } from '@/shared/payments/prepaid-package';
 
 function purchaseError(code, message = code) {
   const err = new Error(message);
   err.code = code;
   return err;
 }
-
-/**
- * Buying stays off until the student can also book the hours, cancel them and
- * see them in Dinero (F5-B, B4–B7). Only the simulation turns it on; B7 removes this.
- */
-export const isPurchaseOpen = () => process.env.PREPAID_PACKAGES_ENABLED === 'true';
 
 /** What the buyer sees of a package just paid. */
 function toPurchase(pkg) {

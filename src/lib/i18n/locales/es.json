@@ -523,11 +523,11 @@
     "return": {
       "confirming": "Estamos confirmando tu pago...",
       "confirmedTitle": "¡Pago confirmado!",
-      "confirmedBody": "Tu reserva quedó registrada.",
+      "confirmedBody": "Tu compra quedó registrada.",
       "pendingTitle": "Tu pago está en proceso",
       "pendingBody": "Tu banco aún no lo aprueba. No vuelvas a pagar: apenas se apruebe quedará registrado y te avisaremos.",
       "receivedTitle": "Recibimos tu pago",
-      "receivedBody": "Lo estamos confirmando. Si fue aprobado, verás tu tutoría en Mis tutorías. Si no aparece en unos minutos, escríbenos.",
+      "receivedBody": "Lo estamos confirmando. Si fue aprobado, verás tu tutoría en Mis tutorías o tus horas en Mis paquetes. Si no aparece en unos minutos, escríbenos.",
       "continue": "Continuar"
     }
   },
@@ -890,7 +890,8 @@
       "title": "Acceso Rápido",
       "history": "Historial de tutorías",
       "favorites": "Tutores favoritos",
-      "profile": "Mi perfil"
+      "profile": "Mi perfil",
+      "packages": "Mis paquetes"
     },
     "noCourses": {
       "title": "¡Explora nuevas materias!",
@@ -1261,6 +1262,13 @@
     "noShow": {
       "no_show_reported": "Reportaron que no llegaste",
       "no_show_decided": "Calico decidió sobre un «No llegó»"
+    },
+    "package": {
+      "package_purchased": "Paquete de horas comprado",
+      "package_expiring": "Tu paquete está por vencer",
+      "package_expired": "Paquete vencido",
+      "package_refunded": "Paquete cerrado",
+      "package_tutor_changed": "Cambio de tutor del paquete"
     }
   },
   "review": {
@@ -6064,6 +6072,128 @@
       "tutor": "Hola, Calico. Quiero un paquete de horas de {course} con {tutor}.",
       "course": "Hola, Calico. Quiero un paquete de horas de {course}.",
       "any": "Hola, Calico. Quiero un paquete de horas."
+    },
+    "buy": "Comprar un paquete",
+    "how": "Cómo funcionan"
+  },
+  "packages": {
+    "highlight": {
+      "title": "Paga hasta {percent} % menos por hora",
+      "text": "Compra un paquete de horas de una materia con tu tutor y agéndalas cuando las necesites.",
+      "choose": "Elegir materia",
+      "how": "Cómo funcionan",
+      "tierOff": "{percent} % menos"
+    },
+    "page": {
+      "title": "Paquetes de horas",
+      "intro": "Compras varias horas de una materia con un tutor, pagas menos por cada una y las agendas cuando quieras.",
+      "rulesTitle": "Cómo funcionan"
+    },
+    "rules": {
+      "book": "Las horas son de una materia con un tutor. Agendas tutorías individuales con ellas sin volver a pagar.",
+      "expiresOn": "Puedes usarlas hasta el {date}. Las que no uses se vencen y no se devuelven.",
+      "expires": "Puedes usarlas hasta que termine el semestre. Las que no uses se vencen y no se devuelven.",
+      "cancel": "Si cancelas con 1 hora o más de anticipación, las horas vuelven a tu paquete. Con menos tiempo, o si no llegas, se gastan.",
+      "refund": "Si cambias de idea antes de agendar la primera tutoría, te devolvemos el 95 %. El otro 5 % cubre el costo del pago.",
+      "tutor": "Si tu tutor no puede seguir, te buscamos otro o te devolvemos completas las horas que te queden."
+    },
+    "mine": {
+      "title": "Mis paquetes",
+      "empty": "Todavía no tienes paquetes.",
+      "loading": "Cargando tus paquetes…",
+      "error": "No pudimos cargar tus paquetes.",
+      "retry": "Intentar de nuevo",
+      "with": "con {tutor}",
+      "left": "Te quedan {left} de {total} h",
+      "short": "Te quedan {left} h de {course}",
+      "until": "Úsalas hasta el {date}",
+      "book": "Agendar",
+      "buyMore": "Comprar otro paquete",
+      "status": {
+        "used": "Usado completo",
+        "expired": "Vencido",
+        "closed": "Cerrado"
+      },
+      "giveBack": "Devolver el paquete",
+      "refundPending": "Te vamos a transferir {amount}.",
+      "refundDone": "Te transferimos {amount}.",
+      "refundAsk": "Te devolvemos {amount}. Dinos cómo los quieres recibir."
+    },
+    "refund": {
+      "title": "Devolver el paquete",
+      "body": "Te devolvemos {amount}, el 95 % de los {paid} que pagaste. El paquete se cierra y ya no podrás agendar con él.",
+      "method": "¿Cómo quieres recibir la plata?",
+      "llave": "Llave (Bre-B)",
+      "nequi": "Nequi",
+      "llaveDetail": "Tu llave",
+      "nequiDetail": "Tu número de Nequi",
+      "confirm": "Pedir la devolución",
+      "keep": "Quedarme con el paquete",
+      "sending": "Enviando…"
+    },
+    "buy": {
+      "title": "Comprar un paquete",
+      "back": "Paquetes de horas",
+      "loading": "Cargando…",
+      "course": "Materia",
+      "tutor": "Tutor",
+      "chooseCourse": "Elige la materia",
+      "chooseTutor": "Elige el tutor",
+      "hours": "¿Cuántas horas?",
+      "less": "Una hora menos",
+      "more": "Una hora más",
+      "hoursValue": "{hours} h",
+      "nextTier": "Con {hours} h pagas {price} por hora.",
+      "list": "{hours} h a {price}",
+      "discount": "Descuento del {percent} %",
+      "total": "Total",
+      "perHour": "Te queda a {price} por hora",
+      "terms": "Leí cómo funcionan los paquetes y acepto los",
+      "termsLink": "Términos y condiciones",
+      "pay": "Pagar {amount} con Wompi",
+      "login": "Iniciar sesión para comprar",
+      "processing": "Procesando…",
+      "methods": "Puedes pagar con tarjeta, PSE, Nequi o Bancolombia.",
+      "closedPayment": "Cerraste la ventana de pago antes de terminar. No se te cobró nada.",
+      "declined": "El pago fue rechazado. Intenta con otro medio de pago.",
+      "paymentError": "No pudimos procesar el pago. Intenta de nuevo.",
+      "confirming": "Estamos confirmando tu pago. No cierres esta página.",
+      "stuckTitle": "Recibimos tu pago, pero el paquete aún no aparece.",
+      "stuckBody": "No vuelvas a pagar. Escríbenos por WhatsApp con esta referencia y lo dejamos listo.",
+      "pendingTitle": "Tu pago está en proceso con tu banco.",
+      "pendingBody": "No vuelvas a pagar. Cuando el banco lo apruebe, verás las horas en Mis paquetes y te avisaremos.",
+      "whatsapp": "Hola, pagué un paquete de horas en Calico y no me aparece. Referencia: {reference}",
+      "doneTitle": "¡Listo! Ya tienes {hours} h de {course}",
+      "doneBody": "Agéndalas con {tutor} hasta el {date}.",
+      "bookFirst": "Agendar la primera tutoría",
+      "seeMine": "Ver mis paquetes",
+      "unavailableTitle": "Este paquete no está disponible",
+      "unavailableBody": "El tutor no ofrece paquetes en este momento. Puedes elegir otro tutor o agendar una sola tutoría.",
+      "closedTitle": "Pide tu paquete por WhatsApp",
+      "closedBody": "Muy pronto podrás comprarlo aquí. Por ahora te lo armamos por WhatsApp."
+    },
+    "booking": {
+      "title": "Usas tu paquete",
+      "body": "Esta tutoría gasta {hours} h. Te quedarán {left} h de {total}.",
+      "cta": "Agendar con mi paquete",
+      "payApart": "Prefiero pagarla aparte",
+      "usePackage": "Usar mi paquete",
+      "available": "Tienes {left} h de esta materia con este tutor.",
+      "summary": "{hours} h de tu paquete"
+    },
+    "errors": {
+      "generic": "Algo falló de nuestro lado. Intenta de nuevo.",
+      "RATE_LIMITED": "Hiciste muchos intentos seguidos. Espera un minuto.",
+      "SELF_BOOKING": "No puedes comprar un paquete contigo.",
+      "TUTOR_NOT_APPROVED": "Este tutor ya no está disponible.",
+      "COURSE_NOT_OFFERED": "Este tutor ya no da esta materia.",
+      "PACKAGE_TUTOR_DECLINED": "Este tutor no ofrece paquetes en este momento.",
+      "PRICE_CHANGED": "El precio de la materia cambió. Recarga la página para ver el nuevo total.",
+      "PACKAGE_CLOSED": "Este paquete ya está cerrado.",
+      "PACKAGE_EXPIRED": "Tu paquete vence antes de esa fecha.",
+      "PACKAGE_HOURS_EXCEEDED": "No te alcanzan las horas del paquete.",
+      "PACKAGE_DURATION_NOT_ALLOWED": "Con esa duración te quedarían 30 minutos que no podrías usar. Elige otra duración.",
+      "PACKAGE_STARTED": "Ya agendaste o usaste horas de este paquete, así que no se puede devolver."
     }
   }
 }
