@@ -28,7 +28,8 @@ export default function UserActivityChart({ series = [], loading = false }) {
     if (!iso) return '';
     try {
       return new Date(iso).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-ES', {
-        month: 'short', year: '2-digit',
+        // Midnight UTC on the 1st is still the previous month in Bogotá.
+        month: 'short', year: '2-digit', timeZone: 'UTC',
       });
     } catch {
       return '';

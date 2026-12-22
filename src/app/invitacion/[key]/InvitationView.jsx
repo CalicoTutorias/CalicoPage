@@ -231,7 +231,8 @@ export default function InvitationView({ invitationKey }) {
           <Row icon={BookOpen} label={t('invitation.course')}>{invitation.course?.name || '—'}</Row>
           <Row icon={User} label={t('invitation.tutor')}>{invitation.tutor?.name || '—'}</Row>
           <Row icon={Calendar} label={t('invitation.when')}>
-            <span className="capitalize">{day}</span>
+            {/* Only the first letter: "capitalize" would give "22 De Diciembre". */}
+            <span className="block first-letter:uppercase">{day}</span>
             <span className="block font-normal text-gray-600">{time(start)} – {time(end)}</span>
           </Row>
           <Row icon={Users} label={t('invitation.seats')}>

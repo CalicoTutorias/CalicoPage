@@ -21,6 +21,9 @@ export default function CohortTable({ cohorts = [], loading = false }) {
       return new Date(value).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-ES', {
         month: 'short',
         year: '2-digit',
+        // The month arrives as its first day at midnight UTC: in Bogotá that
+        // is still the previous month.
+        timeZone: 'UTC',
       });
     } catch {
       return '—';
