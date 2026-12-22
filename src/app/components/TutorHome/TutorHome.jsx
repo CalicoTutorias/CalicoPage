@@ -13,7 +13,6 @@ import {
   Clock,
   Settings,
   ArrowRight,
-  Target,
   Award,
   Zap,
   BarChart3,
@@ -31,7 +30,7 @@ import { TutoringSessionService } from "../../services/core/TutoringSessionServi
 import { authFetch } from "../../services/authFetch";
 import { useAuth } from "../../context/SecureAuthContext";
 import PendingRescheduleRequests from "../RescheduleRequest/PendingRescheduleRequests";
-import TutorBioNudge from "../TutorBioNudge/TutorBioNudge";
+import TutorOnboarding from "../TutorOnboarding/TutorOnboarding";
 import { useI18n } from "../../../lib/i18n";
 import routes from "../../../routes";
 
@@ -52,9 +51,6 @@ export default function TutorHome({ userName }) {
     averageRating: 0,
   });
   const [loading, setLoading] = useState(true);
-  // The tutor's description (null until the profile loads): drives the notice
-  // asking tutors without one to write it (plan F8.4).
-  const [bio, setBio] = useState(null);
   const router = useRouter();
 
   // Cursos del tutor, con cuántos tutores ven los estudiantes en cada uno
@@ -79,7 +75,6 @@ export default function TutorHome({ userName }) {
         // Obtener rating desde tutor_profiles.review
         const averageRating = (ok && data?.profile?.review) ? parseFloat(data.profile.review) : 0;
         setTutorStats((current) => ({ ...current, ...(stats || {}), averageRating }));
-        if (ok && data?.profile) setBio(data.profile.bio ?? '');
       })
       .catch(err => console.error('Error loading tutor stats:', err))
       .finally(() => setLoading(false));
@@ -93,73 +88,8 @@ export default function TutorHome({ userName }) {
         {/* Changes of time proposed by students, waiting for an answer (hidden when none). */}
         <PendingRescheduleRequests className="mb-6 sm:mb-8" />
 
-        {/* Ask for a description until the tutor writes one (hidden while loading). */}
-        <TutorBioNudge bio={bio} className="mb-6 sm:mb-8" />
-
-        {/* Setup guide — shown until the tutor has at least one course */}
-        {!loading && tutorCourses.length === 0 && (
-          <div className="bg-white/95 backdrop-blur-sm rounded-3xl p-5 sm:p-7 shadow-md border border-amber-200/80 border-l-4 border-l-amber-400 mb-6 sm:mb-8">
-            <div className="flex items-start gap-3 mb-5">
-              <div className="p-2.5 bg-amber-50 rounded-xl flex-shrink-0">
-                <Target className="w-5 h-5 text-amber-600" />
-              </div>
-              <div>
-                <h2 className="text-lg font-bold text-[#15251f]">{t("tutorHome.setupCard.title")}</h2>
-                <p className="text-sm text-gray-500 mt-0.5">{t("tutorHome.setupCard.subtitle")}</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {/* Step 1 */}
-              <div className="flex flex-col gap-2 p-4 bg-amber-50/60 rounded-2xl border border-amber-100">
-                <div className="flex items-center gap-2">
-                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-amber-400 text-white text-xs font-bold flex items-center justify-center">1</span>
-                  <span className="font-semibold text-sm text-[#15251f]">{t("tutorHome.setupCard.step1Label")}</span>
-                </div>
-                <p className="text-xs text-gray-500 leading-relaxed">{t("tutorHome.setupCard.step1Desc")}</p>
-                <Link
-                  href={routes.TUTOR_COURSES}
-                  className="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-800 transition-colors"
-                >
-                  {t("tutorHome.setupCard.step1Action")}
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-
-              {/* Step 2 */}
-              <div className="flex flex-col gap-2 p-4 bg-blue-50/60 rounded-2xl border border-blue-100">
-                <div className="flex items-center gap-2">
-                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-400 text-white text-xs font-bold flex items-center justify-center">2</span>
-                  <span className="font-semibold text-sm text-[#15251f]">{t("tutorHome.setupCard.step2Label")}</span>
-                </div>
-                <p className="text-xs text-gray-500 leading-relaxed">{t("tutorHome.setupCard.step2Desc")}</p>
-                <Link
-                  href={routes.TUTOR_DISPONIBILIDAD}
-                  className="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-800 transition-colors"
-                >
-                  {t("tutorHome.setupCard.step2Action")}
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-
-              {/* Step 3 */}
-              <div className="flex flex-col gap-2 p-4 bg-green-50/60 rounded-2xl border border-green-100">
-                <div className="flex items-center gap-2">
-                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-green-500 text-white text-xs font-bold flex items-center justify-center">3</span>
-                  <span className="font-semibold text-sm text-[#15251f]">{t("tutorHome.setupCard.step3Label")}</span>
-                </div>
-                <p className="text-xs text-gray-500 leading-relaxed">{t("tutorHome.setupCard.step3Desc")}</p>
-                <Link
-                  href={routes.TUTOR_DISPONIBILIDAD}
-                  className="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-green-700 hover:text-green-800 transition-colors"
-                >
-                  {t("tutorHome.setupCard.step3Action")}
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* First steps still missing (hidden while loading and once all are done). */}
+        <TutorOnboarding className="mb-6 sm:mb-8" />
 
         {/* Performance Stats Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 sm:mb-8">

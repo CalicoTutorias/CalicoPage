@@ -205,6 +205,12 @@ See [PROJECT.md](../PROJECT.md) — Tutor Subject Approval section.
 
 For tutors already approved via direct interview: they can notify Calico and be assigned directly without re-interviewing.
 
+### 3.2.1 First Steps
+
+Since 2026-12 (plan F9.4) the tutor home shows **"Tus primeros pasos"** until everything is done: request courses, connect Google Calendar, publish a schedule, upload a photo, write the description and add the Bre-B key. Each step is checked off from the saved data (a rejected course request, a past one-off block or a calendar Google disconnected do not count) and the missing ones link to where they are fixed. The card can be folded into one line, remembered in that browser. When only the description is missing, the short "Escribe tu descripción" notice is shown instead. Nothing is blocked by it: what hides a tutor from students is still the photo and the free hours (§2.1).
+
+The welcome videos (how to use the page, Calico's principles) go in `ONBOARDING_VIDEOS` (`src/shared/tutors/onboarding.js`); without a link they are not shown.
+
 ### 3.3 Managing Availability
 
 Main page: week view (left) + pending/upcoming requests (right).

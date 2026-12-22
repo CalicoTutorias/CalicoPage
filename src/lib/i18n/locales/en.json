@@ -1576,18 +1576,55 @@
       "body": "Students read it on your profile before booking. Tell them who you are, which subjects you master and how you explain.",
       "cta": "Write it now"
     },
-    "setupCard": {
-      "title": "Start receiving students",
-      "subtitle": "Complete these steps so students can book sessions with you",
-      "step1Label": "Add your courses",
-      "step1Desc": "Request the subjects you want to tutor. The Calico team will review them.",
-      "step2Label": "Set your availability",
-      "step2Desc": "Define the days and times when you can hold sessions.",
-      "step3Label": "Connect Google Calendar",
-      "step3Desc": "Automatically sync your availability to keep it always up to date.",
-      "step1Action": "Go to Courses",
-      "step2Action": "Go to Availability",
-      "step3Action": "Go to Availability"
+    "onboarding": {
+      "title": "Your first steps",
+      "subtitle": "With these, students can find you and book you, and Calico can pay you.",
+      "progress": "{done} of {total} done",
+      "done": "Done",
+      "show": "Show the steps",
+      "hide": "Hide the steps",
+      "steps": {
+        "courses": {
+          "title": "Request your courses",
+          "body": "Choose the ones you want to teach. The Calico team reviews them.",
+          "cta": "Go to Courses"
+        },
+        "calendar": {
+          "title": "Connect Google Calendar",
+          "body": "Calico can take the hours when you are busy out of your schedule, so nobody books them.",
+          "cta": "Connect"
+        },
+        "availability": {
+          "title": "Publish your schedule",
+          "body": "Students can only book the hours you publish.",
+          "cta": "Go to Availability"
+        },
+        "photo": {
+          "title": "Upload your photo",
+          "body": "Without a photo you do not appear in student searches.",
+          "cta": "Upload photo"
+        },
+        "bio": {
+          "title": "Write your description",
+          "body": "Students read it before booking. Tell them who you are and how you explain.",
+          "cta": "Write it"
+        },
+        "payoutKey": {
+          "title": "Add your Bre-B key",
+          "body": "It is where Calico sends the payment for your sessions.",
+          "cta": "Add key"
+        }
+      },
+      "reconnect": {
+        "title": "Reconnect Google Calendar",
+        "body": "Google closed the connection to your calendar. Connect it again so your schedule keeps being worked out from it.",
+        "cta": "Reconnect"
+      },
+      "videos": {
+        "title": "Videos to get started",
+        "howToUse": "How to use the page",
+        "principles": "Calico's principles"
+      }
     }
   },
   "tutorCourses": {

@@ -1576,18 +1576,55 @@
       "body": "Los estudiantes la leen en tu perfil antes de reservar. Cuéntales quién eres, qué materias dominas y cómo explicas.",
       "cta": "Escribirla ahora"
     },
-    "setupCard": {
-      "title": "Empieza a recibir estudiantes",
-      "subtitle": "Completa estos pasos para que los estudiantes puedan reservar contigo",
-      "step1Label": "Agrega tus materias",
-      "step1Desc": "Solicita las materias en las que quieres dar tutoría. El equipo de Calico las revisará.",
-      "step2Label": "Configura tu disponibilidad",
-      "step2Desc": "Define los días y horarios en que puedes dar sesiones.",
-      "step3Label": "Conecta Google Calendar",
-      "step3Desc": "Sincroniza tu disponibilidad automáticamente para mantenerla siempre actualizada.",
-      "step1Action": "Ir a Materias",
-      "step2Action": "Ir a Disponibilidad",
-      "step3Action": "Ir a Disponibilidad"
+    "onboarding": {
+      "title": "Tus primeros pasos",
+      "subtitle": "Con esto los estudiantes te encuentran, reservan contigo y Calico te puede pagar.",
+      "progress": "{done} de {total} listos",
+      "done": "Listo",
+      "show": "Ver los pasos",
+      "hide": "Ocultar los pasos",
+      "steps": {
+        "courses": {
+          "title": "Pide tus materias",
+          "body": "Elige las que quieres dictar. El equipo de Calico las revisa.",
+          "cta": "Ir a Materias"
+        },
+        "calendar": {
+          "title": "Conecta Google Calendar",
+          "body": "Calico puede restar de tu horario las horas en que estás ocupado, para que nadie reserve ahí.",
+          "cta": "Conectar"
+        },
+        "availability": {
+          "title": "Publica tu horario",
+          "body": "Los estudiantes solo pueden reservar en las horas que publiques.",
+          "cta": "Ir a Disponibilidad"
+        },
+        "photo": {
+          "title": "Sube tu foto",
+          "body": "Sin foto no apareces en las búsquedas de los estudiantes.",
+          "cta": "Subir foto"
+        },
+        "bio": {
+          "title": "Escribe tu descripción",
+          "body": "Los estudiantes la leen antes de reservar. Cuéntales quién eres y cómo explicas.",
+          "cta": "Escribirla"
+        },
+        "payoutKey": {
+          "title": "Agrega tu llave Bre-B",
+          "body": "Es a donde Calico te envía el pago de tus tutorías.",
+          "cta": "Agregar llave"
+        }
+      },
+      "reconnect": {
+        "title": "Vuelve a conectar Google Calendar",
+        "body": "Google cerró la conexión con tu calendario. Conéctalo otra vez para que tu horario se siga calculando con él.",
+        "cta": "Reconectar"
+      },
+      "videos": {
+        "title": "Videos para empezar",
+        "howToUse": "Cómo usar la página",
+        "principles": "Los principios de Calico"
+      }
     }
   },
   "tutorCourses": {
