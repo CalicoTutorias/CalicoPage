@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Download, ExternalLink, PanelTopOpen, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,9 @@ import { CARD, CHIP, ERROR_BOX, HINT, INK, INPUT, LABEL, MUTED, TABLE_WRAP, TD, 
 
 const NS = 'admin.sessions';
 const PAGE_SIZE = 25;
-const COLUMN_COUNT = 11;
+const COLUMN_COUNT = 7;
+// Horizontal padding of TD (px-4).
+const CELL_PADDING_PX = 16;
 // SessionStatusEnum (prisma/schema.prisma); the API validates the same list.
 const STATUSES = ['Pending', 'Accepted', 'Rejected', 'Completed', 'Canceled'];
 const FLAGS = ['upcoming', 'missingMeet', 'includeTest'];
@@ -35,6 +37,8 @@ const PAYMENT_TONE = {
   failed:  TONE.danger,
   none:    TONE.neutral,
 };
+
+const PERSON_ROLE = `text-xs font-medium ${MUTED}`;
 
 const isHttps = (url) => /^https:\/\//i.test(url);
 
@@ -63,6 +67,14 @@ export default function SessionsTable({ refreshToken = 0 }) {
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
   const [openId, setOpenId] = useState(null);
+  // Visible width for the open detail: the table can be wider than its card.
+  const [panelWidth, setPanelWidth] = useState(null);
+  const wrapRef = useCallback((node) => {
+    if (!node || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => setPanelWidth(node.clientWidth - 2 * CELL_PADDING_PX));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const requestKey = JSON.stringify([filters, page, reload, refreshToken]);
 
   useEffect(() => {
@@ -245,34 +257,44 @@ export default function SessionsTable({ refreshToken = 0 }) {
       ) : items.length === 0 ? (
         <p className={`py-8 text-center text-sm ${MUTED}`}>{t(`${NS}.empty`)}</p>
       ) : (
-        <div className={TABLE_WRAP}>
+        <div ref={wrapRef} className={TABLE_WRAP}>
           <table className="w-full text-sm">
             <thead>
               <tr>
+                <th className={TH}><span className="sr-only">{t(`${NS}.columns.detail`)}</span></th>
                 <th className={TH}>{t(`${NS}.columns.when`)}</th>
                 <th className={TH}>{t(`${NS}.columns.course`)}</th>
-                <th className={TH}>{t(`${NS}.columns.tutor`)}</th>
-                <th className={TH}>{t(`${NS}.columns.students`)}</th>
+                <th className={TH}>{t(`${NS}.columns.people`)}</th>
                 <th className={TH}>{t(`${NS}.columns.status`)}</th>
-                <th className={TH}>{t(`${NS}.columns.source`)}</th>
                 <th className={`${TH} text-right`}>{t(`${NS}.columns.payment`)}</th>
                 <th className={TH}>{t(`${NS}.columns.meet`)}</th>
-                <th className={TH}>{t(`${NS}.columns.created`)}</th>
-                <th className={TH}>{t(`${NS}.columns.cancellation`)}</th>
-                <th className={TH}><span className="sr-only">{t(`${NS}.columns.detail`)}</span></th>
               </tr>
             </thead>
             <tbody>
               {items.map((s) => (
                 <Fragment key={s.id}>
                 <tr className={TR}>
+                  <td className={TD}>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-expanded={openId === s.id}
+                      onClick={() => setOpenId((current) => (current === s.id ? null : s.id))}
+                    >
+                      <PanelTopOpen />
+                      {t(openId === s.id ? `${NS}.detail.hide` : `${NS}.detail.show`)}
+                    </Button>
+                  </td>
                   <td className={`${TD} whitespace-nowrap`}>
                     <p className={`font-medium ${INK}`}>
                       {formatDate(s.startTimestamp, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
                     </p>
                     <p className={`text-xs ${MUTED}`}>{time(s.startTimestamp)} – {time(s.endTimestamp)}</p>
+                    <p className={`text-xs mt-1 ${MUTED}`}>
+                      {t(`${NS}.createdOn`, { date: formatDateTime(s.createdAt, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) })}
+                    </p>
                   </td>
-                  <td className={`${TD} min-w-[10rem]`}>
+                  <td className={`${TD} min-w-[8rem]`}>
                     <p className={INK}>{s.course?.name || '—'}</p>
                     <div className="flex flex-wrap items-center gap-1">
                       {s.course?.code && <span className={`text-xs ${MUTED}`}>{s.course.code}</span>}
@@ -280,10 +302,10 @@ export default function SessionsTable({ refreshToken = 0 }) {
                     </div>
                   </td>
                   <td className={`${TD} min-w-[10rem]`}>
+                    <p className={PERSON_ROLE}>{t(`${NS}.detail.tutor`)}</p>
                     <p className={INK}>{s.tutor?.name || '—'}</p>
                     {s.tutor?.email && <p className={`text-xs break-all ${MUTED}`}>{s.tutor.email}</p>}
-                  </td>
-                  <td className={`${TD} min-w-[10rem]`}>
+                    <p className={`mt-2 ${PERSON_ROLE}`}>{t(`${NS}.detail.students`)}</p>
                     {s.students.length === 0 ? (
                       <span className={MUTED}>—</span>
                     ) : (
@@ -298,10 +320,19 @@ export default function SessionsTable({ refreshToken = 0 }) {
                       ))
                     )}
                   </td>
-                  <td className={TD}>
+                  <td className={`${TD} max-w-[14rem] text-xs`}>
                     <span className={`${CHIP} ${STATUS_TONE[s.status] || TONE.neutral}`}>{t(`${NS}.status.${s.status}`)}</span>
+                    <p className={`mt-1 ${MUTED}`}>{t(`${NS}.source.${s.source}`)}</p>
+                    {s.cancellation && (
+                      <div className="mt-1">
+                        {s.cancellation.at && (
+                          <p className={INK}>{t(`${NS}.cancellation.on`, { date: formatDateTime(s.cancellation.at) })}</p>
+                        )}
+                        {s.cancellation.by && <p className={MUTED}>{t(`${NS}.cancellation.by.${s.cancellation.by}`)}</p>}
+                        {s.cancellation.reason && <p className={`break-words ${INK}`}>{s.cancellation.reason}</p>}
+                      </div>
+                    )}
                   </td>
-                  <td className={`${TD} whitespace-nowrap text-xs ${INK}`}>{t(`${NS}.source.${s.source}`)}</td>
                   <td className={`${TD} text-right whitespace-nowrap`}>
                     {s.payment.amount != null && (
                       <p className={`font-semibold ${INK}`}>{formatCurrency(s.payment.amount, 'COP')}</p>
@@ -316,41 +347,20 @@ export default function SessionsTable({ refreshToken = 0 }) {
                     )}
                   </td>
                   <td className={TD}>{meetCell(s)}</td>
-                  <td className={`${TD} whitespace-nowrap text-xs ${MUTED}`}>{formatDateTime(s.createdAt)}</td>
-                  <td className={`${TD} min-w-[10rem] text-xs`}>
-                    {s.cancellation ? (
-                      <>
-                        {s.cancellation.at && (
-                          <p className={INK}>{t(`${NS}.cancellation.on`, { date: formatDateTime(s.cancellation.at) })}</p>
-                        )}
-                        {s.cancellation.by && <p className={MUTED}>{t(`${NS}.cancellation.by.${s.cancellation.by}`)}</p>}
-                        {s.cancellation.reason && <p className={`break-words ${INK}`}>{s.cancellation.reason}</p>}
-                      </>
-                    ) : (
-                      <span className={MUTED}>—</span>
-                    )}
-                  </td>
-                  <td className={TD}>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      aria-expanded={openId === s.id}
-                      onClick={() => setOpenId((current) => (current === s.id ? null : s.id))}
-                    >
-                      <PanelTopOpen />
-                      {t(openId === s.id ? `${NS}.detail.hide` : `${NS}.detail.show`)}
-                    </Button>
-                  </td>
                 </tr>
                 {openId === s.id && (
                   <tr>
                     <td colSpan={COLUMN_COUNT} className={`${TD} bg-[var(--calico-slate-50)]`}>
-                      <SessionDetailPanel
-                        sessionId={s.id}
-                        onReassigned={showNewTutor}
-                        onRescheduled={showRescheduled}
-                        onCanceled={showCanceled}
-                      />
+                      {/* As wide as the visible part of the table, and it stays
+                          put while the table scrolls sideways. */}
+                      <div className="sticky left-4" style={panelWidth ? { width: panelWidth } : undefined}>
+                        <SessionDetailPanel
+                          sessionId={s.id}
+                          onReassigned={showNewTutor}
+                          onRescheduled={showRescheduled}
+                          onCanceled={showCanceled}
+                        />
+                      </div>
                     </td>
                   </tr>
                 )}

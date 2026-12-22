@@ -604,6 +604,99 @@
       }
     }
   },
+  "notifyMe": {
+    "idle": "Notify me",
+    "loading": "One moment…",
+    "success": "We'll let you know",
+    "subscribed": "You're on the list",
+    "error": "Try again"
+  },
+  "sessionDetailView": {
+    "status": {
+      "Pending": "Pending",
+      "Accepted": "Accepted",
+      "Rejected": "Rejected",
+      "Canceled": "Canceled",
+      "Completed": "Completed"
+    },
+    "loading": "Loading session details…",
+    "notFoundTitle": "Session not found",
+    "notFoundBody": "We couldn't load this session's information.",
+    "errors": {
+      "notFound": "Session not found.",
+      "loadFailed": "Couldn't load the session.",
+      "attachmentsFailed": "Couldn't load the attachments.",
+      "acceptFailed": "Couldn't accept the session.",
+      "rejectFailed": "Couldn't reject the session."
+    },
+    "back": {
+      "tutor": "Back to my sessions",
+      "student": "Back to my history",
+      "generic": "Back"
+    },
+    "close": "Close",
+    "unavailable": {
+      "title": "Request unavailable",
+      "noAccess": "You don't have access to this request.",
+      "takenByOther": "Another tutor already took this request.",
+      "rejectedStudent": "Your tutoring request was rejected. You can look for another tutor.",
+      "rejected": "This request was rejected.",
+      "canceled": "This session was canceled."
+    },
+    "title": {
+      "student": "Your tutoring session",
+      "tutor": "Request details"
+    },
+    "ref": {
+      "student": "Session #{id}",
+      "tutor": "Tutoring request #{id}"
+    },
+    "banners": {
+      "acceptedTutor": "You accepted this session. Check the attached material to prepare the class.",
+      "pendingStudent": "Waiting for the tutor to confirm. We'll let you know when they reply.",
+      "acceptedStudent": "Session confirmed! Your tutor accepted it.",
+      "completedStudent": "Session completed. We hope it helped!",
+      "ratedAll": "You already rated this session. You can edit your rating.",
+      "rateStudent": "How did it go? Rate your student — the rating is private."
+    },
+    "rate": {
+      "edit": "Edit rating",
+      "students": "Rate students",
+      "student": "Rate student"
+    },
+    "people": {
+      "students": "Students",
+      "student": "Student",
+      "tutor": "Tutor",
+      "newBadge": "New"
+    },
+    "session": "Session",
+    "joinMeet": "Join Google Meet",
+    "cost": "Session cost",
+    "policy": {
+      "title": "Cancellation policy",
+      "body": "You can cancel up to 6 hours before the session. After that, it can no longer be canceled."
+    },
+    "topics": {
+      "student": "What you asked to review",
+      "tutor": "Topics to review"
+    },
+    "attachments": "Attached material",
+    "actions": {
+      "accept": "Accept session",
+      "accepting": "Accepting…",
+      "reject": "Reject session",
+      "rejecting": "Rejecting…",
+      "cancel": "Cancel session",
+      "cannotCancel": "You can't cancel this session (less than 6 hours left)"
+    }
+  },
+  "attachmentList": {
+    "loading": "Loading attachments…",
+    "empty": "No files attached.",
+    "file": "File",
+    "download": "Download"
+  },
   "home": {
     "loading": "Loading...",
     "accessRestricted": "Restricted Access",
@@ -2401,7 +2494,10 @@
         "exportCsv": "Export CSV",
         "error": "Couldn't load course demand.",
         "empty": "No student is waiting for a course. All caught up.",
-        "summary": "{uncovered} courses without a visible tutor · {waiting} students waiting",
+        "summaryCourses_one": "{count} course without a visible tutor",
+        "summaryCourses_other": "{count} courses without a visible tutor",
+        "summaryWaiting_one": "{count} student waiting",
+        "summaryWaiting_other": "{count} students waiting",
         "tutorsValue": "{listed} visible / {approved} approved",
         "requestsLink": "{count} to review",
         "columns": {
@@ -4429,15 +4525,11 @@
       },
       "columns": {
         "when": "Date",
+        "people": "Tutor and students",
         "course": "Course",
-        "tutor": "Tutor",
-        "students": "Students",
         "status": "Status",
-        "source": "Source",
         "payment": "Payment",
         "meet": "Meet",
-        "created": "Created",
-        "cancellation": "Cancellation",
         "detail": "Detail"
       },
       "status": {
@@ -4701,7 +4793,8 @@
             }
           }
         }
-      }
+      },
+      "createdOn": "Created {date}"
     },
     "home": {
       "title": "Home",

@@ -604,6 +604,99 @@
       }
     }
   },
+  "notifyMe": {
+    "idle": "Avísame",
+    "loading": "Un momento…",
+    "success": "Te avisaremos",
+    "subscribed": "Ya estás en la lista",
+    "error": "Intentar de nuevo"
+  },
+  "sessionDetailView": {
+    "status": {
+      "Pending": "Pendiente",
+      "Accepted": "Aceptada",
+      "Rejected": "Rechazada",
+      "Canceled": "Cancelada",
+      "Completed": "Completada"
+    },
+    "loading": "Cargando detalles de la sesión…",
+    "notFoundTitle": "Sesión no encontrada",
+    "notFoundBody": "No se pudo cargar la información de esta sesión.",
+    "errors": {
+      "notFound": "Sesión no encontrada.",
+      "loadFailed": "Error al cargar la sesión.",
+      "attachmentsFailed": "Error al cargar adjuntos.",
+      "acceptFailed": "Error al aceptar la sesión.",
+      "rejectFailed": "Error al rechazar la sesión."
+    },
+    "back": {
+      "tutor": "Volver a mis tutorías",
+      "student": "Volver a mi historial",
+      "generic": "Volver"
+    },
+    "close": "Cerrar",
+    "unavailable": {
+      "title": "Solicitud no disponible",
+      "noAccess": "No tienes acceso a esta solicitud.",
+      "takenByOther": "Esta solicitud ya fue tomada por otro tutor.",
+      "rejectedStudent": "Tu solicitud de tutoría fue rechazada. Puedes buscar otro tutor.",
+      "rejected": "Esta solicitud fue rechazada.",
+      "canceled": "Esta sesión fue cancelada."
+    },
+    "title": {
+      "student": "Detalle de tu tutoría",
+      "tutor": "Detalle de la solicitud"
+    },
+    "ref": {
+      "student": "Tutoría #{id}",
+      "tutor": "Solicitud de tutoría #{id}"
+    },
+    "banners": {
+      "acceptedTutor": "Aceptaste esta tutoría. Revisa el material adjunto para preparar la clase.",
+      "pendingStudent": "Esperando confirmación del tutor. Te notificaremos cuando responda.",
+      "acceptedStudent": "¡Tutoría confirmada! Tu tutor aceptó la sesión.",
+      "completedStudent": "Tutoría completada. ¡Esperamos que haya sido de gran ayuda!",
+      "ratedAll": "Ya calificaste esta tutoría. Puedes editar tu calificación.",
+      "rateStudent": "¿Cómo te fue? Califica a tu estudiante — la calificación es privada."
+    },
+    "rate": {
+      "edit": "Editar calificación",
+      "students": "Calificar estudiantes",
+      "student": "Calificar estudiante"
+    },
+    "people": {
+      "students": "Estudiantes",
+      "student": "Estudiante",
+      "tutor": "Tutor",
+      "newBadge": "Nuevo"
+    },
+    "session": "Sesión",
+    "joinMeet": "Unirse a Google Meet",
+    "cost": "Costo de la sesión",
+    "policy": {
+      "title": "Política de cancelación",
+      "body": "Puedes cancelar hasta 6 horas antes de la sesión. Después de ese tiempo no es posible cancelar."
+    },
+    "topics": {
+      "student": "Lo que solicitaste repasar",
+      "tutor": "Temas a repasar"
+    },
+    "attachments": "Material adjunto",
+    "actions": {
+      "accept": "Aceptar tutoría",
+      "accepting": "Aceptando…",
+      "reject": "Rechazar tutoría",
+      "rejecting": "Rechazando…",
+      "cancel": "Cancelar tutoría",
+      "cannotCancel": "No puedes cancelar esta sesión (menos de 6 horas restantes)"
+    }
+  },
+  "attachmentList": {
+    "loading": "Cargando archivos adjuntos…",
+    "empty": "No se adjuntaron archivos.",
+    "file": "Archivo",
+    "download": "Descargar"
+  },
   "home": {
     "loading": "Cargando...",
     "accessRestricted": "Acceso Restringido",
@@ -2401,7 +2494,10 @@
         "exportCsv": "Exportar CSV",
         "error": "No se pudo cargar la demanda de materias.",
         "empty": "Ningún estudiante está esperando una materia. Todo al día.",
-        "summary": "{uncovered} materias sin tutor visible · {waiting} estudiantes esperando",
+        "summaryCourses_one": "{count} materia sin tutor visible",
+        "summaryCourses_other": "{count} materias sin tutor visible",
+        "summaryWaiting_one": "{count} estudiante esperando",
+        "summaryWaiting_other": "{count} estudiantes esperando",
         "tutorsValue": "{listed} visibles / {approved} aprobados",
         "requestsLink": "{count} por revisar",
         "columns": {
@@ -4429,15 +4525,11 @@
       },
       "columns": {
         "when": "Fecha",
+        "people": "Tutor y estudiantes",
         "course": "Materia",
-        "tutor": "Tutor",
-        "students": "Estudiantes",
         "status": "Estado",
-        "source": "Origen",
         "payment": "Pago",
         "meet": "Meet",
-        "created": "Creada",
-        "cancellation": "Cancelación",
         "detail": "Detalle"
       },
       "status": {
@@ -4701,7 +4793,8 @@
             }
           }
         }
-      }
+      },
+      "createdOn": "Creada {date}"
     },
     "home": {
       "title": "Inicio",

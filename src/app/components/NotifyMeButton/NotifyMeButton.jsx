@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import { Bell, Check, Loader2 } from 'lucide-react';
+import { useI18n } from '@/lib/i18n';
 import CourseNotifyService from '../../services/integrations/CourseNotifyService';
 import './NotifyMeButton.css';
 
 export default function NotifyMeButton({ courseId, source = 'unknown', className = '', onCourseAvailable }) {
+  const { t } = useI18n();
   const [state, setState] = useState('idle');
 
   if (!courseId || state === 'hidden') return null;
@@ -45,31 +47,31 @@ export default function NotifyMeButton({ courseId, source = 'unknown', className
     idle: (
       <>
         <Bell size={16} aria-hidden />
-        <span>Notify Me</span>
+        <span>{t('notifyMe.idle')}</span>
       </>
     ),
     loading: (
       <>
         <Loader2 size={16} aria-hidden className="notify-me-button__spinner" />
-        <span>Loading</span>
+        <span>{t('notifyMe.loading')}</span>
       </>
     ),
     success: (
       <>
         <Check size={16} aria-hidden />
-        <span>Success</span>
+        <span>{t('notifyMe.success')}</span>
       </>
     ),
     subscribed: (
       <>
         <Check size={16} aria-hidden />
-        <span>Already subscribed</span>
+        <span>{t('notifyMe.subscribed')}</span>
       </>
     ),
     error: (
       <>
         <Bell size={16} aria-hidden />
-        <span>Try again</span>
+        <span>{t('notifyMe.error')}</span>
       </>
     ),
   };

@@ -82,7 +82,7 @@ describe('sessions table', () => {
     expect(within(paid).getByText('$40000')).toBeInTheDocument();
     expect(within(paid).getByText('Via Wompi')).toBeInTheDocument();
     expect(within(paid).getByRole('link', { name: 'Open Meet' })).toHaveAttribute('href', 'https://meet.google.com/abc-defg-hij');
-    expect(within(paid).getByText('DT(2026-11-04T13:30)')).toBeInTheDocument();
+    expect(within(paid).getByText('Created DT(2026-11-04T13:30)')).toBeInTheDocument();
 
     const noMeet = screen.getByText('Beto Estudiante').closest('tr');
     expect(within(noMeet).getByText('Missing link')).toBeInTheDocument();

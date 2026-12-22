@@ -53,49 +53,43 @@ import CancellationModal from '../CancellationModal/CancellationModal';
 import StudentReviewModal from '../StudentReviewModal/StudentReviewModal';
 import { Button } from '@/components/ui/button';
 
+const NS = 'sessionDetailView';
+
 // ─── Status helpers ──────────────────────────────────────────────────────────
 
 const STATUS_CONFIG = {
-  Pending: { label: 'Pendiente', color: 'bg-yellow-100 text-yellow-800', icon: Clock },
-  Accepted: { label: 'Aceptada', color: 'bg-green-100 text-green-800', icon: CheckCircle2 },
-  Rejected: { label: 'Rechazada', color: 'bg-red-100 text-red-800', icon: XCircle },
-  Canceled: { label: 'Cancelada', color: 'bg-gray-100 text-gray-600', icon: XCircle },
-  Completed: { label: 'Completada', color: 'bg-blue-100 text-blue-800', icon: CheckCircle2 },
+  Pending: { color: 'bg-yellow-100 text-yellow-800', icon: Clock },
+  Accepted: { color: 'bg-green-100 text-green-800', icon: CheckCircle2 },
+  Rejected: { color: 'bg-red-100 text-red-800', icon: XCircle },
+  Canceled: { color: 'bg-gray-100 text-gray-600', icon: XCircle },
+  Completed: { color: 'bg-blue-100 text-blue-800', icon: CheckCircle2 },
 };
 
 function StatusBadge({ status }) {
-  const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.Pending;
+  const { t } = useI18n();
+  const key = STATUS_CONFIG[status] ? status : 'Pending';
+  const cfg = STATUS_CONFIG[key];
   const Icon = cfg.icon;
   return (
     <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${cfg.color}`}>
       <Icon className="w-3.5 h-3.5" />
-      {cfg.label}
+      {t(`${NS}.status.${key}`)}
     </span>
   );
 }
 
-function formatSessionDate(dateStr) {
-  return new Intl.DateTimeFormat('es-CO', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(dateStr));
-}
-
-function formatSessionTime(startStr, endStr) {
-  const opts = { hour: '2-digit', minute: '2-digit', timeZone: 'America/Bogota' };
-  const start = new Intl.DateTimeFormat('es-CO', opts).format(new Date(startStr));
-  const end = new Intl.DateTimeFormat('es-CO', opts).format(new Date(endStr));
-  return `${start} — ${end}`;
-}
+// Sessions happen in Bogotá: dates and times are shown in its time zone,
+// whatever the browser's. Only the first letter goes up ("Martes, 22 de
+// diciembre de 2026"), not every word as CSS `capitalize` would do.
+const BOGOTA = 'America/Bogota';
+const capitalizeFirst = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function SessionDetailView({ sessionId, session: initialSession, isModal = false, onClose }) {
   const { user } = useAuth();
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, formatCurrency, formatDate, formatDateTime } = useI18n();
 
   const [session, setSession] = useState(initialSession || null);
   const [loading, setLoading] = useState(!initialSession);
@@ -126,12 +120,12 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     try {
       const data = await TutoringSessionService.getSessionById(currentSessionId);
       if (!data) {
-        setError('Sesión no encontrada.');
+        setError('notFound');
       } else {
         setSession(data);
       }
     } catch {
-      setError('Error al cargar la sesión.');
+      setError('loadFailed');
     } finally {
       setLoading(false);
     }
@@ -151,10 +145,10 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
         // Graceful degradation — hide attachments silently
         setAttachmentsError('forbidden');
       } else {
-        setAttachmentsError('Error al cargar adjuntos.');
+        setAttachmentsError('attachmentsFailed');
       }
     } catch {
-      setAttachmentsError('Error al cargar adjuntos.');
+      setAttachmentsError('attachmentsFailed');
     } finally {
       setAttachmentsLoading(false);
     }
@@ -188,7 +182,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     if (success) {
       await loadSession(true); // Refresh to show new status
     } else {
-      setActionError(err || 'Error al aceptar la sesión.');
+      setActionError(err || t(`${NS}.errors.acceptFailed`));
     }
   };
 
@@ -200,7 +194,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     if (success) {
       await loadSession(true);
     } else {
-      setActionError(err || 'Error al rechazar la sesión.');
+      setActionError(err || t(`${NS}.errors.rejectFailed`));
     }
   };
 
@@ -258,7 +252,11 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
 
   // Context-aware navigation
   const backUrl = isTutor ? '/tutor/mis-tutorias' : '/home/history';
-  const backLabel = isTutor ? 'Volver a mis tutorías' : 'Volver a mi historial';
+  const backLabel = t(`${NS}.back.${isTutor ? 'tutor' : 'student'}`);
+  const sessionDate = (d) => capitalizeFirst(formatDate(d, {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: BOGOTA,
+  }));
+  const sessionTime = (d) => formatDateTime(d, { hour: '2-digit', minute: '2-digit', timeZone: BOGOTA });
 
   // Determine what to show
   const showFullDetail =
@@ -287,7 +285,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
       <div className="flex items-center justify-center p-8">
         <div className="flex flex-col items-center gap-3">
           <Loader2 className="w-8 h-8 animate-spin text-[#FF8C00]" />
-          <p className="text-sm text-gray-500">Cargando detalles de la sesión...</p>
+          <p className="text-sm text-gray-500">{t(`${NS}.loading`)}</p>
         </div>
       </div>
     );
@@ -309,8 +307,8 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     const errorContent = (
       <div className="text-center max-w-md px-6 py-8">
         <AlertTriangle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-        <h2 className="text-lg font-semibold text-gray-700 mb-2">Sesión no encontrada</h2>
-        <p className="text-sm text-gray-500 mb-6">{error || 'No se pudo cargar la información de esta sesión.'}</p>
+        <h2 className="text-lg font-semibold text-gray-700 mb-2">{t(`${NS}.notFoundTitle`)}</h2>
+        <p className="text-sm text-gray-500 mb-6">{error ? t(`${NS}.errors.${error}`) : t(`${NS}.notFoundBody`)}</p>
         <button
           onClick={() => router.push(backUrl)}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FF8C00] text-white text-sm font-medium hover:bg-[#e07d00] transition-colors"
@@ -337,21 +335,20 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
   // ─── Empty state for inaccessible sessions ──────────────────────────────
 
   if (!showFullDetail) {
-    let message = 'No tienes acceso a esta solicitud.';
+    let messageKey = 'noAccess';
     if (session.status === 'Accepted' && !isTutor && !isStudent) {
-      message = 'Esta solicitud ya fue tomada por otro tutor.';
+      messageKey = 'takenByOther';
     } else if (session.status === 'Rejected') {
-      message = isStudent
-        ? 'Tu solicitud de tutoría fue rechazada. Puedes buscar otro tutor.'
-        : 'Esta solicitud fue rechazada.';
+      messageKey = isStudent ? 'rejectedStudent' : 'rejected';
     } else if (session.status === 'Canceled') {
-      message = 'Esta sesión fue cancelada.';
+      messageKey = 'canceled';
     }
+    const message = t(`${NS}.unavailable.${messageKey}`);
 
     const emptyContent = (
       <div className="text-center max-w-md px-6 py-8">
         <AlertTriangle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-        <h2 className="text-lg font-semibold text-gray-700 mb-2">Solicitud no disponible</h2>
+        <h2 className="text-lg font-semibold text-gray-700 mb-2">{t(`${NS}.unavailable.title`)}</h2>
         <p className="text-sm text-gray-500 mb-2">{message}</p>
         <StatusBadge status={session.status} />
         <div className="mt-6">
@@ -390,7 +387,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             onClick={onClose}
             className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 transition-colors ml-auto"
           >
-            Cerrar
+            {t(`${NS}.close`)}
             <XCircle className="w-4 h-4" />
           </button>
         ) : (
@@ -399,7 +396,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            Volver
+            {t(`${NS}.back.generic`)}
           </button>
         )}
 
@@ -407,10 +404,10 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
         <div className="flex items-start justify-between gap-3 flex-wrap mb-6">
           <div>
             <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
-              {isStudent ? 'Detalle de tu tutoría' : 'Detalle de la solicitud'}
+              {t(`${NS}.title.${isStudent ? 'student' : 'tutor'}`)}
             </h1>
             <p className="text-sm text-gray-500 mt-1">
-              {isStudent ? 'Tutoría' : 'Solicitud de tutoría'} #{(sessionId || session?.id || '').slice(0, 8)}
+              {t(`${NS}.ref.${isStudent ? 'student' : 'tutor'}`, { id: (sessionId || session?.id || '').slice(0, 8) })}
             </p>
           </div>
           <StatusBadge status={session.status} />
@@ -421,7 +418,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           <div className="flex items-center gap-3 rounded-xl bg-green-50 border border-green-200 p-4 mb-6">
             <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
             <p className="text-sm text-green-800 font-medium">
-              Aceptaste esta tutoría. Revisa el material adjunto para preparar la clase.
+              {t(`${NS}.banners.acceptedTutor`)}
             </p>
           </div>
         )}
@@ -429,7 +426,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           <div className="flex items-center gap-3 rounded-xl bg-yellow-50 border border-yellow-200 p-4 mb-6">
             <Clock className="w-5 h-5 text-yellow-600 shrink-0" />
             <p className="text-sm text-yellow-800 font-medium">
-              Esperando confirmación del tutor. Te notificaremos cuando responda.
+              {t(`${NS}.banners.pendingStudent`)}
             </p>
           </div>
         )}
@@ -437,7 +434,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           <div className="flex items-center gap-3 rounded-xl bg-green-50 border border-green-200 p-4 mb-6">
             <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
             <p className="text-sm text-green-800 font-medium">
-              ¡Tutoría confirmada! Tu tutor aceptó la sesión.
+              {t(`${NS}.banners.acceptedStudent`)}
             </p>
           </div>
         )}
@@ -445,7 +442,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           <div className="flex items-center gap-3 rounded-xl bg-blue-50 border border-blue-200 p-4 mb-6">
             <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
             <p className="text-sm text-blue-800 font-medium">
-              Tutoría completada. ¡Esperamos que haya sido de gran ayuda!
+              {t(`${NS}.banners.completedStudent`)}
             </p>
           </div>
         )}
@@ -454,20 +451,18 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             <div className="flex items-center gap-3 min-w-0">
               <Star className="w-5 h-5 text-blue-600 shrink-0" />
               <p className="text-sm text-blue-800 font-medium">
-                {hasRatedAllStudents
-                  ? 'Ya calificaste esta tutoría. Puedes editar tu calificación.'
-                  : '¿Cómo te fue? Califica a tu estudiante — la calificación es privada.'}
+                {t(`${NS}.banners.${hasRatedAllStudents ? 'ratedAll' : 'rateStudent'}`)}
               </p>
             </div>
             <button
               onClick={() => setShowStudentReviewModal(true)}
               className="px-4 py-2 bg-[#006bb3] text-white text-sm font-semibold rounded-lg hover:bg-[#005694] transition-colors shrink-0"
             >
-              {hasRatedAllStudents
-                ? 'Editar calificación'
+              {t(`${NS}.rate.${hasRatedAllStudents
+                ? 'edit'
                 : (session.participants?.length || 0) > 1
-                ? 'Calificar estudiantes'
-                : 'Calificar estudiante'}
+                ? 'students'
+                : 'student'}`)}
             </button>
           </div>
         )}
@@ -478,7 +473,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           {isTutor && (
             <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
               <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">
-                {(session.participants?.length || 0) > 1 ? 'Estudiantes' : 'Estudiante'}
+                {t(`${NS}.people.${(session.participants?.length || 0) > 1 ? 'students' : 'student'}`)}
               </h3>
               <div className="space-y-3">
                 {(session.participants || []).map((p) => (
@@ -487,7 +482,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                       <User className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <p className="font-semibold text-gray-900 truncate">{p.student?.name || 'Estudiante'}</p>
+                      <p className="font-semibold text-gray-900 truncate">{p.student?.name || t(`${NS}.people.student`)}</p>
                       <p className="text-sm text-gray-500 truncate">{p.student?.email}</p>
                       {/* Private student rating (estilo Uber) — tutors see ONLY the
                           star average, never the count nor the comments. null = "Nuevo". */}
@@ -498,7 +493,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                         </p>
                       ) : p.student?.studentRating === null ? (
                         <span className="inline-block text-[10px] font-semibold uppercase tracking-wide bg-blue-50 text-blue-700 rounded-full px-2 py-0.5 mt-0.5">
-                          Nuevo
+                          {t(`${NS}.people.newBadge`)}
                         </span>
                       ) : null}
                     </div>
@@ -509,13 +504,13 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           )}
           {isStudent && (
             <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
-              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Tutor</h3>
+              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">{t(`${NS}.people.tutor`)}</h3>
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-[#FF8C00]">
                   <GraduationCap className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-semibold text-gray-900 truncate">{session.tutor?.name || 'Tutor'}</p>
+                  <p className="font-semibold text-gray-900 truncate">{session.tutor?.name || t(`${NS}.people.tutor`)}</p>
                   <p className="text-sm text-gray-500 truncate">{session.tutor?.email}</p>
                 </div>
               </div>
@@ -543,7 +538,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
 
           {/* Course + Schedule */}
           <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">Sesión</h3>
+            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">{t(`${NS}.session`)}</h3>
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center text-[#FF8C00]">
@@ -560,11 +555,11 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                   <Calendar className="w-4.5 h-4.5" />
                 </div>
                 <div>
-                  <p className="font-semibold text-gray-900 capitalize">
-                    {formatSessionDate(session.startTimestamp)}
+                  <p className="font-semibold text-gray-900">
+                    {sessionDate(session.startTimestamp)}
                   </p>
                   <p className="text-sm text-[#FF8C00]">
-                    {formatSessionTime(session.startTimestamp, session.endTimestamp)}
+                    {sessionTime(session.startTimestamp)} — {sessionTime(session.endTimestamp)}
                   </p>
                 </div>
               </div>
@@ -580,7 +575,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                     rel="noopener noreferrer"
                     className="text-sm font-medium text-blue-600 hover:underline"
                   >
-                    Unirse a Google Meet
+                    {t(`${NS}.joinMeet`)}
                   </a>
                 </div>
               )}
@@ -594,8 +589,8 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                     </svg>
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-900">${session.price.toLocaleString('es-CO')}</p>
-                    <p className="text-xs text-gray-400">Costo de la sesión</p>
+                    <p className="font-semibold text-gray-900">{formatCurrency(session.price)}</p>
+                    <p className="text-xs text-gray-400">{t(`${NS}.cost`)}</p>
                   </div>
                 </div>
               )}
@@ -606,10 +601,10 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           {session.status !== 'Canceled' && session.status !== 'Completed' && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
               <p className="text-xs font-semibold text-yellow-900 mb-1">
-                Política de cancelación
+                {t(`${NS}.policy.title`)}
               </p>
               <p className="text-xs text-yellow-800">
-                Puedes cancelar hasta 6 horas antes de la sesión. Después de ese tiempo no es posible cancelar.
+                {t(`${NS}.policy.body`)}
               </p>
             </div>
           )}
@@ -618,7 +613,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           {session.topicsToReview && (
             <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
               <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">
-                {isStudent ? 'Lo que solicitaste repasar' : 'Temas a repasar'}
+                {t(`${NS}.topics.${isStudent ? 'student' : 'tutor'}`)}
               </h3>
               <p className="text-sm text-gray-700 whitespace-pre-wrap break-words leading-relaxed">
                 {session.topicsToReview}
@@ -631,12 +626,12 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
               <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-1.5">
                 <Paperclip className="w-3.5 h-3.5" />
-                Material adjunto
+                {t(`${NS}.attachments`)}
               </h3>
               <AttachmentList
                 attachments={attachments}
                 loading={attachmentsLoading}
-                error={attachmentsError}
+                error={attachmentsError ? t(`${NS}.errors.${attachmentsError}`) : null}
               />
             </div>
           )}
@@ -661,12 +656,12 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
               {actionLoading === 'accept' ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  Aceptando...
+                  {t(`${NS}.actions.accepting`)}
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-5 h-5" />
-                  Aceptar tutoría
+                  {t(`${NS}.actions.accept`)}
                 </>
               )}
             </button>
@@ -679,12 +674,12 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
               {actionLoading === 'reject' ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  Rechazando...
+                  {t(`${NS}.actions.rejecting`)}
                 </>
               ) : (
                 <>
                   <XCircle className="w-5 h-5" />
-                  Rechazar tutoría
+                  {t(`${NS}.actions.reject`)}
                 </>
               )}
             </button>
@@ -728,12 +723,12 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                 className="w-full py-3.5 bg-white text-red-600 font-semibold rounded-xl border-2 border-red-200 hover:bg-red-50 transition-colors flex justify-center items-center gap-2"
               >
                 <XCircle className="w-5 h-5" />
-                Cancelar tutoría
+                {t(`${NS}.actions.cancel`)}
               </button>
             ) : (
               <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-center">
                 <p className="text-sm text-yellow-800">
-                  No puedes cancelar esta sesión (menos de 6 horas restantes)
+                  {t(`${NS}.actions.cannotCancel`)}
                 </p>
               </div>
             )}

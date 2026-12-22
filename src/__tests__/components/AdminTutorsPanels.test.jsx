@@ -54,6 +54,16 @@ describe('RecruitmentPanel', () => {
       .toHaveAttribute('href', '/home/admin/users?tab=requests');
   });
 
+  it('uses the singular for one course and one student', async () => {
+    AdminService.getRecruitmentDemand.mockResolvedValue({
+      success: true,
+      items: [demandRow({ courseId: 'a', courseCode: 'MATE1203', waiting: 1 })],
+    });
+    render(<RecruitmentPanel />);
+    await screen.findByText('MATE1203');
+    expect(screen.getByText('1 course without a visible tutor · 1 student waiting')).toBeInTheDocument();
+  });
+
   it('says all caught up when nobody is waiting', async () => {
     AdminService.getRecruitmentDemand.mockResolvedValue({ success: true, items: [] });
     render(<RecruitmentPanel />);

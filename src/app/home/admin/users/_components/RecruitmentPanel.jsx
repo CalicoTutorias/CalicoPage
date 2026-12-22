@@ -81,6 +81,7 @@ export default function RecruitmentPanel() {
   const loading = state.reload !== reload;
   const { items } = state;
   const uncovered = items.filter((r) => r.needsTutor);
+  const waitingTotal = uncovered.reduce((sum, r) => sum + r.waiting, 0);
 
   const closeRecruit = () => {
     setRecruitRow(null);
@@ -164,10 +165,9 @@ export default function RecruitmentPanel() {
         ) : (
           <>
             <p className={`text-xs ${MUTED}`}>
-              {t(`${NS}.summary`, {
-                uncovered: uncovered.length,
-                waiting: uncovered.reduce((sum, r) => sum + r.waiting, 0),
-              })}
+              {t(plural(`${NS}.summaryCourses`, uncovered.length), { count: uncovered.length })}
+              {' · '}
+              {t(plural(`${NS}.summaryWaiting`, waitingTotal), { count: waitingTotal })}
             </p>
             <div className={TABLE_WRAP}>
               <table className="w-full text-sm">
