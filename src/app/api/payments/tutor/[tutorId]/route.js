@@ -75,6 +75,7 @@ export async function GET(request) {
         lateCancellation: p.session?.cancellationRule === CANCELLATION_RULES.LATE,
         couponCode: p.coupon?.code ?? null,
         discountAbsorber: breakdown.discountAbsorber,
+        fromPackage: Boolean(p.packageId),
         status: p.status ?? 'pending',
         pagado: p.status === 'paid',
         tutorPayoutStatus: p.tutorPayoutStatus,

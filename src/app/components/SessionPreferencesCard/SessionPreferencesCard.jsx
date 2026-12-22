@@ -4,13 +4,15 @@
  * Tutor preferences for how students book them (on /tutor/disponibilidad):
  *  - longest session they accept: 1 h, 1 h 30 or 2 h (default 2 h);
  *  - max HOURS of tutoring per day (not number of sessions);
- *  - how many people they accept per session (1 = no group sessions, up to 6).
- * Rules: src/shared/sessions/session-duration.js and group-session.js. Saved
+ *  - how many people they accept per session (1 = no group sessions, up to 6);
+ *  - whether they agree with the discount of the hours packages.
+ * Rules: src/shared/sessions/session-duration.js, group-session.js and
+ * src/shared/payments/package-math.js. Saved
  * through PUT /api/schedules/me.
  */
 
 import { useEffect, useId, useState } from 'react';
-import { Clock, Users } from 'lucide-react';
+import { Clock, Layers, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { AvailabilityService } from '@/app/services/core/AvailabilityService';
@@ -22,6 +24,7 @@ import {
 } from '@/shared/sessions/session-duration';
 import { GROUP_MAX_SIZE, GROUP_SURCHARGE_RATE, maxGroupSizeOf } from '@/shared/sessions/group-session';
 import { GROUP_SURCHARGE_TUTOR_SHARE } from '@/shared/payments/fees';
+import { PACKAGE_MIN_HOURS, PACKAGE_TIER_RANGES, acceptsPackages } from '@/shared/payments/package-math';
 
 const GROUP_SIZES = Array.from({ length: GROUP_MAX_SIZE }, (_, i) => i + 1);
 
@@ -29,10 +32,11 @@ export default function SessionPreferencesCard({ className = '' }) {
   const { t } = useI18n();
   const uid = useId();
   const [loaded, setLoaded] = useState(false);
-  const [saved, setSaved] = useState(null); // { maxSessionMinutes, maxHoursPerDay, maxGroupSize } as stored
+  const [saved, setSaved] = useState(null); // the preferences as stored
   const [maxMinutes, setMaxMinutes] = useState(null);
   const [groupSize, setGroupSize] = useState(GROUP_MAX_SIZE);
   const [hours, setHours] = useState('');
+  const [packages, setPackages] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState(null); // { tone, text }
 
@@ -44,11 +48,13 @@ export default function SessionPreferencesCard({ className = '' }) {
         maxSessionMinutes: maxSessionMinutesOf(res.schedule),
         maxHoursPerDay: maxHoursPerDayOf(res.schedule),
         maxGroupSize: maxGroupSizeOf(res.schedule),
+        acceptsPackages: acceptsPackages(res.schedule),
       };
       setSaved(current);
       setMaxMinutes(current.maxSessionMinutes);
       setGroupSize(current.maxGroupSize);
       setHours(String(current.maxHoursPerDay));
+      setPackages(current.acceptsPackages);
       setLoaded(true);
     });
     return () => { active = false; };
@@ -58,6 +64,7 @@ export default function SessionPreferencesCard({ className = '' }) {
   const hoursValid = Number.isInteger(hoursNum) && hoursNum >= 1 && hoursNum <= MAX_HOURS_PER_DAY_LIMIT;
   const dirty = saved && (
     maxMinutes !== saved.maxSessionMinutes || hoursNum !== saved.maxHoursPerDay || groupSize !== saved.maxGroupSize
+    || packages !== saved.acceptsPackages
   );
 
   const save = async (e) => {
@@ -65,12 +72,13 @@ export default function SessionPreferencesCard({ className = '' }) {
     if (!hoursValid || !dirty) return;
     setSaving(true);
     setMessage(null);
-    const res = await AvailabilityService.updateMySchedule({
-      maxSessionMinutes: maxMinutes, maxHoursPerDay: hoursNum, maxGroupSize: groupSize,
-    });
+    const next = {
+      maxSessionMinutes: maxMinutes, maxHoursPerDay: hoursNum, maxGroupSize: groupSize, acceptsPackages: packages,
+    };
+    const res = await AvailabilityService.updateMySchedule(next);
     setSaving(false);
     if (res.success) {
-      setSaved({ maxSessionMinutes: maxMinutes, maxHoursPerDay: hoursNum, maxGroupSize: groupSize });
+      setSaved(next);
       setMessage({ tone: 'success', text: t('sessionPreferences.saved') });
     } else {
       setMessage({ tone: 'error', text: t('sessionPreferences.error') });
@@ -156,6 +164,39 @@ export default function SessionPreferencesCard({ className = '' }) {
                 share: `${Math.round(GROUP_SURCHARGE_RATE * GROUP_SURCHARGE_TUTOR_SHARE * 100)}%`,
               })}
             </p>
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-2 min-w-0">
+            <legend className="text-sm font-medium text-gray-800 mb-1 flex items-center gap-1.5">
+              <Layers className="w-4 h-4 text-[var(--calico-blue-tutor)]" aria-hidden="true" />
+              {t('sessionPreferences.packages.label')}
+            </legend>
+            <p className="text-xs text-gray-500">{t('sessionPreferences.packages.hint', { min: PACKAGE_MIN_HOURS })}</p>
+            <ul className="list-disc pl-5 text-xs text-gray-600">
+              {PACKAGE_TIER_RANGES.map((range) => (
+                <li key={range.minHours}>
+                  {t(`sessionPreferences.packages.${range.tutorSharePercent >= 100 ? 'tierTutor' : 'tierShared'}`, {
+                    hours: t(`packageHours.${range.maxHours ? 'between' : 'from'}`, { min: range.minHours, max: range.maxHours }),
+                    percent: range.discountPercent,
+                  })}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              {[true, false].map((agrees) => (
+                <Button
+                  key={String(agrees)}
+                  type="button"
+                  size="sm"
+                  variant={packages === agrees ? 'tutor' : 'outline'}
+                  aria-pressed={packages === agrees}
+                  onClick={() => setPackages(agrees)}
+                >
+                  {t(`sessionPreferences.packages.${agrees ? 'agree' : 'disagree'}`)}
+                </Button>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500">{t('sessionPreferences.packages.disagreeHint')}</p>
           </fieldset>
 
           <div className="flex flex-wrap items-center gap-3">

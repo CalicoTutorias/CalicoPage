@@ -180,7 +180,8 @@
       "groupSession": "{rate} · group session",
       "noShowPenalty": "{rate} · for missing an earlier session",
       "studentNoShow": "Split in half · the student did not come",
-      "lateCancellation": "40% · the student canceled with less than 1 hour left"
+      "lateCancellation": "40% · the student canceled with less than 1 hour left",
+      "packageDiscountTutor": "{rate} · package discount, covered by you"
     },
     "loading": "Loading statistics..."
   },
@@ -3132,7 +3133,7 @@
         "new": "Create a new package",
         "existingOption": "Package: {used} of {committed} h used · {percent} %",
         "hours": "Agreed hours",
-        "hint": "For students who agree on several hours with the same tutor in the same course. From {min} hours: 3–5 h 10 % (paid by the tutor), 6–10 h 15 % and 11 h or more 20 % (half tutor, half Calico).",
+        "hint": "For students who agree on several hours with the same tutor in the same course, from {min} hours. Discount: {tiers}.",
         "hintNeedsStudent": "Pick the course and the tutor and type the student email to see their packages. Discounts start at {min} hours.",
         "loadFailed": "Packages could not be loaded. You can register the session without one or reload the page.",
         "tierTutor": "{percent} % off for the student, all of it paid by the tutor. Calico’s commission applies afterwards.",
@@ -3141,7 +3142,10 @@
         "preview": "This session: the student pays {pays} ({discount} off). Tutor base: {base}.",
         "continue": "The package has {hours} h left. Course, tutor, student and package are still selected: pick the next date and time to book another session, or leave the rest for when they have a date (the package will show up in the list when you book them).",
         "continueDone": "Book the rest later",
-        "couponDisabled": "A coupon cannot be used with a package."
+        "couponDisabled": "A coupon cannot be used with a package.",
+        "rangeTutor": "{hours}, {percent}% (the tutor covers it)",
+        "rangeShared": "{hours}, {percent}% (half tutor, half Calico)",
+        "tutorDeclines": "This tutor doesn't agree with the discount, so no new packages can be created with them."
       },
       "packages": {
         "title": "Hours packages",
@@ -3216,7 +3220,8 @@
         "COUPON_USER_LIMIT": "This student already used that coupon.",
         "COUPON_FIRST_SESSION_ONLY": "That coupon is for the first session only and this student already has payments.",
         "COUPON_NOT_APPLICABLE": "That coupon takes nothing off this session.",
-        "SLOT_IN_PAST": "That date and time has already passed. Choose a future time."
+        "SLOT_IN_PAST": "That date and time has already passed. Choose a future time.",
+        "PACKAGE_TUTOR_DECLINED": "This tutor doesn't agree with the package discount. Register the session without a package."
       },
       "exceptional": {
         "label": "Exceptional time (already agreed with the tutor)",
@@ -5760,6 +5765,15 @@
       "individualOnly": "Individual only",
       "upTo": "Up to {count} people",
       "hint": "A student can book with friends and pays for everyone. Each extra person adds {surcharge} of the price per hour to the session; you receive half of it ({share} of the price per hour per person)."
+    },
+    "packages": {
+      "label": "Hour packages",
+      "agree": "I agree",
+      "disagree": "I don't agree",
+      "hint": "When a student agrees on {min} hours or more with you in one course, they pay less per hour:",
+      "tierTutor": "{hours}: {percent}% off, covered by you.",
+      "tierShared": "{hours}: {percent}% off, half you and half Calico.",
+      "disagreeHint": "If you don't agree, we won't offer packages with you. The ones you already have stay the same."
     }
   },
   "invitation": {
@@ -6007,5 +6021,9 @@
       "cta": "write to us",
       "message": "Hi, Calico. I would like you to look into my case for session {id}."
     }
+  },
+  "packageHours": {
+    "between": "{min} to {max} h",
+    "from": "{min} h or more"
   }
 }

@@ -5,7 +5,7 @@ import { CheckCircle2, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { computeSessionAmount } from '@/shared/payments/session-amount';
 import {
-  PACKAGE_MAX_HOURS, PACKAGE_MIN_HOURS, isValidPackageHours, packagePricing, tierForHours,
+  PACKAGE_MAX_HOURS, PACKAGE_MIN_HOURS, PACKAGE_TIER_RANGES, isValidPackageHours, packagePricing, tierForHours,
 } from '@/shared/payments/package-math';
 import { SESSION_DURATIONS } from '@/shared/sessions/session-duration';
 import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/shared/utils/event-format';
@@ -203,7 +203,9 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
       && p.course?.id === course.id && p.tutor?.id === tutorId && p.student?.email === typedEmail)
     : [];
   const chosenPackage = matchingPackages.find((p) => p.id === packageChoice) ?? null;
-  const wantsNewPackage = packageChoice === NEW_PACKAGE;
+  // A tutor who does not agree with the discount gets no new packages.
+  const tutorDeclines = tutors.items.find((tutor) => tutor.id === tutorId)?.acceptsPackages === false;
+  const wantsNewPackage = packageChoice === NEW_PACKAGE && !tutorDeclines;
   const newHours = Number(packageHours);
   const newHoursValid = isValidPackageHours(newHours);
   // Derived, not stored: a package that stops matching falls back to none.
@@ -713,7 +715,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
                     })}
                   </option>
                 ))}
-                <option value={NEW_PACKAGE}>{t('admin.manualSessions.package.new')}</option>
+                {!tutorDeclines && <option value={NEW_PACKAGE}>{t('admin.manualSessions.package.new')}</option>}
               </select>
             </div>
             {packageMode === 'new' && (
@@ -736,8 +738,16 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
           <p id={id('package-hint')} className={HINT}>
             {t(emailLooksComplete ? 'admin.manualSessions.package.hint' : 'admin.manualSessions.package.hintNeedsStudent', {
               min: PACKAGE_MIN_HOURS,
+              tiers: PACKAGE_TIER_RANGES.map((range) => t(
+                `admin.manualSessions.package.${range.tutorSharePercent >= 100 ? 'rangeTutor' : 'rangeShared'}`,
+                {
+                  hours: t(`packageHours.${range.maxHours ? 'between' : 'from'}`, { min: range.minHours, max: range.maxHours }),
+                  percent: range.discountPercent,
+                },
+              )).join('; '),
             })}
           </p>
+          {tutorDeclines && <p className={HINT} role="status">{t('admin.manualSessions.package.tutorDeclines')}</p>}
           {packages.status === 'error' && <p className={HINT}>{t('admin.manualSessions.package.loadFailed')}</p>}
           {packageMode === 'new' && packageHours !== '' && !newHoursValid && (
             <p className={ERROR_BOX}>{t('admin.manualSessions.errors.PACKAGE_INVALID_HOURS')}</p>

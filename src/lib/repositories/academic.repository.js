@@ -5,6 +5,7 @@
 
 import prisma from '../prisma';
 import { Prisma } from '../../generated/prisma';
+import { acceptsPackages } from '@/shared/payments/package-math';
 
 // ===== CAREERS =====
 
@@ -189,7 +190,8 @@ export async function findTutorsForCourse(courseId, limit = 50) {
  * active and with the course `Approved` (neither in review nor paused). It does
  * not apply the student listing rule on free hours: an admin may arrange a
  * session with a tutor hidden from students.
- * @returns {Promise<Array<{ id: string, name: string, email: string }>>}
+ * `acceptsPackages`: whether an hours package can be created with them.
+ * @returns {Promise<Array<{ id: string, name: string, email: string, acceptsPackages: boolean }>>}
  */
 export async function findOfferingTutorsForCourse(courseId) {
   const rows = await prisma.tutorCourse.findMany({
@@ -198,10 +200,18 @@ export async function findOfferingTutorsForCourse(courseId) {
       status: 'Approved',
       tutor: { user: { isActive: true, isTutorApproved: true } },
     },
-    select: { tutor: { select: { user: { select: { id: true, name: true, email: true } } } } },
+    select: {
+      tutor: {
+        select: {
+          user: { select: { id: true, name: true, email: true, schedule: { select: { acceptsPackages: true } } } },
+        },
+      },
+    },
     orderBy: { tutor: { user: { name: 'asc' } } },
   });
-  return rows.map((row) => row.tutor.user);
+  return rows.map(({ tutor: { user: { schedule, ...user } } }) => ({
+    ...user, acceptsPackages: acceptsPackages(schedule),
+  }));
 }
 
 export async function addTutorCourse(tutorId, courseId, { experience, workSampleUrl } = {}) {

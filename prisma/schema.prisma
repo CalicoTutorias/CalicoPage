@@ -433,6 +433,9 @@ model Schedule {
   // Personas máximas por tutoría, contando a quien agenda (1 = no acepta
   // grupales, tope 6). Reglas en src/shared/sessions/group-session.js.
   maxGroupSize      Int     @default(6) @map("max_group_size")
+  // Si está de acuerdo con el descuento de los paquetes de horas
+  // (src/shared/payments/package-math.js). false = con él no se crean paquetes.
+  acceptsPackages   Boolean @default(true) @map("accepts_packages")
   bufferTime        Int     @default(15) @map("buffer_time")
   calendarSyncId    String? @map("calendar_sync_id")
   calendarSyncMode  String? @default("available") @map("calendar_sync_mode")

@@ -473,8 +473,12 @@ Registering creates the session as accepted with its Meet link and emails the li
 |---|---|---|
 | up to 2 | none (no package) | — |
 | 3–5 | 10 % | all the tutor |
-| 6–10 | 15 % | 7.5 % tutor, 7.5 % Calico |
-| 11 or more | 20 % | 10 % tutor, 10 % Calico |
+| 6–8 | 15 % | all the tutor |
+| 9 or more | 20 % | 10 % tutor, 10 % Calico |
+
+These are the 2027-1 tiers. Each package stores its own when it is created, so earlier ones (6–10 h: 15 %, half each) keep theirs.
+
+**A tutor who does not agree:** in Disponibilidad, next to their other booking preferences, the tutor reads the three tiers and picks "De acuerdo" (default) or "No estoy de acuerdo"; their profile shows the choice. With a tutor who does not agree the form does not offer "Crear paquete nuevo" and says why, and the server refuses it too. The packages they already have go on until their hours are used.
 
 Calico's commission (20 % since 2027-1) applies afterwards on the tutor's base (list − the tutor's part of the discount). Wompi, 4x1000 and IVA do not change. A session cannot exceed the hours left, and a package cannot be combined with a coupon. Sessions are added as they get a schedule; canceled ones do not use hours. **Closing** a package records the hours taken: if they fall into a lower tier (e.g. 8 agreed, 4 taken → 10 %), the student owes back the difference in discount, recorded in Finanzas as other income once paid; the tutor payout does not change. 8 agreed and 6 taken stays in the 15 % tier and owes nothing.
 

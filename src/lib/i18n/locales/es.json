@@ -180,7 +180,8 @@
       "groupSession": "{rate} · tutoría grupal",
       "noShowPenalty": "{rate} · por no llegar a una tutoría anterior",
       "studentNoShow": "Mitad y mitad · no llegó el estudiante",
-      "lateCancellation": "40 % · el estudiante canceló con menos de 1 hora"
+      "lateCancellation": "40 % · el estudiante canceló con menos de 1 hora",
+      "packageDiscountTutor": "{rate} · descuento de paquete, lo pones tú"
     },
     "loading": "Cargando estadísticas..."
   },
@@ -3132,7 +3133,7 @@
         "new": "Crear paquete nuevo",
         "existingOption": "Paquete: {used} de {committed} h usadas · {percent} %",
         "hours": "Horas acordadas",
-        "hint": "Para estudiantes que acuerdan varias horas con el mismo tutor en la misma materia. Desde {min} horas: 3–5 h 10 % (lo pone el tutor), 6–10 h 15 % y 11 h o más 20 % (mitad tutor, mitad Calico).",
+        "hint": "Para estudiantes que acuerdan varias horas con el mismo tutor en la misma materia, desde {min} horas. Descuento: {tiers}.",
         "hintNeedsStudent": "Elige la materia, el tutor y escribe el correo del estudiante para ver sus paquetes. Desde {min} horas hay descuento.",
         "loadFailed": "No se pudieron cargar los paquetes. Puedes registrar la tutoría sin paquete o recargar la página.",
         "tierTutor": "Descuento de {percent} % al estudiante: lo pone todo el tutor. Después se cobra la comisión de Calico.",
@@ -3141,7 +3142,10 @@
         "preview": "Esta tutoría: el estudiante paga {pays} (descuento {discount}). Base del tutor: {base}.",
         "continue": "Al paquete le quedan {hours} h. La materia, el tutor, el estudiante y el paquete siguen elegidos: elige la siguiente fecha y hora para agendar otra tutoría, o deja el resto para cuando tengan fecha (al registrarlas, el paquete aparecerá en la lista).",
         "continueDone": "Agendar el resto después",
-        "couponDisabled": "Con un paquete no se puede usar cupón."
+        "couponDisabled": "Con un paquete no se puede usar cupón.",
+        "rangeTutor": "{hours}, {percent} % (lo pone el tutor)",
+        "rangeShared": "{hours}, {percent} % (mitad tutor, mitad Calico)",
+        "tutorDeclines": "Este tutor no está de acuerdo con el descuento, así que no se le pueden crear paquetes nuevos."
       },
       "packages": {
         "title": "Paquetes de horas",
@@ -3216,7 +3220,8 @@
         "COUPON_USER_LIMIT": "Este estudiante ya usó ese cupón.",
         "COUPON_FIRST_SESSION_ONLY": "Ese cupón es solo para la primera tutoría y este estudiante ya tiene pagos.",
         "COUPON_NOT_APPLICABLE": "Ese cupón no descuenta nada en esta tutoría.",
-        "SLOT_IN_PAST": "Esa fecha y hora ya pasó. Elige un horario futuro."
+        "SLOT_IN_PAST": "Esa fecha y hora ya pasó. Elige un horario futuro.",
+        "PACKAGE_TUTOR_DECLINED": "Este tutor no está de acuerdo con el descuento de los paquetes. Registra la tutoría sin paquete."
       },
       "exceptional": {
         "label": "Horario excepcional (ya lo acordé con el tutor)",
@@ -5760,6 +5765,15 @@
       "individualOnly": "Solo individuales",
       "upTo": "Hasta {count} personas",
       "hint": "Un estudiante puede agendar con amigos y paga por todos. Cada persona extra suma el {surcharge} del precio por hora a la tutoría; a ti te llega la mitad ({share} del precio por hora por cada persona)."
+    },
+    "packages": {
+      "label": "Paquetes de horas",
+      "agree": "De acuerdo",
+      "disagree": "No estoy de acuerdo",
+      "hint": "Cuando un estudiante acuerda {min} horas o más contigo en una materia, paga menos por hora:",
+      "tierTutor": "{hours}: {percent} % de descuento, lo pones tú.",
+      "tierShared": "{hours}: {percent} % de descuento, mitad tú y mitad Calico.",
+      "disagreeHint": "Si no estás de acuerdo, no ofrecemos paquetes contigo. Los que ya tienes siguen igual."
     }
   },
   "invitation": {
@@ -6007,5 +6021,9 @@
       "cta": "escríbenos",
       "message": "Hola, Calico. Quiero que analicen mi caso en la tutoría {id}."
     }
+  },
+  "packageHours": {
+    "between": "{min} a {max} h",
+    "from": "{min} h o más"
   }
 }

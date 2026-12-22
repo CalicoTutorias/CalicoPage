@@ -264,6 +264,16 @@ describe('createManualSession: slot and tutor', () => {
   });
 });
 
+describe('createManualSession: a tutor who does not agree with packages', () => {
+  it('refuses a new package before touching the student', async () => {
+    availabilityRepo.findScheduleByUserId.mockResolvedValue({ timezone: 'America/Bogota', acceptsPackages: false });
+
+    await expect(service.createManualSession(input({ newPackageHours: 6 }))).rejects.toEqual(code('PACKAGE_TUTOR_DECLINED'));
+    expect(userRepo.create).not.toHaveBeenCalled();
+    expect(sessionRepo.createSessionWithParticipant).not.toHaveBeenCalled();
+  });
+});
+
 describe('createManualSession: exceptional slot (agreed with the tutor)', () => {
   it('test_should_book_a_start_outside_the_tutors_availability', async () => {
     await service.createManualSession(input({ startTimestamp: '2026-11-02T20:00:00.000Z', exceptionalSlot: true }));

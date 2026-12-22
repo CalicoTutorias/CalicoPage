@@ -138,6 +138,36 @@ beforeEach(() => {
   });
 });
 
+describe('hours package', () => {
+  const packageSelect = () => screen.getByLabelText('Hours package (optional)');
+
+  it('offers a new package with a tutor who agrees with the discount', async () => {
+    render(<AdminManualSessionsPage />);
+    await chooseCourse();
+    await chooseTutor();
+    fireEvent.change(packageSelect(), { target: { value: 'new' } });
+    fireEvent.change(screen.getByLabelText('Agreed hours'), { target: { value: '9' } });
+    expect(screen.getByText(/20 % off for the student: 10 % from the tutor and 10 % from Calico/)).toBeInTheDocument();
+  });
+
+  it('does not offer it with a tutor who does not, but keeps the package they already have', async () => {
+    AdminService.listManualSessionTutors.mockResolvedValue({
+      success: true, tutors: [{ id: 't1', name: 'Laura Tutora', acceptsPackages: false }],
+    });
+    AdminService.listSessionPackages.mockResolvedValue({ success: true, packages: [{
+      id: 'p1', status: 'ACTIVE', committedHours: 6, usedHours: 2, remainingHours: 4, discountPercent: 15, tutorSharePercent: 50,
+      course: { id: 'c1' }, tutor: { id: 't1' }, student: { email: 'alguien@gmail.com' }, totals: {},
+    }] });
+    render(<AdminManualSessionsPage />);
+    await chooseCourse();
+    await chooseTutor();
+    typeEmail();
+    expect(within(packageSelect()).queryByRole('option', { name: /new package/i })).toBeNull();
+    expect(within(packageSelect()).getByRole('option', { name: /2 of 6 h/ })).toBeInTheDocument();
+    expect(screen.getByText(/doesn't agree with the discount/)).toBeInTheDocument();
+  });
+});
+
 describe('form', () => {
   it('test_should_not_ask_for_a_name_an_amount_or_a_payment_status', async () => {
     render(<AdminManualSessionsPage />);

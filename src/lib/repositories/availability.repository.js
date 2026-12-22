@@ -239,6 +239,7 @@ export async function upsertSchedule(userId, data) {
   if (data.maxHoursPerDay !== undefined)    updateFields.maxHoursPerDay = data.maxHoursPerDay;
   if (data.maxSessionMinutes !== undefined) updateFields.maxSessionMinutes = data.maxSessionMinutes;
   if (data.maxGroupSize !== undefined)      updateFields.maxGroupSize = data.maxGroupSize;
+  if (data.acceptsPackages !== undefined)   updateFields.acceptsPackages = data.acceptsPackages;
   if (data.bufferTime !== undefined)        updateFields.bufferTime = data.bufferTime;
   if (data.calendarSyncId !== undefined)    updateFields.calendarSyncId = data.calendarSyncId;
   if (data.calendarSyncMode !== undefined)  updateFields.calendarSyncMode = data.calendarSyncMode;
@@ -257,6 +258,7 @@ export async function upsertSchedule(userId, data) {
       maxHoursPerDay:    data.maxHoursPerDay ?? 5,
       maxSessionMinutes: data.maxSessionMinutes ?? 120,
       maxGroupSize:      data.maxGroupSize ?? 6,
+      acceptsPackages:   data.acceptsPackages ?? true,
       bufferTime:        data.bufferTime ?? 15,
       calendarSyncId:    data.calendarSyncId ?? null,
       calendarSyncMode:  data.calendarSyncMode ?? 'available',

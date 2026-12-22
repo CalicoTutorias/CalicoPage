@@ -558,7 +558,7 @@ export default function TutorStatistics() {
               : p.noShowPenalty
                 ? t("tutorStats.transactions.noShowPenalty", { rate: rateLabel })
                 : p.discountAbsorber === "SHARED"
-                  ? t("tutorStats.transactions.sharedCoupon", { rate: rateLabel })
+                  ? t(`tutorStats.transactions.${p.fromPackage ? "packageDiscountTutor" : "sharedCoupon"}`, { rate: rateLabel })
                   : p.discountAbsorber === "MIXED"
                     ? t("tutorStats.transactions.packageDiscount", { rate: rateLabel })
                     : rateLabel,

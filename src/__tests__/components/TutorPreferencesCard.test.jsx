@@ -22,7 +22,7 @@ const valueOf = (label) => screen.getByText(label).nextElementSibling;
 it('shows the preferences the tutor saved in Disponibilidad', async () => {
   AvailabilityService.getMySchedule.mockResolvedValue({
     success: true,
-    schedule: { maxSessionMinutes: 90, maxHoursPerDay: 3, maxGroupSize: 4 },
+    schedule: { maxSessionMinutes: 90, maxHoursPerDay: 3, maxGroupSize: 4, acceptsPackages: false },
   });
   render(<TutorPreferencesCard />);
 
@@ -30,6 +30,7 @@ it('shows the preferences the tutor saved in Disponibilidad', async () => {
   expect(valueOf('Duración máxima')).toHaveTextContent('Hasta 1 h 30');
   expect(valueOf('Horas por día')).toHaveTextContent('Hasta 3 h');
   expect(valueOf('Tutorías grupales')).toHaveTextContent('Hasta 4 personas');
+  expect(valueOf('Paquetes de horas')).toHaveTextContent('No estoy de acuerdo');
 });
 
 it('shows the booking defaults to a tutor who never saved preferences', async () => {
@@ -39,6 +40,7 @@ it('shows the booking defaults to a tutor who never saved preferences', async ()
   expect(await screen.findByText('Hasta 2 h')).toBeInTheDocument();
   expect(valueOf('Horas por día')).toHaveTextContent('Hasta 5 h');
   expect(valueOf('Tutorías grupales')).toHaveTextContent('Hasta 6 personas');
+  expect(valueOf('Paquetes de horas')).toHaveTextContent(/^De acuerdo$/);
 });
 
 it('says "Solo individuales" when the tutor takes one person', async () => {

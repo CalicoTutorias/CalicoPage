@@ -31,6 +31,7 @@ import * as notificationService from './notification.service';
 import { completeSession, sessionConfirmedEmailParams } from './session.service';
 import { invalidateAllMetrics } from './admin-metrics.service';
 import { normalizePhoneNumber, normalizeWhatsappTag } from '@/shared/utils/phone';
+import { acceptsPackages } from '@/shared/payments/package-math';
 import { resolveSessionAmount, PricingError } from '../payments/pricing';
 import { buildManualSessionSlots, MANUAL_SLOT_DAYS_AHEAD } from '../availability/manual-session-slots';
 import {
@@ -367,6 +368,12 @@ export async function createManualSession({
 
   const offering = await academicRepository.findTutorCourse(tutorId, courseId);
   if (offering?.status !== 'Approved') throw manualError('COURSE_NOT_OFFERED');
+
+  // A tutor who does not agree with the discount gets no new packages; the
+  // ones they already have go on until their hours are used.
+  if (newPackageHours && !acceptsPackages(await availabilityRepository.findScheduleByUserId(tutorId))) {
+    throw manualError('PACKAGE_TUTOR_DECLINED');
+  }
 
   const start = new Date(startTimestamp);
   const end = new Date(start.getTime() + durationMinutes * 60_000);

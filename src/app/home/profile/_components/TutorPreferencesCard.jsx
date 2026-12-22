@@ -2,12 +2,13 @@
 
 import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Clock, Timer, Users } from 'lucide-react';
+import { ArrowRight, Clock, Layers, Timer, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { AvailabilityService } from '@/app/services/core/AvailabilityService';
 import { maxHoursPerDayOf, maxSessionMinutesOf } from '@/shared/sessions/session-duration';
 import { maxGroupSizeOf } from '@/shared/sessions/group-session';
+import { acceptsPackages } from '@/shared/payments/package-math';
 import routes from '@/routes';
 
 /**
@@ -35,6 +36,7 @@ export default function TutorPreferencesCard({ delay = '0.1s' }) {
         maxSessionMinutes: maxSessionMinutesOf(res.schedule),
         maxHoursPerDay: maxHoursPerDayOf(res.schedule),
         maxGroupSize: maxGroupSizeOf(res.schedule),
+        acceptsPackages: acceptsPackages(res.schedule),
       });
     });
     return () => { active = false; };
@@ -58,6 +60,11 @@ export default function TutorPreferencesCard({ delay = '0.1s' }) {
           value: prefs.maxGroupSize === 1
             ? t('sessionPreferences.group.individualOnly')
             : t('sessionPreferences.group.upTo', { count: prefs.maxGroupSize }),
+        },
+        {
+          icon: Layers,
+          label: t('sessionPreferences.packages.label'),
+          value: t(`sessionPreferences.packages.${prefs.acceptsPackages ? 'agree' : 'disagree'}`),
         },
       ]
     : [];
@@ -86,7 +93,7 @@ export default function TutorPreferencesCard({ delay = '0.1s' }) {
       ) : !prefs ? (
         <p className="text-sm text-gray-400">{t('sessionPreferences.loading')}</p>
       ) : (
-        <dl className="grid gap-3 sm:grid-cols-3">
+        <dl className="grid gap-3 sm:grid-cols-2">
           {rows.map(({ icon: Icon, label, value }) => (
             <div key={label} className="flex items-start gap-2.5 min-w-0">
               <Icon className="w-4 h-4 mt-0.5 flex-shrink-0 text-[var(--calico-blue-tutor)]" aria-hidden="true" />

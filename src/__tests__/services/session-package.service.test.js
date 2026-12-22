@@ -83,7 +83,7 @@ describe('createForBooking', () => {
     const created = await service.createForBooking({
       adminId: 'adm', studentId: 'stu', tutorId: 'tut', courseId: 'ml', hours: 8, durationMinutes: 120,
     });
-    expect(created).toMatchObject({ committedMinutes: 480, discountPercent: 15, tutorSharePercent: 50, createdById: 'adm' });
+    expect(created).toMatchObject({ committedMinutes: 480, discountPercent: 15, tutorSharePercent: 100, createdById: 'adm' });
   });
 
   it('refuses fewer than 3 hours', async () => {

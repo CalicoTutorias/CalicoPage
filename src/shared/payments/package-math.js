@@ -6,8 +6,12 @@
  *
  *   hasta 2 h   → sin descuento (no hay paquete)
  *   3 a 5 h     → 10 % al estudiante; lo pone todo el tutor
- *   6 a 10 h    → 15 % al estudiante; mitad tutor (7,5 %), mitad Calico (7,5 %)
- *   11 h o más  → 20 % al estudiante; mitad tutor (10 %),  mitad Calico (10 %)
+ *   6 a 8 h     → 15 % al estudiante; lo pone todo el tutor
+ *   9 h o más   → 20 % al estudiante; mitad tutor (10 %), mitad Calico (10 %)
+ *
+ * Son los niveles de 2027-1 y valen para paquetes nuevos: cada paquete guarda
+ * el suyo al crearse. El tutor puede no estar de acuerdo con el descuento
+ * (`schedules.accepts_packages`): entonces con él no se crean paquetes.
  *
  * Los porcentajes son sobre el precio de lista de cada tutoría. Después del
  * descuento se cobra la comisión normal de Calico sobre la base del tutor:
@@ -36,10 +40,22 @@ export const PACKAGE_MAX_HOURS = 100;
  * parte del descuento que pone el tutor (100 = todo, 50 = mitad).
  */
 export const PACKAGE_TIERS = Object.freeze([
-  Object.freeze({ minHours: 11, discountPercent: 20, tutorSharePercent: 50 }),
-  Object.freeze({ minHours: 6, discountPercent: 15, tutorSharePercent: 50 }),
+  Object.freeze({ minHours: 9, discountPercent: 20, tutorSharePercent: 50 }),
+  Object.freeze({ minHours: 6, discountPercent: 15, tutorSharePercent: 100 }),
   Object.freeze({ minHours: 3, discountPercent: 10, tutorSharePercent: 100 }),
 ]);
+
+/** Los niveles de menor a mayor, para explicarlos en pantalla (`maxHours` null = sin tope). */
+export const PACKAGE_TIER_RANGES = Object.freeze(
+  PACKAGE_TIERS.map((tier, i) => Object.freeze({
+    ...tier, maxHours: i === 0 ? null : PACKAGE_TIERS[i - 1].minHours - 1,
+  })).reverse(),
+);
+
+/** Si se le pueden crear paquetes a este tutor. Quien nunca guardó preferencias está de acuerdo. */
+export function acceptsPackages(schedule) {
+  return schedule?.acceptsPackages !== false;
+}
 
 const NO_DISCOUNT = Object.freeze({ minHours: 0, discountPercent: 0, tutorSharePercent: 0 });
 

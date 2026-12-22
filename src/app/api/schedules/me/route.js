@@ -22,6 +22,8 @@ const updateScheduleSchema = z.object({
   maxSessionMinutes: z.number().int().refine((m) => SESSION_DURATIONS.includes(m), 'Duración no permitida').optional(),
   // People accepted per session, counting who books (1 = no group sessions).
   maxGroupSize: z.number().int().min(1).max(GROUP_MAX_SIZE).optional(),
+  // Whether they agree with the discount of the hours packages.
+  acceptsPackages: z.boolean().optional(),
   bufferTime: z.number().int().min(0).optional(),
   calendarSyncId: z.string().nullable().optional(),
   calendarSyncMode: z.enum(['available', 'busy']).optional(),
