@@ -2112,7 +2112,7 @@
     },
     "s6": {
       "title": "6. Cancellations and Refunds",
-      "body": "Calico's cancellation and refund policy establishes the following:",
+      "body": "Calico's cancellation and refund policy establishes the following. Sessions booked with an hours package bought on the Platform follow section 7.",
       "items": [
         "If the student cancels 1 hour or more in advance, 95% of what they paid is refunded; the remaining 5% covers the transaction costs.",
         "If the student cancels less than 1 hour in advance, 45% of what they paid is refunded. The tutor gets 40% of the session price, for the time they set aside, and Calico keeps the rest. Once it has started, the session can no longer be canceled.",
@@ -2125,12 +2125,28 @@
       ]
     },
     "s7": {
-      "title": "7. Google Calendar Integration",
+      "title": "7. Hours Packages",
+      "body": "An hours package is several hours of tutoring that the student buys and pays for in advance on the Platform, to book them later. These packages follow these rules:",
+      "items": [
+        "Each package belongs to one student, with one tutor and in one subject, from 3 hours and for individual sessions only. Only the person who bought it can use it, and it cannot be combined with coupons.",
+        "The discount depends on the number of hours and is shown before paying. The price per hour is fixed from the day of the purchase. The tutor bears the discount, in full or for the most part, and may choose not to offer packages.",
+        "Booking a session spends hours of the package, with no new charge. The tutor receives their share for each session, not for the purchase of the package.",
+        "The hours are valid until the end of the semester in which they are bought: June 30 or December 31. If less than 45 days are left until that date at the time of the purchase, they are valid until the end of the following semester. The exact date is shown before paying, and sessions can only be booked for or moved to a time before it.",
+        "Hours not used before that date expire and are not refunded. Calico lets the student know 30 days before if they have hours left.",
+        "If the student cancels a session 1 hour or more in advance, its hours return to the package. If they cancel less than 1 hour in advance or do not come, those hours are spent and the tutor is paid in full.",
+        "If the tutor or Calico cancels the session, or if the tutor does not come, the hours return to the package. The 30% fee of section 6 does not apply in that case, because no money is refunded.",
+        "As long as no hours have been used or booked, the student can give the package back before it expires and 95% of what they paid is refunded; the remaining 5% covers the transaction costs. Once any hour has been used there is no refund, but the student can keep booking the ones they have left.",
+        "If the tutor cannot continue, Calico moves the hours left to another tutor of the same subject, at the same price, or refunds the student 100% of what they paid for them."
+      ],
+      "after": "Packages that Calico agrees directly with the student, without the purchase on the Platform, are paid session by session and follow sections 5 and 6. Nothing above limits the rights that Colombian law gives consumers, including the right of withdrawal where it applies."
+    },
+    "s8": {
+      "title": "8. Google Calendar Integration",
       "body": "Calico integrates with Google Calendar to facilitate availability management and the creation of session events. When a tutor accepts a session, Calico automatically creates the corresponding event in the calendar, including a Google Meet link for the video call. If the session is canceled, the event is marked as canceled. By connecting your Google account, you authorize Calico to create and modify events in your calendar associated exclusively with your tutoring sessions. You may revoke this access at any time from your Google account. Your calendar data is handled in accordance with our Privacy Policy and Google's Terms of Service.",
       "items": []
     },
-    "s8": {
-      "title": "8. Intellectual Property",
+    "s9": {
+      "title": "9. Intellectual Property",
       "body": "All content, trademarks, logos, software, and materials available on the Platform are the property of Calico or their respective owners. It is prohibited to:",
       "items": [
         "Reproduce, distribute, or modify any content without express authorization.",
@@ -2138,8 +2154,8 @@
         "Reverse-engineer or decompile the Platform's software."
       ]
     },
-    "s9": {
-      "title": "9. Limitation of Liability",
+    "s10": {
+      "title": "10. Limitation of Liability",
       "body": "Calico shall not be liable for:",
       "items": [
         "The quality, accuracy, or suitability of the academic content provided by tutors.",
@@ -2148,23 +2164,23 @@
         "Indirect, incidental, or consequential damages arising from use of the Platform."
       ]
     },
-    "s10": {
-      "title": "10. Privacy and Data Protection",
+    "s11": {
+      "title": "11. Privacy and Data Protection",
       "body": "The use of your personal data is governed by our Privacy Policy, which forms an integral part of these Terms. By accepting these Terms, you also accept our Privacy Policy. We recommend that you read it carefully.",
       "items": []
     },
-    "s11": {
-      "title": "11. Changes to the Terms",
+    "s12": {
+      "title": "12. Changes to the Terms",
       "body": "Calico reserves the right to modify these Terms at any time. Changes take effect upon their publication on the Platform. We will notify you of significant changes by email or through a visible notice in the application. Continued use of the Platform after the changes are published constitutes your acceptance of the new terms.",
       "items": []
     },
-    "s12": {
-      "title": "12. Governing Law and Jurisdiction",
+    "s13": {
+      "title": "13. Governing Law and Jurisdiction",
       "body": "These Terms are governed by the laws of the Republic of Colombia. Any dispute arising from the use of the Platform shall be submitted to the jurisdiction of the competent courts of Bogotá, D.C., Colombia, unless mandatory provisions of applicable law require otherwise.",
       "items": []
     },
-    "s13": {
-      "title": "13. Contact",
+    "s14": {
+      "title": "14. Contact",
       "body": "If you have questions, suggestions, or concerns about these Terms and Conditions, you may contact us through:",
       "items": [],
       "emailLabel": "Email:",

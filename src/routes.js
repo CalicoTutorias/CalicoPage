@@ -53,6 +53,8 @@ const routes = {
     // purpose (conversion surface) — only from the footer and the home widget.
     NEWS: "/noticias",
     TERMS_AND_CONDITIONS: "/terms-and-conditions",
+    // Section 7 of the terms (hours packages).
+    TERMS_PACKAGES_ANCHOR: "paquetes",
 
     // Booking page (replaces SessionConfirmationModal). Builder receives the
     // slot snapshot and serializes it to URL search params (refresh-safe).

@@ -21,29 +21,17 @@ function ListItems({ items }) {
   );
 }
 
+/** Sections 1–13 of `termsOfUse`; 14 is the contact one. The packages one is linked from the purchase. */
+const SECTIONS = Array.from({ length: 13 }, (_, i) => `s${i + 1}`);
+const SECTION_IDS = { s7: routes.TERMS_PACKAGES_ANCHOR };
+
 export default function TermsAndConditionsPage() {
   const { t } = useI18n();
-
-  const section = (baseKey) => ({
-    title: t(`termsOfUse.${baseKey}.title`),
-    body: t(`termsOfUse.${baseKey}.body`),
-    items: t(`termsOfUse.${baseKey}.items`),
-    after: t(`termsOfUse.${baseKey}.after`),
-  });
-
-  const s1 = section("s1");
-  const s2 = section("s2");
-  const s3 = section("s3");
-  const s4 = section("s4");
-  const s5 = section("s5");
-  const s6 = section("s6");
-  const s7 = section("s7");
-  const s8 = section("s8");
-  const s9 = section("s9");
-  const s10 = section("s10");
-  const s11 = section("s11");
-  const s12 = section("s12");
-  const s13 = section("s13");
+  // Not every section has every part, and `t` answers a missing key with the key.
+  const part = (path) => {
+    const value = t(path);
+    return value === path ? null : value;
+  };
 
   return (
     <div className={styles.container}>
@@ -59,83 +47,23 @@ export default function TermsAndConditionsPage() {
 
         <Paragraph>{t("termsOfUse.intro")}</Paragraph>
 
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s1.title}</h2>
-          <Paragraph>{s1.body}</Paragraph>
-        </section>
+        {SECTIONS.map((key) => (
+          <section key={key} id={SECTION_IDS[key]} className={`${styles.section} scroll-mt-24`}>
+            <h2 className={styles.sectionTitle}>{t(`termsOfUse.${key}.title`)}</h2>
+            <Paragraph>{part(`termsOfUse.${key}.body`)}</Paragraph>
+            <ListItems items={part(`termsOfUse.${key}.items`)} />
+            <Paragraph>{part(`termsOfUse.${key}.after`)}</Paragraph>
+          </section>
+        ))}
 
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s2.title}</h2>
-          <Paragraph>{s2.body}</Paragraph>
-          <ListItems items={s2.items} />
-          <Paragraph>{s2.after}</Paragraph>
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s3.title}</h2>
-          <Paragraph>{s3.body}</Paragraph>
-          <ListItems items={s3.items} />
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s4.title}</h2>
-          <Paragraph>{s4.body}</Paragraph>
-          <ListItems items={s4.items} />
-          <Paragraph>{s4.after}</Paragraph>
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s5.title}</h2>
-          <Paragraph>{s5.body}</Paragraph>
-          <ListItems items={s5.items} />
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s6.title}</h2>
-          <Paragraph>{s6.body}</Paragraph>
-          <ListItems items={s6.items} />
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s7.title}</h2>
-          <Paragraph>{s7.body}</Paragraph>
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s8.title}</h2>
-          <Paragraph>{s8.body}</Paragraph>
-          <ListItems items={s8.items} />
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s9.title}</h2>
-          <Paragraph>{s9.body}</Paragraph>
-          <ListItems items={s9.items} />
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s10.title}</h2>
-          <Paragraph>{s10.body}</Paragraph>
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s11.title}</h2>
-          <Paragraph>{s11.body}</Paragraph>
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s12.title}</h2>
-          <Paragraph>{s12.body}</Paragraph>
-        </section>
-
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{s13.title}</h2>
-          <Paragraph>{s13.body}</Paragraph>
+          <h2 className={styles.sectionTitle}>{t("termsOfUse.s14.title")}</h2>
+          <Paragraph>{t("termsOfUse.s14.body")}</Paragraph>
           <ul className={styles.list}>
             <li>
-              <strong>{t("termsOfUse.s13.emailLabel")}</strong>{" "}
-              <a href={`mailto:${t("termsOfUse.s13.email")}`} className={styles.link}>
-                {t("termsOfUse.s13.email")}
+              <strong>{t("termsOfUse.s14.emailLabel")}</strong>{" "}
+              <a href={`mailto:${t("termsOfUse.s14.email")}`} className={styles.link}>
+                {t("termsOfUse.s14.email")}
               </a>
             </li>
           </ul>

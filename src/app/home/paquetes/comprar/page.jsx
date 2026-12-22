@@ -204,7 +204,7 @@ function BuyForm({ options, asksFor }) {
             <input type="checkbox" className="mt-1" checked={accepted} disabled={locked} onChange={(e) => setAccepted(e.target.checked)} />
             <span>
               {t('packages.buy.terms')}{' '}
-              <Link href={routes.TERMS_AND_CONDITIONS} target="_blank" className="underline underline-offset-2">{t('packages.buy.termsLink')}</Link>
+              <Link href={`${routes.TERMS_AND_CONDITIONS}#${routes.TERMS_PACKAGES_ANCHOR}`} target="_blank" className="underline underline-offset-2">{t('packages.buy.termsLink')}</Link>
             </span>
           </label>
 

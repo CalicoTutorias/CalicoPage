@@ -2295,7 +2295,7 @@
     },
     "s6": {
       "title": "6. Cancelaciones y Reembolsos",
-      "body": "La política de cancelaciones y reembolsos de Calico establece lo siguiente:",
+      "body": "La política de cancelaciones y reembolsos de Calico establece lo siguiente. Las sesiones agendadas con un paquete de horas comprado en la Plataforma siguen la sección 7.",
       "items": [
         "Si el estudiante cancela con 1 hora o más de anticipación, se le reembolsa el 95 % de lo que pagó; el 5 % restante cubre los costos de la transacción.",
         "Si el estudiante cancela con menos de 1 hora de anticipación, se le reembolsa el 45 % de lo que pagó. Al tutor le corresponde el 40 % del precio de la sesión, por el tiempo que reservó, y Calico conserva el resto. Una vez iniciada, la sesión no se puede cancelar.",
@@ -2308,12 +2308,28 @@
       ]
     },
     "s7": {
-      "title": "7. Integración con Google Calendar",
+      "title": "7. Paquetes de Horas",
+      "body": "Un paquete de horas son varias horas de tutoría que el estudiante compra y paga por adelantado en la Plataforma, para agendarlas después. Estos paquetes siguen estas reglas:",
+      "items": [
+        "Cada paquete es de un estudiante con un tutor y en una materia, desde 3 horas y solo para sesiones individuales. Solo lo puede usar quien lo compró y no se combina con cupones.",
+        "El descuento depende del número de horas y se muestra antes de pagar. El precio por hora queda fijo desde el día de la compra. El tutor asume el descuento, en todo o en su mayor parte, y puede decidir no ofrecer paquetes.",
+        "Al agendar una sesión se gastan horas del paquete, sin un nuevo cobro. El tutor recibe su parte por cada sesión, no por la compra del paquete.",
+        "Las horas sirven hasta el final del semestre en que se compran: el 30 de junio o el 31 de diciembre. Si en el momento de la compra faltan menos de 45 días para esa fecha, sirven hasta el final del semestre siguiente. La fecha exacta se muestra antes de pagar, y las sesiones solo se pueden agendar o mover a un horario anterior a ella.",
+        "Las horas que no se usen antes de esa fecha se vencen y no se reembolsan. Calico le avisa al estudiante 30 días antes si le quedan horas.",
+        "Si el estudiante cancela una sesión con 1 hora o más de anticipación, sus horas vuelven al paquete. Si cancela con menos de 1 hora o no llega, esas horas se gastan y el tutor recibe su pago completo.",
+        "Si el tutor o Calico cancelan la sesión, o si el tutor no llega, las horas vuelven al paquete. En ese caso no aplica la comisión del 30 % de la sección 6, porque no se reembolsa dinero.",
+        "Mientras no tenga horas usadas ni agendadas, el estudiante puede devolver el paquete antes de que venza y se le reembolsa el 95 % de lo que pagó; el 5 % restante cubre los costos de la transacción. Después de usar alguna hora no hay reembolso, pero puede seguir agendando las que le queden.",
+        "Si el tutor no puede continuar, Calico pasa las horas que queden a otro tutor de la misma materia, al mismo precio, o le reembolsa al estudiante el 100 % de lo que pagó por ellas."
+      ],
+      "after": "Los paquetes que Calico acuerda directamente con el estudiante, sin la compra en la Plataforma, se pagan sesión por sesión y siguen las secciones 5 y 6. Nada de lo anterior limita los derechos que la ley colombiana les da a los consumidores, incluido el derecho de retracto cuando aplique."
+    },
+    "s8": {
+      "title": "8. Integración con Google Calendar",
       "body": "Calico se integra con Google Calendar para facilitar la gestión de disponibilidad y la creación de eventos de sesión. Cuando un tutor acepta una sesión, Calico crea automáticamente el evento correspondiente en el calendario, incluyendo un enlace de Google Meet para la videollamada. Si la sesión se cancela, el evento se marca como cancelado. Al conectar tu cuenta de Google, autorizas a Calico a crear y modificar eventos en tu calendario asociados exclusivamente a tus sesiones de tutoría. Puedes revocar este acceso en cualquier momento desde tu cuenta de Google. Los datos de tu calendario son tratados conforme a nuestra Política de Privacidad y a los Términos de Servicio de Google.",
       "items": []
     },
-    "s8": {
-      "title": "8. Propiedad Intelectual",
+    "s9": {
+      "title": "9. Propiedad Intelectual",
       "body": "Todos los contenidos, marcas, logotipos, software y materiales disponibles en la Plataforma son propiedad de Calico o de sus respectivos titulares. Queda prohibido:",
       "items": [
         "Reproducir, distribuir o modificar cualquier contenido sin autorización expresa.",
@@ -2321,8 +2337,8 @@
         "Realizar ingeniería inversa o descompilar el software de la Plataforma."
       ]
     },
-    "s9": {
-      "title": "9. Limitación de Responsabilidad",
+    "s10": {
+      "title": "10. Limitación de Responsabilidad",
       "body": "Calico no será responsable por:",
       "items": [
         "La calidad, exactitud o idoneidad del contenido académico impartido por los tutores.",
@@ -2331,23 +2347,23 @@
         "Daños indirectos, incidentales o consecuentes que surjan del uso de la Plataforma."
       ]
     },
-    "s10": {
-      "title": "10. Privacidad y Protección de Datos",
+    "s11": {
+      "title": "11. Privacidad y Protección de Datos",
       "body": "El uso de tus datos personales se rige por nuestra Política de Privacidad, la cual forma parte integral de estos Términos. Al aceptar estos Términos, también aceptas nuestra Política de Privacidad. Te recomendamos leerla detenidamente.",
       "items": []
     },
-    "s11": {
-      "title": "11. Modificaciones a los Términos",
+    "s12": {
+      "title": "12. Modificaciones a los Términos",
       "body": "Calico se reserva el derecho de modificar estos Términos en cualquier momento. Los cambios entrarán en vigor a partir de su publicación en la Plataforma. Te notificaremos sobre cambios significativos mediante correo electrónico o un aviso visible en la aplicación. El uso continuado de la Plataforma tras la publicación de los cambios constituye tu aceptación de los nuevos términos.",
       "items": []
     },
-    "s12": {
-      "title": "12. Ley Aplicable y Jurisdicción",
+    "s13": {
+      "title": "13. Ley Aplicable y Jurisdicción",
       "body": "Estos Términos se rigen por las leyes de la República de Colombia. Cualquier disputa derivada del uso de la Plataforma será sometida a la jurisdicción de los tribunales competentes de Bogotá, D.C., Colombia, salvo que la normativa aplicable establezca otra jurisdicción de manera imperativa.",
       "items": []
     },
-    "s13": {
-      "title": "13. Contacto",
+    "s14": {
+      "title": "14. Contacto",
       "body": "Si tienes preguntas, sugerencias o inquietudes sobre estos Términos y Condiciones, puedes comunicarte con nosotros a través de:",
       "items": [],
       "emailLabel": "Correo electrónico:",
