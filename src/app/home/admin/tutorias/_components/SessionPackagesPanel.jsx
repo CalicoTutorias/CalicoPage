@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminService } from '../../../../services/core/AdminService';
 import { useI18n } from '../../../../../lib/i18n';
+import { discountSplit } from '@/shared/payments/package-math';
 import { CARD, CHIP, ERROR_BOX, HINT, INK, MUTED, TABLE_WRAP, TD, TH, TONE, TR } from '../../eventos/_components/ui';
 import { errorKey } from './errors';
 
@@ -67,8 +68,7 @@ export default function SessionPackagesPanel({ refreshToken, onChanged }) {
     ? 'admin.manualSessions.packages.tierTutor'
     : 'admin.manualSessions.packages.tierShared', {
     percent: pkg.discountPercent,
-    tutorPercent: (pkg.discountPercent * pkg.tutorSharePercent) / 100,
-    calicoPercent: (pkg.discountPercent * (100 - pkg.tutorSharePercent)) / 100,
+    ...discountSplit(pkg),
   });
 
   return (

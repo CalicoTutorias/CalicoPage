@@ -48,6 +48,7 @@ function usedMinutesOf(pkg) {
 
 function settlementOf(pkg) {
   return packageSettlement({
+    committedMinutes: pkg.committedMinutes,
     discountPercent: Number(pkg.discountPercent),
     payments: activePayments(pkg).map((p) => ({
       originalAmount: Number(p.originalAmount ?? p.amount),

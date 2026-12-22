@@ -24,7 +24,7 @@ import {
 } from '@/shared/sessions/session-duration';
 import { GROUP_MAX_SIZE, GROUP_SURCHARGE_RATE, maxGroupSizeOf } from '@/shared/sessions/group-session';
 import { GROUP_SURCHARGE_TUTOR_SHARE } from '@/shared/payments/fees';
-import { PACKAGE_MIN_HOURS, PACKAGE_TIER_RANGES, acceptsPackages } from '@/shared/payments/package-math';
+import { PACKAGE_MIN_HOURS, PACKAGE_TIER_RANGES, acceptsPackages, discountSplit } from '@/shared/payments/package-math';
 
 const GROUP_SIZES = Array.from({ length: GROUP_MAX_SIZE }, (_, i) => i + 1);
 
@@ -178,6 +178,7 @@ export default function SessionPreferencesCard({ className = '' }) {
                   {t(`sessionPreferences.packages.${range.tutorSharePercent >= 100 ? 'tierTutor' : 'tierShared'}`, {
                     hours: t(`packageHours.${range.maxHours ? 'between' : 'from'}`, { min: range.minHours, max: range.maxHours }),
                     percent: range.discountPercent,
+                    ...discountSplit(range),
                   })}
                 </li>
               ))}

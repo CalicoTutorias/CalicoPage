@@ -3144,7 +3144,7 @@
         "continueDone": "Book the rest later",
         "couponDisabled": "A coupon cannot be used with a package.",
         "rangeTutor": "{hours}, {percent}% (the tutor covers it)",
-        "rangeShared": "{hours}, {percent}% (half tutor, half Calico)",
+        "rangeShared": "{hours}, {percent}% ({tutorPercent}% the tutor, {calicoPercent}% Calico)",
         "tutorDeclines": "This tutor doesn't agree with the discount, so no new packages can be created with them."
       },
       "packages": {
@@ -5772,7 +5772,7 @@
       "disagree": "I don't agree",
       "hint": "When a student agrees on {min} hours or more with you in one course, they pay less per hour:",
       "tierTutor": "{hours}: {percent}% off, covered by you.",
-      "tierShared": "{hours}: {percent}% off, half you and half Calico.",
+      "tierShared": "{hours}: {percent}% off, {tutorPercent}% covered by you and {calicoPercent}% by Calico.",
       "disagreeHint": "If you don't agree, we won't offer packages with you. The ones you already have stay the same."
     }
   },

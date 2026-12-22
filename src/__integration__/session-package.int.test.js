@@ -51,8 +51,8 @@ it.each([
   [5, 10, 100, 40500, 40500, 32400],
   [6, 15, 100, 38250, 38250, 30600],
   [8, 15, 100, 38250, 38250, 30600],
-  [9, 20, 50, 36000, 40500, 32400],
-  [12, 20, 50, 36000, 40500, 32400],
+  [11, 15, 100, 38250, 38250, 30600],
+  [12, 20, 75, 36000, 38250, 30600],
 ])('%i h: %i %% off, %i %% of it from the tutor', async (hours, percent, share, pays, base, owed) => {
   const ctx = await setup();
   await ctx.book({ newPackageHours: hours });

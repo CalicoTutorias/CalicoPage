@@ -146,8 +146,8 @@ describe('hours package', () => {
     await chooseCourse();
     await chooseTutor();
     fireEvent.change(packageSelect(), { target: { value: 'new' } });
-    fireEvent.change(screen.getByLabelText('Agreed hours'), { target: { value: '9' } });
-    expect(screen.getByText(/20 % off for the student: 10 % from the tutor and 10 % from Calico/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Agreed hours'), { target: { value: '12' } });
+    expect(screen.getByText(/20 % off for the student: 15 % from the tutor and 5 % from Calico/)).toBeInTheDocument();
   });
 
   it('does not offer it with a tutor who does not, but keeps the package they already have', async () => {

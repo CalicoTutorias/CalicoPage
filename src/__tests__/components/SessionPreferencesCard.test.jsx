@@ -20,8 +20,8 @@ it('says who puts each discount, and agrees by default', async () => {
   render(<SessionPreferencesCard />);
 
   expect(await screen.findByText('3 a 5 h: 10 % de descuento, lo pones tú.')).toBeInTheDocument();
-  expect(screen.getByText('6 a 8 h: 15 % de descuento, lo pones tú.')).toBeInTheDocument();
-  expect(screen.getByText('9 h o más: 20 % de descuento, mitad tú y mitad Calico.')).toBeInTheDocument();
+  expect(screen.getByText('6 a 11 h: 15 % de descuento, lo pones tú.')).toBeInTheDocument();
+  expect(screen.getByText('12 h o más: 20 % de descuento, 15 % lo pones tú y 5 % Calico.')).toBeInTheDocument();
   expect(button('De acuerdo')).toHaveAttribute('aria-pressed', 'true');
   expect(button('Guardar')).toBeDisabled();
 });

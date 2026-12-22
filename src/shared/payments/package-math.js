@@ -6,8 +6,8 @@
  *
  *   hasta 2 h   → sin descuento (no hay paquete)
  *   3 a 5 h     → 10 % al estudiante; lo pone todo el tutor
- *   6 a 8 h     → 15 % al estudiante; lo pone todo el tutor
- *   9 h o más   → 20 % al estudiante; mitad tutor (10 %), mitad Calico (10 %)
+ *   6 a 11 h    → 15 % al estudiante; lo pone todo el tutor
+ *   12 h o más  → 20 % al estudiante; 15 % el tutor y 5 % Calico
  *
  * Son los niveles de 2027-1 y valen para paquetes nuevos: cada paquete guarda
  * el suyo al crearse. El tutor puede no estar de acuerdo con el descuento
@@ -37,10 +37,11 @@ export const PACKAGE_MAX_HOURS = 100;
 
 /**
  * Niveles de mayor a menor. `minHours` incluido. `tutorSharePercent` es la
- * parte del descuento que pone el tutor (100 = todo, 50 = mitad).
+ * parte del descuento que pone el tutor (100 = todo). Con 75 % del 20 %, el
+ * tutor recibe por hora lo mismo que en el nivel de 15 %.
  */
 export const PACKAGE_TIERS = Object.freeze([
-  Object.freeze({ minHours: 9, discountPercent: 20, tutorSharePercent: 50 }),
+  Object.freeze({ minHours: 12, discountPercent: 20, tutorSharePercent: 75 }),
   Object.freeze({ minHours: 6, discountPercent: 15, tutorSharePercent: 100 }),
   Object.freeze({ minHours: 3, discountPercent: 10, tutorSharePercent: 100 }),
 ]);
@@ -51,6 +52,12 @@ export const PACKAGE_TIER_RANGES = Object.freeze(
     ...tier, maxHours: i === 0 ? null : PACKAGE_TIERS[i - 1].minHours - 1,
   })).reverse(),
 );
+
+/** Los puntos del descuento que pone cada uno: 20 % con 75 % del tutor → 15 y 5. */
+export function discountSplit({ discountPercent, tutorSharePercent }) {
+  const tutorPercent = (Number(discountPercent) * Number(tutorSharePercent)) / 100;
+  return { tutorPercent, calicoPercent: Number(discountPercent) - tutorPercent };
+}
 
 /** Si se le pueden crear paquetes a este tutor. Quien nunca guardó preferencias está de acuerdo. */
 export function acceptsPackages(schedule) {
@@ -106,16 +113,18 @@ export function packagePricing({ originalAmount, discountPercent, tutorSharePerc
 }
 
 /**
- * Lo que el estudiante debe devolver al cerrar un paquete.
+ * Lo que el estudiante debe devolver al cerrar un paquete. Con todas las horas
+ * acordadas tomadas no debe nada, aunque los niveles hayan cambiado después de
+ * crear el paquete.
  *
- * @param {{ discountPercent: number, payments: Array<{ originalAmount, discountAmount, minutes }> }} args
+ * @param {{ committedMinutes?: number, discountPercent: number, payments: Array<{ originalAmount, discountAmount, minutes }> }} args
  *   `payments`: las tutorías del paquete que sí se tomaron (sin canceladas).
  * @returns {{ usedMinutes, actualTier, settlementAmount }}
  */
-export function packageSettlement({ discountPercent, payments = [] }) {
+export function packageSettlement({ committedMinutes = Infinity, discountPercent, payments = [] }) {
   const usedMinutes = payments.reduce((acc, p) => acc + Math.max(0, toInt(p.minutes)), 0);
   const actualTier = tierForMinutes(usedMinutes);
-  if (actualTier.discountPercent >= Number(discountPercent)) {
+  if (usedMinutes >= committedMinutes || actualTier.discountPercent >= Number(discountPercent)) {
     return { usedMinutes, actualTier, settlementAmount: 0 };
   }
   const settlementAmount = payments.reduce((acc, p) => {

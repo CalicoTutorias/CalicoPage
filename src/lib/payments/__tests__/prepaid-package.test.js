@@ -42,7 +42,8 @@ describe('prepaidPurchase', () => {
     [5, 10, 100, 202_500],
     [6, 15, 100, 229_500],
     [8, 15, 100, 306_000],
-    [9, 20, 50, 324_000],
+    [11, 15, 100, 420_750],
+    [12, 20, 75, 432_000],
   ])('%i h → %i %% off (tutor puts %i %%), charges %i', (hours, discountPercent, tutorSharePercent, amount) => {
     expect(prepaidPurchase({ pricePerHour: PRICE, hours })).toMatchObject({
       hours, committedMinutes: hours * 60, pricePerHour: PRICE, discountPercent, tutorSharePercent, amount,
@@ -114,10 +115,10 @@ describe('prepaidSessionPricing', () => {
     });
   });
 
-  it('9 h: one hour costs 36 000 and leaves the tutor 32 400 (Calico puts half the discount)', () => {
-    const pkg = prepaidPurchase({ pricePerHour: PRICE, hours: 9 });
+  it('12 h: one hour costs 36 000 and leaves the tutor 30 600, as in 8 h (Calico puts 5 of the 20 points)', () => {
+    const pkg = prepaidPurchase({ pricePerHour: PRICE, hours: 12 });
     const pricing = prepaidSessionPricing(pkg, [], 60);
-    expect(pricing).toMatchObject({ amount: 36_000, tutorPayoutBase: 40_500, tutorPayoutAmount: 32_400 });
+    expect(pricing).toMatchObject({ amount: 36_000, tutorPayoutBase: 38_250, tutorPayoutAmount: 30_600 });
     expect(paymentBreakdown(pricing).discountAbsorber).toBe('MIXED');
   });
 

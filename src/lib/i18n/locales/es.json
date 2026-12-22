@@ -3144,7 +3144,7 @@
         "continueDone": "Agendar el resto después",
         "couponDisabled": "Con un paquete no se puede usar cupón.",
         "rangeTutor": "{hours}, {percent} % (lo pone el tutor)",
-        "rangeShared": "{hours}, {percent} % (mitad tutor, mitad Calico)",
+        "rangeShared": "{hours}, {percent} % ({tutorPercent} % el tutor, {calicoPercent} % Calico)",
         "tutorDeclines": "Este tutor no está de acuerdo con el descuento, así que no se le pueden crear paquetes nuevos."
       },
       "packages": {
@@ -5772,7 +5772,7 @@
       "disagree": "No estoy de acuerdo",
       "hint": "Cuando un estudiante acuerda {min} horas o más contigo en una materia, paga menos por hora:",
       "tierTutor": "{hours}: {percent} % de descuento, lo pones tú.",
-      "tierShared": "{hours}: {percent} % de descuento, mitad tú y mitad Calico.",
+      "tierShared": "{hours}: {percent} % de descuento, {tutorPercent} % lo pones tú y {calicoPercent} % Calico.",
       "disagreeHint": "Si no estás de acuerdo, no ofrecemos paquetes contigo. Los que ya tienes siguen igual."
     }
   },

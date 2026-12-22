@@ -5,7 +5,7 @@ import { CheckCircle2, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { computeSessionAmount } from '@/shared/payments/session-amount';
 import {
-  PACKAGE_MAX_HOURS, PACKAGE_MIN_HOURS, PACKAGE_TIER_RANGES, isValidPackageHours, packagePricing, tierForHours,
+  PACKAGE_MAX_HOURS, PACKAGE_MIN_HOURS, PACKAGE_TIER_RANGES, discountSplit, isValidPackageHours, packagePricing, tierForHours,
 } from '@/shared/payments/package-math';
 import { SESSION_DURATIONS } from '@/shared/sessions/session-duration';
 import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/shared/utils/event-format';
@@ -743,6 +743,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
                 {
                   hours: t(`packageHours.${range.maxHours ? 'between' : 'from'}`, { min: range.minHours, max: range.maxHours }),
                   percent: range.discountPercent,
+                  ...discountSplit(range),
                 },
               )).join('; '),
             })}
@@ -759,8 +760,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
                   ? 'admin.manualSessions.package.tierTutor'
                   : 'admin.manualSessions.package.tierShared', {
                   percent: tier.discountPercent,
-                  tutorPercent: (tier.discountPercent * tier.tutorSharePercent) / 100,
-                  calicoPercent: (tier.discountPercent * (100 - tier.tutorSharePercent)) / 100,
+                  ...discountSplit(tier),
                 })}
               </p>
               {chosenPackage && (

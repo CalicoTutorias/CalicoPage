@@ -3,6 +3,7 @@ import {
   packagePricing,
   PACKAGE_TIER_RANGES,
   acceptsPackages,
+  discountSplit,
   packageSettlement,
   tierForHours,
   tierForMinutes,
@@ -17,9 +18,9 @@ describe('tierForHours', () => {
     [5, 10, 100],
     [6, 15, 100],
     [8, 15, 100],
-    [9, 20, 50],
-    [12, 20, 50],
-    [40, 20, 50],
+    [11, 15, 100],
+    [12, 20, 75],
+    [40, 20, 75],
   ])('%i h → %i %% (tutor %i %% of it)', (hours, discountPercent, tutorSharePercent) => {
     expect(tierForHours(hours)).toMatchObject({ discountPercent, tutorSharePercent });
   });
@@ -27,7 +28,8 @@ describe('tierForHours', () => {
   it('counts fractional hours from minutes (5 h 30 min stays in the 10 % tier)', () => {
     expect(tierForMinutes(330).discountPercent).toBe(10);
     expect(tierForMinutes(360).discountPercent).toBe(15);
-    expect(tierForMinutes(539).discountPercent).toBe(15);
+    expect(tierForMinutes(719).discountPercent).toBe(15);
+    expect(tierForMinutes(720).discountPercent).toBe(20);
   });
 });
 
@@ -50,7 +52,7 @@ describe('packagePricing', () => {
     expect(tutorPayout(p.tutorPayoutBase)).toBeCloseTo(79_200); // 80 % since 2027-1
   });
 
-  it('6–8 h: 15 % off, all of it from the tutor', () => {
+  it('6–11 h: 15 % off, all of it from the tutor', () => {
     const p = packagePricing({ originalAmount: LIST, ...tierForHours(8) });
     expect(p).toMatchObject({
       finalAmount: 93_500, discountAmount: 16_500, tutorPayoutBase: 93_500, tutorDiscount: 16_500, calicoDiscount: 0,
@@ -61,12 +63,13 @@ describe('packagePricing', () => {
     expect(b.discountAbsorber).toBe('SHARED');
   });
 
-  it('9 h or more: 20 % off, 10 % tutor and 10 % Calico', () => {
-    const p = packagePricing({ originalAmount: LIST, ...tierForHours(9) });
-    expect(p).toMatchObject({ finalAmount: 88_000, tutorPayoutBase: 99_000, tutorDiscount: 11_000, calicoDiscount: 11_000 });
+  it('12 h or more: 20 % off, 15 % tutor and 5 % Calico; the tutor gets the same as at 15 %', () => {
+    const p = packagePricing({ originalAmount: LIST, ...tierForHours(12) });
+    expect(p).toMatchObject({ finalAmount: 88_000, tutorPayoutBase: 93_500, tutorDiscount: 16_500, calicoDiscount: 5_500 });
+    expect(p.tutorPayoutBase).toBe(packagePricing({ originalAmount: LIST, ...tierForHours(8) }).tutorPayoutBase);
     const agg = aggregateFinancials([{ ...p, amount: p.finalAmount, viaWompi: false }]);
-    expect(agg.calicoNet).toBeCloseTo(8_800); // 88 000 − 80 % of 99 000
-    expect(agg.discountCalico).toBeCloseTo(11_000);
+    expect(agg.calicoNet).toBeCloseTo(13_200); // 88 000 − 80 % of 93 500
+    expect(agg.discountCalico).toBeCloseTo(5_500);
     expect(paymentBreakdown({ ...p, amount: p.finalAmount, viaWompi: false }).discountAbsorber).toBe('MIXED');
   });
 
@@ -104,12 +107,25 @@ describe('packageSettlement', () => {
     const r = packageSettlement({ discountPercent: 15, payments: [session(t8)] });
     expect(r.settlementAmount).toBe(16_500);
   });
+
+  it('a 9 h package created at 20 % owes nothing once its 9 h are taken, though 9 h is 15 % today', () => {
+    const old = packagePricing({ originalAmount: 55_000, discountPercent: 20, tutorSharePercent: 50 });
+    const payments = Array.from({ length: 9 }, () => ({ ...old, minutes: 60 }));
+    expect(packageSettlement({ committedMinutes: 540, discountPercent: 20, payments }).settlementAmount).toBe(0);
+    expect(packageSettlement({ committedMinutes: 540, discountPercent: 20, payments: payments.slice(1) }).settlementAmount).toBe(22_000);
+  });
 });
 
 it('explains the tiers from fewer to more hours, with no gaps', () => {
   expect(PACKAGE_TIER_RANGES.map((r) => [r.minHours, r.maxHours, r.discountPercent, r.tutorSharePercent])).toEqual([
-    [3, 5, 10, 100], [6, 8, 15, 100], [9, null, 20, 50],
+    [3, 5, 10, 100], [6, 11, 15, 100], [12, null, 20, 75],
   ]);
+});
+
+it('says how many points each one puts', () => {
+  expect(discountSplit(tierForHours(8))).toEqual({ tutorPercent: 15, calicoPercent: 0 });
+  expect(discountSplit(tierForHours(12))).toEqual({ tutorPercent: 15, calicoPercent: 5 });
+  expect(discountSplit({ discountPercent: '15.00', tutorSharePercent: '50.00' })).toEqual({ tutorPercent: 7.5, calicoPercent: 7.5 });
 });
 
 it('a tutor agrees with packages unless they said no', () => {

@@ -473,14 +473,14 @@ Registering creates the session as accepted with its Meet link and emails the li
 |---|---|---|
 | up to 2 | none (no package) | — |
 | 3–5 | 10 % | all the tutor |
-| 6–8 | 15 % | all the tutor |
-| 9 or more | 20 % | 10 % tutor, 10 % Calico |
+| 6–11 | 15 % | all the tutor |
+| 12 or more | 20 % | 15 % tutor, 5 % Calico |
 
 These are the 2027-1 tiers. Each package stores its own when it is created, so earlier ones (6–10 h: 15 %, half each) keep theirs.
 
 **A tutor who does not agree:** in Disponibilidad, next to their other booking preferences, the tutor reads the three tiers and picks "De acuerdo" (default) or "No estoy de acuerdo"; their profile shows the choice. With a tutor who does not agree the form does not offer "Crear paquete nuevo" and says why, and the server refuses it too. The packages they already have go on until their hours are used.
 
-Calico's commission (20 % since 2027-1) applies afterwards on the tutor's base (list − the tutor's part of the discount). Wompi, 4x1000 and IVA do not change. A session cannot exceed the hours left, and a package cannot be combined with a coupon. Sessions are added as they get a schedule; canceled ones do not use hours. **Closing** a package records the hours taken: if they fall into a lower tier (e.g. 8 agreed, 4 taken → 10 %), the student owes back the difference in discount, recorded in Finanzas as other income once paid; the tutor payout does not change. 8 agreed and 6 taken stays in the 15 % tier and owes nothing.
+Calico's commission (20 % since 2027-1) applies afterwards on the tutor's base (list − the tutor's part of the discount). Wompi, 4x1000 and IVA do not change. A session cannot exceed the hours left, and a package cannot be combined with a coupon. Sessions are added as they get a schedule; canceled ones do not use hours. **Closing** a package records the hours taken: if they fall into a lower tier (e.g. 8 agreed, 4 taken → 10 %), the student owes back the difference in discount, recorded in Finanzas as other income once paid; the tutor payout does not change. 8 agreed and 6 taken stays in the 15 % tier and owes nothing, and neither does a package whose agreed hours were all taken, whatever the tiers are by then.
 
 The student pays outside the platform once the session is over, so the payment starts **pending**. The list below the form shows every manual session; uploading the screenshot of the payment (PNG, JPG or WebP, up to 10 MB) moves it to **paid** and a session that already ended to **Completed**, and only then does it count as revenue and credit the tutor. There is no other way to mark it paid. A paid session offers "Ver comprobante"; a canceled one does not take a proof. Each row also opens the session's study material (see 2.3.1).
 
