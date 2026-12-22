@@ -147,12 +147,6 @@ y añadir los hosts `*.ingest.*.sentry.io` a `connect-src`.
 
 **Fix:** decide one definition (store the tutor's share, or keep the base and always read `tutorOwedFor()` when displaying) and remove one of the two increment paths.
 
-### Two cancellation implementations with different money semantics
-
-**What:** `session.service.cancelSession` decrements `totalEarning`/`numSessions`; `PUT /api/sessions/[id]/cancel` (the route the UI actually calls) does not. `session.repository.updateSessionCancellation` writes a `refundAmount` column that does not exist (dead, would throw). Refund amounts live only in the admin email (`ORIGINAL_AMOUNT` = charged amount).
-
-**Fix:** route the cancel endpoint through the service, drop the dead repository method, and persist the refunded amount if refunds are to be reconciled.
-
 ### Coupon use is not released when a paid session is cancelled
 
 **What:** a `CouponRedemption` stays `APPROVED` after the session is cancelled/refunded, so it keeps counting against `maxRedemptions` and `perUserLimit`. Deliberate v1 scope.

@@ -11,9 +11,9 @@ Responde tres preguntas que el dashboard no respondía: **cuánta plata tiene Ca
 | Movimiento | Plata real que entra (`IN`) o sale (`OUT`) de una cuenta (`ledger_entries`). Solo se agrega: un trigger rechaza `UPDATE`/`DELETE`; se corrige con un `REVERSAL`. |
 | Caja | Saldo inicial + entradas − salidas, por cuenta. |
 | Por pagar | Lo devengado a tutores (sesiones ya ocurridas + repasos realizados) − lo transferido. |
-| Comprometido | 85 % de tutorías pagadas que aún no ocurren + devoluciones de repasos pendientes. |
+| Comprometido | Lo que les toca a los tutores de tutorías pagadas que aún no ocurren (`tutor_payout_amount`) + devoluciones pendientes de tutorías y repasos. |
 | Disponible | Caja − por pagar − comprometido. |
-| Ganancia | Sesiones y repasos **cuando ocurren** (`fees.js`, `event-earnings.js`) − 4x1000 − gastos + otros ingresos ± ajustes. |
+| Ganancia | Sesiones y repasos **cuando ocurren** (`fees.js`, `event-earnings.js`) + lo que queda de tutorías canceladas − 4x1000 − gastos + otros ingresos ± ajustes. |
 
 ## Movimientos automáticos (proyectados)
 
@@ -35,6 +35,13 @@ Solo entran hechos con fecha ≥ corte. Los cursos de prueba (`TEST123`) entran 
 ## Movimientos manuales
 
 `OPENING_BALANCE` (fechado en el corte), `EXPENSE` (con categoría), `OTHER_INCOME` (un aporte de capital se marca fuera de ganancia), `TRANSFER` (par OUT/IN con `transfer_group_id`), `ADJUSTMENT` (con motivo). El comprobante de un movimiento manual es opcional (decisión de Felipe, 2026-12-08); si se adjunta, el servidor lo verifica igual.
+
+## Tutorías canceladas
+
+- **Con regla** (`sessions.cancellation_rule`, desde 2027-1): cuentan **el día de la cancelación**. Ganancia = cobrado − devolución − parte del tutor (`canceledKept`) − comisión de Wompi. Ejemplo de 45.000 en la última hora: 45.000 − 20.250 − 18.000 = 6.750, menos 2.252 de Wompi. Registrar después la devolución solo resta su 4x1000.
+- **Anteriores** (sin regla): solo restan la comisión de Wompi, el día en que se registra la devolución.
+- `payments.refund_amount` guarda lo que hay que devolver desde que se cancela (`refund_status = Pending`). `session-refunds` lo usa cuando no se escribe otro monto, y entrega `refundDue` y `refundPercent`.
+- Aparecen en Dinero; Métricas sigue contando solo tutorías dictadas.
 
 ## Comprobantes
 

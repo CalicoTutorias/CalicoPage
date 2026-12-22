@@ -5,16 +5,18 @@
  * an integration test checks both give the same answer).
  *
  *   paid             — Calico already transferred it
- *   owed             — the student paid and the session happened: on its way
+ *   owed             — the student paid and the session happened, or they canceled
+ *                      it less than 1 h before: on its way
  *   under_review     — someone reported a no-show: an admin decides what it owes
  *   upcoming         — the student paid, the session is still to come
  *   awaiting_student — a manual session the student has not paid yet
- *   canceled         — the session was canceled or rejected: nothing is owed
+ *   canceled         — the session was canceled (in time) or rejected: nothing is owed
  *   failed           — the charge failed
  *   not_applicable   — a test course, which no money view counts
  */
 
 import { METRICS_EXCLUDED_COURSE_CODES } from '../repositories/metrics-exclusions';
+import { CANCELLATION_RULES } from '@/shared/sessions/cancellation';
 
 export const TUTOR_PAYOUT_STATES = Object.freeze({
   PAID: 'paid',
@@ -36,7 +38,7 @@ function sessionHappened(session, now) {
 
 /**
  * @param {{ status: string, tutorPayoutStatus: string, session?: {
- *   status: string, endTimestamp: Date|string, course?: { code?: string },
+ *   status: string, cancellationRule?: string|null, endTimestamp: Date|string, course?: { code?: string },
  *   noShows?: Array<{ status: string }>,
  * } }} payment
  * @param {Date} [now]
@@ -49,9 +51,11 @@ export function tutorPayoutStateOf(payment, now = new Date()) {
   // A transfer already made stands, whatever happens to the session afterwards.
   if (payment.tutorPayoutStatus === 'paid') return PAID;
   if (payment.status === 'failed') return FAILED;
-  if (!session || CLOSED_SESSION_STATUSES.has(session.status)) return CANCELED;
+  const lateCancellation = session?.status === 'Canceled' && session.cancellationRule === CANCELLATION_RULES.LATE
+    && payment.status === 'paid';
+  if (!session || (CLOSED_SESSION_STATUSES.has(session.status) && !lateCancellation)) return CANCELED;
   if (METRICS_EXCLUDED_COURSE_CODES.includes(session.course?.code)) return NOT_APPLICABLE;
   if (payment.status !== 'paid') return AWAITING_STUDENT;
   if (session.noShows?.some((n) => n.status === 'Reported')) return UNDER_REVIEW;
-  return sessionHappened(session, now) ? OWED : UPCOMING;
+  return lateCancellation || sessionHappened(session, now) ? OWED : UPCOMING;
 }

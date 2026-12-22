@@ -169,7 +169,8 @@
         "awaiting_student": "Manual session: the student has not paid yet.",
         "canceled": "The session was canceled, so it generates no payment.",
         "failed": "The charge to the student failed.",
-        "not_applicable": "Test session: it generates no payment."
+        "not_applicable": "Test session: it generates no payment.",
+        "owedLateCancellation": "The student canceled with less than 1 hour left: you get 40% and Calico will transfer it to you."
       },
       "conceptPrefix": "Tutoring {course}",
       "studentFallback": "Student",
@@ -178,7 +179,8 @@
       "packageDiscount": "{rate} · package discount shared with Calico",
       "groupSession": "{rate} · group session",
       "noShowPenalty": "{rate} · for missing an earlier session",
-      "studentNoShow": "Split in half · the student did not come"
+      "studentNoShow": "Split in half · the student did not come",
+      "lateCancellation": "40% · the student canceled with less than 1 hour left"
     },
     "loading": "Loading statistics..."
   },
@@ -552,9 +554,9 @@
     "cancelledByYou": "you",
     "cancelReason": "Reason: {reason}",
     "timeUntil": " {time}",
-    "cannotCancelWarning": "Cannot cancel with less than 6 hours notice",
+    "cannotCancelWarning": "It is too late to cancel this session",
     "cancellationPolicyTitle": "Cancellation Policy",
-    "cancellationPolicy": "Cancellations must be made at least 6 hours in advance of the scheduled session.",
+    "cancellationPolicy": "If you cancel 1 hour or more before, we refund 95% of what you paid; with less than 1 hour, 45%. The tutor can cancel up to 6 hours before, and then you get everything back.",
     "sessionPassed": "The session has already passed",
     "hoursRemaining": "{hours} hours remaining",
     "minutesRemaining": "{minutes} minutes remaining",
@@ -564,16 +566,11 @@
       "rechazado": "Rejected"
     },
     "cancellationModal": {
-      "title": "Cancel Session",
+      "title": "Cancel session",
       "confirmTitle": "Are you sure you want to cancel this session?",
-      "course": "Course",
-      "tutor": "Tutor",
-      "date": "Date",
-      "back": "Back",
-      "continue": "Continue",
       "reasonLabel": "Cancellation Reason",
       "reasonPlaceholder": "Describe why you're cancelling this session...",
-      "refundMethodLabel": "How would you like to receive your refund?",
+      "refundMethodLabel": "How would you like to get your refund?",
       "llave": {
         "title": "Llave (Bre-B)",
         "subtitle": "Instant transfer to your account",
@@ -590,21 +587,32 @@
         "title": "Use for another session",
         "subtitle": "Apply credit to future bookings"
       },
-      "detailHint": "This will help us process your refund faster",
-      "cancelBtn": "Cancel",
-      "confirmBtn": "Confirm Cancellation",
-      "processing": "Processing cancellation...",
-      "success": "Session cancelled!",
-      "successMessage": "Your cancellation has been processed. We will contact you soon about your refund.",
+      "confirmBtn": "Cancel session",
+      "processing": "Sending…",
+      "success": "Session canceled",
       "tutorReasonLabel": "Why are you cancelling?",
       "tutorReasonPlaceholder": "Explain why you need to cancel...",
-      "tutorCancelHint": "The student will be notified and can select a refund method.",
-      "tutorSuccessMessage": "The student has been notified to select a refund method.",
-      "refundMethodOnlyTitle": "Select refund method",
+      "tutorCancelHint": "We tell the student and they get back everything they paid.",
+      "tutorSuccessMessage": "We told the student. They get back everything they paid.",
+      "refundMethodOnlyTitle": "Choose how to get your refund",
       "confirmRefundBtn": "Confirm",
       "errors": {
-        "reasonRequired": "Please provide a cancellation reason",
-        "methodRequired": "Please select a refund method"
+        "CANCELLATION_DEADLINE_PASSED": "It is too late to cancel this session.",
+        "NO_SHOW_OPEN": "There is a report that someone did not come. Calico is looking into it.",
+        "SESSION_CHANGED": "The session changed while you were canceling it. Reload the page and try again.",
+        "INVALID_STATUS": "This session can no longer be canceled.",
+        "REFUND_CHANGED": "There is now less than 1 hour left: the refund is {amount}. If you agree, confirm again.",
+        "generic": "We couldn't cancel the session. Please try again."
+      },
+      "keep": "Don't cancel",
+      "refundSaved": "Done",
+      "successRefund": "We'll refund {amount}. Calico sends the transfer by hand and will write to you if anything is needed.",
+      "successNoRefund": "There was nothing to refund.",
+      "refund": {
+        "early": "We'll refund {amount}: {percent}% of the {paid} you paid.",
+        "late": "There is less than 1 hour left, so we'll refund {amount}: {percent}% of the {paid} you paid. The rest covers the time the tutor set aside for you and Calico's costs.",
+        "full": "We'll refund {amount}, everything you paid.",
+        "nothingPaid": "You haven't paid for this session, so there is nothing to refund."
       }
     }
   },
@@ -679,7 +687,8 @@
     "cost": "Session cost",
     "policy": {
       "title": "Cancellation policy",
-      "body": "You can cancel up to 6 hours before the session. After that, it can no longer be canceled."
+      "student": "If you cancel 1 hour or more before, we refund 95% of what you paid. With less than 1 hour, 45%. Once the session starts it can no longer be canceled.",
+      "tutor": "You can cancel up to 6 hours before, and the student gets everything back. If the student cancels with less than 1 hour left, you get 40% of the price."
     },
     "topics": {
       "student": "What you asked to review",
@@ -692,7 +701,8 @@
       "reject": "Reject session",
       "rejecting": "Rejecting…",
       "cancel": "Cancel session",
-      "cannotCancel": "You can't cancel this session (less than 6 hours left)"
+      "cannotCancel": "The session already started: it can no longer be canceled.",
+      "cannotCancelTutor": "There are less than 6 hours left: you can't cancel it from here anymore. If it is an emergency, write to Calico."
     }
   },
   "attachmentList": {
@@ -2084,9 +2094,9 @@
       "title": "6. Cancellations and Refunds",
       "body": "Calico's cancellation and refund policy establishes the following:",
       "items": [
-        "Cancellations must be made at least 6 hours before the scheduled session.",
-        "The student may request a refund for a session as long as it has not yet taken place (i.e., the session has not been held).",
-        "When the tutor cancels an already-accepted session, the student is entitled to the corresponding refund.",
+        "If the student cancels 1 hour or more in advance, 95% of what they paid is refunded; the remaining 5% covers the transaction costs.",
+        "If the student cancels less than 1 hour in advance, 45% of what they paid is refunded. The tutor gets 40% of the session price, for the time they set aside, and Calico keeps the rest. Once it has started, the session can no longer be canceled.",
+        "The tutor may cancel an already-accepted session at least 6 hours in advance. When the tutor or Calico cancels it, the student gets a full refund.",
         "Refunds are handled manually by the Calico team according to the refund method selected by the student; they are not processed automatically by the payment gateway.",
         "The tutor may decline a session request before accepting it, without penalty.",
         "Whoever comes to the session must wait 15 minutes. After that they can report on the platform that the other side did not come, up to 48 hours after the end time. Calico reviews every report and decides.",
@@ -3339,7 +3349,8 @@
         "title": "Tutors who did not come",
         "hint": "On their next session, and only that one, the fee is {rate}. It is applied on its own when that session ends.",
         "missed": "missed {date} ({course})"
-      }
+      },
+      "lateCancellation": "The student canceled with less than 1 h left (40%)"
     },
     "audit": {
       "title": "Audit log",
@@ -4819,7 +4830,7 @@
         },
         "cancel": {
           "title": "Cancel session",
-          "intro": "Cancel it on behalf of Calico when neither the tutor nor the student can (no 6-hour limit).",
+          "intro": "Cancel it on behalf of Calico when neither the tutor nor the student can. The student gets back everything they paid.",
           "open": "Cancel session",
           "back": "Back",
           "reasonLabel": "Reason",
@@ -5120,13 +5131,14 @@
           "sessionsDetail": "{count} payments · charged {gross}",
           "events": "Review sessions (net)",
           "eventsDetail": "{count} sessions · collected {collected}",
-          "canceledFeesDetail": "Wompi fee of {count} canceled & refunded −{amount}",
+          "canceledFeesDetail": "Wompi fee of {count} canceled −{amount}",
           "gmf": "4x1000",
           "expenses": "Expenses",
           "otherIncome": "Other income",
           "adjustments": "Adjustments",
           "total": "Profit",
-          "byCategory": "This month's expenses by category"
+          "byCategory": "This month's expenses by category",
+          "canceledKeptDetail": "Calico keeps {amount} from canceled ones"
         },
         "owedLink": "See and pay in the Pay tutors tab"
       },
@@ -5202,7 +5214,7 @@
         "costTotal": "Total",
         "costHint": "The 4x1000 only applies if the outgoing account charges it.",
         "dialogTitle": "I made the refund",
-        "dialogBody": "{name} paid {amount}. Record how much, from which account, and the proof.",
+        "dialogBody": "{name} paid {amount} and gets back {due}. Record from which account and the proof.",
         "columns": {
           "session": "Tutoring",
           "student": "Student",
@@ -5210,12 +5222,15 @@
           "charged": "Charged",
           "reason": "Reason",
           "refundedAt": "Refunded on",
-          "refunded": "Refunded"
+          "refunded": "Refunded",
+          "due": "To refund"
         },
         "eventsTitle": "Review sessions with pending refunds",
         "eventsHint": "Review-session payments to give back (canceled session or registration, duplicate charges). They are recorded in the Payments tab of each review session.",
         "eventsRow": "{count} payment(s) to refund · {amount} · session on {date}",
-        "eventsOpen": "Go to the session's payments"
+        "eventsOpen": "Go to the session's payments",
+        "percentOf": "{percent}% of the charge",
+        "amountHint": "Leave it empty to record the calculated amount."
       },
       "settings": {
         "title": "Ledger",

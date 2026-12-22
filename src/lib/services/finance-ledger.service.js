@@ -25,6 +25,7 @@ import * as auditService from './admin-audit.service';
 import { eventFinance, invalidateAllMetrics } from './admin-metrics.service';
 import { listEventPayouts, listPendingPayoutsByTutor } from './payouts.service';
 import { aggregateFinancials, tutorOwedFor, wompiFee } from '@/shared/payments/fees';
+import { refundPercentOf } from '@/shared/sessions/cancellation';
 import {
   ENTRY_TYPES,
   MANUAL_ENTRY_KINDS,
@@ -484,10 +485,11 @@ export async function getSummary({ from, to, now = new Date() } = {}) {
   const clampFrom = (d) => (d < config.cutoff ? config.cutoff : d);
 
   // "Por pagar" is exactly what the Pagos a tutores page says is left to transfer.
-  const [sums, shares, pendingRefunds, sessionPayouts, eventPayouts] = await Promise.all([
+  const [sums, shares, eventRefunds, sessionRefunds, sessionPayouts, eventPayouts] = await Promise.all([
     repo.sumsByAccount(),
     repo.pendingTutorShares(now),
     repo.pendingEventRefunds(),
+    repo.pendingSessionRefunds(),
     listPendingPayoutsByTutor(),
     listEventPayouts(),
   ]);
@@ -511,6 +513,7 @@ export async function getSummary({ from, to, now = new Date() } = {}) {
   ]);
   const eventsOwed = money(eventPayouts.totalOwed);
 
+  const pendingRefunds = money(eventRefunds + sessionRefunds);
   const owedToTutors = money(sessionsOwed + eventsOwed);
   const committed = money(owedToTutors + sessionsUpcoming + pendingRefunds);
 
@@ -523,7 +526,7 @@ export async function getSummary({ from, to, now = new Date() } = {}) {
       events: eventsOwed,
       total: owedToTutors,
       upcomingSessions: sessionsUpcoming,
-      pendingRefunds: money(pendingRefunds),
+      pendingRefunds,
     },
     available: money(cash - committed),
     profit: { period: stripInternal(period), sinceCutoff: stripInternal(sinceCutoff) },
@@ -538,22 +541,30 @@ const stripInternal = ({ eventsTutorsOwed, ...rest }) => rest;
  * other income, adjustments).
  */
 async function profitOf({ from, to, now }) {
-  const [sessionRows, events, ledgerRows, canceledCharges] = await Promise.all([
+  const [sessionRows, events, ledgerRows, oldCanceledCharges, canceledRows] = await Promise.all([
     repo.heldSessionPayments({ from, to }),
     eventFinance({ from, to, now }),
     repo.profitEntries({ from, to }),
     repo.refundedCanceledWompiCharges({ from, to }),
+    repo.canceledSessionPayments({ from, to }),
   ]);
 
   const sessions = aggregateFinancials(sessionRows);
   const sessionRefunds = money(sessionRows.reduce((acc, r) => acc + r.refunded, 0));
-  // Wompi fee of canceled sessions that were refunded: lost, never recovered.
+  // Wompi fee of canceled sessions: lost, never recovered. Those canceled under
+  // the 2027-1 rule count the day they were canceled, with what Calico keeps
+  // of them (charged − refund − the tutor's part); the older ones, when refunded.
+  const canceledCharges = [
+    ...oldCanceledCharges,
+    ...canceledRows.filter((r) => r.viaWompi && r.amount > 0).map((r) => r.amount),
+  ];
+  const canceledKept = money(canceledRows.reduce((acc, r) => acc + r.amount - r.refund - r.tutor, 0));
   const canceledWompiFees = money(canceledCharges.reduce((acc, amount) => acc + wompiFee(amount), 0));
   const ledger = ledgerProfitItems(ledgerRows);
 
   const byCategory = expensesByCategory(ledgerRows).map((c) => ({ ...c, name: c.name ?? 'Sin categoría' }));
 
-  const sessionsNet = money(sessions.calicoNet - sessionRefunds - canceledWompiFees);
+  const sessionsNet = money(sessions.calicoNet - sessionRefunds + canceledKept - canceledWompiFees);
   const eventsNet = money(events.earnings.calicoNet);
   return {
     from,
@@ -566,6 +577,7 @@ async function profitOf({ from, to, now }) {
       refunds: sessionRefunds,
       canceledWompiFees,
       canceledCount: canceledCharges.length,
+      canceledKept,
       net: sessionsNet,
     },
     events: {
@@ -599,7 +611,9 @@ export async function refundSessionPayment({ adminId, paymentId, amount, account
   if (payment.refundStatus === 'Refunded') throw new FinanceError('Este pago ya fue devuelto', 'INVALID_STATE');
 
   const charged = Number(payment.amount);
-  const value = amount == null ? charged : parseAmount(amount);
+  // Without an amount: what the cancellation rule left to give back.
+  const due = payment.refundAmount == null ? charged : Number(payment.refundAmount);
+  const value = amount == null ? due : parseAmount(amount);
   if (value > charged) throw invalid('No se puede devolver más de lo cobrado', 'amount', 'AMOUNT_OVER_CHARGE');
   const text = typeof reason === 'string' ? reason.trim().slice(0, 500) : '';
   if (!text) throw invalid('Indica el motivo de la devolución', 'reason', 'REASON_REQUIRED');
@@ -621,7 +635,7 @@ export async function refundSessionPayment({ adminId, paymentId, amount, account
     targetType: 'Payment',
     targetId: paymentId,
     payload: {
-      amount: value, charged, reason: text, accountId: transfer.accountId,
+      amount: value, due, charged, reason: text, accountId: transfer.accountId,
       tutorAlreadyPaid: payment.tutorPayoutStatus === 'paid',
     },
     request,
@@ -638,6 +652,9 @@ function serializeRefundRow(p) {
     // What Wompi keeps on a refund (Calico loses it).
     wompiFee: p.wompiId != null ? money(wompiFee(p.amount)) : 0,
     chargedAt: p.createdAt,
+    // What to give back: everything when it was canceled before the 2027-1 rule.
+    refundDue: p.refundAmount == null ? Number(p.amount) : Number(p.refundAmount),
+    refundPercent: p.session?.cancellationRule ? refundPercentOf(p.session.cancellationRule) : 100,
     refundStatus: p.refundStatus,
     refundAmount: p.refundAmount == null ? null : Number(p.refundAmount),
     refundReason: p.refundReason ?? null,

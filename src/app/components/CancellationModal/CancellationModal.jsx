@@ -1,422 +1,266 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { AlertCircle, Loader2, Check } from "lucide-react";
+import React, { useState } from "react";
+import { AlertCircle, Check, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  CANCELLATION_RULES, cancellationRuleFor, needsRefundMethod, refundPercentOf, sessionRefund,
+} from "@/shared/sessions/cancellation";
+import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import { useI18n } from "../../../lib/i18n";
 
+const NS = "sessionDetails.cancellationModal";
+const METHODS = [
+  { value: "llave", key: "llave", withDetails: true },
+  { value: "nequi", key: "nequi", withDetails: true },
+  { value: "use_future_session", key: "useFutureSession", withDetails: false },
+];
+const FIELD = "w-full px-4 py-2 border border-[var(--calico-slate-300)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--calico-danger)]";
+const LABEL = "block text-sm font-semibold text-[var(--calico-ink)] mb-2";
+const NOTE = "text-xs text-[var(--calico-body-muted)] bg-[var(--calico-info-soft)] rounded-lg p-3";
+const CLOSE_AFTER_MS = 2000;
+// Codes the server answers with that have their own text; the rest read "generic".
+const ERROR_CODES = ["CANCELLATION_DEADLINE_PASSED", "NO_SHOW_OPEN", "SESSION_CHANGED", "INVALID_STATUS"];
+
+const chargedOf = (session) => (session.payments ?? [])
+  .filter((p) => p.status === "paid")
+  .reduce((acc, p) => acc + Number(p.amount), 0);
+
+/** What goes back to the student and why, worked out with the server's rule. */
+function refundFor(session, refundOnly) {
+  if (refundOnly) {
+    const due = (session.payments ?? [])
+      .filter((p) => p.status === "paid")
+      .reduce((acc, p) => acc + Number(p.refundAmount ?? p.amount), 0);
+    return { rule: CANCELLATION_RULES.FULL, amount: due };
+  }
+  const rule = cancellationRuleFor({ role: "student", startTimestamp: session.startTimestamp });
+  return { rule, amount: rule ? sessionRefund(rule, session.payments) : 0 };
+}
+
 /**
- * CancellationModal - Session cancellation flow
- *
- * Student cancels (not tutor canceled): reason + refund method
- * Tutor cancels: reason only
- * Student after tutor canceled: refund method only
+ * Cancels a session, three ways:
+ *  - the student who booked: how much goes back (it depends on the time left),
+ *    then the reason and, when there is a refund, how they want it;
+ *  - the tutor: the reason;
+ *  - the student, after the tutor or Calico canceled: only how they want it.
  */
-export default function CancellationModal({ isOpen, onClose, session, onCancellationSuccess, currentUser }) {
-  const { t } = useI18n();
-  const [step, setStep] = useState(1);
+export default function CancellationModal({ isOpen, onClose, ...rest }) {
+  if (!isOpen || !rest.session) return null;
+  return <CancellationDialog key={rest.session.id} onClose={onClose} {...rest} />;
+}
+
+function CancellationDialog({ onClose, session, onCancellationSuccess, currentUser }) {
+  const { t, formatCurrency, formatDate } = useI18n();
+  const isTutor = String(currentUser?.uid || currentUser?.id) === String(session.tutorId);
+  const refundOnly = !isTutor && needsRefundMethod(session);
+
+  const [step, setStep] = useState(refundOnly ? "form" : "confirm");
+  const [refund, setRefund] = useState(() => (isTutor ? { rule: null, amount: 0 } : refundFor(session, refundOnly)));
   const [reason, setReason] = useState("");
-  const [refundMethod, setRefundMethod] = useState("");
-  const [refundMethodDetails, setRefundMethodDetails] = useState("");
+  const [method, setMethod] = useState("");
+  const [details, setDetails] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(false);
-  const [isTutor, setIsTutor] = useState(false);
-  const [tutorCancelled, setTutorCancelled] = useState(false);
-  const [refundOnly, setRefundOnly] = useState(false);
 
-useEffect(() => {
-    if (isOpen && session && currentUser) {
-      const tutorId = session.tutorId;
-      const userId = currentUser.uid || currentUser.id;
-      const isCurrentUserTutor = userId === tutorId || String(userId) === String(tutorId);
-      setIsTutor(isCurrentUserTutor);
+  const charged = chargedOf(session);
+  const asksMethod = !isTutor && refund.amount > 0;
+  const selected = METHODS.find((m) => m.value === method);
+  const ready = (refundOnly || reason.trim())
+    && (!asksMethod || (selected && (method !== "llave" || details.trim())));
 
-      const status = session.status || "";
-      const isCanceled = status.toLowerCase() === 'canceled';
-      const hasRefundMethod = !!session.refundMethod;
-      const wasCanceledByTutor = isCanceled && session.cancelledBy && (String(session.cancelledBy) === String(tutorId));
-
-      // Simple check: if canceled AND no refund method → student needs to provide refund
-      const shouldSkipConfirm = isCanceled && !hasRefundMethod;
-
-      setTutorCancelled(wasCanceledByTutor);
-      setRefundOnly(shouldSkipConfirm);
-
-      if (shouldSkipConfirm) {
-        setStep(2);
-      } else {
-        setStep(1);
-      }
-    }
-  }, [isOpen, session, currentUser]);
-
-  if (!isOpen || !session) return null;
-
-  const handleBack = () => {
-    if (refundOnly) {
-      onClose();
-    } else if (step > 1) {
-      setStep(step - 1);
-    }
-  };
-
-  const handleCancel = () => {
-    setStep(1);
-    setReason("");
-    setRefundMethod("");
-    setRefundMethodDetails("");
-    setError(null);
-    setSuccess(false);
-    onClose();
-  };
-
-  const handleProceedToStep2 = () => {
-    setStep(2);
-    setError(null);
-  };
-
-  const handleCancelSession = async () => {
-    // Validate based on mode
-    if (!isTutor && !refundOnly && !reason.trim()) {
-      setError(t("sessionDetails.cancellationModal.errors.reasonRequired") || "Please provide a cancellation reason");
-      return;
-    }
-
-    if (!refundOnly && !isTutor && !refundMethod) {
-      setError(t("sessionDetails.cancellationModal.errors.methodRequired") || "Please select a refund method");
-      return;
-    }
-
-    if (!refundOnly && refundMethod === "llave" && !refundMethodDetails.trim()) {
-      setError(t("sessionDetails.cancellationModal.llave.detailRequired") || "Llave account details are required");
-      return;
-    }
-
+  const submit = async () => {
     setLoading(true);
     setError(null);
-
-    try {
-      const token = localStorage.getItem('calico_auth_token');
-      const response = await fetch(`/api/sessions/${session.id}/cancel`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token && { Authorization: `Bearer ${token}` }),
-        },
-        body: JSON.stringify({
-          ...(reason.trim() && { reason: reason.trim() }),
-          ...(refundMethod && { refundMethod }),
-          ...(refundMethodDetails.trim() && { refundMethodDetails: refundMethodDetails.trim() }),
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to cancel session");
-      }
-
-      setSuccess(true);
-      setStep(3);
-
-      if (onCancellationSuccess) {
-        setTimeout(() => {
-          onCancellationSuccess(data.session);
-        }, 2000);
-      }
-    } catch (err) {
-      setError(err.message);
-      setLoading(false);
+    const res = await TutoringSessionService.cancelSession(session.id, {
+      ...(refundOnly ? {} : { reason: reason.trim() }),
+      ...(asksMethod ? { refundMethod: method } : {}),
+      ...(asksMethod && details.trim() ? { refundMethodDetails: details.trim() } : {}),
+      ...(asksMethod && !refundOnly ? { expectedRefund: refund.amount } : {}),
+    });
+    setLoading(false);
+    if (res.success) {
+      setStep("done");
+      if (onCancellationSuccess) setTimeout(() => onCancellationSuccess(res.session), CLOSE_AFTER_MS);
+      return;
     }
+    if (res.code === "REFUND_CHANGED") {
+      // The last hour began while the window was open: show the new figure and ask again.
+      setRefund({ rule: CANCELLATION_RULES.LATE, amount: res.refund });
+      setError(t(`${NS}.errors.REFUND_CHANGED`, { amount: formatCurrency(res.refund, "COP") }));
+      return;
+    }
+    setError(t(`${NS}.errors.${ERROR_CODES.includes(res.code) ? res.code : "generic"}`));
   };
 
-  const getStep2Title = () => {
-    if (refundOnly) {
-      return t("sessionDetails.cancellationModal.refundMethodOnlyTitle") || "Select refund method";
-    }
-    if (isTutor) {
-      return t("sessionDetails.cancellationModal.tutorReasonTitle") || "Cancellation reason";
-    }
-    return t("sessionDetails.cancellationModal.reasonLabel") || "Cancellation reason";
+  const refundText = () => {
+    if (charged === 0) return t(`${NS}.refund.nothingPaid`);
+    const figures = {
+      amount: formatCurrency(refund.amount, "COP"),
+      paid: formatCurrency(charged, "COP"),
+      percent: refund.rule ? refundPercentOf(refund.rule) : 0,
+    };
+    if (refundOnly) return t(`${NS}.refund.full`, figures);
+    return t(`${NS}.refund.${refund.rule === CANCELLATION_RULES.LATE ? "late" : "early"}`, figures);
   };
+
+  const refundBox = !isTutor && (
+    <p
+      role="status"
+      className={`text-sm rounded-lg p-3 ${refund.rule === CANCELLATION_RULES.LATE
+        ? "bg-[var(--calico-warning-soft)] text-[var(--calico-warning-text)]"
+        : "bg-[var(--calico-info-soft)] text-[var(--calico-info-text)]"}`}
+    >
+      {refundText()}
+    </p>
+  );
+
+  const others = isTutor
+    ? (session.participants || []).map((p) => p.student?.name).filter(Boolean).join(", ")
+    : session.tutor?.name;
 
   return (
     <div
-      className="fixed inset-0 flex items-center justify-center z-50 p-4"
-      style={{
-        backgroundColor: "var(--modal-backdrop)",
-        backdropFilter: "blur(4px)",
-        WebkitBackdropFilter: "blur(4px)",
-      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t(`${NS}.${refundOnly ? "refundMethodOnlyTitle" : "title"}`)}
+      className="fixed inset-0 flex items-center justify-center z-50 p-4 bg-[var(--modal-backdrop)] backdrop-blur-xs"
     >
-      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
-        {/* Header */}
-        <div className={`px-6 py-4 border-b ${refundOnly ? 'bg-[var(--calico-info-soft)] border-[var(--calico-info-soft)]' : 'bg-[var(--calico-danger-soft)] border-[var(--calico-danger-soft)]'}`}>
-          <h2 className={`text-lg font-semibold ${refundOnly ? 'text-[var(--calico-info-text)]' : 'text-[var(--calico-danger-strong)]'}`}>
-            {refundOnly
-              ? (t("sessionDetails.cancellationModal.refundMethodOnlyTitle") || "Select refund method")
-              : (t("sessionDetails.cancellationModal.title") || "Cancel Session")
-            }
+      <div className="bg-white rounded-2xl shadow-xl max-w-md w-full max-h-full overflow-y-auto">
+        <div className={`px-6 py-4 ${refundOnly ? "bg-[var(--calico-info-soft)]" : "bg-[var(--calico-danger-soft)]"}`}>
+          <h2 className={`text-lg font-semibold ${refundOnly ? "text-[var(--calico-info-text)]" : "text-[var(--calico-danger-strong)]"}`}>
+            {t(`${NS}.${refundOnly ? "refundMethodOnlyTitle" : "title"}`)}
           </h2>
         </div>
 
-        {/* Content */}
-        <div className="p-6 min-h-[300px] flex flex-col">
-          {step === 1 && !refundOnly && (
+        <div className="p-6 flex flex-col gap-6">
+          {step === "confirm" && (
             <>
-              <div className="flex-1">
-                <div className="flex items-center gap-3 mb-4">
-                  <AlertCircle className="w-6 h-6 text-[var(--calico-danger)]" />
-                  <p className="text-[var(--calico-body-muted)]">
-                    {t("sessionDetails.cancellationModal.confirmTitle") || "Are you sure you want to cancel this session?"}
-                  </p>
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-3">
+                  <AlertCircle className="w-6 h-6 shrink-0 text-[var(--calico-danger)]" aria-hidden="true" />
+                  <p className="text-[var(--calico-body-muted)]">{t(`${NS}.confirmTitle`)}</p>
                 </div>
-                <div className="bg-[var(--calico-slate-50)] rounded-lg p-4 space-y-2">
-                  <p className="text-sm">
-                    <span className="font-semibold text-[var(--calico-ink)]">{t("common.course")}: </span>
-                    {session.course?.name || "N/A"}
-                  </p>
-                  {isTutor ? (
-                    <p className="text-sm">
-                      <span className="font-semibold text-[var(--calico-ink)]">{t("common.student") || "Student"}: </span>
-                      {(session.participants || []).map((p) => p.student?.name).filter(Boolean).join(", ") || "N/A"}
-                    </p>
-                  ) : (
-                    <p className="text-sm">
-                      <span className="font-semibold text-[var(--calico-ink)]">{t("common.tutor")}: </span>
-                      {session.tutor?.name || "N/A"}
-                    </p>
-                  )}
-                  <p className="text-sm">
-                    <span className="font-semibold text-[var(--calico-ink)]">{t("common.date")}: </span>
-                    {new Date(session.startTimestamp).toLocaleDateString("es-CO")}
-                  </p>
-                </div>
+                <dl className="bg-[var(--calico-slate-50)] rounded-lg p-4 flex flex-col gap-2 text-sm">
+                  {[
+                    [t("common.course"), session.course?.name],
+                    [t(isTutor ? "common.student" : "common.tutor"), others],
+                    [t("common.date"), formatDate(session.startTimestamp)],
+                  ].map(([label, value]) => (
+                    <div key={label} className="flex gap-1">
+                      <dt className="font-semibold text-[var(--calico-ink)]">{label}:</dt>
+                      <dd>{value || "—"}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {refundBox}
               </div>
-
-              <div className="flex gap-3 mt-6">
-                <button
-                  onClick={handleCancel}
-                  className="flex-1 py-2 bg-[var(--calico-slate-200)] text-[var(--calico-ink)] font-semibold rounded-lg hover:bg-[var(--calico-slate-300)] transition-colors"
-                >
-                  {t("common.cancel") || "Cancel"}
-                </button>
-                <button
-                  onClick={handleProceedToStep2}
-                  className="flex-1 py-2 bg-[var(--calico-danger)] text-white font-semibold rounded-lg hover:bg-[var(--calico-danger-strong)] transition-colors"
-                >
-                  {t("common.continue") || "Continue"}
-                </button>
+              <div className="flex gap-3">
+                <Button variant="outline" className="flex-1" onClick={onClose}>{t(`${NS}.keep`)}</Button>
+                <Button variant="destructive" className="flex-1" onClick={() => setStep("form")}>{t("common.continue")}</Button>
               </div>
             </>
           )}
 
-          {step === 2 && (
+          {step === "form" && (
             <>
-              <div className="flex-1 space-y-4">
-                {/* Reason field - for student cancellation (not refund only) */}
-                {!isTutor && !refundOnly && (
+              <div className="flex flex-col gap-4">
+                {refundOnly && refundBox}
+
+                {!refundOnly && (
                   <div>
-                    <label className="block text-sm font-semibold text-[var(--calico-ink)] mb-2">
-                      {t("sessionDetails.cancellationModal.reasonLabel") || "Cancellation reason"} *
+                    <label htmlFor="cancel-reason" className={LABEL}>
+                      {t(`${NS}.${isTutor ? "tutorReasonLabel" : "reasonLabel"}`)} *
                     </label>
                     <textarea
+                      id="cancel-reason"
                       value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      placeholder={t("sessionDetails.cancellationModal.reasonPlaceholder") || "Describe why you're cancelling..."}
-                      className="w-full px-4 py-2 border border-[var(--calico-slate-300)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--calico-danger)] resize-none"
+                      maxLength={1000}
                       rows={3}
+                      onChange={(e) => setReason(e.target.value)}
+                      placeholder={t(`${NS}.${isTutor ? "tutorReasonPlaceholder" : "reasonPlaceholder"}`)}
+                      className={`${FIELD} resize-none`}
                     />
                   </div>
                 )}
 
-                {/* Reason for tutor */}
-                {isTutor && (
-                  <div>
-                    <label className="block text-sm font-semibold text-[var(--calico-ink)] mb-2">
-                      {t("sessionDetails.cancellationModal.tutorReasonLabel") || "Why are you canceling?"} *
-                    </label>
-                    <textarea
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      placeholder={t("sessionDetails.cancellationModal.tutorReasonPlaceholder") || "Explain why you need to cancel..."}
-                      className="w-full px-4 py-2 border border-[var(--calico-slate-300)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--calico-danger)] resize-none"
-                      rows={3}
-                    />
-                    <p className="text-xs text-[var(--calico-body-muted)] mt-2 bg-[var(--calico-info-soft)] border border-[var(--calico-info-soft)] rounded-lg p-3">
-                      {t("sessionDetails.cancellationModal.tutorCancelHint") || "The student will be notified and can select a refund method."}
-                    </p>
-                  </div>
+                {isTutor && <p className={NOTE}>{t(`${NS}.tutorCancelHint`)}</p>}
+
+                {asksMethod && (
+                  <fieldset className="flex flex-col gap-3">
+                    <legend className={LABEL}>{t(`${NS}.refundMethodLabel`)} *</legend>
+                    {METHODS.map(({ value, key }) => (
+                      <label
+                        key={value}
+                        className="flex items-start gap-3 p-3 border border-[var(--calico-slate-300)] rounded-lg hover:bg-[var(--calico-slate-50)] cursor-pointer"
+                      >
+                        <input
+                          type="radio"
+                          name="refundMethod"
+                          value={value}
+                          checked={method === value}
+                          onChange={() => { setMethod(value); setDetails(""); setError(null); }}
+                          className="mt-1"
+                        />
+                        <span className="flex flex-col">
+                          <span className="font-semibold text-[var(--calico-ink)]">{t(`${NS}.${key}.title`)}</span>
+                          <span className="text-xs text-[var(--calico-body-muted)]">{t(`${NS}.${key}.subtitle`)}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
                 )}
 
-                {/* Refund Method - student cancellation OR refund only */}
-                {((!isTutor && !refundOnly) || refundOnly) && (
+                {asksMethod && selected?.withDetails && (
                   <div>
-                    <label className="block text-sm font-semibold text-[var(--calico-ink)] mb-3">
-                      {t("sessionDetails.cancellationModal.refundMethodLabel") || "Refund method"} *
-                    </label>
-                    <div className="space-y-3">
-                      <label className="flex items-start gap-3 p-3 border border-[var(--calico-slate-300)] rounded-lg hover:bg-[var(--calico-slate-50)] cursor-pointer">
-                        <input
-                          type="radio"
-                          name="refundMethod"
-                          value="llave"
-                          checked={refundMethod === "llave"}
-                          onChange={(e) => {
-                            setRefundMethod(e.target.value);
-                            setRefundMethodDetails("");
-                            setError(null);
-                          }}
-                          className="mt-1"
-                        />
-                        <div className="flex-1">
-                          <p className="font-semibold text-[var(--calico-ink)]">
-                            {t("sessionDetails.cancellationModal.llave.title") || "Llave (Bre-B)"} *
-                          </p>
-                          <p className="text-xs text-[var(--calico-body-muted)]">
-                            {t("sessionDetails.cancellationModal.llave.subtitle") || "Colombian instant transfer"}
-                          </p>
-                        </div>
-                      </label>
-
-                      <label className="flex items-start gap-3 p-3 border border-[var(--calico-slate-300)] rounded-lg hover:bg-[var(--calico-slate-50)] cursor-pointer">
-                        <input
-                          type="radio"
-                          name="refundMethod"
-                          value="nequi"
-                          checked={refundMethod === "nequi"}
-                          onChange={(e) => {
-                            setRefundMethod(e.target.value);
-                            setRefundMethodDetails("");
-                            setError(null);
-                          }}
-                          className="mt-1"
-                        />
-                        <div className="flex-1">
-                          <p className="font-semibold text-[var(--calico-ink)]">
-                            {t("sessionDetails.cancellationModal.nequi.title") || "Nequi"}
-                          </p>
-                          <p className="text-xs text-[var(--calico-body-muted)]">
-                            {t("sessionDetails.cancellationModal.nequi.subtitle") || "Mobile wallet transfer"}
-                          </p>
-                        </div>
-                      </label>
-
-                      <label className="flex items-start gap-3 p-3 border border-[var(--calico-slate-300)] rounded-lg hover:bg-[var(--calico-slate-50)] cursor-pointer">
-                        <input
-                          type="radio"
-                          name="refundMethod"
-                          value="use_future_session"
-                          checked={refundMethod === "use_future_session"}
-                          onChange={(e) => {
-                            setRefundMethod(e.target.value);
-                            setRefundMethodDetails("");
-                            setError(null);
-                          }}
-                          className="mt-1"
-                        />
-                        <div className="flex-1">
-                          <p className="font-semibold text-[var(--calico-ink)]">
-                            {t("sessionDetails.cancellationModal.useFutureSession.title") || "Credit for future sessions"}
-                          </p>
-                          <p className="text-xs text-[var(--calico-body-muted)]">
-                            {t("sessionDetails.cancellationModal.useFutureSession.subtitle") || "Use as credit for another session"}
-                          </p>
-                        </div>
-                      </label>
-                    </div>
-                  </div>
-                )}
-
-                {/* Conditional Details Field */}
-                {((!isTutor && !refundOnly) || refundOnly) && refundMethod && refundMethod !== "use_future_session" && (
-                  <div>
-                    <label className="block text-sm font-semibold text-[var(--calico-ink)] mb-2">
-                      {t(`sessionDetails.cancellationModal.${refundMethod}.detailLabel`) || "Details"}
-                      {refundMethod === "llave" && " *"}
+                    <label htmlFor="cancel-details" className={LABEL}>
+                      {t(`${NS}.${selected.key}.detailLabel`)}{method === "llave" && " *"}
                     </label>
                     <input
+                      id="cancel-details"
                       type="text"
-                      value={refundMethodDetails}
-                      onChange={(e) => {
-                        setRefundMethodDetails(e.target.value);
-                        setError(null);
-                      }}
-                      placeholder={t(`sessionDetails.cancellationModal.${refundMethod}.detailPlaceholder`) || "Enter details"}
-                      className="w-full px-4 py-2 border border-[var(--calico-slate-300)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--calico-danger)]"
+                      value={details}
+                      maxLength={200}
+                      onChange={(e) => { setDetails(e.target.value); setError(null); }}
+                      placeholder={t(`${NS}.${selected.key}.detailPlaceholder`)}
+                      className={FIELD}
                     />
                   </div>
-                )}
-
-                {!isTutor && !refundOnly && (
-                  <p className="text-xs text-[var(--calico-body-muted)] bg-[var(--calico-info-soft)] border border-[var(--calico-info-soft)] rounded-lg p-3">
-                    {t("sessionDetails.cancellationModal.detailHint") || "This will help us process your refund faster"}
-                  </p>
-                )}
-
-                {refundOnly && (
-                  <p className="text-xs text-[var(--calico-body-muted)] bg-[var(--calico-info-soft)] border border-[var(--calico-info-soft)] rounded-lg p-3">
-                    {t("sessionDetails.cancellationModal.detailHint") || "This will help us process your refund faster"}
-                  </p>
                 )}
               </div>
 
               {error && (
-                <div className="bg-[var(--calico-danger-soft)] border border-[var(--calico-danger-soft)] rounded-lg p-3 mt-4">
-                  <p className="text-sm text-[var(--calico-danger-strong)]">{error}</p>
-                </div>
+                <p role="alert" className="bg-[var(--calico-danger-soft)] rounded-lg p-3 text-sm text-[var(--calico-danger-strong)]">{error}</p>
               )}
 
-              <div className="flex gap-3 mt-6">
-                <button
-                  onClick={handleBack}
-                  className="flex-1 py-2 bg-[var(--calico-slate-200)] text-[var(--calico-ink)] font-semibold rounded-lg hover:bg-[var(--calico-slate-300)] transition-colors disabled:opacity-50"
-                  disabled={loading}
-                >
-                  {refundOnly ? "Cerrar" : (t("common.back") || "Back")}
-                </button>
-                <button
-                  onClick={handleCancelSession}
-                  disabled={loading || (!isTutor && !refundOnly && (!reason.trim() || !refundMethod)) || (refundOnly && !refundMethod)}
-                  className={`flex-1 py-2 font-semibold rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${refundOnly ? 'bg-[var(--calico-blue-tutor)] text-white hover:bg-[var(--calico-blue-tutor-dark)]' : 'bg-[var(--calico-danger)] text-white hover:bg-[var(--calico-danger-strong)]'}`}
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      {t("sessionDetails.cancellationModal.processing") || "Processing..."}
-                    </>
-                  ) : refundOnly ? (
-                    t("sessionDetails.cancellationModal.confirmRefundBtn") || "Confirm"
-                  ) : (
-                    t("sessionDetails.cancellationModal.confirmBtn") || "Confirm Cancellation"
-                  )}
-                </button>
+              <div className="flex gap-3">
+                <Button variant="outline" className="flex-1" disabled={loading} onClick={refundOnly ? onClose : () => setStep("confirm")}>
+                  {t(refundOnly ? "common.close" : "common.back")}
+                </Button>
+                <Button variant={refundOnly ? "default" : "destructive"} className="flex-1" disabled={loading || !ready} onClick={submit}>
+                  {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
+                  {t(`${NS}.${loading ? "processing" : refundOnly ? "confirmRefundBtn" : "confirmBtn"}`)}
+                </Button>
               </div>
             </>
           )}
 
-          {step === 3 && (
+          {step === "done" && (
             <>
-              <div className="flex-1 flex flex-col items-center justify-center">
-                <div className="w-16 h-16 bg-[var(--calico-green-success-soft)] rounded-full flex items-center justify-center mb-4">
-                  <Check className="w-8 h-8 text-[var(--calico-green-success-dark)]" />
+              <div className="flex flex-col items-center text-center gap-2">
+                <div className="w-16 h-16 bg-[var(--calico-green-success-soft)] rounded-full flex items-center justify-center">
+                  <Check className="w-8 h-8 text-[var(--calico-green-success-dark)]" aria-hidden="true" />
                 </div>
-                <h3 className="text-lg font-semibold text-[var(--calico-ink)] mb-2">
-                  {t("sessionDetails.cancellationModal.success") || "Cancellation Successful!"}
-                </h3>
-                <p className="text-sm text-[var(--calico-body-muted)] text-center">
+                <h3 className="text-lg font-semibold text-[var(--calico-ink)]">{t(`${NS}.${refundOnly ? "refundSaved" : "success"}`)}</h3>
+                <p className="text-sm text-[var(--calico-body-muted)]">
                   {isTutor
-                    ? (t("sessionDetails.cancellationModal.tutorSuccessMessage") || "The student has been notified to select a refund method.")
-                    : (t("sessionDetails.cancellationModal.successMessage") || "Your session has been cancelled. Check your email for details.")}
+                    ? t(`${NS}.tutorSuccessMessage`)
+                    : refund.amount > 0
+                      ? t(`${NS}.successRefund`, { amount: formatCurrency(refund.amount, "COP") })
+                      : t(`${NS}.successNoRefund`)}
                 </p>
               </div>
-
-              <button
-                onClick={handleCancel}
-                className="w-full py-2 bg-[var(--calico-orange)] text-white font-semibold rounded-lg hover:bg-[var(--calico-orange-strong)] transition-colors mt-6"
-              >
-                {t("common.close") || "Close"}
-              </button>
+              <Button className="w-full" onClick={onClose}>{t("common.close")}</Button>
             </>
           )}
         </div>

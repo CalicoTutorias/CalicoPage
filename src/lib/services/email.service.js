@@ -431,8 +431,9 @@ export async function sendCourseRequestNotification(tutor, courseRequests, isExi
  * @param {string} reason - Cancellation reason
  * @param {string} refundMethod - 'llave', 'nequi', 'use_future_session'
  * @param {string} refundMethodDetails - Optional details for refund method
+ * @param {number|null} [refundAmount] - What goes back, in COP; shown next to the method
  */
-export async function sendSessionCancellationToStudent(studentEmail, studentName, session, reason, refundMethod, refundMethodDetails) {
+export async function sendSessionCancellationToStudent(studentEmail, studentName, session, reason, refundMethod, refundMethodDetails, refundAmount = null) {
   const courseName = session.course?.name || 'N/A';
   const tutorName = session.tutor?.name || 'N/A';
   const startTime = session.startTimestamp;
@@ -451,6 +452,7 @@ export async function sendSessionCancellationToStudent(studentEmail, studentName
   if (refundMethod === 'llave') refundMethodDisplay = 'Llave (Bre-B)';
   else if (refundMethod === 'nequi') refundMethodDisplay = 'Nequi';
   else if (refundMethod === 'use_future_session') refundMethodDisplay = 'Crédito para futuras sesiones';
+  if (refundMethodDisplay && refundAmount != null) refundMethodDisplay += ` · $${refundAmount.toLocaleString('es-CO')}`;
 
   return sendBrevoEmail({
     to: [{ email: studentEmail, name: studentName }],
@@ -510,8 +512,9 @@ export async function sendSessionCancellationToTutor(tutorEmail, tutorName, sess
  * @param {number} originalAmount - Original payment amount in COP
  * @param {string} refundMethod - 'llave', 'nequi', 'use_future_session'
  * @param {string} refundMethodDetails - Optional details for refund method
+ * @param {number|null} [refundAmount] - What to give back, in COP
  */
-export async function sendSessionCancellationToAdmin(session, reason, payment, originalAmount, refundMethod, refundMethodDetails) {
+export async function sendSessionCancellationToAdmin(session, reason, payment, originalAmount, refundMethod, refundMethodDetails, refundAmount = null) {
   const courseName = session.course?.name || 'N/A';
   const tutorName = session.tutor?.name || 'N/A';
   const studentNames = session.participants.map(p => p.student?.name).filter(Boolean).join(', ') || 'N/A';
@@ -533,6 +536,11 @@ export async function sendSessionCancellationToAdmin(session, reason, payment, o
   if (refundMethod === 'llave') refundMethodDisplay = `Llave (${refundMethodDetails || 'N/A'})`;
   else if (refundMethod === 'nequi') refundMethodDisplay = `Nequi (${refundMethodDetails || 'N/A'})`;
   else if (refundMethod === 'use_future_session') refundMethodDisplay = 'Crédito para futuras sesiones';
+  if (refundAmount != null) {
+    refundMethodDisplay = refundAmount > 0
+      ? [refundMethodDisplay, `devolver $${refundAmount.toLocaleString('es-CO')}`].filter(Boolean).join(' · ')
+      : 'Nada por devolver';
+  }
 
   return sendBrevoEmail({
     to: [{ email: adminEmail, name: 'Calico Admin' }],

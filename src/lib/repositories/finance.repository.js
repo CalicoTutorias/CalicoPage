@@ -8,6 +8,7 @@
 
 import prisma from '../prisma';
 import { METRICS_EXCLUDED_COURSE_CODES } from './metrics-exclusions';
+import { CANCELLATION_RULES } from '@/shared/sessions/cancellation';
 
 const toNumber = (v) => (v == null ? null : Number(v));
 const isExcludedCourse = (code) => METRICS_EXCLUDED_COURSE_CODES.includes(code);
@@ -377,7 +378,8 @@ export async function heldSessionPayments({ from, to }) {
 }
 
 /**
- * Wompi charges of canceled / rejected sessions refunded in [from, to). The
+ * Wompi charges of sessions rejected, or canceled before the 2027-1 rule
+ * (the others: canceledSessionPayments), refunded in [from, to). The
  * session never counts as revenue (heldSessionPayments), but Wompi keeps its
  * fee: that loss lands in the period of the refund.
  */
@@ -391,12 +393,51 @@ export async function refundedCanceledWompiCharges({ from, to }) {
       refundedAt: { gte: from, lt: to },
       session: {
         status: { in: ['Canceled', 'Rejected'] },
+        cancellationRule: null,
         course: { code: { notIn: METRICS_EXCLUDED_COURSE_CODES } },
       },
     },
     select: { amount: true },
   });
   return rows.map((p) => Number(p.amount));
+}
+
+/**
+ * Payments of the sessions canceled in [from, to) under a rule of
+ * shared/sessions/cancellation.js: what was charged, what goes back to the
+ * student (due or already sent) and the tutor's part of a late cancellation.
+ */
+export async function canceledSessionPayments({ from, to }) {
+  const rows = await prisma.payment.findMany({
+    where: {
+      status: 'paid',
+      session: {
+        status: 'Canceled',
+        cancellationRule: { not: null },
+        cancelledAt: { gte: from, lt: to },
+        course: { code: { notIn: METRICS_EXCLUDED_COURSE_CODES } },
+      },
+    },
+    select: {
+      amount: true, wompiId: true, refundAmount: true, tutorPayoutAmount: true,
+      session: { select: { cancellationRule: true } },
+    },
+  });
+  return rows.map((p) => ({
+    amount: Number(p.amount),
+    viaWompi: p.wompiId != null,
+    refund: Number(p.refundAmount ?? 0),
+    tutor: p.session.cancellationRule === CANCELLATION_RULES.LATE ? Number(p.tutorPayoutAmount) : 0,
+  }));
+}
+
+/** Σ to give back for canceled sessions whose refund is still waiting. */
+export async function pendingSessionRefunds() {
+  const agg = await prisma.payment.aggregate({
+    where: { status: 'paid', refundStatus: 'Pending' },
+    _sum: { refundAmount: true },
+  });
+  return Number(agg._sum.refundAmount ?? 0);
 }
 
 /**
@@ -444,11 +485,13 @@ export async function pendingEventRefunds() {
 export async function findPaymentForRefund(id) {
   return prisma.payment.findUnique({
     where: { id },
-    select: { id: true, status: true, amount: true, refundStatus: true, tutorPayoutStatus: true },
+    select: {
+      id: true, status: true, amount: true, refundStatus: true, refundAmount: true, tutorPayoutStatus: true,
+    },
   });
 }
 
-/** None → Refunded, atomically. @returns {Promise<boolean>} whether this call moved it */
+/** None / Pending → Refunded, atomically. @returns {Promise<boolean>} whether this call moved it */
 export async function markSessionPaymentRefunded(id, data) {
   const { count } = await prisma.payment.updateMany({
     where: { id, status: 'paid', refundStatus: { not: 'Refunded' } },
@@ -502,7 +545,7 @@ export async function sessionRefundQueue({ limit = 50 } = {}) {
     tutor: { select: { id: true, name: true } },
     session: {
       select: {
-        id: true, status: true, startTimestamp: true,
+        id: true, status: true, cancellationRule: true, startTimestamp: true,
         course: { select: { code: true, name: true } },
       },
     },

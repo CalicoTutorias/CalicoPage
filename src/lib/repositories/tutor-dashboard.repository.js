@@ -38,6 +38,7 @@ export async function findTutorPayments(tutorId, { courseId = null } = {}) {
       session: {
         select: {
           status: true,
+          cancellationRule: true,
           startTimestamp: true,
           endTimestamp: true,
           course: { select: { code: true } },

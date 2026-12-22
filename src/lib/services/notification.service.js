@@ -116,7 +116,11 @@ export async function notifySessionRejected(session, tutorName) {
 }
 
 /** Other party receives: session was cancelled */
-export async function notifySessionCancelled(session, cancelledByUserId) {
+/**
+ * @param {{ tutorShare?: number }} [options] pesos the tutor gets because the
+ *   student canceled at the last hour (0: nothing); only the tutor hears it.
+ */
+export async function notifySessionCancelled(session, cancelledByUserId, { tutorShare = 0 } = {}) {
   const courseName = session.course?.name || 'Tutoría';
   const promises = [];
 
@@ -133,9 +137,11 @@ export async function notifySessionCancelled(session, cancelledByUserId) {
         notify({
           userId,
           type: 'session_cancelled',
-          message: `${studentName} canceló la tutoría de ${courseName}.`,
+          message: userId === session.tutorId && tutorShare > 0
+            ? `${studentName} canceló la tutoría de ${courseName} con menos de 1 hora. Te corresponden $${tutorShare.toLocaleString('es-CO')}.`
+            : `${studentName} canceló la tutoría de ${courseName}.`,
           sessionId: session.id,
-          metadata: { cancelledBy: 'student', courseName },
+          metadata: { cancelledBy: 'student', courseName, ...(userId === session.tutorId && tutorShare > 0 ? { tutorShare } : {}) },
         }),
       );
     }

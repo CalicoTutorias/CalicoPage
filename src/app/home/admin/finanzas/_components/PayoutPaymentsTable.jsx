@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, FileCheck2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
+import { CANCELLATION_RULES } from '@/shared/sessions/cancellation';
 import { NO_SHOW_COMMISSION_PCT } from '@/shared/sessions/no-show';
 import AdminTabs from '../../_components/AdminTabs';
 import { CARD, CHIP, ERROR_BOX, HINT, INK, MUTED, TABLE_WRAP, TD, TH, TONE, TR } from '../../eventos/_components/ui';
@@ -178,6 +179,9 @@ export default function PayoutPaymentsTable({ refreshToken, onMarkPaid }) {
                   <td className={`${TD} whitespace-nowrap ${INK}`}>{formatCurrency(item.gross, 'COP')}</td>
                   <td className={`${TD} ${INK}`}>
                     <div className="whitespace-nowrap font-semibold">{formatCurrency(item.tutorOwed, 'COP')}</div>
+                    {item.session?.cancellationRule === CANCELLATION_RULES.LATE && (
+                      <div className={`${HINT} mt-1`}>{t('admin.payouts.lateCancellation')}</div>
+                    )}
                     {item.penaltyAmount > 0 && (
                       <div className={`${HINT} mt-1`}>
                         {t('admin.payouts.noShowPenalty.chip', {

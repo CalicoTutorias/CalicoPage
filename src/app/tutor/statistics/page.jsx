@@ -553,6 +553,8 @@ export default function TutorStatistics() {
             // discounted amount — flag it so the smaller payout is explained.
             commission: p.studentNoShow
               ? t("tutorStats.transactions.studentNoShow")
+              : p.lateCancellation
+                ? t("tutorStats.transactions.lateCancellation")
               : p.noShowPenalty
                 ? t("tutorStats.transactions.noShowPenalty", { rate: rateLabel })
                 : p.discountAbsorber === "SHARED"
@@ -562,7 +564,7 @@ export default function TutorStatistics() {
                     : rateLabel,
             statusCode: PAYOUT_BADGE[p.tutorPayoutState] ?? "default",
             status: t(`tutorStats.transactions.payoutState.${p.tutorPayoutState}`),
-            statusHint: t(`tutorStats.transactions.payoutHint.${p.tutorPayoutState}`),
+            statusHint: t(`tutorStats.transactions.payoutHint.${p.lateCancellation && p.tutorPayoutState === "owed" ? "owedLateCancellation" : p.tutorPayoutState}`),
             paidAt: p.tutorPayoutAt ?? null,
             methodCode: normalizeMethod(p.method),
             method: p.method || p.paymentMethod || t("tutorStats.transactions.methodDefault"),

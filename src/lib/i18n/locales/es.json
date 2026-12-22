@@ -169,7 +169,8 @@
         "awaiting_student": "Tutoría manual: el estudiante todavía no ha pagado.",
         "canceled": "La tutoría se canceló, así que no genera pago.",
         "failed": "El cobro al estudiante falló.",
-        "not_applicable": "Tutoría de prueba: no genera pago."
+        "not_applicable": "Tutoría de prueba: no genera pago.",
+        "owedLateCancellation": "El estudiante canceló con menos de 1 hora: te corresponde el 40 % y Calico te lo va a transferir."
       },
       "conceptPrefix": "Tutoría {course}",
       "studentFallback": "Estudiante",
@@ -178,7 +179,8 @@
       "packageDiscount": "{rate} · descuento de paquete compartido con Calico",
       "groupSession": "{rate} · tutoría grupal",
       "noShowPenalty": "{rate} · por no llegar a una tutoría anterior",
-      "studentNoShow": "Mitad y mitad · no llegó el estudiante"
+      "studentNoShow": "Mitad y mitad · no llegó el estudiante",
+      "lateCancellation": "40 % · el estudiante canceló con menos de 1 hora"
     },
     "loading": "Cargando estadísticas..."
   },
@@ -552,9 +554,9 @@
     "cancelledByYou": "ti",
     "cancelReason": "Motivo: {reason}",
     "timeUntil": " {time}",
-    "cannotCancelWarning": "No se puede cancelar con menos de 6 horas de anticipación",
+    "cannotCancelWarning": "Ya pasó el tiempo para cancelar esta tutoría",
     "cancellationPolicyTitle": "Política de Cancelación",
-    "cancellationPolicy": "Las cancelaciones deben realizarse con al menos 6 horas de anticipación a la sesión programada.",
+    "cancellationPolicy": "Si cancelas con 1 hora o más de anticipación te devolvemos el 95 % de lo que pagaste; con menos de 1 hora, el 45 %. El tutor puede cancelar hasta 6 horas antes y en ese caso se te devuelve todo.",
     "sessionPassed": "La sesión ya pasó",
     "hoursRemaining": "Faltan {hours} horas",
     "minutesRemaining": "Faltan {minutes} minutos",
@@ -564,16 +566,11 @@
       "rechazado": "Rechazado"
     },
     "cancellationModal": {
-      "title": "Cancelar Sesión",
-      "confirmTitle": "¿Estás seguro de que deseas cancelar esta sesión?",
-      "course": "Materia",
-      "tutor": "Tutor",
-      "date": "Fecha",
-      "back": "Regresar",
-      "continue": "Continuar",
+      "title": "Cancelar tutoría",
+      "confirmTitle": "¿Seguro que quieres cancelar esta tutoría?",
       "reasonLabel": "Motivo de la cancelación",
       "reasonPlaceholder": "Describe por qué cancelas esta sesión...",
-      "refundMethodLabel": "¿Cómo deseas recibir tu reembolso?",
+      "refundMethodLabel": "¿Cómo quieres recibir la devolución?",
       "llave": {
         "title": "Llave (Bre-B)",
         "subtitle": "Transferencia instantánea a tu cuenta",
@@ -590,21 +587,32 @@
         "title": "Usar para otra sesión",
         "subtitle": "Aplicar crédito a futuras reservas"
       },
-      "detailHint": "Esto ayudará a procesar tu reembolso más rápidamente",
-      "cancelBtn": "Cancelar",
-      "confirmBtn": "Confirmar Cancelación",
-      "processing": "Procesando cancelación...",
-      "success": "¡Sesión cancelada!",
-      "successMessage": "Tu cancelación ha sido procesada. Te contactaremos pronto sobre tu reembolso.",
+      "confirmBtn": "Cancelar tutoría",
+      "processing": "Enviando…",
+      "success": "Tutoría cancelada",
       "tutorReasonLabel": "¿Por qué estás cancelando?",
       "tutorReasonPlaceholder": "Explica por qué necesitas cancelar...",
-      "tutorCancelHint": "El estudiante será notificado y podrá seleccionar un método de reembolso.",
-      "tutorSuccessMessage": "El estudiante ha sido notificado para seleccionar un método de reembolso.",
-      "refundMethodOnlyTitle": "Selecciona método de reembolso",
+      "tutorCancelHint": "Le avisamos al estudiante y se le devuelve todo lo que pagó.",
+      "tutorSuccessMessage": "Le avisamos al estudiante. Se le devuelve todo lo que pagó.",
+      "refundMethodOnlyTitle": "Elige cómo recibir tu devolución",
       "confirmRefundBtn": "Confirmar",
       "errors": {
-        "reasonRequired": "Por favor proporciona un motivo de cancelación",
-        "methodRequired": "Por favor selecciona un método de reembolso"
+        "CANCELLATION_DEADLINE_PASSED": "Ya pasó el tiempo para cancelar esta tutoría.",
+        "NO_SHOW_OPEN": "Hay un reporte de que alguien no llegó. Calico lo está revisando.",
+        "SESSION_CHANGED": "La tutoría cambió mientras la cancelabas. Recarga la página e inténtalo de nuevo.",
+        "INVALID_STATUS": "Esta tutoría ya no se puede cancelar.",
+        "REFUND_CHANGED": "Ya falta menos de 1 hora: ahora la devolución es de {amount}. Si estás de acuerdo, confirma otra vez.",
+        "generic": "No pudimos cancelar la tutoría. Inténtalo de nuevo."
+      },
+      "keep": "No cancelar",
+      "refundSaved": "Listo",
+      "successRefund": "Te devolvemos {amount}. Calico hace la transferencia a mano y te escribe si necesita algo.",
+      "successNoRefund": "No había nada por devolver.",
+      "refund": {
+        "early": "Te devolvemos {amount}: el {percent} % de los {paid} que pagaste.",
+        "late": "Falta menos de 1 hora, así que te devolvemos {amount}: el {percent} % de los {paid} que pagaste. El resto cubre el tiempo que el tutor te reservó y los costos de Calico.",
+        "full": "Te devolvemos {amount}, todo lo que pagaste.",
+        "nothingPaid": "No has pagado esta tutoría, así que no hay nada por devolver."
       }
     }
   },
@@ -679,7 +687,8 @@
     "cost": "Costo de la sesión",
     "policy": {
       "title": "Política de cancelación",
-      "body": "Puedes cancelar hasta 6 horas antes de la sesión. Después de ese tiempo no es posible cancelar."
+      "student": "Si cancelas con 1 hora o más de anticipación te devolvemos el 95 % de lo que pagaste. Con menos de 1 hora, el 45 %. Cuando la tutoría empieza ya no se puede cancelar.",
+      "tutor": "Puedes cancelar hasta 6 horas antes y al estudiante se le devuelve todo. Si el estudiante cancela con menos de 1 hora, a ti te corresponde el 40 % del precio."
     },
     "topics": {
       "student": "Lo que solicitaste repasar",
@@ -692,7 +701,8 @@
       "reject": "Rechazar tutoría",
       "rejecting": "Rechazando…",
       "cancel": "Cancelar tutoría",
-      "cannotCancel": "No puedes cancelar esta sesión (menos de 6 horas restantes)"
+      "cannotCancel": "La tutoría ya empezó: no se puede cancelar.",
+      "cannotCancelTutor": "Faltan menos de 6 horas: ya no puedes cancelarla desde aquí. Si es una emergencia, escríbele a Calico."
     }
   },
   "attachmentList": {
@@ -2267,9 +2277,9 @@
       "title": "6. Cancelaciones y Reembolsos",
       "body": "La política de cancelaciones y reembolsos de Calico establece lo siguiente:",
       "items": [
-        "Las cancelaciones deben realizarse con al menos 6 horas de anticipación a la sesión programada.",
-        "El estudiante puede solicitar el reembolso de una sesión siempre y cuando esta no se haya llevado a cabo; es decir, mientras la sesión no haya sido asistida.",
-        "Cuando el tutor cancela una sesión ya aceptada, el estudiante tiene derecho al reembolso correspondiente.",
+        "Si el estudiante cancela con 1 hora o más de anticipación, se le reembolsa el 95 % de lo que pagó; el 5 % restante cubre los costos de la transacción.",
+        "Si el estudiante cancela con menos de 1 hora de anticipación, se le reembolsa el 45 % de lo que pagó. Al tutor le corresponde el 40 % del precio de la sesión, por el tiempo que reservó, y Calico conserva el resto. Una vez iniciada, la sesión no se puede cancelar.",
+        "El tutor puede cancelar una sesión ya aceptada con al menos 6 horas de anticipación. Cuando el tutor o Calico la cancelan, el estudiante recibe el reembolso completo.",
         "Los reembolsos se gestionan de forma manual por el equipo de Calico según el método de devolución seleccionado por el estudiante; no se procesan de forma automática por la pasarela de pago.",
         "El tutor puede rechazar una solicitud de sesión antes de aceptarla, sin penalización.",
         "Quien llegue a la sesión debe esperar 15 minutos. Pasado ese tiempo puede reportar en la plataforma que la otra parte no llegó, hasta 48 horas después de la hora de fin. Calico revisa cada reporte y decide.",
@@ -3339,7 +3349,8 @@
         "title": "Tutores que no llegaron",
         "hint": "En su siguiente tutoría, y solo en esa, la comisión es {rate}. Se aplica sola cuando esa tutoría termina.",
         "missed": "no llegó el {date} ({course})"
-      }
+      },
+      "lateCancellation": "El estudiante canceló con menos de 1 h (40 %)"
     },
     "audit": {
       "title": "Log de auditoría",
@@ -4819,7 +4830,7 @@
         },
         "cancel": {
           "title": "Cancelar tutoría",
-          "intro": "Cancélala a nombre de Calico cuando ni el tutor ni el estudiante pueden hacerlo (sin el límite de 6 horas).",
+          "intro": "Cancélala a nombre de Calico cuando ni el tutor ni el estudiante pueden hacerlo. Se devuelve todo lo que pagó el estudiante.",
           "open": "Cancelar tutoría",
           "back": "Volver",
           "reasonLabel": "Motivo",
@@ -5120,13 +5131,14 @@
           "sessionsDetail": "{count} pagos · cobrado {gross}",
           "events": "Repasos (neto)",
           "eventsDetail": "{count} repasos · recaudado {collected}",
-          "canceledFeesDetail": "comisión Wompi de {count} canceladas devueltas −{amount}",
+          "canceledFeesDetail": "comisión Wompi de {count} canceladas −{amount}",
           "gmf": "4x1000",
           "expenses": "Gastos",
           "otherIncome": "Otros ingresos",
           "adjustments": "Ajustes",
           "total": "Ganancia",
-          "byCategory": "Gastos del mes por categoría"
+          "byCategory": "Gastos del mes por categoría",
+          "canceledKeptDetail": "Calico se queda con {amount} de las canceladas"
         },
         "owedLink": "Ver y pagar en la pestaña Pagar a tutores"
       },
@@ -5202,7 +5214,7 @@
         "costTotal": "Total",
         "costHint": "El 4x1000 solo aplica si la cuenta de salida lo cobra.",
         "dialogTitle": "Ya hice la devolución",
-        "dialogBody": "{name} pagó {amount}. Registra cuánto, desde qué cuenta y el comprobante.",
+        "dialogBody": "{name} pagó {amount} y se le devuelven {due}. Registra desde qué cuenta y el comprobante.",
         "columns": {
           "session": "Tutoría",
           "student": "Estudiante",
@@ -5210,12 +5222,15 @@
           "charged": "Cobrado",
           "reason": "Motivo",
           "refundedAt": "Devuelto el",
-          "refunded": "Devuelto"
+          "refunded": "Devuelto",
+          "due": "Por devolver"
         },
         "eventsTitle": "Repasos con reembolsos pendientes",
         "eventsHint": "Pagos de repasos que hay que devolver (repaso o inscripción cancelados, cobros duplicados). Se registran en la pestaña Pagos de cada repaso.",
         "eventsRow": "{count} pago(s) por devolver · {amount} · repaso del {date}",
-        "eventsOpen": "Ir a los pagos del repaso"
+        "eventsOpen": "Ir a los pagos del repaso",
+        "percentOf": "{percent} % de lo cobrado",
+        "amountHint": "Déjalo vacío para registrar el valor calculado."
       },
       "settings": {
         "title": "Libro de movimientos",

@@ -115,18 +115,20 @@ class TutoringSessionServiceClass {
   }
 
   /**
-   * Cancel a tutoring session (tutor or student)
+   * Cancel a session (the tutor or the student who booked), or say how to get
+   * the refund of one the tutor or Calico canceled.
    * @param {string} sessionId
-   * @param {string} [reason]
-   * @returns {Promise<{ success: boolean, session: Object|null, error?: string }>}
+   * @param {{ reason?: string, refundMethod?: string, refundMethodDetails?: string, expectedRefund?: number }} payload
+   * @returns {Promise<{ success: boolean, session: Object|null, refund?: Object|number, code?: string }>}
+   *   `refund`: { original, amount, percent, method }; with code REFUND_CHANGED, the new amount.
    */
-  async cancelSession(sessionId, reason = '') {
-    const params = reason ? `?reason=${encodeURIComponent(reason)}` : '';
-    const { ok, data } = await authFetch(`${API_BASE_URL}/sessions/${sessionId}/cancel${params}`, {
+  async cancelSession(sessionId, payload = {}) {
+    const { ok, data } = await authFetch(`${API_BASE_URL}/sessions/${sessionId}/cancel`, {
       method: 'PUT',
+      body: JSON.stringify(payload),
     });
-    if (ok && data?.success) return { success: true, session: data.session || null };
-    return { success: false, session: null, error: data?.error || 'Failed to cancel session' };
+    if (ok && data?.success) return { success: true, session: data.session || null, refund: data.refund };
+    return { success: false, session: null, code: data?.code, refund: data?.refund };
   }
 
   /**

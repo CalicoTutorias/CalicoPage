@@ -149,59 +149,6 @@ describe('completeSession: only once, and quiet when asked', () => {
   });
 });
 
-// ─── Session cancellation notifications ──────────────────────────────
-
-describe('Session Cancellation — Notifications', () => {
-  it('notifies tutor when student cancels session', async () => {
-    const session = {
-      id: 'sess-3',
-      tutorId: 'tutor-1',
-      status: 'Accepted',
-      course: { name: 'Cálculo' },
-      participants: [{ studentId: 'student-1', student: { name: 'Alice' } }],
-      googleCalendarEventId: 'event-123',
-    };
-
-    sessionRepo.findById.mockResolvedValue(session);
-    sessionRepo.updateSession.mockResolvedValue({ ...session, status: 'Canceled' });
-    paymentRepo.findBySessionId.mockResolvedValue({ status: 'paid', amount: 50000 });
-    tutorProfileRepo.decrementStats.mockResolvedValue({});
-    calicoCalendar.cancelTutoringSessionEvent.mockResolvedValue({});
-    notificationService.notifySessionCancelled.mockResolvedValue({});
-
-    const result = await sessionService.cancelSession('sess-3', 'student-1');
-
-    expect(result.status).toBe('Canceled');
-    expect(notificationService.notifySessionCancelled).toHaveBeenCalledWith(session, 'student-1');
-  });
-
-  it('notifies all students when tutor cancels session', async () => {
-    const session = {
-      id: 'sess-4',
-      tutorId: 'tutor-1',
-      status: 'Accepted',
-      course: { name: 'Física' },
-      participants: [
-        { studentId: 'student-1', student: { name: 'Alice' } },
-        { studentId: 'student-2', student: { name: 'Bob' } },
-      ],
-      googleCalendarEventId: 'event-456',
-    };
-
-    sessionRepo.findById.mockResolvedValue(session);
-    sessionRepo.updateSession.mockResolvedValue({ ...session, status: 'Canceled' });
-    paymentRepo.findBySessionId.mockResolvedValue({ status: 'paid', amount: 50000 });
-    tutorProfileRepo.decrementStats.mockResolvedValue({});
-    calicoCalendar.cancelTutoringSessionEvent.mockResolvedValue({});
-    notificationService.notifySessionCancelled.mockResolvedValue({});
-
-    const result = await sessionService.cancelSession('sess-4', 'tutor-1');
-
-    expect(result.status).toBe('Canceled');
-    expect(notificationService.notifySessionCancelled).toHaveBeenCalledWith(session, 'tutor-1');
-  });
-});
-
 // ─── Session acceptance notifications ────────────────────────────────
 
 describe('Session Acceptance — Notifications', () => {

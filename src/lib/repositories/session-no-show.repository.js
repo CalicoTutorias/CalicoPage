@@ -9,7 +9,7 @@
 
 import prisma from '../prisma';
 import { NO_SHOW_PARTIES, penalizedTutorAmount } from '@/shared/sessions/no-show';
-import { payableSessionWhere } from './payouts.repository';
+import { givenSessionWhere } from './payouts.repository';
 import { COUNTED_SESSION_WHERE } from './metrics-exclusions';
 
 const PERSON = { select: { id: true, name: true } };
@@ -243,7 +243,7 @@ export async function applyPenalty({ id, tutorId, decidedAt }, now = new Date())
           noShowPenalty: { is: null },
           session: {
             AND: [
-              payableSessionWhere(now),
+              givenSessionWhere(now),
               { startTimestamp: { gt: decidedAt } },
               { noShows: { none: { status: 'Confirmed', absentParty: 'Student' } } },
             ],

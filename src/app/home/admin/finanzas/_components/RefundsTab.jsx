@@ -89,12 +89,14 @@ export default function RefundsTab() {
     await load();
   };
 
-  // What comes off the profit when this refund is recorded: the Wompi fee
-  // (never recovered) and the 4x1000 of the outgoing transfer.
+  // What comes off the profit when this refund is recorded: the 4x1000 of the
+  // outgoing transfer and the Wompi fee (never recovered), unless the session
+  // was canceled under a rule: then its fee already came off that day.
   const refundCost = (r) => {
-    const refunded = amount.trim() === '' ? r.amount : Number(amount) || 0;
+    const refunded = amount.trim() === '' ? r.refundDue : Number(amount) || 0;
     const gmf = Math.round(refunded * data.gmfRate);
-    return { wompi: r.wompiFee ?? 0, gmf, total: (r.wompiFee ?? 0) + gmf };
+    const wompi = r.session?.cancellationRule ? 0 : r.wompiFee ?? 0;
+    return { wompi, gmf, total: wompi + gmf };
   };
 
   const sessionCell = (r) => (
@@ -148,6 +150,7 @@ export default function RefundsTab() {
                   <th className={TH}>{t('admin.finance.refunds.columns.student')}</th>
                   <th className={TH}>{t('admin.finance.refunds.columns.status')}</th>
                   <th className={`${TH} text-right`}>{t('admin.finance.refunds.columns.charged')}</th>
+                  <th className={`${TH} text-right`}>{t('admin.finance.refunds.columns.due')}</th>
                   <th className={TH} />
                 </tr>
               </thead>
@@ -164,6 +167,12 @@ export default function RefundsTab() {
                       {r.tutorAlreadyPaid && <p className={`${HINT} mt-1`}>{t('admin.finance.refunds.tutorAlreadyPaid')}</p>}
                     </td>
                     <td className={`${TD} text-right whitespace-nowrap font-semibold ${INK}`}>{money(r.amount)}</td>
+                    <td className={`${TD} text-right whitespace-nowrap font-semibold ${INK}`}>
+                      {money(r.refundDue)}
+                      {r.refundPercent < 100 && (
+                        <div className={`text-xs font-normal ${MUTED}`}>{t('admin.finance.refunds.percentOf', { percent: r.refundPercent })}</div>
+                      )}
+                    </td>
                     <td className={TD}>
                       <Button size="sm" variant="outline" onClick={() => setRefunding(r)}>{t('admin.finance.refunds.refund')}</Button>
                       {r.viaWompi && (
@@ -222,6 +231,7 @@ export default function RefundsTab() {
         title={t('admin.finance.refunds.dialogTitle')}
         message={refunding && t('admin.finance.refunds.dialogBody', {
           amount: money(refunding.amount),
+          due: money(refunding.refundDue),
           name: refunding.student?.name || refunding.student?.email || '—',
         })}
         confirmLabel={t('admin.finance.refunds.refund')}
@@ -236,7 +246,7 @@ export default function RefundsTab() {
             return (
               <div className={`${CARD} p-3 flex flex-col gap-1 text-sm`}>
                 <p className={`font-semibold ${INK}`}>{t('admin.finance.refunds.costTitle')}</p>
-                {refunding.viaWompi && (
+                {cost.wompi > 0 && (
                   <div className="flex justify-between gap-3">
                     <span className={MUTED}>{t('admin.finance.refunds.costWompi')}</span>
                     <span className={INK}>{money(cost.wompi)}</span>
@@ -259,9 +269,9 @@ export default function RefundsTab() {
             <input
               id={id('amount')} type="number" inputMode="numeric" min={1} step={1}
               value={amount} onChange={(e) => setAmount(e.target.value)}
-              placeholder={refunding ? String(refunding.amount) : ''} disabled={busy} className={INPUT}
+              placeholder={refunding ? String(refunding.refundDue) : ''} disabled={busy} className={INPUT}
             />
-            <p className={HINT}>{t('admin.finance.refund.amountHint')}</p>
+            <p className={HINT}>{t('admin.finance.refunds.amountHint')}</p>
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor={id('reason')} className={LABEL}>{t('admin.finance.refunds.reason')}</label>

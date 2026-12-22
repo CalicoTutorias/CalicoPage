@@ -158,8 +158,8 @@ function TermsContent() {
       <Section number="6" title="Cancelaciones y Reembolsos">
         <p>La política de cancelaciones de Calico establece lo siguiente:</p>
         <ul>
-          <li>Las cancelaciones deben realizarse con al menos 6 horas de anticipación a la sesión programada.</li>
-          <li>Las cancelaciones con menos de 6 horas de anticipación no son elegibles para reembolso automático.</li>
+          <li>Si el estudiante cancela con 1 hora o más de anticipación, se le reembolsa el 95 % de lo que pagó; con menos de 1 hora, el 45 %. Una vez iniciada, la sesión no se puede cancelar.</li>
+          <li>El tutor puede cancelar con al menos 6 horas de anticipación y en ese caso el estudiante recibe el reembolso completo.</li>
           <li>El tutor puede rechazar una solicitud antes de aceptarla sin penalización.</li>
           <li>Los casos especiales de reembolso serán evaluados por el equipo de Calico.</li>
         </ul>

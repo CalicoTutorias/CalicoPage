@@ -10,6 +10,7 @@ import PageSectionHeader from "../PageSectionHeader/PageSectionHeader";
 import PaymentHistory from "../PaymentHistory/PaymentHistory";
 import ReviewModal from "../ReviewModal/ReviewModal";
 import CancellationModal from "../CancellationModal/CancellationModal";
+import { needsRefundMethod } from "@/shared/sessions/cancellation";
 import SessionAttachments from "./SessionAttachments";
 import SessionMaterials from "../SessionMaterials/SessionMaterials";
 import { useI18n } from "../../../lib/i18n";
@@ -653,7 +654,7 @@ const TutoringHistory = () => {
                       </div>
                       
                       {/* 5. Action buttons: refund for canceled, rate for completed */}
-                      {session.status === 'Canceled' && !session.refundMethod && session.isOrganizer !== false ? (
+                      {needsRefundMethod(session) && session.isOrganizer !== false ? (
                         <div className="history-card__actions">
                           <button
                             type="button"

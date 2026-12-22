@@ -706,7 +706,7 @@ async function cmdReservar(flags) {
 /**
  * Lo que haría el admin en Dinero → Pagos a tutores: marca pagadas, en un solo
  * lote, las tutorías pagables del tutor (pagadas por el estudiante, sin pagar
- * al tutor, terminadas), con la cuenta de banco por defecto y un comprobante
+ * al tutor, terminadas o canceladas en la última hora), con la cuenta de banco por defecto y un comprobante
  * del S3 falso. Luego abre Dinero (que sincroniza los asientos automáticos) y
  * muestra cada asiento TUTOR_PAYOUT junto al monto guardado en el pago.
  */
@@ -720,7 +720,8 @@ async function cmdPagar(flags) {
       `SELECT p.id, p.tutor_payout_base AS base, p.tutor_payout_amount AS guardado
          FROM payments p JOIN sessions s ON s.id = p.session_id
         WHERE s.tutor_id = $1 AND p.status = 'paid' AND p.tutor_payout_status = 'pending'
-          AND (s.status = 'Completed' OR (s.status = 'Accepted' AND s.end_timestamp < now() AT TIME ZONE 'UTC'))
+          AND (s.status = 'Completed' OR (s.status = 'Accepted' AND s.end_timestamp < now() AT TIME ZONE 'UTC')
+            OR (s.status = 'Canceled' AND s.cancellation_rule = 'Late'))
         ORDER BY s.start_timestamp`,
       [tutor.id],
     );

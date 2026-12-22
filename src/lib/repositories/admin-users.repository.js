@@ -110,7 +110,8 @@ export async function financialStats(userId) {
         -- Same rule as payouts.repository.payableSessionWhere.
         (p.tutor_payout_status = 'pending'
           AND NOT EXISTS (SELECT 1 FROM session_no_shows n WHERE n.session_id = s.id AND n.status = 'Reported')
-          AND (s.status = 'Completed' OR (s.status = 'Accepted' AND s.end_timestamp < NOW()))) AS payable,
+          AND (s.status = 'Completed' OR (s.status = 'Accepted' AND s.end_timestamp < NOW())
+            OR (s.status = 'Canceled' AND s.cancellation_rule = 'Late'))) AS payable,
         (p.tutor_payout_status = 'paid')                                                     AS paid_out
       ) b
       WHERE p.tutor_id = ${userId} AND p.status = 'paid'

@@ -7,6 +7,7 @@ import { useI18n } from "../../../lib/i18n";
 import { authFetch } from "../../services/authFetch";
 import RescheduleSessionModal from "../RescheduleSessionModal/RescheduleSessionModal";
 import CancellationModal from "../CancellationModal/CancellationModal";
+import { cancellationRuleFor } from "@/shared/sessions/cancellation";
 import AttachmentList from "../AttachmentList/AttachmentList";
 import SessionMaterials from "../SessionMaterials/SessionMaterials";
 import "./TutoringDetailsModal.css";
@@ -70,18 +71,8 @@ export default function TutoringDetailsModal({ isOpen, onClose, session, onSessi
   const canCancel = () => {
     // Cannot cancel if already canceled or completed
     if (session.status === 'Canceled' || session.status === 'Completed') return false;
-    
-    const now = new Date();
-    const sessionDate = new Date(session.startTimestamp || session.scheduledStart);
-    
-    // Session must be in the future
-    if (sessionDate <= now) return false;
-    
-    // Cannot cancel if session is within 6 hours
-    const hoursUntilSession = (sessionDate - now) / (1000 * 60 * 60);
-    if (hoursUntilSession < 6) return false;
-    
-    return true;
+    const role = session.tutorId === user?.uid ? 'tutor' : 'student';
+    return cancellationRuleFor({ role, startTimestamp: session.startTimestamp || session.scheduledStart }) !== null;
   };
 
   const canReschedule = () => {

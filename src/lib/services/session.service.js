@@ -741,68 +741,6 @@ export async function rejectSession(sessionId, tutorId) {
   return updated;
 }
 
-export async function cancelSession(sessionId, userId) {
-  const session = await getSessionById(sessionId);
-
-  // The tutor, or the student who booked. A guest of a group session cannot
-  // cancel it for everyone: they leave (session-invitation.service).
-  const isTutor = session.tutorId === userId;
-  const isParticipant = organizerIdOf(session) === userId;
-
-  if (!isTutor && !isParticipant) {
-    const err = new Error('No tienes permiso para cancelar esta sesión');
-    err.code = 'FORBIDDEN';
-    throw err;
-  }
-
-  if (session.status === 'Completed' || session.status === 'Canceled' || session.status === 'Rejected') {
-    const err = new Error(`No se puede cancelar una sesión con status "${session.status}"`);
-    err.code = 'INVALID_STATUS';
-    throw err;
-  }
-
-  // An admin decides a reported no-show first: it says who is paid what.
-  if (session.noShows?.some((n) => n.status === 'Reported')) {
-    const err = new Error('Esta tutoría tiene un reporte de inasistencia en revisión');
-    err.code = 'INVALID_STATUS';
-    throw err;
-  }
-
-  // If session has a paid payment, decrement tutor stats before cancelling
-  if (session.status === 'Accepted') {
-    try {
-      const payment = await paymentRepo.findBySessionId(sessionId);
-      if (payment && payment.status === 'paid') {
-        // Decrement tutor's statistics: numSessions and totalEarning.
-        // Uses the tutor payout base (list price when Calico absorbed a
-        // coupon), the same figure that was credited on payment.
-        await tutorProfileRepo.decrementStats(
-          session.tutorId,
-          Number(payment.tutorPayoutBase ?? payment.amount),
-        );
-      }
-    } catch (err) {
-      console.warn(`Failed to decrement tutor stats for cancelled session: ${err.message}`);
-    }
-  }
-
-  const updated = await sessionRepo.updateSession(sessionId, { status: 'Canceled' });
-
-  // Notify the other party (fire-and-forget)
-  notificationService.notifySessionCancelled(session, userId);
-
-  // Cancel Google Calendar event if it was previously accepted
-  if (session.googleCalendarEventId) {
-    try {
-      await calicoCalendar.cancelTutoringSessionEvent(session.googleCalendarEventId);
-    } catch (calErr) {
-      console.warn(`Failed to cancel calendar event: ${calErr.message}`);
-    }
-  }
-
-  return updated;
-}
-
 /**
  * Accepted → Completed. Called by the tutor's route, by the student's review
  * (review.service), by the manual proof upload and by the daily job

@@ -515,6 +515,9 @@ model Session {
   cancellationReason String?        @map("cancellation_reason")
   cancelledAt        DateTime?      @map("cancelled_at")
   cancelledBy        String?        @map("cancelled_by")
+  // Regla con la que se canceló (shared/sessions/cancellation.js); null en lo
+  // cancelado antes de 2026-12. 'Late' es la única que le deja plata al tutor.
+  cancellationRule   CancellationRuleEnum? @map("cancellation_rule")
   refundMethod       String?        @map("refund_method")         // 'bank_transfer', 'nequi', 'use_future_session', etc.
   refundMethodDetails String?       @map("refund_method_details") // Additional info (bank account, etc.)
 
@@ -615,6 +618,12 @@ model SessionNoShow {
   @@index([status])
   @@index([tutorId, status])
   @@map("session_no_shows")
+}
+
+enum CancellationRuleEnum {
+  Full
+  Early
+  Late
 }
 
 enum NoShowPartyEnum {

@@ -43,6 +43,7 @@ export default function SummaryTab({ config }) {
       p.sessions.canceledWompiFees > 0 && t('admin.finance.summary.profit.canceledFeesDetail', {
         count: p.sessions.canceledCount, amount: money(p.sessions.canceledWompiFees),
       }),
+      p.sessions.canceledKept !== 0 && t('admin.finance.summary.profit.canceledKeptDetail', { amount: money(p.sessions.canceledKept) }),
     ].filter(Boolean).join(' · ')],
     ['events', p.events.net, t('admin.finance.summary.profit.eventsDetail', { count: p.events.count, collected: money(p.events.collected) })],
     ['gmf', -p.gmf, null],

@@ -49,6 +49,7 @@ import GroupSessionPanel from '../GroupSessionPanel/GroupSessionPanel';
 import RescheduleRequestPanel from '../RescheduleRequest/RescheduleRequestPanel';
 import NoShowPanel from '../NoShow/NoShowPanel';
 import ContactCalicoLink from '../NoShow/ContactCalicoLink';
+import { cancellationRuleFor } from '@/shared/sessions/cancellation';
 import { studentDidNotShow } from '@/shared/sessions/no-show';
 import { useAuth } from '../../context/SecureAuthContext';
 import { TutoringSessionService } from '../../services/core/TutoringSessionService';
@@ -239,11 +240,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
 
   const canCancel = () => {
     if (session.status === 'Canceled' || session.status === 'Completed') return false;
-    const now = new Date();
-    const sessionDate = new Date(session.startTimestamp);
-    if (sessionDate <= now) return false;
-    const hoursUntilSession = (sessionDate - now) / (1000 * 60 * 60);
-    return hoursUntilSession >= 6;
+    return cancellationRuleFor({ role: isTutor ? 'tutor' : 'student', startTimestamp: session.startTimestamp }) !== null;
   };
 
   // ─── Derived state ─────────────────────────────────────────────────────────
@@ -621,13 +618,13 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           </div>
 
           {/* Cancellation Policy */}
-          {session.status !== 'Canceled' && session.status !== 'Completed' && (
+          {session.status !== 'Canceled' && session.status !== 'Completed' && !isGuest && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4">
               <p className="text-xs font-semibold text-yellow-900 mb-1">
                 {t(`${NS}.policy.title`)}
               </p>
               <p className="text-xs text-yellow-800">
-                {t(`${NS}.policy.body`)}
+                {t(`${NS}.policy.${isTutor ? 'tutor' : 'student'}`)}
               </p>
             </div>
           )}
@@ -751,7 +748,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             ) : (
               <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-center">
                 <p className="text-sm text-yellow-800">
-                  {t(`${NS}.actions.cannotCancel`)}
+                  {t(`${NS}.actions.${isTutor ? 'cannotCancelTutor' : 'cannotCancel'}`)}
                 </p>
               </div>
             )}

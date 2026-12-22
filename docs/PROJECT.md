@@ -69,15 +69,18 @@ Approval is **granular per subject**, not all-or-nothing:
 
 | Scenario | Result |
 |---|---|
-| Student cancels ≥6h before | Full refund (Bre-B, Nequi, or platform credit) |
-| Student cancels <6h before | No automatic refund — must contact support |
+| Student cancels ≥1h before | 95 % of what they paid is refunded (Bre-B, Nequi, or platform credit). The tutor gets nothing |
+| Student cancels <1h before | 45 % of what they paid is refunded. The tutor gets 40 % of the price (before a coupon Calico absorbs) and Calico keeps the rest and pays the Wompi fee |
+| After the session starts | Nobody can cancel it: it is a no-show (below) or an admin decision |
+| Tutor cancels ≥6h before | Full refund. With less than 6 hours left the tutor cannot cancel and must write to Calico |
 | Guest of a group session | Cannot cancel it; can leave before it starts (seat freed, nothing to refund). Only the student who booked cancels, for everyone |
-| Change of time by agreement | Not a cancellation: the tutor or the student who booked proposes another time and the other one accepts or declines. No 6-hour limit, no refund, same payment. Details in `docs/specs/functional.md` §2.2.2 |
-| Tutor cancels a confirmed session | Student receives automatic refund |
+| Change of time by agreement | Not a cancellation: the tutor or the student who booked proposes another time and the other one accepts or declines. No notice limit, no refund, same payment. Details in `docs/specs/functional.md` §2.2.2 |
 | Tutor no-show (student waits 15 min and reports it) | Once an admin confirms it: full refund, or the session moves to another time at no cost. It counts in the tutor's follow-up. Only with a refund, Calico keeps 30 % instead of 20 % of that tutor's next session, only that one |
 | Student no-show (tutor waits 15 min and reports it) | Once an admin confirms it: no refund. Tutor and Calico split in half what is left after the Wompi fee, on the price before a coupon Calico absorbs. In a group, only if nobody came. Details in `docs/specs/functional.md` §2.2.3 |
 | Admin cancels from `/home/admin/tutorias` (any time, until the tutor is paid) | Tutor and student notified; a paid session goes to Finanzas → Devoluciones and the student picks the refund method |
 | Admin suspends tutor | Their sessions that have not started are canceled like an admin cancellation: students notified, Meet deleted, paid ones go to Finanzas → Devoluciones |
+
+Example on 45,000 COP: with more than an hour left the student gets 42,750 back; with less, 20,250 back, 18,000 for the tutor and 6,750 for Calico. Refunds are transferred by hand from Finanzas → Devoluciones, which shows the exact amount. The rules live in `src/shared/sessions/cancellation.js`; sessions canceled before they existed keep their full refund.
 
 Repeated tutor cancellations affect their rating and platform standing.
 

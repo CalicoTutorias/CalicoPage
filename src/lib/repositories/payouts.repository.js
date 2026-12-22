@@ -4,31 +4,46 @@
  *
  * "Pending payout" = the student paid (payment.status='paid'), the tutor has not
  * been paid yet (tutor_payout_status='pending') and the session already happened
- * (see payableSessionWhere): canceled sessions never show up, nor do ones still
- * to come.
+ * (see payableSessionWhere): canceled sessions never show up, except the ones the
+ * student canceled at the last hour, nor do ones still to come.
  */
 
 import prisma from '../prisma';
 import { tutorOwedFor } from '@/shared/payments/fees';
 import { paymentTypeOf } from '../payments/payment-type';
 import { COUNTED_SESSION_WHERE } from './metrics-exclusions';
+import { CANCELLATION_RULES } from '@/shared/sessions/cancellation';
+
+const HAPPENED = (now) => [
+  { status: 'Completed' },
+  { status: 'Accepted', endTimestamp: { lt: now } },
+];
 
 /**
- * A session the tutor is owed for. Going by its end time and not only by the
+ * A session that took place. Going by its end time and not only by the
  * `Completed` status, because no screen marks a tutoring session as Completed:
  * with that rule alone a paid session would never reach this list. Test courses
  * stay out, as in every money view, and so does a session with an open "No
  * llegó" report: what it owes depends on what an admin decides. admin-users.repository applies this same
  * rule in raw SQL (earned_gross_pending).
  */
-export function payableSessionWhere(now = new Date()) {
+export function givenSessionWhere(now = new Date()) {
   return {
     ...COUNTED_SESSION_WHERE,
     noShows: { none: { status: 'Reported' } },
-    OR: [
-      { status: 'Completed' },
-      { status: 'Accepted', endTimestamp: { lt: now } },
-    ],
+    OR: HAPPENED(now),
+  };
+}
+
+/**
+ * A session the tutor is owed for: one that took place, or one the student
+ * canceled less than 1 h before (shared/sessions/cancellation.js), which owes
+ * the tutor their part from that moment.
+ */
+export function payableSessionWhere(now = new Date()) {
+  return {
+    ...givenSessionWhere(now),
+    OR: [...HAPPENED(now), { status: 'Canceled', cancellationRule: CANCELLATION_RULES.LATE }],
   };
 }
 
@@ -100,6 +115,7 @@ export async function findPayments({ payout = 'pending', type = 'all', limit = 2
           select: {
             id: true,
             status: true,
+            cancellationRule: true,
             source: true,
             startTimestamp: true,
             endTimestamp: true,
@@ -231,7 +247,7 @@ export async function findManualAwaitingProof({ now = new Date() } = {}) {
     where: {
       status: 'pending',
       tutorPayoutStatus: 'pending',
-      session: { AND: [payableSessionWhere(now), { source: 'ManualAdmin' }] },
+      session: { AND: [givenSessionWhere(now), { source: 'ManualAdmin' }] },
     },
     select: {
       id: true,

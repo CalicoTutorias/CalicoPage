@@ -84,7 +84,7 @@ A student can take a session with friends (since 2026-11-26). Rules in `src/shar
 - **Invitations:** the booking form asks how many people and, optionally, the guests' emails. Once the payment is confirmed each guest gets an email with a link (and an in-app notification if that address already has an account). Emails left empty can be added later from the session detail.
 - **Accepting:** the link opens `/invitacion/…` without logging in (who invites, course, tutor, time, seats). Accepting needs an account: the guest logs in or registers and comes back to the invitation. The link is single-use and works for whoever holds it, even with an account under another address. On accept the guest joins the session, is added to its Google Calendar event (so they get the Meet), receives the "tutoría confirmada" email and sees the session in their home and history; the organiser and the tutor are notified. A guest can also decline, with or without an account.
 - **Managing the group** (session detail, only the student who booked, until the session starts): see who accepted, invite into a free seat, re-send a pending invitation (new link, the old one stops working; at most 3 sends, 5 minutes apart) or withdraw it. Never more invitations than paid seats. Adding seats after paying is not possible.
-- **Leaving / canceling:** a guest can only **leave** (before the session starts): their seat is free again and the organiser can invite someone else; nothing is refunded. Only the student who booked can **cancel** the session (same 6-hour rule and refund flow as an individual one); it is canceled for everyone and the guests are told by email and in the app. A tutor or admin cancellation also reaches every student; the refund goes to whoever paid.
+- **Leaving / canceling:** a guest can only **leave** (before the session starts): their seat is free again and the organiser can invite someone else; nothing is refunded. Only the student who booked can **cancel** the session (same rules and refund flow as an individual one, §3.6); it is canceled for everyone and the guests are told by email and in the app. A tutor or admin cancellation also reaches every student; the refund goes to whoever paid.
 - **Privacy:** students of a group see each other's name, never the email. The tutor sees every student (name, email, private rating). Only the organiser sees the invited addresses.
 - **Reviews and material:** every student of the group can rate the tutor and unlocks the material with their own review; the tutor rates each student.
 
@@ -93,7 +93,7 @@ A student can take a session with friends (since 2026-11-26). Rules in `src/shar
 When tutor and student agree (usually over WhatsApp) to move a session, either of them proposes the new time in Calico and the other one confirms it (since 2026-11-27). Rules in `src/shared/sessions/reschedule.js`; flow in `src/lib/services/session-reschedule.service.js`.
 
 - **Who:** the tutor, or the student who booked. The other one answers: the tutor answers a student's proposal, the student who booked answers the tutor's. In a group session the guests do not vote — whoever booked speaks for the group — but they see that a change is proposed, are notified when the session moves and can leave it.
-- **When:** only `Pending` / `Accepted` sessions that have not started, and only while the tutor has not been paid for them. There is no 6-hour limit (unlike cancelling): the change needs the other side's yes.
+- **When:** only `Pending` / `Accepted` sessions that have not started, and only while the tutor has not been paid for them. There is no notice limit (unlike cancelling): the change needs the other side's yes.
 - **What moves:** only the start; the session keeps its duration, payment, Meet link and Calendar event. The new start must be in the future, different from the current one and at most 90 days ahead. It does **not** have to be inside the tutor's published availability (the tutor agrees to it by proposing or accepting); it only cannot overlap another session of that tutor.
 - **Proposing** (session detail → "Cambio de horario"): new date and time (Colombia time) plus an optional note (300 characters). The other side gets an email, an in-app notification and a card on their home ("Cambios de horario por responder"). Nothing moves yet. One open proposal per session; at most 5 proposals per person per session.
 - **Answering** (same card): *Aceptar nuevo horario* moves the session and its Calendar event (Google emails every attendee the update); *Rechazar* leaves it where it was. Either way whoever proposed gets an email and a notification. Whoever proposed can withdraw the proposal while it is unanswered.
@@ -303,7 +303,19 @@ From `/tutor/materias`:
 
 Pending requests appear in the availability page sidebar.
 
-- **Cancel** — available up to 6 hours before the session
+- **Cancel** — the student who booked can cancel until the session starts; the tutor, up to 6 hours before. After the start nobody cancels: see "No llegó" (§2.2.3)
+- **What goes back** (since 2027-1, `src/shared/sessions/cancellation.js`), on what the student really paid, group surcharge included:
+
+| Who and when | Student | Tutor | Calico |
+|---|---|---|---|
+| Student, 1 hour or more before | 95 % | 0 | 5 %, which covers the Wompi fee |
+| Student, less than 1 hour before | 45 % | 40 % of the price before a coupon Calico absorbs | The rest, and pays Wompi |
+| Tutor (≥ 6 h) or Calico (any time) | 100 % | 0 | Loses the Wompi fee |
+
+- The dialog says the exact refund before confirming, and warns in the last hour. If that hour begins while the dialog is open, nothing is canceled: it shows the new amount and asks again. With nothing paid (100 % coupon, unpaid manual session) no refund method is asked
+- When the tutor or Calico cancels, the student picks the refund method from their history
+- The refund waits in Dinero → Devoluciones with its exact amount and percentage until an admin transfers it. The tutor's 40 % can be paid right away, and the tutor is told the amount
+- Sessions canceled before this rule keep a full refund and owe the tutor nothing
 - Tutor receives session requests; there is no separate "accept" action in the current UI (auto-accept is configurable via `Schedule.autoAcceptSession`)
 
 ### 3.7 Payments & Statistics
@@ -470,7 +482,7 @@ The student pays outside the platform once the session is over, so the payment s
 
 ### 4.8 Tutor Payouts (`/home/admin/payouts`)
 
-Sidebar group "Finanzas y operación". A tutor is owed for a session once **the student paid and it already happened**, whichever way the student paid; canceled sessions and ones still to come stay out, and so does a manual session waiting for its proof. A session that ended counts even if nobody marked it Completed.
+Sidebar group "Finanzas y operación". A tutor is owed for a session once **the student paid and it already happened**, whichever way the student paid; canceled sessions (except the 40 % of one the student canceled in the last hour, payable right away) and ones still to come stay out, and so does a manual session waiting for its proof. A session that ended counts even if nobody marked it Completed.
 
 - **Por tutor:** what to transfer to each tutor, with their key, the date of each tutoring session (oldest first), how many payments of each type, and "mark all as paid".
 - **Detalle por pago:** one row per payment with the date and time of the tutoring session, its type (**Wompi**, **Manual** or **Cortesía**, a 100 % coupon), what was charged, what the tutor gets and whether the tutor was paid (**Por pagar** / **Pagado**, with date and note). Filters by payout state and by type. Each pending row can be marked on its own.
@@ -548,12 +560,12 @@ Duplicate payments, payments for a cancelled event or a cancelled registration a
 | Minimum charge | A coupon never drops the charge below 1 500 COP (Wompi minimum), except a 100 % courtesy coupon, which makes the booking free and skips Wompi entirely (always absorbed by Calico) |
 | Who absorbs a discount | `CALICO` coupons keep the tutor at 80 % of the list price; `SHARED` coupons pay the tutor 80 % of the discounted amount |
 | Payment status | Wompi payments are `paid` from creation (transaction verified APPROVED with the private key); `pending` only for manual sessions awaiting payment, until an admin uploads the payment proof |
-| Cancellation window | 6 hours before session start |
+| Cancellation window | Student: until the start (≥ 1 h: 95 % back; < 1 h: 45 % back and 40 % for the tutor). Tutor: up to 6 hours before, full refund |
 | Auto-calendar on accept | Google Calendar event + Meet link created on session accept, deleted on cancel |
 | Wompi webhook integrity | HMAC against `WOMPI_INTEGRITY_SECRET` verified before any state mutation |
 | Admin role freshness | Admin role is read from DB on every request — not from JWT |
 | Audit log immutability | Admin actions are insert-only in `admin_audit_log` |
 | Identity source | Always `auth.sub` from verified JWT — never from request body/URL |
-| Event refund window | Same 6 h as tutoring (`EVENT_CANCEL_REFUND_HOURS`); a payment is refundable only if the registration is cancelled ≥ 6 h before `startsAt`; admin cancellation refunds all |
+| Event refund window | 6 h (`EVENT_CANCEL_REFUND_HOURS`), its own rule, not the tutoring one; a payment is refundable only if the registration is cancelled ≥ 6 h before `startsAt`; admin cancellation refunds all |
 | Event hold | A paid checkout reserves a seat/early-bird slot for 30 minutes (`EVENT_HOLD_MINUTES`) |
 | Event ratings | Survey ratings create `Review` rows and count toward the tutor's public rating |

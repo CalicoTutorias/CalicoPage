@@ -35,6 +35,8 @@ jest.mock('@/lib/repositories/finance.repository', () => ({
   refundedCanceledWompiCharges: jest.fn().mockResolvedValue([]),
   pendingTutorShares: jest.fn(),
   pendingEventRefunds: jest.fn(),
+  pendingSessionRefunds: jest.fn().mockResolvedValue(0),
+  canceledSessionPayments: jest.fn().mockResolvedValue([]),
   pendingEventRefundsByEvent: jest.fn(),
   sessionRefundQueue: jest.fn(),
   findPaymentForRefund: jest.fn(),
@@ -291,6 +293,13 @@ describe('refundSessionPayment', () => {
     expect(out).toEqual({ paymentId: 'p1', refundAmount: 15000, tutorAlreadyPaid: false });
   });
 
+  it('gives back what the cancellation rule left when no amount is typed', async () => {
+    repo.findPaymentForRefund.mockResolvedValue({ ...paid, amount: '45000.00', refundStatus: 'Pending', refundAmount: '42750.00' });
+    repo.markSessionPaymentRefunded.mockResolvedValue(true);
+    const out = await service.refundSessionPayment({ adminId: 'admin', paymentId: 'p1', reason: 'canceló a tiempo', proofS3Key: PROOF });
+    expect(out.refundAmount).toBe(42750);
+  });
+
   it('never refunds more than was charged, twice, or without a reason', async () => {
     repo.findPaymentForRefund.mockResolvedValue(paid);
     await expect(service.refundSessionPayment({ adminId: 'a', paymentId: 'p1', amount: 50000, reason: 'x', proofS3Key: PROOF }))
@@ -371,6 +380,37 @@ describe('getSummary', () => {
     expect(p.sessions.canceledCount).toBe(3);
     expect(p.sessions.net).toBeCloseTo(-11013.45, 1);
     expect(p.total).toBeCloseTo(-11013.45, 1);
+  });
+
+  it('counts what Calico keeps of the sessions a student canceled', async () => {
+    repo.sumsByAccount.mockResolvedValue([]);
+    repo.pendingTutorShares.mockResolvedValue([]);
+    payouts.listPendingPayoutsByTutor.mockResolvedValue({ totals: { tutorOwed: 18000 } });
+    payouts.listEventPayouts.mockResolvedValue({ totalOwed: 0, events: [] });
+    repo.pendingEventRefunds.mockResolvedValue(1000);
+    repo.pendingSessionRefunds.mockResolvedValueOnce(63000);
+    repo.heldSessionPayments.mockResolvedValue([]);
+    repo.profitEntries.mockResolvedValue([]);
+    repo.refundedCanceledWompiCharges.mockResolvedValue([]);
+    repo.canceledSessionPayments.mockResolvedValue([
+      { amount: 45000, viaWompi: true, refund: 42750, tutor: 0 }, // in time
+      { amount: 45000, viaWompi: true, refund: 20250, tutor: 18000 }, // last hour
+      { amount: 0, viaWompi: false, refund: 0, tutor: 18000 }, // last hour, 100 % coupon
+    ]);
+    eventFinance.mockResolvedValue({
+      tutorsOwed: 0,
+      earnings: { events: 0, collected: 0, tutorPayout: 0, wompiFees: 0, calicoNet: 0 },
+    });
+
+    const out = await service.getSummary();
+
+    expect(out.owed.pendingRefunds).toBe(64000);
+    const { sessions } = out.profit.sinceCutoff;
+    expect(sessions.canceledKept).toBe(2250 + 6750 - 18000);
+    expect(sessions.canceledCount).toBe(2);
+    expect(sessions.canceledWompiFees).toBeCloseTo(2 * 2252.08, 1);
+    expect(sessions.net).toBeCloseTo(-9000 - 4504.15, 1);
+    repo.canceledSessionPayments.mockResolvedValue([]);
   });
 
   it('asks to configure the ledger first', async () => {

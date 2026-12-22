@@ -7,6 +7,7 @@
 
 import prisma from '../prisma';
 import { releasePenalty } from './session-no-show.repository';
+import { CANCELLATION_RULES, cancellationSplit } from '@/shared/sessions/cancellation';
 
 // Standard includes for session queries
 const SESSION_INCLUDE = {
@@ -35,6 +36,9 @@ const SESSION_INCLUDE = {
       discountAmount: true,
       groupSurcharge: true,
       status: true,
+      // What goes back to the student when it is canceled: both sides know the rule.
+      refundStatus: true,
+      refundAmount: true,
       createdAt: true,
     },
   },
@@ -473,14 +477,15 @@ export async function findUpcomingActiveIdsByTutor(tutorId, now = new Date()) {
 }
 
 /**
- * Admin cancellation: Pending/Accepted → Canceled, guarded so it only happens
- * while the session is still in that state and no tutor payout has been made.
- * `cancelledBy` is who the cancellation is charged to: the admin by default,
- * or the tutor when they asked Calico to cancel (plan F9.1); the audit row
- * keeps which admin did it.
+ * Pending/Accepted → Canceled and, in the same transaction, what `rule`
+ * (shared/sessions/cancellation.js) does to the money: each charged payment
+ * waits in Dinero → Devoluciones with the exact amount to give back, and a late
+ * cancellation leaves the tutor their part. Nothing is written when the session
+ * is no longer active, moved to another time (`fromStart`: the rule depends on
+ * it), has an open "No llegó" report or was already paid to the tutor.
  * @returns {Promise<boolean>} false when the session changed meanwhile.
  */
-export async function cancelByAdmin({ sessionId, adminId, cancelledBy = adminId, reason, now = new Date() }) {
+async function cancelActive({ sessionId, rule, data, fromStart = null }) {
   return prisma.$transaction(async (tx) => {
     const paidOut = await tx.payment.count({
       where: { sessionId, tutorPayoutStatus: { not: 'pending' } },
@@ -488,16 +493,84 @@ export async function cancelByAdmin({ sessionId, adminId, cancelledBy = adminId,
     if (paidOut > 0) return false;
 
     const { count } = await tx.session.updateMany({
-      where: { id: sessionId, status: { in: ['Pending', 'Accepted'] } },
-      data: {
-        status: 'Canceled',
-        cancelledAt: now,
-        cancelledBy,
-        cancellationReason: reason,
+      where: {
+        id: sessionId,
+        status: { in: ['Pending', 'Accepted'] },
+        noShows: { none: { status: 'Reported' } },
+        ...(fromStart ? { startTimestamp: fromStart } : {}),
       },
+      data: { ...data, status: 'Canceled', cancellationRule: rule },
     });
-    if (count === 1) await releasePenalty(tx, sessionId);
-    return count === 1;
+    if (count !== 1) return false;
+
+    // First, so the tutor's part below is not mixed with a penalty.
+    await releasePenalty(tx, sessionId);
+    const payments = await tx.payment.findMany({
+      where: { sessionId, status: 'paid' },
+      select: { id: true, amount: true, tutorPayoutBase: true, refundStatus: true },
+    });
+    for (const payment of payments) {
+      const { refund, tutor } = cancellationSplit(rule, payment);
+      const refundDue = refund > 0 && payment.refundStatus === 'None';
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: {
+          ...(refundDue ? { refundStatus: 'Pending', refundAmount: refund } : {}),
+          ...(rule === CANCELLATION_RULES.LATE ? { tutorPayoutAmount: tutor } : {}),
+        },
+      });
+    }
+    return true;
+  });
+}
+
+/**
+ * Admin cancellation: everything goes back to the student. `cancelledBy` is who
+ * the cancellation is charged to: the admin by default, or the tutor when they
+ * asked Calico to cancel (plan F9.1); the audit row keeps which admin did it.
+ * @returns {Promise<boolean>} false when the session changed meanwhile.
+ */
+export async function cancelByAdmin({ sessionId, adminId, cancelledBy = adminId, reason, now = new Date() }) {
+  return cancelActive({
+    sessionId,
+    rule: CANCELLATION_RULES.FULL,
+    data: { cancelledAt: now, cancelledBy, cancellationReason: reason },
+  });
+}
+
+/**
+ * Cancellation by the tutor or the student who booked.
+ * @returns {Promise<boolean>} false when the session changed meanwhile.
+ */
+export async function cancelByUser({
+  sessionId, userId, rule, fromStart, reason, refundMethod = null, refundMethodDetails = null, now = new Date(),
+}) {
+  return cancelActive({
+    sessionId,
+    rule,
+    fromStart,
+    data: { cancelledAt: now, cancelledBy: userId, cancellationReason: reason, refundMethod, refundMethodDetails },
+  });
+}
+
+/**
+ * How the student wants the refund of a session the tutor or Calico canceled.
+ * @returns {Promise<boolean>} false when it was already chosen.
+ */
+export async function setRefundMethod(sessionId, { refundMethod, refundMethodDetails = null }) {
+  const { count } = await prisma.session.updateMany({
+    where: { id: sessionId, status: 'Canceled', refundMethod: null },
+    data: { refundMethod, refundMethodDetails },
+  });
+  return count === 1;
+}
+
+/** The session's paid payments with what its cancellation left on them. */
+export async function findPaidPayments(sessionId) {
+  return prisma.payment.findMany({
+    where: { sessionId, status: 'paid' },
+    select: { id: true, amount: true, refundAmount: true, tutorPayoutAmount: true },
+    orderBy: { createdAt: 'asc' },
   });
 }
 
@@ -625,25 +698,4 @@ export async function getStudentStats(studentId) {
   const activeCoursesCount = activeCourses.length;
 
   return { sessionsThisWeek, totalCompleted, activeCoursesCount };
-}
-
-// ===== SESSION CANCELLATION =====
-
-export async function updateSessionCancellation(sessionId, data) {
-  const { cancellationReason, cancelledBy, refundAmount } = data;
-  
-  return prisma.session.update({
-    where: { id: sessionId },
-    data: {
-      status: 'Canceled',
-      cancellationReason,
-      cancelledAt: new Date(),
-      cancelledBy,
-      refundAmount,
-    },
-    include: {
-      ...SESSION_INCLUDE,
-      reviews: true,
-    },
-  });
 }

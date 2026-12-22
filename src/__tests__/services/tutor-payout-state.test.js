@@ -76,4 +76,13 @@ describe('tutorPayoutStateOf', () => {
   it('test_should_treat_a_payment_without_session_as_owing_nothing', () => {
     expect(tutorPayoutStateOf(payment({ session: null }), NOW)).toBe('canceled');
   });
+
+  it('owes the tutor their part when the student canceled at the last hour', () => {
+    const canceled = (cancellationRule, over = {}) => payment({ session: { status: 'Canceled', cancellationRule, endTimestamp: FUTURE }, ...over });
+    expect(tutorPayoutStateOf(canceled('Late'), NOW)).toBe('owed');
+    expect(tutorPayoutStateOf(canceled('Late', { tutorPayoutStatus: 'paid' }), NOW)).toBe('paid');
+    expect(tutorPayoutStateOf(canceled('Late', { status: 'pending' }), NOW)).toBe('canceled');
+    expect(tutorPayoutStateOf(canceled('Early'), NOW)).toBe('canceled');
+    expect(tutorPayoutStateOf(canceled('Full'), NOW)).toBe('canceled');
+  });
 });
