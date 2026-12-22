@@ -27,6 +27,8 @@ import {
   buildS3Client,
 } from '../s3';
 import * as userRepository from '../repositories/user.repository';
+import * as courseNotifyService from './course-notify.service';
+import { hasProfilePhoto } from '@/shared/availability/listing-visibility';
 
 const s3Client = buildS3Client();
 const BUCKET = process.env.AWS_S3_BUCKET || 'calico-uploads';
@@ -189,6 +191,13 @@ export async function confirmProfilePicture(userId, s3Key) {
   const profilePictureUrl = getPublicUrl(s3Key);
   await userRepository.update(userId, { profilePictureUrl });
 
+  // Without a photo a tutor is hidden from searches (plan F9.3). The first
+  // photo can make them visible again, so students waiting on one of their
+  // courses ("Avísame") get notified, as when the tutor saves availability.
+  if (previous?.isTutorApproved && !hasProfilePhoto(previous?.profilePictureUrl)) {
+    await triggerNotifyMeEvaluation(userId);
+  }
+
   // Fire-and-forget S3 housekeeping. Don't block the response on these:
   //   - Flipping the tag to confirmed (so lifecycle rules leave it alone)
   //   - Deleting the previous picture (only if it lived under our prefix —
@@ -204,6 +213,14 @@ export async function confirmProfilePicture(userId, s3Key) {
   }
 
   return { profilePictureUrl };
+}
+
+async function triggerNotifyMeEvaluation(userId) {
+  try {
+    await courseNotifyService.evaluateTutorAvailabilityNotifications(userId);
+  } catch (err) {
+    console.error(`[profile-picture] Notify Me evaluation failed for ${userId}:`, err.message);
+  }
 }
 
 async function confirmS3Object(s3Key) {

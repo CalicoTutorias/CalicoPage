@@ -1,11 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, X, AlertOctagon, RotateCcw, Mail, Plus, Search, EyeOff } from 'lucide-react';
+import { Check, X, AlertOctagon, RotateCcw, Mail, Plus, Search, EyeOff, ImageOff } from 'lucide-react';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import AvailabilityDot from '@/app/components/AvailabilityStatus/AvailabilityStatus';
-import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
+import {
+  isHiddenForAvailability,
+  isHiddenForMissingPhoto,
+  isHiddenFromStudents,
+} from '@/shared/availability/listing-visibility';
 
 function useFormatDateTime() {
   const { locale } = useI18n();
@@ -491,24 +495,35 @@ export default function TutorManagement({ userId, onChanged = null }) {
             <AvailabilityDot availability={detail.calendarAvailability} showLabel />
           </div>
 
-          {/* ¿Aparece en las búsquedas de estudiantes? Si no, botón para
-              recordarle por correo que publique su horario. */}
+          {/* ¿Aparece en las búsquedas de estudiantes? Si no, por qué (horario
+              y/o foto) y, si es por el horario, botón para recordárselo por
+              correo. */}
           {isHiddenFromStudents(detail.calendarAvailability) ? (
             <div className="mb-3 bg-rose-50 border border-rose-200 rounded-xl p-3">
-              <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-800">
-                <EyeOff className="w-4 h-4" />
-                {t('admin.tutors.availability.hiddenNotice', {
-                  hours: detail.calendarAvailability.hours,
-                  min: detail.calendarAvailability.minListingHours,
-                  days: detail.calendarAvailability.windowDays,
-                })}
-              </p>
+              {isHiddenForAvailability(detail.calendarAvailability) && (
+                <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-rose-800">
+                  <EyeOff className="w-4 h-4" />
+                  {t('admin.tutors.availability.hiddenNotice', {
+                    hours: detail.calendarAvailability.hours,
+                    min: detail.calendarAvailability.minListingHours,
+                    days: detail.calendarAvailability.windowDays,
+                  })}
+                </p>
+              )}
+              {isHiddenForMissingPhoto(detail.calendarAvailability) && (
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-rose-800">
+                  <ImageOff className="w-4 h-4 flex-shrink-0" />
+                  {t(isHiddenForAvailability(detail.calendarAvailability)
+                    ? 'admin.tutors.availability.hiddenAlsoNoPhoto'
+                    : 'admin.tutors.availability.hiddenNoPhoto')}
+                </p>
+              )}
               {detail.availabilityReminderSentAt && (
                 <p className="text-xs text-rose-700/80 mt-1">
                   {t('admin.tutors.availability.remindedAt', { date: formatDate(detail.availabilityReminderSentAt) })}
                 </p>
               )}
-              {u.isActive && (
+              {u.isActive && isHiddenForAvailability(detail.calendarAvailability) && (
                 <button
                   type="button"
                   onClick={() => setModal('remind')}

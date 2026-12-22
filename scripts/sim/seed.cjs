@@ -74,6 +74,9 @@ async function createUser({ key, name, role = 'STUDENT', tutor = false, password
       isTutorApproved: tutor,
       isTutorRequested: tutor,
       terms: true,
+      // Sin foto un tutor no sale en la búsqueda (plan F9.3). La URL nunca se
+      // descarga desde el servidor; el navegador de la sim no la necesita.
+      ...(tutor ? { profilePictureUrl: `https://calico-sim.s3.us-east-1.amazonaws.com/profile-pictures/sim/${key}.webp` } : {}),
       ...(tutor ? { tutorProfile: { create: { schoolEmail: `${key}@uniandes.sim.local` } } } : {}),
     },
   });

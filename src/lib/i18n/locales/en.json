@@ -366,7 +366,9 @@
       "hiddenBodyEmpty": "You have no published availability. To appear in the tutor list you need at least {min} free hours in the next {days} days; until then you don't show up in searches and nobody can book a session with you.",
       "hiddenBodyLow": "You only have {hours} free hours in the next {days} days and the minimum to appear in the tutor list is {min} h. Until you reach that minimum you don't show up in searches and nobody can book a session with you.",
       "hiddenHint": "It takes less than two minutes: mark your weekly blocks or sync your Google Calendar.",
-      "hiddenCta": "Publish my schedule"
+      "hiddenCta": "Publish my schedule",
+      "hiddenBodyNoPhoto": "Your profile photo is missing. Students only see tutors with a photo: upload one and you will show up in searches again.",
+      "hiddenPhotoCta": "Upload my photo"
     },
     "calendar": {
       "header": {
@@ -2345,6 +2347,7 @@
         "sessions_one": "{count} session",
         "sessions_other": "{count} sessions",
         "hidden": "Not visible to students",
+        "noPhoto": "No photo",
         "reminded": "Reminder sent {date}"
       },
       "status": {
@@ -2364,6 +2367,8 @@
         "detailSyncFailed": "The last sync failed",
         "detailStale": "The sync is out of date",
         "hiddenNotice": "This tutor is NOT visible to students: {hours} free hours in the next {days} days, and the minimum to appear is {min} h.",
+        "hiddenNoPhoto": "This tutor is NOT visible to students: no profile photo.",
+        "hiddenAlsoNoPhoto": "Also, no profile photo.",
         "listedNotice": "Visible to students",
         "remindButton": "Send reminder email",
         "remindedAt": "Last reminder: {date}",

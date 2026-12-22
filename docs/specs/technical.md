@@ -285,8 +285,8 @@ Which cookie identifies the caller: a request carrying `x-calico-app: admin` (se
 | `/api/admin/tutors/[userId]/reinstate` | POST | Lift suspension |
 | `/api/admin/tutors/[userId]/courses` | POST | Assign courses to an approved tutor |
 | `/api/admin/tutors/[userId]/courses/[courseId]` | PUT | Set a single tutor↔course status |
-| `/api/admin/tutors/availability-reminder` | POST | Bulk "publish your schedule" reminder (email + in-app) to every active tutor hidden from students (`isListed === false`); optional `{ userIds }`; skips tutors reminded within `AVAILABILITY_REMINDER_COOLDOWN_DAYS`; 503 until the Brevo template id is set |
-| `/api/admin/tutors/[userId]/availability-reminder` | POST | Same reminder to one tutor, no cooldown; 400 `ALREADY_LISTED` if the tutor is visible |
+| `/api/admin/tutors/availability-reminder` | POST | Bulk "publish your schedule" reminder (email + in-app) to every active tutor hidden from students for lack of free hours (`isListed === false` with `availability` among `hiddenReasons`); optional `{ userIds }`; skips tutors reminded within `AVAILABILITY_REMINDER_COOLDOWN_DAYS` and those hidden only for the missing photo (`ONLY_MISSING_PHOTO`); 503 until the Brevo template id is set |
+| `/api/admin/tutors/[userId]/availability-reminder` | POST | Same reminder to one tutor, no cooldown; 400 `ALREADY_LISTED` if the tutor is visible, 400 `ONLY_MISSING_PHOTO` if only the photo hides them |
 
 ### Admin — Metrics (`requireAdminUser`, in-process TTL 5 min cache)
 
@@ -548,7 +548,7 @@ UI: `/home/admin/audit?tab=integrations`.
 | `/api/users/me/university-email` | GET/POST/DELETE | Caller's university email: status · `{ email }` sends the verification link (only domains in `src/shared/universities/universities.js`; `DOMAIN_NOT_ALLOWED` 400, `EMAIL_TAKEN`/`ALREADY_VERIFIED` 409, `COOLDOWN` 429) · remove email and badge |
 | `/api/users/[id]/reviews` | GET | Reviews received by user |
 | `/api/users/[id]/reviews/stats` | GET | Avg score + count |
-| `/api/users/tutors` | GET | List tutors **visible to students**: approved + active + at least `MIN_LISTING_HOURS` (3) free hours in the next 7 days (`listingCandidateWhere` pre-filter in DB, then `tutor-listing.service.filterListedTutors`; `limit` applies after filtering). A tutor with no schedule, or under the minimum, is not returned. Public (no login): `findAllTutors`/`findTutorsByCourse` use an explicit `LISTED_TUTOR_SELECT` whitelist (name, photo, bio, ratings, offered courses, `verifiedUniversity`) — never the whole row (until 2026-11-21 it leaked email, phone, `llave` and earnings) |
+| `/api/users/tutors` | GET | List tutors **visible to students**: approved + active + profile photo (since 2026-12-22) + at least `MIN_LISTING_HOURS` (3) free hours in the next 7 days (`listingCandidateWhere` pre-filter in DB, then `tutor-listing.service.filterListedTutors`; `limit` applies after filtering). A tutor without a photo, with no schedule, or under the minimum, is not returned. Public (no login): `findAllTutors`/`findTutorsByCourse` use an explicit `LISTED_TUTOR_SELECT` whitelist (name, photo, bio, ratings, offered courses, `verifiedUniversity`) — never the whole row (until 2026-11-21 it leaked email, phone, `llave` and earnings) |
 | `/api/tutors/[id]` | GET | Single tutor public profile |
 | `/api/schedules/me` | GET/PUT | My schedule preferences. `maxSessionMinutes` (60 / 90 / 120, default 120) = longest session the tutor accepts; `maxHoursPerDay` (1–12, column `max_sessions_per_day`) = max **hours** of tutoring per day; `maxGroupSize` (1–6, default 6) = people accepted per session, 1 = no group sessions (also exposed as `maxGroupSize` in the public `GET /api/tutors/[id]`) |
 | `/api/courses` | GET | All courses |
@@ -752,6 +752,9 @@ Consumidores:
 {
   "status": "ok",            // ok | low | none | not_configured
   "isListed": true,          // ¿aparece en las búsquedas de estudiantes? (ver abajo)
+  "hiddenReasons": [],       // si no aparece, por qué: "photo" y/o "availability"
+  "hasPhoto": true,          // tiene foto de perfil (requisito para aparecer, F9.3)
+  "minListingHours": 3,
   "hours": 12.5,             // bloques publicados − sesiones Pending/Accepted
   "hasAnyBlocks": true,
   "totalBlocks": 6,
@@ -769,52 +772,72 @@ Consumidores:
 Servicio: `src/lib/services/tutor-availability-status.service.js`. **No llama a
 la API de Google**: expande los bloques ya materializados en `availabilities`
 (por edición manual o por `syncAvailabilityFromCalendar`), en la zona horaria de
-`schedules.timezone`. Hace 5 consultas en bloque (bloques de la ventana /
-recuento total por fuente / schedules / sessions / bloques futuros) sea cual sea
-el número de tutores, así que no hay N+1.
+`schedules.timezone`. Hace 6 consultas en bloque (bloques de la ventana /
+recuento total por fuente / schedules / sessions / bloques futuros / fotos de
+perfil) sea cual sea el número de tutores, así que no hay N+1.
 
 **Visibilidad para estudiantes (`isListed`).** Un tutor solo aparece en
 `GET /api/users/tutors` y en la agenda de una materia
 (`GET /api/courses/[id]/availability`), y cuenta
 en `availableTutorCount` de las materias (tarjetas y flujo «Avísame») si está
-aprobado, activo y tiene **al menos `MIN_LISTING_HOURS` (3 por defecto, env)
-horas libres** en la ventana de `AVAILABILITY_WINDOW_DAYS` días. "Libres" son
+aprobado, activo, **tiene foto de perfil** (desde 2026-12-22, plan F9.3: `NULL`,
+vacía o solo espacios no cuenta) y tiene **al menos `MIN_LISTING_HOURS` (3 por
+defecto, env) horas libres** en la ventana de `AVAILABILITY_WINDOW_DAYS` días. "Libres" son
 las mismas horas del semáforo (bloques publicados − sesiones Pending/Accepted).
 Como dependen de la zona horaria y de restar sesiones, la regla va en dos pasos
 (`src/shared/availability/listing-visibility.js`):
 
-1. `listingCandidateWhere()` — pre-filtro Prisma en BD (aprobado + activo + al
-   menos un bloque publicado a futuro: semanal, o de fecha ≥ hoy; en modo
-   «eventos = ocupado» solo `calendar_sync`). Lo usan `findAllTutors` /
-   `findTutorsByCourse` (sin `take`) y `findListingCandidatesForCourses`.
-2. `deriveIsListed()` — veredicto con las horas libres, calculado en bloque por
-   el semáforo (`isListed`, `minListingHours`) y aplicado por
+1. `listingCandidateWhere()` — pre-filtro Prisma en BD (aprobado + activo +
+   foto no `NULL` ni vacía + al menos un bloque publicado a futuro: semanal, o
+   de fecha ≥ hoy; en modo «eventos = ocupado» solo `calendar_sync`). Lo usan
+   `findAllTutors` / `findTutorsByCourse` (sin `take`);
+   `findListingCandidatesForCourses` repite la regla en SQL
+   (`NULLIF(btrim(profile_picture_url), '') IS NOT NULL`).
+2. `listingHiddenReasons()` / `deriveIsListed()` — veredicto con la foto
+   (`hasProfilePhoto`, que también descarta una URL de solo espacios) y las
+   horas libres, calculado en bloque por el semáforo (`isListed`,
+   `hiddenReasons`, `hasPhoto`, `minListingHours`) y aplicado por
    `src/lib/services/tutor-listing.service.js` (`filterListedTutors`,
-   `countListedTutorsForCourses`).
+   `countListedTutorsForCourses`). `isHiddenForMissingPhoto` /
+   `isHiddenForAvailability` leen los motivos en la UI y en el recordatorio;
+   una respuesta vieja sin `hiddenReasons` se trata como falta de horas.
+
+El perfil directo de un tutor no usa esta regla: sigue abriendo aunque no tenga
+foto. Cuando un tutor aprobado sube su **primera** foto
+(`confirmProfilePicture`), se evalúa el «Avísame» de sus materias igual que al
+guardar disponibilidad (`evaluateTutorAvailabilityNotifications`); cambiar una
+foto que ya existía no avisa a nadie. Un fallo de esa evaluación se registra y
+no tumba la subida.
 
 El panel admin lista a todos los tutores y marca los ocultos con «No visible
-para estudiantes». Es independiente del color del semáforo: `low` con 3–9 h
+para estudiantes» (más «Sin foto» cuando ese es el motivo; el detalle del tutor
+dice si falta la foto, las horas o ambas). Es independiente del color del semáforo: `low` con 3–9 h
 sigue visible; `none` (0 h) y `not_configured` nunca lo están.
 
 **Recordatorio «pon tu horario».** Desde el panel admin (lista de tutores
 activos → botón masivo; detalle del tutor → botón individual) se envía a los
-tutores ocultos un correo Brevo (`sendTutorAvailabilityReminder`, plantilla
+tutores ocultos por falta de horas un correo Brevo (`sendTutorAvailabilityReminder`, plantilla
 `TEMPLATE_IDS.TUTOR_AVAILABILITY_REMINDER`, HTML en
 `docs/emails/tutor-availability-reminder.html`) más una notificación in-app
 de tipo `availability_reminder`, que hace de registro de «último recordatorio»
 (`availabilityReminderSentAt` en las respuestas del admin). El envío masivo
 omite a quien fue avisado hace menos de `AVAILABILITY_REMINDER_COOLDOWN_DAYS`
-(env, por defecto 3). Todo queda en `admin_audit_log` como
-`TUTOR_AVAILABILITY_REMINDER`.
+(env, por defecto 3). Un tutor oculto **solo** por la foto se omite con
+`ONLY_MISSING_PHOTO` (el correo habla de horario y no le serviría); los botones
+del panel solo cuentan a quienes les faltan horas. Todo queda en
+`admin_audit_log` como `TUTOR_AVAILABILITY_REMINDER`.
 
 UI compartida en `src/app/components/AvailabilityStatus/AvailabilityStatus.jsx`
 (`AvailabilityDot`, `AvailabilityBadge`, `AvailabilityLegend`), más el aviso
 `AvailabilityNudgeBanner`, montado en `src/app/tutor/layout.jsx`. Cuando
 `isListed === false` ese aviso se convierte en la tarjeta grande
 `HiddenProfileAlert` («Tu perfil no aparece para los estudiantes»), que también
-se muestra en `/home/profile` en ambos modos (estudiante y tutor). Las
-escrituras de `AvailabilityService` emiten `availability-updated` en `window`
-para que el aviso y el perfil se refresquen sin recargar.
+se muestra en `/home/profile` en ambos modos (estudiante y tutor). La tarjeta
+explica cada motivo: sin foto → botón «Subir mi foto» a
+`/home/profile#profile-photo` (`PROFILE_PHOTO_ANCHOR`); sin horas → «Publicar
+mi horario». Las escrituras de `AvailabilityService`, y subir o quitar la foto
+en `/home/profile`, emiten `availability-updated` en `window` para que el
+aviso y el perfil se refresquen sin recargar.
 
 Los tokens OAuth de Google Calendar se guardan cifrados en
 `google_calendar_credentials` (ver «Google Calendar» más arriba): la existencia

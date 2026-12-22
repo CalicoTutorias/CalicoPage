@@ -15,6 +15,7 @@ jest.mock('@/lib/prisma', () => ({
     availability: { findMany: jest.fn(), groupBy: jest.fn() },
     schedule: { findMany: jest.fn() },
     session: { findMany: jest.fn() },
+    user: { findMany: jest.fn() },
   },
 }));
 
@@ -72,7 +73,13 @@ function schedule(overrides = {}) {
  * se deriva de `blocks`, que es lo natural; se pasa a mano solo para simular a
  * un tutor cuya disponibilidad existe pero cae fuera de la ventana.
  */
-async function run({ blocks = [], schedules = [schedule()], sessions = [], blockCounts } = {}) {
+async function run({
+  blocks = [],
+  schedules = [schedule()],
+  sessions = [],
+  blockCounts,
+  photo = 'https://cdn.example/profile-pictures/tutor-1/a.webp',
+} = {}) {
   const counts = blockCounts ?? (blocks.length
     ? [{ userId: TUTOR, source: 'manual', _count: { _all: blocks.length } }]
     : []);
@@ -81,6 +88,7 @@ async function run({ blocks = [], schedules = [schedule()], sessions = [], block
   prisma.availability.groupBy.mockResolvedValue(counts);
   prisma.schedule.findMany.mockResolvedValue(schedules);
   prisma.session.findMany.mockResolvedValue(sessions);
+  prisma.user.findMany.mockResolvedValue([{ id: TUTOR, profilePictureUrl: photo }]);
 
   const map = await getAvailabilityStatusForTutors([TUTOR], { now: NOW });
   return map.get(TUTOR);
@@ -165,11 +173,12 @@ describe('getAvailabilityStatusForTutors', () => {
     expect(prisma.availability.findMany).not.toHaveBeenCalled();
   });
 
-  it('hace 5 consultas en bloque para muchos tutores (sin N+1)', async () => {
+  it('hace 6 consultas en bloque para muchos tutores (sin N+1)', async () => {
     prisma.availability.findMany.mockResolvedValue([]);
     prisma.availability.groupBy.mockResolvedValue([]);
     prisma.schedule.findMany.mockResolvedValue([]);
     prisma.session.findMany.mockResolvedValue([]);
+    prisma.user.findMany.mockResolvedValue([]);
 
     const ids = Array.from({ length: 50 }, (_, i) => `tutor-${i}`);
     const map = await getAvailabilityStatusForTutors(ids, { now: NOW });
@@ -181,6 +190,12 @@ describe('getAvailabilityStatusForTutors', () => {
     expect(prisma.availability.groupBy).toHaveBeenCalledTimes(1);
     expect(prisma.schedule.findMany).toHaveBeenCalledTimes(1);
     expect(prisma.session.findMany).toHaveBeenCalledTimes(1);
+    // Fotos de perfil (F9.3), también en bloque.
+    expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.user.findMany.mock.calls[0][0]).toEqual({
+      where: { id: { in: ids } },
+      select: { id: true, profilePictureUrl: true },
+    });
   });
 
   it('marca gris solo al tutor que nunca configuró disponibilidad', async () => {
@@ -243,6 +258,45 @@ describe('getAvailabilityStatusForTutors', () => {
         schedules: [busy],
       });
       expect(withSynced.isListed).toBe(true);
+    });
+
+    // F9.3: sin foto de perfil no aparece, aunque le sobren horas.
+    it('es false sin foto aunque tenga horas, y dice el motivo', async () => {
+      const blocks = [weeklyBlock(4, '09:00', '12:00')];
+
+      for (const photo of [null, '', '   ']) {
+        const result = await run({ blocks, photo });
+        expect(result.hours).toBe(3);
+        expect(result.isListed).toBe(false);
+        expect(result.hasPhoto).toBe(false);
+        expect(result.hiddenReasons).toEqual(['photo']);
+      }
+
+      const withPhoto = await run({ blocks });
+      expect(withPhoto.isListed).toBe(true);
+      expect(withPhoto.hasPhoto).toBe(true);
+      expect(withPhoto.hiddenReasons).toEqual([]);
+    });
+
+    it('da los dos motivos si le faltan foto y horario', async () => {
+      const result = await run({ blocks: [weeklyBlock(4, '09:00', '11:00')], photo: null });
+      expect(result.isListed).toBe(false);
+      expect(result.hiddenReasons).toEqual(['photo', 'availability']);
+
+      const onlyHours = await run({ blocks: [weeklyBlock(4, '09:00', '11:00')] });
+      expect(onlyHours.hiddenReasons).toEqual(['availability']);
+    });
+
+    it('trata como sin foto a un tutor que no viene en la consulta de fotos', async () => {
+      prisma.availability.findMany.mockResolvedValue([weeklyBlock(4, '09:00', '12:00')]);
+      prisma.availability.groupBy.mockResolvedValue([{ userId: TUTOR, source: 'manual', _count: { _all: 1 } }]);
+      prisma.schedule.findMany.mockResolvedValue([schedule()]);
+      prisma.session.findMany.mockResolvedValue([]);
+      prisma.user.findMany.mockResolvedValue([]);
+
+      const result = (await getAvailabilityStatusForTutors([TUTOR], { now: NOW })).get(TUTOR);
+      expect(result.isListed).toBe(false);
+      expect(result.hiddenReasons).toEqual(['photo']);
     });
   });
 

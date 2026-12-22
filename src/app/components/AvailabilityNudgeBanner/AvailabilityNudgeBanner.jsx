@@ -9,8 +9,9 @@
  *
  * Tres tonos, de más a menos grave:
  *   - OCULTO (`isListed === false`) → tarjeta grande roja: el tutor NO aparece
- *     en las búsquedas de los estudiantes hasta que publique horario. Es el
- *     aviso que no puede pasar desapercibido.
+ *     en las búsquedas de los estudiantes hasta que publique horario y/o suba
+ *     su foto de perfil (`hiddenReasons`). Es el aviso que no puede pasar
+ *     desapercibido.
  *   - rojo (0 h esta semana, pero sí listado) → franja fina
  *   - ámbar (tiene horas, pero por debajo del mínimo) → franja fina
  *
@@ -28,7 +29,14 @@ import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
 import routes from '../../../routes';
 import { formatHours } from '../AvailabilityStatus/AvailabilityStatus';
-import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
+import {
+  isHiddenForAvailability,
+  isHiddenForMissingPhoto,
+  isHiddenFromStudents,
+} from '@/shared/availability/listing-visibility';
+
+/** Ancla del cargador de foto en el perfil (`/home/profile`). */
+export const PROFILE_PHOTO_ANCHOR = 'profile-photo';
 
 /**
  * Tarjeta grande "tu perfil no aparece para los estudiantes". Se exporta para
@@ -37,9 +45,12 @@ import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
 export function HiddenProfileAlert({ availability, className = '' }) {
   const { t } = useI18n();
 
-  // Dos motivos posibles: no ha publicado nada, o publicó pero le quedan
-  // menos horas libres que el mínimo para aparecer.
-  const body = availability?.hasAnyBlocks
+  const missingPhoto = isHiddenForMissingPhoto(availability);
+  const missingHours = isHiddenForAvailability(availability);
+
+  // Motivos de horario: no ha publicado nada, o publicó pero le quedan menos
+  // horas libres que el mínimo para aparecer.
+  const hoursBody = availability?.hasAnyBlocks
     ? t('availability.nudge.hiddenBodyLow', {
         hours: formatHours(availability.hours),
         min: availability.minListingHours,
@@ -64,21 +75,43 @@ export function HiddenProfileAlert({ availability, className = '' }) {
             <p className="text-base sm:text-lg font-bold text-rose-900 leading-snug">
               {t('availability.nudge.hiddenTitle')}
             </p>
-            <p className="text-sm text-rose-800 mt-1 leading-relaxed">
-              {body}
-            </p>
-            <p className="text-xs text-rose-700/80 mt-1.5">
-              {t('availability.nudge.hiddenHint')}
-            </p>
+            {missingPhoto && (
+              <p className="text-sm text-rose-800 mt-1 leading-relaxed">
+                {t('availability.nudge.hiddenBodyNoPhoto')}
+              </p>
+            )}
+            {missingHours && (
+              <>
+                <p className="text-sm text-rose-800 mt-1 leading-relaxed">
+                  {hoursBody}
+                </p>
+                <p className="text-xs text-rose-700/80 mt-1.5">
+                  {t('availability.nudge.hiddenHint')}
+                </p>
+              </>
+            )}
           </div>
         </div>
-        <Link
-          href={routes.TUTOR_DISPONIBILIDAD}
-          className="inline-flex items-center justify-center gap-1.5 flex-shrink-0 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-2.5 transition"
-        >
-          {t('availability.nudge.hiddenCta')}
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        <div className="flex flex-col gap-2 flex-shrink-0">
+          {missingPhoto && (
+            <Link
+              href={`${routes.PROFILE}#${PROFILE_PHOTO_ANCHOR}`}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-2.5 transition"
+            >
+              {t('availability.nudge.hiddenPhotoCta')}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          )}
+          {missingHours && (
+            <Link
+              href={routes.TUTOR_DISPONIBILIDAD}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-2.5 transition"
+            >
+              {t('availability.nudge.hiddenCta')}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -120,8 +153,8 @@ export default function AvailabilityNudgeBanner() {
   if (!availability) return null;
   if (availability.status === 'ok' && !isHiddenFromStudents(availability)) return null;
 
-  // Sin horario publicado el tutor no existe para los estudiantes: tarjeta
-  // grande, no una franja que se pueda ignorar.
+  // Oculto (sin horario suficiente y/o sin foto) el tutor no existe para los
+  // estudiantes: tarjeta grande, no una franja que se pueda ignorar.
   if (isHiddenFromStudents(availability)) {
     return (
       <div className="w-full bg-rose-100/60 border-b border-rose-200">

@@ -33,7 +33,7 @@ import {
   notifyCourseRejected,
 } from './notification.service';
 import { notifyPendingSubscribersForCourse } from './course-notify.service';
-import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
+import { isHiddenForAvailability, isHiddenFromStudents } from '@/shared/availability/listing-visibility';
 import {
   AVAILABILITY_REMINDER_COOLDOWN_DAYS,
   AVAILABILITY_WINDOW_DAYS,
@@ -766,6 +766,8 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  * - Sin `userIds`: todos los tutores aprobados y activos que hoy están ocultos.
  * - Con `userIds`: solo esos; los que sí aparecen (o no son tutores activos)
  *   se devuelven en `skipped` con su motivo en vez de fallar todo el lote.
+ * - A quien está oculto solo por no tener foto (F9.3) no se le manda: el
+ *   correo habla del horario. Va en `skipped` con `ONLY_MISSING_PHOTO`.
  * - `skipRecentlyReminded`: salta a quien ya recibió el recordatorio hace
  *   menos de `AVAILABILITY_REMINDER_COOLDOWN_DAYS` (envío masivo). El envío
  *   individual lo desactiva: el admin lo pide a propósito.
@@ -838,6 +840,13 @@ export async function sendAvailabilityReminders({
 
     if (!isHiddenFromStudents(availability)) {
       skipped.push({ userId: tutor.id, email: tutor.email, reason: 'ALREADY_LISTED' });
+      continue;
+    }
+
+    // Oculto solo porque le falta la foto (F9.3): el correo le pide publicar
+    // horario, que ya tiene, así que no se le manda.
+    if (!isHiddenForAvailability(availability)) {
+      skipped.push({ userId: tutor.id, email: tutor.email, reason: 'ONLY_MISSING_PHOTO' });
       continue;
     }
 

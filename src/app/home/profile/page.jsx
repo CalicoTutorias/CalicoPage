@@ -15,7 +15,7 @@ import { authFetch } from '../../services/authFetch';
 import { TUTOR_BIO_MAX_LENGTH } from '@/shared/config/profile';
 import { PASSWORD_MIN_LENGTH } from '@/shared/utils/validation';
 import { AvailabilityBadge } from '../../components/AvailabilityStatus/AvailabilityStatus';
-import { HiddenProfileAlert } from '../../components/AvailabilityNudgeBanner/AvailabilityNudgeBanner';
+import { HiddenProfileAlert, PROFILE_PHOTO_ANCHOR } from '../../components/AvailabilityNudgeBanner/AvailabilityNudgeBanner';
 import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import ProfilePictureViewer from '../../components/ProfilePictureViewer/ProfilePictureViewer';
@@ -646,6 +646,17 @@ const Profile = () => {
     return () => { cancelled = true; };
   }, [user?.uid, user?.isTutor]);
 
+  // Sin foto el tutor no aparece en las búsquedas (F9.3): al subirla o
+  // quitarla, el aviso de arriba se vuelve a calcular en el servidor, y el
+  // banner del panel de tutor se entera por el mismo evento que el horario.
+  const refreshAvailabilityStatus = useCallback(() => {
+    if (!user?.isTutor) return;
+    AvailabilityService.getMyAvailabilityStatus()
+      .then((status) => setAvailabilityStatus(status))
+      .catch(() => {});
+    window.dispatchEvent(new Event('availability-updated'));
+  }, [user?.isTutor]);
+
   const studentDerived = useMemo(() => {
     const completed = studentSessions.filter((s) => s.status === 'Completed');
     const subjects = Array.from(new Set(
@@ -776,7 +787,7 @@ const Profile = () => {
 
               {/* Centered identity stack — avatar dominates, info flows below */}
               <div className="px-6 pb-8 flex flex-col flex-1 items-center text-center">
-                <div className="-mt-20 lg:-mt-24 mb-4">
+                <div id={PROFILE_PHOTO_ANCHOR} className="-mt-20 lg:-mt-24 mb-4 scroll-mt-28">
                   <ProfilePictureUploader
                     name={displayData.name}
                     profilePictureUrl={displayData.profilePictureUrl}
@@ -792,10 +803,12 @@ const Profile = () => {
                       // avatar) update through context propagation.
                       setUserField('profilePictureUrl', newUrl);
                       setLocalData(null);
+                      refreshAvailabilityStatus();
                     }}
                     onRemoved={() => {
                       setUserField('profilePictureUrl', null);
                       setLocalData(null);
+                      refreshAvailabilityStatus();
                     }}
                   />
                 </div>

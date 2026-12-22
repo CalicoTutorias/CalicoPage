@@ -32,10 +32,10 @@ function mapSubscription(row) {
 
 /**
  * Pares (courseId, tutorId) de tutores CANDIDATOS a aparecer por materia:
- * materia aprobada para el tutor, tutor aprobado y activo, y al menos un
- * bloque de disponibilidad a futuro (semanal o de fecha ≥ hoy). Es el paso 1
- * de `listing-visibility.js` en SQL; el veredicto final (horas libres
- * mínimas) lo pone `tutor-listing.service.countListedTutorsForCourses`.
+ * materia aprobada para el tutor, tutor aprobado y activo, con foto de perfil
+ * y al menos un bloque de disponibilidad a futuro (semanal o de fecha ≥ hoy).
+ * Es el paso 1 de `listing-visibility.js` en SQL; el veredicto final (horas
+ * libres mínimas) lo pone `tutor-listing.service.countListedTutorsForCourses`.
  *
  * @param {string[]} courseIds
  * @returns {Promise<Array<{ courseId: string, tutorId: string }>>}
@@ -56,6 +56,7 @@ export async function findListingCandidatesForCourses(courseIds) {
       AND tc.status = 'Approved'
       AND u.is_tutor_approved = true
       AND u.is_active = true
+      AND NULLIF(btrim(u.profile_picture_url), '') IS NOT NULL
       AND (
         a.recurring = true
         OR a.specific_date >= $1

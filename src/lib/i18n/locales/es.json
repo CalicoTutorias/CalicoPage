@@ -366,7 +366,9 @@
       "hiddenBodyEmpty": "No tienes disponibilidad publicada. Para aparecer en la lista de tutores necesitas al menos {min} h libres en los próximos {days} días; mientras tanto no sales en las búsquedas y nadie puede reservar una tutoría contigo.",
       "hiddenBodyLow": "Solo tienes {hours} h libres en los próximos {days} días y el mínimo para aparecer en la lista de tutores es {min} h. Mientras no llegues a ese mínimo no sales en las búsquedas y nadie puede reservar una tutoría contigo.",
       "hiddenHint": "Toma menos de dos minutos: marca tus bloques semanales o sincroniza tu Google Calendar.",
-      "hiddenCta": "Publicar mi horario"
+      "hiddenCta": "Publicar mi horario",
+      "hiddenBodyNoPhoto": "Te falta la foto de perfil. Los estudiantes solo ven a los tutores con foto: súbela y vuelves a salir en las búsquedas.",
+      "hiddenPhotoCta": "Subir mi foto"
     },
     "calendar": {
       "header": {
@@ -2345,6 +2347,7 @@
         "sessions_one": "{count} sesión",
         "sessions_other": "{count} sesiones",
         "hidden": "No visible para estudiantes",
+        "noPhoto": "Sin foto",
         "reminded": "Recordatorio enviado {date}"
       },
       "status": {
@@ -2364,6 +2367,8 @@
         "detailSyncFailed": "La última sincronización falló",
         "detailStale": "La sincronización está desactualizada",
         "hiddenNotice": "Este tutor NO aparece para los estudiantes: tiene {hours} h libres en los próximos {days} días y el mínimo para aparecer es {min} h.",
+        "hiddenNoPhoto": "Este tutor NO aparece para los estudiantes: no tiene foto de perfil.",
+        "hiddenAlsoNoPhoto": "Además, no tiene foto de perfil.",
         "listedNotice": "Visible para los estudiantes",
         "remindButton": "Enviar recordatorio por correo",
         "remindedAt": "Último recordatorio: {date}",

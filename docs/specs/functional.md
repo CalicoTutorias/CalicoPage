@@ -52,7 +52,7 @@ Since 2026-12 (team decisions F8.5–F8.6) the student starts from the subject, 
 - Anonymous visitors can browse; picking a time opens the login modal and keeps the choice.
 - A tutor's profile still has that tutor's own calendar.
 
-**Who is listed (visibility rule):** every student-facing tutor list (the course calendar and its tutor list, `GET /api/users/tutors`) and the "N tutores disponibles" counter on course cards only include tutors that are approved, active, **offer at least one subject (`Approved`: not under review, rejected or paused; by subject, that very one) and have at least 3 free hours in the next 7 days** (`MIN_LISTING_HOURS`; "free" = published blocks minus already-booked sessions). A tutor with no schedule, or with under the minimum, is hidden — there would be nothing to book. The same rule drives the "Avísame" flow (§2.1 course cards without visible tutors). Direct links to a tutor profile keep working.
+**Who is listed (visibility rule):** every student-facing tutor list (the course calendar and its tutor list, `GET /api/users/tutors`) and the "N tutores disponibles" counter on course cards only include tutors that are approved, active, **have a profile photo, offer at least one subject (`Approved`: not under review, rejected or paused; by subject, that very one) and have at least 3 free hours in the next 7 days** (`MIN_LISTING_HOURS`; "free" = published blocks minus already-booked sessions). A tutor with no schedule, or with under the minimum, is hidden — there would be nothing to book. Since 2026-12-22 (plan F9.3) a tutor without a photo is hidden too, whatever their schedule; uploading the first photo makes them visible again at once and notifies the students waiting on their subjects ("Avísame"). The same rule drives the "Avísame" flow (§2.1 course cards without visible tutors). Direct links to a tutor profile keep working.
 
 ### 2.2 Booking a Session
 
@@ -197,7 +197,7 @@ Per block: day of week, start time, end time (end must be after start). Blocks c
 
 Students can only book within published availability blocks. Tutors should keep availability updated.
 
-**Visibility warning.** A tutor is only listed to students with at least 3 free hours in the next 7 days (see §2.1). While hidden, the tutor sees a large red alert "Tu perfil no aparece para los estudiantes" at the top of every `/tutor/*` page (except the availability page itself) and at the top of their profile (`/home/profile`, in both student and tutor mode). The alert says why (no schedule published, or "only X h free, minimum is 3 h") and links to the availability page. It disappears as soon as the saved schedule reaches the minimum. Between 3 h and the recommended 10 h a thinner amber bar nudges the tutor to publish more.
+**Visibility warning.** A tutor is only listed to students with a profile photo and at least 3 free hours in the next 7 days (see §2.1). While hidden, the tutor sees a large red alert "Tu perfil no aparece para los estudiantes" at the top of every `/tutor/*` page (except the availability page itself) and at the top of their profile (`/home/profile`, in both student and tutor mode). The alert says why: a missing photo ("Te falta la foto de perfil…", with a "Subir mi foto" button that jumps to the photo on `/home/profile`), no schedule published, or "only X h free, minimum is 3 h" (with a button to the availability page); when both are missing it shows both. It disappears, without reloading, as soon as the photo is uploaded and the saved schedule reaches the minimum. Between 3 h and the recommended 10 h a thinner amber bar nudges the tutor to publish more.
 
 ### 3.4 Google Calendar Integration
 
@@ -322,8 +322,8 @@ The sections below describe each flow; where a heading still names an old route,
 
 **Active tutors** (Activos tab):
 - Search by name/email
-- Availability traffic light per tutor (free hours in the next 7 days) plus a red "No visible para estudiantes" badge on tutors under the 3-hour listing minimum, and the date of the last schedule reminder sent
-- **Schedule reminder (bulk):** "Recordar horario a N tutores ocultos" → confirmation → sends every hidden active tutor an email (Brevo template 16) and an in-app notification asking them to publish availability. Tutors reminded in the last 3 days are skipped; the result shows sent / skipped / failed
+- Availability traffic light per tutor (free hours in the next 7 days) plus a red "No visible para estudiantes" badge on hidden tutors (under the 3-hour listing minimum, or without a photo: then also a "Sin foto" badge), and the date of the last schedule reminder sent. The tutor detail says whether the photo, the hours or both keep them hidden
+- **Schedule reminder (bulk):** "Recordar horario a N tutores ocultos" → confirmation → sends every active tutor hidden for lack of hours an email (Brevo template 16) and an in-app notification asking them to publish availability. Tutors hidden only for the missing photo are not counted nor sent the reminder (it is about the schedule); tutors reminded in the last 3 days are skipped; the result shows sent / skipped / failed
 - View tutor detail: profile, per-subject status, rating, session count
 - **Schedule reminder (single):** on a hidden tutor's detail page, "Enviar recordatorio por correo" sends the same email + notification to that tutor, with no cooldown
 - Suspend: requires reason → sets `isActive = false` and cancels the tutor's pending and scheduled sessions that have not started: the Calendar event is deleted, the students get the cancellation email and notification, and paid ones show up in Finanzas → Devoluciones (the student picks the refund method from their history). The tutor only gets the suspension email. The result says how many were canceled and anything left to fix by hand
@@ -499,7 +499,7 @@ Duplicate payments, payments for a cancelled event or a cancelled registration a
 |---|---|
 | Email verification gate | No JWT issued before email verified; login returns 403 if not verified |
 | Tutor approval granularity | Per-subject — a tutor can be approved for some courses and not others |
-| Tutor visibility | Students only see tutors with ≥ 3 free hours (`MIN_LISTING_HOURS`) in the next 7 days; the same rule drives course "tutores disponibles" counters and the "Avísame" flow. Hidden tutors see a red alert in their zone and profile |
+| Tutor visibility | Students only see tutors with a profile photo (since 2026-12-22) and ≥ 3 free hours (`MIN_LISTING_HOURS`) in the next 7 days; the same rule drives course "tutores disponibles" counters and the "Avísame" flow. Hidden tutors see a red alert in their zone and profile that says why |
 | Schedule reminder | Admins can email hidden tutors (Brevo template 16 + in-app notification); bulk sends skip anyone reminded in the last 3 days, single sends don't; every send is audited as `TUTOR_AVAILABILITY_REMINDER` |
 | Pricing authority | Calico sets all prices; tutors cannot override |
 | Server-authoritative amount | Client-submitted `amount` is always ignored on payment creation |

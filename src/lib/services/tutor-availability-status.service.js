@@ -18,13 +18,15 @@
  *
  * NO llama a la API de Google: los bloques ya están materializados en la tabla
  * `availabilities`, sea por edición manual o por
- * `availability.service.syncAvailabilityFromCalendar`. Para evitar N+1 hace 5
+ * `availability.service.syncAvailabilityFromCalendar`. Para evitar N+1 hace 6
  * consultas en bloque (bloques de la ventana, recuento total por fuente,
- * schedules, sesiones y bloques futuros) sea cual sea el número de tutores.
+ * schedules, sesiones, bloques futuros y fotos) sea cual sea el número de
+ * tutores.
  *
  * Además del semáforo devuelve `isListed`: si el tutor aparece o no en las
- * búsquedas de los estudiantes. Esa regla vive en
- * `availability/listing-visibility.js` y es la misma que filtra los listados.
+ * búsquedas de los estudiantes, y `hiddenReasons` con el porqué (horario y/o
+ * foto de perfil). Esa regla vive en `availability/listing-visibility.js` y es
+ * la misma que filtra los listados.
  *
  * "Horas libres" = bloques de disponibilidad publicados, fusionando solapes,
  * menos las sesiones ya reservadas (Pending/Accepted) dentro de la ventana.
@@ -43,7 +45,8 @@ import { getZonedDateParts, timeToMinutes, zonedWallTimeToTimestamp } from '../a
 import {
   futureAvailabilityWhere,
   hasBookableFutureBlocks,
-  deriveIsListed,
+  hasProfilePhoto,
+  listingHiddenReasons,
   startOfTodayAsDbDate,
 } from '@/shared/availability/listing-visibility';
 
@@ -235,7 +238,7 @@ export async function getAvailabilityStatusForTutors(tutorIds, options = {}) {
   const specificFrom = new Date(windowStart - MS_PER_DAY);
   const specificTo = new Date(windowEnd + MS_PER_DAY);
 
-  const [blocks, blockCounts, schedules, sessions, futureBlocks] = await Promise.all([
+  const [blocks, blockCounts, schedules, sessions, futureBlocks, photos] = await Promise.all([
     prisma.availability.findMany({
       where: {
         userId: { in: ids },
@@ -292,12 +295,18 @@ export async function getAvailabilityStatusForTutors(tutorIds, options = {}) {
       select: { userId: true, source: true },
       distinct: ['userId', 'source'],
     }),
+    // Sin foto de perfil tampoco aparece en las búsquedas (F9.3).
+    prisma.user.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, profilePictureUrl: true },
+    }),
   ]);
 
   const blocksByTutor = groupBy(blocks, (b) => b.userId);
   const futureBlocksByTutor = groupBy(futureBlocks, (b) => b.userId);
   const schedulesByTutor = new Map(schedules.map((s) => [s.userId, s]));
   const sessionsByTutor = groupBy(sessions, (s) => s.tutorId);
+  const photoByTutor = new Map(photos.map((u) => [u.id, u.profilePictureUrl]));
 
   // tutorId → { total, sources: ['manual', 'calendar_sync'] }
   const countsByTutor = new Map();
@@ -335,6 +344,13 @@ export async function getAvailabilityStatusForTutors(tutorIds, options = {}) {
     );
 
     const minutes = totalMinutes(free);
+    const hasPhoto = hasProfilePhoto(photoByTutor.get(tutorId));
+    const hiddenReasons = listingHiddenReasons({
+      hasBookableBlocks: hasBookableFutureBlocks(futureBlocksByTutor.get(tutorId) ?? [], schedule),
+      minutes,
+      minListingMinutes,
+      hasPhoto,
+    });
 
     result.set(tutorId, {
       status: deriveAvailabilityStatus({
@@ -342,15 +358,13 @@ export async function getAvailabilityStatusForTutors(tutorIds, options = {}) {
         minutes,
         thresholdMinutes,
       }),
-      // ¿Aparece en las búsquedas de los estudiantes? Bloques publicados a
-      // futuro Y al menos MIN_LISTING_HOURS libres en la ventana. Alimenta el
-      // filtro de listados (`tutor-listing.service`), los avisos al tutor y
-      // el recordatorio por correo del admin.
-      isListed: deriveIsListed({
-        hasBookableBlocks: hasBookableFutureBlocks(futureBlocksByTutor.get(tutorId) ?? [], schedule),
-        minutes,
-        minListingMinutes,
-      }),
+      // ¿Aparece en las búsquedas de los estudiantes? Foto de perfil, bloques
+      // publicados a futuro Y al menos MIN_LISTING_HOURS libres en la ventana.
+      // Alimenta el filtro de listados (`tutor-listing.service`), los avisos
+      // al tutor y el recordatorio por correo del admin.
+      isListed: hiddenReasons.length === 0,
+      hiddenReasons,                                 // 'photo' y/o 'availability'
+      hasPhoto,
       minListingHours,
       hours: Math.round((minutes / 60) * 100) / 100,
       hasAnyBlocks: counts.total > 0,

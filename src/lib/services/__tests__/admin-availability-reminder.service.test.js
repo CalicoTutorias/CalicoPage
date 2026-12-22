@@ -104,6 +104,24 @@ describe('sendAvailabilityReminders', () => {
     }));
   });
 
+  // F9.3: the email asks for a schedule, so a tutor hidden only for the
+  // missing photo does not get it; one missing both still does.
+  it('skips tutors hidden only for the missing photo, but not those missing hours too', async () => {
+    prisma.user.findMany.mockResolvedValue([T1, T2, T3]);
+    statusService.getAvailabilityStatusForTutors.mockResolvedValue(new Map([
+      ['t1', { ...HIDDEN, hiddenReasons: ['availability'] }],
+      ['t2', { ...LISTED, hours: 20, isListed: false, hiddenReasons: ['photo'] }],
+      ['t3', { ...HIDDEN, hiddenReasons: ['photo', 'availability'] }],
+    ]));
+
+    const result = await adminService.sendAvailabilityReminders({ adminId: 'admin-1' });
+
+    expect(result.sent.map((s) => s.userId)).toEqual(['t1', 't3']);
+    expect(result.skipped).toEqual([{ userId: 't2', email: T2.email, reason: 'ONLY_MISSING_PHOTO' }]);
+    expect(emailService.sendTutorAvailabilityReminder).toHaveBeenCalledTimes(2);
+    expect(notificationService.notifyAvailabilityReminder).not.toHaveBeenCalledWith('t2', expect.anything());
+  });
+
   it('skips tutors reminded inside the cooldown window in bulk mode', async () => {
     prisma.user.findMany.mockResolvedValue([T1, T3]);
     statusService.getAvailabilityStatusForTutors.mockResolvedValue(

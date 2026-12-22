@@ -2,12 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Search, ArrowRight, Clock, Star, AlertOctagon, EyeOff, Mail, Loader2 } from 'lucide-react';
+import { Search, ArrowRight, Clock, Star, AlertOctagon, EyeOff, ImageOff, Mail, Loader2 } from 'lucide-react';
 import { AdminService } from '@/app/services/core/AdminService';
 import routes from '@/routes';
 import { useI18n } from '@/lib/i18n';
 import AvailabilityDot, { AvailabilityLegend } from '@/app/components/AvailabilityStatus/AvailabilityStatus';
-import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
+import {
+  isHiddenForAvailability,
+  isHiddenForMissingPhoto,
+  isHiddenFromStudents,
+} from '@/shared/availability/listing-visibility';
 import { AVAILABILITY_REMINDER_COOLDOWN_DAYS } from '@/shared/config/availability';
 import { INPUT } from '../../eventos/_components/ui';
 
@@ -102,10 +106,15 @@ function TutorRow({ tutor, t, formatDate }) {
                 </span>
                 {/* Semáforo de disponibilidad — solo para tutores activos */}
                 <AvailabilityDot availability={tutor.calendarAvailability} />
-                {/* Sin horario publicado no aparece en las búsquedas de estudiantes */}
+                {/* Sin horario suficiente o sin foto no aparece en las búsquedas */}
                 {isHiddenFromStudents(tutor.calendarAvailability) && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
                     <EyeOff className="w-3 h-3" /> {t('admin.tutors.row.hidden')}
+                  </span>
+                )}
+                {isHiddenForMissingPhoto(tutor.calendarAvailability) && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
+                    <ImageOff className="w-3 h-3" /> {t('admin.tutors.row.noPhoto')}
                   </span>
                 )}
                 {tutor.availabilityReminderSentAt && (
@@ -252,7 +261,8 @@ export default function TutorsList({ mode }) {
   useEffect(() => { fetchData(); }, [fetchData]);
 
   // ─── Recordatorio masivo "pon tu horario" ─────────────────────────────
-  // Solo a tutores activos que hoy NO aparecen para los estudiantes. El
+  // Solo a tutores activos que hoy NO aparecen para los estudiantes por el
+  // horario (a quien solo le falta la foto el correo no le aplica). El
   // servidor vuelve a comprobar quién está oculto y omite a quien ya recibió
   // el recordatorio hace poco; aquí solo contamos para el botón.
   const [reminderModalOpen, setReminderModalOpen] = useState(false);
@@ -261,7 +271,7 @@ export default function TutorsList({ mode }) {
 
   const hiddenCount = useMemo(
     () => (activeTab === 'active' && itemsTab === 'active'
-      ? items.filter((tutor) => isHiddenFromStudents(tutor.calendarAvailability)).length
+      ? items.filter((tutor) => isHiddenForAvailability(tutor.calendarAvailability)).length
       : 0),
     [activeTab, itemsTab, items],
   );

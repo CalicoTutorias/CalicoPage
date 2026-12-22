@@ -248,8 +248,8 @@ export async function update(userId, data) {
 }
 
 /**
- * CANDIDATOS a aparecer en las búsquedas de estudiantes: aprobados, activos y
- * con disponibilidad publicada a futuro (`listingCandidateWhere`). El corte
+ * CANDIDATOS a aparecer en las búsquedas de estudiantes: aprobados, activos,
+ * con foto y con disponibilidad publicada a futuro (`listingCandidateWhere`). El corte
  * final por horas libres mínimas lo hace `user.service` con
  * `tutor-listing.service`, y por eso aquí NO se aplica `take`: recortar antes
  * de filtrar dejaría fuera tutores visibles. El panel admin no usa esto.

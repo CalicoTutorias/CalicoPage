@@ -56,14 +56,29 @@ export async function resetEventData() {
   );
 }
 
-export async function createUser({ isTutorApproved = false, name, role = 'STUDENT', phoneNumber = null } = {}) {
+/**
+ * A verified user. Approved tutors get a profile photo by default, since
+ * without one they are hidden from searches (plan F9.3); pass
+ * `profilePictureUrl: null` for one without.
+ */
+export async function createUser({
+  isTutorApproved = false,
+  name,
+  role = 'STUDENT',
+  phoneNumber = null,
+  profilePictureUrl,
+} = {}) {
   const id = randomUUID();
+  const photo = profilePictureUrl !== undefined
+    ? profilePictureUrl
+    : (isTutorApproved ? `https://int.local/profile-pictures/${id}/photo.webp` : null);
   return prisma.user.create({
     data: {
       email: `${id}@int.local`,
       name: name ?? `Int ${id.slice(0, 8)}`,
       role,
       phoneNumber,
+      profilePictureUrl: photo,
       isEmailVerified: true,
       isTutorApproved,
       ...(isTutorApproved ? { tutorProfile: { create: { schoolEmail: `${id}@uniandes.int.local` } } } : {}),

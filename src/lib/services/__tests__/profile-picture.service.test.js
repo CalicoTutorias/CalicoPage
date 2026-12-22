@@ -35,6 +35,10 @@ jest.mock('../../repositories/user.repository', () => ({
   update: jest.fn().mockImplementation((id, data) => Promise.resolve({ id, ...data })),
 }));
 
+jest.mock('../course-notify.service', () => ({
+  evaluateTutorAvailabilityNotifications: jest.fn().mockResolvedValue({ notified: 0 }),
+}));
+
 // ─── Imports (after mocks) ───────────────────────────────────────────────────
 
 import {
@@ -47,6 +51,7 @@ import {
 import * as s3Module from '../../s3';
 import { generateUploadUrl, deleteObject, headObject, getPublicUrl } from '../../s3';
 import * as userRepo from '../../repositories/user.repository';
+import * as courseNotifyService from '../course-notify.service';
 
 // Grab the `send` spy that the s3 mock factory installed.
 const mockSend = s3Module.__send;
@@ -219,6 +224,45 @@ describe('profile-picture.service', () => {
       await Promise.resolve();
 
       expect(deleteObject).not.toHaveBeenCalled();
+    });
+
+    // F9.3: a tutor without a photo is hidden from searches, so the first
+    // photo may list them again and students waiting ("Avísame") must hear.
+    describe('Avísame after the first photo (F9.3)', () => {
+      it('evaluates the notifications when an approved tutor uploads a first photo', async () => {
+        userRepo.findById.mockResolvedValueOnce({ id: 'user-1', isTutorApproved: true, profilePictureUrl: null });
+
+        await confirmProfilePicture('user-1', KEY);
+
+        expect(courseNotifyService.evaluateTutorAvailabilityNotifications).toHaveBeenCalledWith('user-1');
+      });
+
+      it('does not evaluate for students or when the tutor already had a photo', async () => {
+        userRepo.findById.mockResolvedValueOnce({ id: 'user-1', isTutorApproved: false, profilePictureUrl: null });
+        await confirmProfilePicture('user-1', KEY);
+
+        userRepo.findById.mockResolvedValueOnce({
+          id: 'user-1',
+          isTutorApproved: true,
+          profilePictureUrl: 'https://lh3.googleusercontent.com/a/old',
+        });
+        await confirmProfilePicture('user-1', KEY);
+
+        expect(courseNotifyService.evaluateTutorAvailabilityNotifications).not.toHaveBeenCalled();
+      });
+
+      it('still saves the photo when the evaluation fails', async () => {
+        userRepo.findById.mockResolvedValueOnce({ id: 'user-1', isTutorApproved: true, profilePictureUrl: '' });
+        courseNotifyService.evaluateTutorAvailabilityNotifications.mockRejectedValueOnce(new Error('brevo down'));
+        const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+        const result = await confirmProfilePicture('user-1', KEY);
+
+        expect(result.profilePictureUrl).toBe(`https://bucket.s3.us-east-1.amazonaws.com/${KEY}`);
+        expect(userRepo.update).toHaveBeenCalled();
+        expect(spy).toHaveBeenCalledWith(expect.stringContaining('Notify Me evaluation failed'), 'brevo down');
+        spy.mockRestore();
+      });
     });
   });
 
