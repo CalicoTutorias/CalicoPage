@@ -45,7 +45,11 @@ export default function AdminEventsPage() {
   );
   const registeredLabel = (e) => (
     <>
-      <span className={`font-semibold ${INK}`}>{e.stats?.confirmed ?? 0}</span>
+      <span className={`font-semibold ${INK}`}>
+        {e.derivedStatus === 'published' && e.minStudents
+          ? t('admin.events.list.registeredOf', { confirmed: e.stats?.confirmed ?? 0, min: e.minStudents })
+          : e.stats?.confirmed ?? 0}
+      </span>
       {e.stats?.awaitingApproval > 0 && (
         // Pendiente de acción del admin: chip de aviso, no texto atenuado.
         <span className={`${CHIP} ${TONE.warning} mt-1`}>{t('admin.events.list.awaitingApprovalCount', { count: e.stats.awaitingApproval })}</span>

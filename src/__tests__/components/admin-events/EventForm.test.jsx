@@ -416,3 +416,30 @@ describe('EventForm — editing a Published event', () => {
     expect(screen.queryByText('Un evento cancelado no se puede editar')).toBeNull();
   });
 });
+
+describe('suggested amounts (level rule)', () => {
+  const hints = () => document.body.textContent;
+
+  it('suggests 135000 per tutor and the price that covers both minimums, and writes them', async () => {
+    setup();
+    fireEvent.change(screen.getByLabelText('Starts'), { target: { value: '2026-10-18T18:00' } });
+    expect(screen.getByText(en.admin.events.form.hints.suggestedPriceMissing)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Ends'), { target: { value: '2026-10-18T20:00' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Bruno Tutor' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /^Use .*16[.,]?350/ }));
+    expect(screen.getByLabelText('Price (COP)')).toHaveValue(16350);
+    expect(hints()).toMatch(/With 11 registrants: .*135[.,]?000 for the tutors/);
+    fireEvent.click(screen.getByRole('button', { name: /^Use .*135[.,]?000/ }));
+    expect(screen.getByLabelText('Minimum per tutor (COP)')).toHaveValue(135000);
+
+    fireEvent.change(screen.getByLabelText('Price (COP)'), { target: { value: '10000' } });
+    expect(hints()).toMatch(/below its minimum of/);
+  });
+
+  it('suggests nothing on a free repaso or when the tutors do not charge', () => {
+    setup();
+    fireEvent.click(screen.getByLabelText(en.admin.events.form.fields.tutorsUnpaid));
+    expect(screen.queryByText(en.admin.events.form.hints.suggestedPriceMissing)).toBeNull();
+  });
+});

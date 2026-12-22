@@ -342,3 +342,9 @@ export async function findByGoogleIdWithPassword(googleId) {
 export async function deleteUser(userId) {
   await prisma.user.delete({ where: { id: userId } });
 }
+
+/** Ids of the active admins: who hears about what Calico has to decide. */
+export async function findActiveAdminIds() {
+  const rows = await prisma.user.findMany({ where: { role: 'ADMIN', isActive: true }, select: { id: true } });
+  return rows.map((r) => r.id);
+}

@@ -17,7 +17,7 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('@/app/services/core/AdminEventService', () => {
   const AdminEventService = {
-    get: jest.fn(), publish: jest.fn(), registrations: jest.fn(), updateTutorPay: jest.fn(),
+    get: jest.fn(), publish: jest.fn(), cancel: jest.fn(), registrations: jest.fn(), updateTutorPay: jest.fn(),
   };
   return { __esModule: true, AdminEventService, default: AdminEventService };
 });
@@ -176,5 +176,42 @@ describe('tutor pay of a finished repaso', () => {
     confirm(dialog);
 
     expect(await within(dialog).findByText(en.admin.events.errors.RATE_LIMITED)).toBeInTheDocument();
+  });
+});
+
+describe('minimum of students', () => {
+  const hoursFromNow = (h) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const open = async (over = {}) => {
+    AdminEventService.get.mockResolvedValue({ success: true, event: {
+      ...DRAFT, status: 'Published', derivedStatus: 'published', autoMeet: false, meetingUrl: 'https://zoom.us/j/1',
+      startsAt: hoursFromNow(30), endsAt: hoursFromNow(32), minStudents: 11, stats: { ...DRAFT.stats, confirmed: 8 }, ...over,
+    } });
+    render(<AdminEventDetailPage />);
+    await screen.findByText('Repaso parcial');
+  };
+  const minimum = en.admin.events.detail.minimum;
+
+  it('close to the date: warns and cancels with the reason already written', async () => {
+    AdminEventService.cancel.mockResolvedValue({ success: true });
+    await open({ stats: { ...DRAFT.stats, confirmed: 8, awaitingApproval: 1 } });
+
+    expect(screen.getByText('It has 8 of the 11 registrants it needs')).toBeInTheDocument();
+    expect(screen.getByText('There is 1 registration awaiting approval.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: minimum.cancel }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByRole('textbox')).toHaveValue('It did not reach the minimum of 11 registrants.');
+    fireEvent.click(within(dialog).getByRole('button', { name: en.admin.events.confirm.cancel.confirm }));
+    await waitFor(() => expect(AdminEventService.cancel).toHaveBeenCalledWith('ev-1', 'It did not reach the minimum of 11 registrants.'));
+  });
+
+  it('days before: only informs', async () => {
+    await open({ startsAt: hoursFromNow(100), endsAt: hoursFromNow(102) });
+    expect(screen.getByText('It has 8 of the 11 registrants it needs')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: minimum.cancel })).toBeNull();
+  });
+
+  it.each([['with 11', { stats: { ...DRAFT.stats, confirmed: 11 } }], ['without a minimum', { minStudents: null }]])('says nothing %s', async (_l, over) => {
+    await open(over);
+    expect(screen.queryByText(/registrants it needs/)).toBeNull();
   });
 });

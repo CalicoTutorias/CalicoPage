@@ -531,6 +531,27 @@ export async function notifyPackageTutorChanged({ pkg, fromTutor, hoursLeft }) {
   ].map(([userId, message]) => notify({ userId, type: 'package_tutor_changed', message, metadata })));
 }
 
+export const EVENT_BELOW_MINIMUM_TYPE = 'event_below_minimum';
+
+/**
+ * Admins receive: a repaso starts soon without the students it needs. Someone
+ * already told since `since` is skipped, so running the job twice in a day does
+ * not repeat it. The dropdown writes the text in the reader's language.
+ * @returns {Promise<number>} how many were told now
+ */
+export async function notifyEventBelowMinimum(adminIds, { event, confirmed, min, since }) {
+  const told = new Set(await notificationRepo.findNotifiedAboutEvent({
+    type: EVENT_BELOW_MINIMUM_TYPE, eventId: event.id, since,
+  }));
+  const sent = await Promise.all(adminIds.filter((id) => !told.has(id)).map((userId) => notify({
+    userId,
+    type: EVENT_BELOW_MINIMUM_TYPE,
+    message: `«${event.title}» tiene ${confirmed} de los ${min} inscritos que necesita y empieza el ${longDate(event.startsAt)}. Decide si esperas o lo cancelas.`,
+    metadata: { eventId: event.id, title: event.title, startsAt: event.startsAt, confirmed, min },
+  })));
+  return sent.filter(Boolean).length;
+}
+
 /** Student receives: payment failed */
 export async function notifyPaymentFailed(studentId, reference) {
   return notify({

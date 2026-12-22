@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useI18n } from '../../../../lib/i18n';
+import { LEVEL_BASED_RULE } from '@/shared/payments/repaso-pricing';
 import { useMoney } from './metrics/MoneyPrivacy';
 import { CHIP, ERROR_BOX, INK, MUTED, TD, TH, TONE, TR, percent } from '../eventos/_components/ui';
 
@@ -43,8 +44,10 @@ export default function EventEarningsTable({ data = null, loading = false, error
         {policy && (
           <p className={`text-xs ${MUTED}`}>
             {t('admin.dashboard.events.subtitle', {
-              rate:  money(policy.defaultTutorHourlyRate),
-              share: percent(policy.tutorShareOfNet),
+              factor:   policy.tutorFactor,
+              students: policy.minStudents,
+              next:     policy.minStudents + 1,
+              share:    percent(policy.extraTutorShare),
             })}
           </p>
         )}
@@ -112,7 +115,7 @@ export default function EventEarningsTable({ data = null, loading = false, error
                     <td className={`${TD} whitespace-nowrap ${INK}`}>
                       {e.minConfirmed == null
                         ? t('admin.dashboard.events.confirmedNoMin', { confirmed: e.confirmed })
-                        : t('admin.dashboard.events.confirmedOf', { confirmed: e.confirmed, min: e.minConfirmed })}
+                        : t(`admin.dashboard.events.${e.earningsRule === LEVEL_BASED_RULE ? 'confirmedOfExact' : 'confirmedOf'}`, { confirmed: e.confirmed, min: e.minConfirmed })}
                     </td>
                     <td className={`${TD} text-right whitespace-nowrap ${INK}`}>{money(e.collected)}</td>
                     <td className={`${TD} text-right whitespace-nowrap`}>
@@ -123,7 +126,7 @@ export default function EventEarningsTable({ data = null, loading = false, error
                         <p className={`text-xs ${MUTED}`}>{t('admin.dashboard.events.tutorsSubsidized')}</p>
                       ) : e.meetsMinimum && (
                         <p className={`text-xs ${MUTED}`}>
-                          {t('admin.dashboard.events.tutorBreakdown', { base: money(e.tutorBase), extra: money(e.tutorExtra) })}
+                          {t(`admin.dashboard.events.${e.earningsRule === LEVEL_BASED_RULE ? 'tutorBreakdownLevel' : 'tutorBreakdown'}`, { base: money(e.tutorBase), extra: money(e.tutorExtra) })}
                         </p>
                       )}
                       {e.meetsMinimum && e.tutors.length > 1 && e.tutors.map((tutor) => (

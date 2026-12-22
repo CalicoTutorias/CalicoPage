@@ -13,6 +13,8 @@
  *     like any confirmation) or rejects (→ Rejected) each registration.
  *   - Publishing an autoMeet event creates the Meet first; if that fails the
  *     event stays Draft (CALENDAR_ERROR).
+ *   - New repasos follow the LEVEL_BASED pay rule (repaso-pricing.js): a paid
+ *     one always stores its minimum per tutor, the suggested one if left empty.
  *   - Cancelling runs under the event row lock. Emails and the calendar
  *     cleanup run after the commit and never fail the cancel.
  *
@@ -41,6 +43,7 @@ import { buildEventSlug } from '../utils/slug';
 import { toCsv } from '@/shared/utils/csv';
 import { utcToBogotaLocalInput } from '@/shared/utils/event-format';
 import { eventPaymentTotals } from '@/shared/payments/fees';
+import { LEVEL_BASED_RULE, repasoHours, repasoMinStudents, repasoTutorMin } from '@/shared/payments/repaso-pricing';
 import { resolveTransfer } from './finance-transfer.service';
 import { quoteEvent, EVENT_HOLD_MINUTES } from '@/shared/payments/event-pricing';
 import { HEARD_FROM_OPTIONS, RECOMMEND_OPTIONS } from '@/shared/events/survey-questions';
@@ -119,6 +122,18 @@ function normalizeDraft(input) {
     requiresApproval: Boolean(input.requiresApproval),
     tutorIds: [...(input.tutorIds ?? [])],
   };
+}
+
+/**
+ * The draft with its minimum per tutor. On a paid LEVEL_BASED repaso whose
+ * tutors charge, an empty one becomes 1.5 × the recommended price of the course
+ * level × hours, and it is stored: moving the course to another level later
+ * does not change what was agreed. Older rules and free repasos stay as typed.
+ */
+async function withTutorMin(draft, earningsRule) {
+  if (earningsRule !== LEVEL_BASED_RULE || draft.tutorMinPayout || draft.tutorsUnpaid || !(draft.price > 0)) return draft;
+  const level = draft.courseId ? await eventRepo.findCourseLevel(draft.courseId) : null;
+  return { ...draft, tutorMinPayout: repasoTutorMin({ level, hours: repasoHours(draft) }) };
 }
 
 /** A stored event in input shape (tutorIds in display order). */
@@ -222,7 +237,8 @@ function derivedStatus(event, now) {
  * Admin view of an event: every scalar (meetingUrl included) plus a numeric
  * price, the tutors in order, the course, the registration stats and the
  * derived status ('draft' | 'published' | 'finished' | 'canceled').
- * `stats` is null on mutation results (not recomputed there).
+ * `minStudents` is how many confirmed students it needs to be held (null: no
+ * minimum). `stats` is null on mutation results (not recomputed there).
  */
 export function serializeAdminEvent(event, stats = null, now = new Date()) {
   const { tutors = [], course = null, ...scalars } = event;
@@ -230,6 +246,7 @@ export function serializeAdminEvent(event, stats = null, now = new Date()) {
     ...scalars,
     price: Number(event.price),
     tutorMinPayout: event.tutorMinPayout == null ? null : Number(event.tutorMinPayout),
+    minStudents: repasoMinStudents(event),
     tutors: tutors.map((t) => t.tutor),
     course,
     stats,
@@ -272,14 +289,15 @@ async function createWithUniqueSlug(data, tutorIds) {
 }
 
 export async function createEvent({ adminId, data, request }) {
-  const draft = normalizeDraft(data);
-  assertValidDraft(validateEventDraft(draft));
-  await assertApprovedTutors(draft.tutorIds);
+  const input = normalizeDraft(data);
+  assertValidDraft(validateEventDraft(input));
+  await assertApprovedTutors(input.tutorIds);
+  const draft = await withTutorMin(input, LEVEL_BASED_RULE);
   const coverImageUrl = data.coverImageKey ? await resolveCover(data.coverImageKey) : null;
 
   const { tutorIds, ...fields } = draft;
   const created = await createWithUniqueSlug(
-    { ...fields, coverImageUrl, status: 'Draft', createdById: adminId },
+    { ...fields, coverImageUrl, earningsRule: LEVEL_BASED_RULE, status: 'Draft', createdById: adminId },
     tutorIds,
   ).catch(rethrowCourseNotFound);
 
@@ -358,9 +376,9 @@ export async function updateEvent({ adminId, id, data, request }) {
 
   const changes = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
   const before = normalizeDraft(storedInput(event));
-  const after = normalizeDraft({ ...storedInput(event), ...changes });
+  const edited = normalizeDraft({ ...storedInput(event), ...changes });
 
-  if (PRICING_FIELDS.some((k) => !sameValue(before[k], after[k]))) {
+  if (PRICING_FIELDS.some((k) => !sameValue(before[k], edited[k]))) {
     if ((await eventRepo.countRegistrations(id)) > 0) {
       throw domainError(
         'El precio, el descuento y la aprobación no se pueden cambiar porque el evento ya tiene inscripciones',
@@ -369,7 +387,8 @@ export async function updateEvent({ adminId, id, data, request }) {
     }
   }
 
-  assertValidDraft(validateEventDraft(after));
+  assertValidDraft(validateEventDraft(edited));
+  const after = await withTutorMin(edited, event.earningsRule);
   const tutorsChanged = !sameValue(before.tutorIds, after.tutorIds);
   if (tutorsChanged) await assertApprovedTutors(after.tutorIds);
 
@@ -614,10 +633,15 @@ export async function updateTutorPay({ adminId, id, data, request, now = new Dat
     tutorMinPayout: event.tutorMinPayout == null ? null : Number(event.tutorMinPayout),
     tutorsUnpaid: Boolean(event.tutorsUnpaid),
   };
-  const after = {
+  const typed = {
     tutorMinPayout: intOrNull(data.tutorMinPayout) || null,
     tutorsUnpaid: Boolean(data.tutorsUnpaid),
   };
+  const { tutorMinPayout, tutorsUnpaid } = await withTutorMin(
+    { ...normalizeDraft(storedInput(event)), ...typed },
+    event.earningsRule,
+  );
+  const after = { tutorMinPayout, tutorsUnpaid };
   const fields = Object.keys(after).filter((k) => before[k] !== after[k]);
   if (fields.length === 0) return serializeAdminEvent(event, null, now);
 

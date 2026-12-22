@@ -1297,6 +1297,10 @@
       "package_expired": "Paquete vencido",
       "package_refunded": "Paquete cerrado",
       "package_tutor_changed": "Cambio de tutor del paquete"
+    },
+    "admin": {
+      "eventBelowMinimum": "Repaso sin inscritos suficientes",
+      "eventBelowMinimumBody": "«{title}» tiene {confirmed} de los {min} inscritos que necesita y empieza el {date}. Decide si esperas o lo cancelas."
     }
   },
   "review": {
@@ -2839,7 +2843,7 @@
       },
       "events": {
         "title": "Ganancias de repasos",
-        "subtitle": "Tutores: el mayor entre el mínimo por tutor y el {share} del recaudo neto de Wompi, repartido por partes iguales. El repaso se realiza si el recaudo neto cubre el mínimo de todos los tutores; sin mínimo definido se usa {rate}/h × horas. Los repasos bajo el mínimo no suman.",
+        "subtitle": "Repasos nuevos: cada tutor recibe mínimo {factor} × el precio recomendado del nivel × las horas y, del inscrito {next} en adelante, los tutores se reparten el {share} de lo que queda después de Wompi. Necesitan {students} inscritos; si uno se hace con menos, el tutor recibe igual su mínimo. Los repasos anteriores conservan su regla.",
         "held": "Realizados: {net} para Calico ({count})",
         "upcoming": "Próximos (proyección): {net} para Calico ({count})",
         "empty": "Sin repasos publicados en este periodo.",
@@ -2869,7 +2873,9 @@
         "tutorPaid": "Pagado {amount}",
         "confirmedNoMin": "{confirmed} confirmados",
         "tutorsUnpaid": "Tutores sin pago",
-        "tutorsSubsidized": "Repaso gratis: lo paga Calico"
+        "tutorsSubsidized": "Repaso gratis: lo paga Calico",
+        "confirmedOfExact": "{confirmed} de {min} necesarios",
+        "tutorBreakdownLevel": "Mínimo {base} + {extra} por inscritos extra"
       }
     },
     "metrics": {
@@ -4130,7 +4136,8 @@
           "registered": "Inscritos",
           "survey": "% encuesta"
         },
-        "awaitingApprovalCount": "+{count} por aprobar"
+        "awaitingApprovalCount": "+{count} por aprobar",
+        "registeredOf": "{confirmed} de {min}"
       },
       "form": {
         "createTitle": "Nuevo repaso",
@@ -4190,7 +4197,15 @@
           "sessions": "Escribe la fecha y las horas de cada día (hora de Colombia). El estudiante ve todas las sesiones en el repaso.",
           "sessionsTbc": "Escribe la fecha y cuántas horas durará cada día. Cuando tengas las horas, edita el repaso: los inscritos reciben un correo con las horas y el Meet.",
           "tutorsUnpaid": "Para un repaso que dicta el equipo de Calico: no hay mínimo por tutor ni 40 %, todo el recaudo neto queda para Calico y se realiza con cualquier inscrito. No cambia nada para los estudiantes.",
-          "tutorPayFree": "Un repaso gratis no recauda nada. Si a los tutores se les paga, escribe cuánto recibe cada uno por todo el repaso (por ejemplo, 2 horas a 40.000 son 80.000). Ese pago lo pone Calico, así que el repaso queda como pérdida en las ganancias. Vacío: los tutores no cobran."
+          "tutorPayFree": "Un repaso gratis no recauda nada. Si a los tutores se les paga, escribe cuánto recibe cada uno por todo el repaso (por ejemplo, 2 horas a 40.000 son 80.000). Ese pago lo pone Calico, así que el repaso queda como pérdida en las ganancias. Vacío: los tutores no cobran.",
+          "suggestedPrice": "Sugerido: {price} por estudiante. Con {students} inscritos cubre a los tutores ({tutors}) y a Calico ({calico}).",
+          "suggestedPriceMissing": "Escribe la fecha y las horas del repaso para ver el precio sugerido.",
+          "forecast": "Con {students} inscritos: {tutors} para los tutores y {calico} para Calico.",
+          "forecastLow": "Con {students} inscritos: {tutors} para los tutores y {calico} para Calico, menos de su mínimo de {min}. Sube el precio o quita el descuento.",
+          "tutorMinPayoutLevel": "Lo mínimo que recibe cada tutor por todo el repaso. Del inscrito {next} en adelante, el {share} % de lo que queda después de Wompi se reparte entre los tutores. Vacío: {factor} × el precio recomendado del nivel de la materia × las horas.",
+          "suggestedTutorMin": "Sugerido: {amount} (materia de nivel {level}, {hours} h).",
+          "suggestedTutorMinNoCourse": "Sugerido: {amount} (sin materia se usa el nivel {level}, {hours} h).",
+          "tutorsUnpaidLevel": "Para un repaso que dicta el equipo de Calico: los tutores no reciben nada, todo queda para Calico y no hay mínimo de inscritos. No cambia nada para los estudiantes."
         },
         "modality": {
           "virtual": "Virtual",
@@ -4222,7 +4237,8 @@
           "cancel": "Cancelar",
           "create": "Crear borrador",
           "save": "Guardar cambios",
-          "saving": "Guardando…"
+          "saving": "Guardando…",
+          "useSuggested": "Usar {amount}"
         },
         "errors": {
           "generic": "No se pudo guardar el repaso. Intenta de nuevo.",
@@ -4311,7 +4327,15 @@
         "posterHint": "Para el afiche y el QR usa {url}: muestra todos los repasos publicados y visibles, y registra el origen «afiche».",
         "wompiChip": "Pago con Wompi",
         "wompiHint": "Los estudiantes pagan en línea al inscribirse y quedan confirmados solos. Los cobros están en la pestaña Pagos.",
-        "whatsappLink": "Grupo de WhatsApp"
+        "whatsappLink": "Grupo de WhatsApp",
+        "minimum": {
+          "count": "Lleva {confirmed} de los {min} inscritos que necesita",
+          "decide": "Empieza en menos de {hours} horas. Puedes esperar a que se inscriban más o cancelarlo: los pagos quedan como devoluciones pendientes y los inscritos reciben un correo. Si no lo cancelas, el repaso se hace y cada tutor recibe su mínimo.",
+          "info": "Si {hours} horas antes sigue sin completarlos, te avisamos para que decidas si esperas o lo cancelas.",
+          "awaiting": "Hay {count} inscripciones por aprobar.",
+          "awaitingOne": "Hay {count} inscripción por aprobar.",
+          "cancel": "Cancelar el repaso"
+        }
       },
       "actions": {
         "publish": "Publicar",
@@ -4343,7 +4367,8 @@
           "body": "Se cancelan todas las inscripciones, los cupos pagados quedan como reembolsos pendientes y los {count} inscritos confirmados reciben un correo. Esta acción no se puede deshacer.",
           "bodyOne": "Se cancelan todas las inscripciones, los cupos pagados quedan como reembolsos pendientes y {count} inscrito confirmado recibe un correo. Esta acción no se puede deshacer.",
           "reason": "Motivo (opcional, va en el correo)",
-          "confirm": "Sí, cancelar el repaso"
+          "confirm": "Sí, cancelar el repaso",
+          "belowMinimumReason": "No se completó el mínimo de {min} inscritos."
         },
         "remind": {
           "title": "¿Enviar un recordatorio?",

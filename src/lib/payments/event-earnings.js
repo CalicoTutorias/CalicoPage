@@ -1,7 +1,19 @@
 /**
  * Earnings of a repaso (group event): what its tutors and Calico get out of it.
  *
- * Business model (Nov 2026, "Especificación funcional: libro de movimientos"):
+ * Three rules, one per `events.earnings_rule`; each repaso keeps the one it was
+ * created with:
+ *   - LEVEL_BASED (since F6, Dec 2026): a minimum per tutor from the course
+ *     level, 11 students, and 30 % of the net of each student after the 11th.
+ *     The numbers live in src/shared/payments/repaso-pricing.js. A repaso that
+ *     already took place (nobody cancelled it) pays its tutors their minimum
+ *     even below 11: the admin chose to hold it.
+ *   - MIN_OR_SHARE (Nov 2026), described below.
+ *   - LEGACY, for the repasos held before MIN_OR_SHARE.
+ * Free repasos and repasos whose tutors don't charge work the same under
+ * LEVEL_BASED and MIN_OR_SHARE.
+ *
+ * Business model of MIN_OR_SHARE (Nov 2026, "Especificación funcional: libro de movimientos"):
  *   - Each repaso carries a minimum per tutor, M (`events.tutor_min_payout`),
  *     set by the Calico team when the repaso is created — usually more than
  *     the same hours would pay as normal tutoring. Repasos created before the
@@ -41,6 +53,9 @@
  */
 
 import { wompiFee } from '@/shared/payments/fees';
+import {
+  LEVEL_BASED_RULE, REPASO_POLICY, repasoMinStudents, repasoTutorMin, repasoTutorPool,
+} from '@/shared/payments/repaso-pricing';
 
 export const EVENT_EARNINGS_POLICY = Object.freeze({
   tutorShareOfNet:        0.40,   // tutors' share of the net collection once it beats the minimum
@@ -58,7 +73,9 @@ export const LEGACY_EVENT_EARNINGS_POLICY = Object.freeze({
   extraStudentTutorShare: 0.70,
 });
 
-export const EARNINGS_RULES = Object.freeze({ LEGACY: 'LEGACY', MIN_OR_SHARE: 'MIN_OR_SHARE' });
+export const EARNINGS_RULES = Object.freeze({
+  LEGACY: 'LEGACY', MIN_OR_SHARE: 'MIN_OR_SHARE', LEVEL_BASED: LEVEL_BASED_RULE,
+});
 
 function toNumber(v) {
   if (v == null) return 0;
@@ -137,7 +154,8 @@ export function splitEqually(total, tutorIds) {
  *                                         repaso, null → its tutors are owed nothing)
  * @param {number}   [input.price]         list price, only for the students estimate
  * @param {string}   [input.earningsRule]  'LEGACY' for repasos held before the rule changed (old hourly rule)
- * @param {boolean}  [input.tutorsUnpaid]  the tutors don't charge for this repaso (MIN_OR_SHARE only)
+ * @param {boolean}  [input.tutorsUnpaid]  the tutors don't charge for this repaso (not in LEGACY)
+ * @param {boolean}  [input.held]          it already took place and was not cancelled (LEVEL_BASED only)
  * @param {object}   [rules]               override any piece of the model
  * @returns {{
  *   confirmed: number, minConfirmed: number|null, meetsMinimum: boolean,
@@ -154,7 +172,7 @@ export function splitEqually(total, tutorIds) {
 export function computeEventEarnings(
   {
     hours, amounts = [], wompiCharges = [], tutorIds = [], tutorMinPayout = null, price = 0,
-    earningsRule = EARNINGS_RULES.MIN_OR_SHARE, tutorsUnpaid = false,
+    earningsRule = EARNINGS_RULES.MIN_OR_SHARE, tutorsUnpaid = false, held = false,
   },
   {
     policy = EVENT_EARNINGS_POLICY,
@@ -165,22 +183,28 @@ export function computeEventEarnings(
   if (earningsRule === EARNINGS_RULES.LEGACY) {
     return computeLegacyEventEarnings({ hours, amounts, wompiCharges, tutorIds });
   }
+  const levelBased = earningsRule === EARNINGS_RULES.LEVEL_BASED;
   const paid = amounts.map(toNumber);
   const collected = Math.round(sum(paid));
   const wompiFees = Math.round(sum(wompiCharges.map((c) => wompiFee(toNumber(c)))));
   const netCollected = collected - wompiFees;
   const tutorsCount = tutorIds.length;
   const unpaid = Boolean(tutorsUnpaid);
-  const tutorMin = unpaid ? 0 : tutorMinimumOf({ tutorMinPayout, hours }, policy);
+  // The minimum of a LEVEL_BASED repaso is stored when it is saved; without one
+  // (should not happen) it is the one of the default level.
+  const minimumSet = tutorMinPayout ?? (levelBased ? repasoTutorMin({ level: REPASO_POLICY.defaultLevel, hours }) : null);
+  const tutorMin = unpaid ? 0 : tutorMinimumOf({ tutorMinPayout: minimumSet, hours }, policy);
   const requiredForTutors = tutorMin * tutorsCount;
 
   const head = {
-    earningsRule: EARNINGS_RULES.MIN_OR_SHARE,
+    earningsRule: levelBased ? EARNINGS_RULES.LEVEL_BASED : EARNINGS_RULES.MIN_OR_SHARE,
     tutorsUnpaid: unpaid,
     confirmed: paid.length,
-    minConfirmed: estimatedMinStudents({
-      price, tutorMin, tutorsCount, viaWompi: wompiCharges.length > 0 || paid.length === 0,
-    }),
+    minConfirmed: levelBased
+      ? repasoMinStudents({ earningsRule, price, tutorsUnpaid: unpaid })
+      : estimatedMinStudents({
+        price, tutorMin, tutorsCount, viaWompi: wompiCharges.length > 0 || paid.length === 0,
+      }),
     collected,
     tutorMin,
     requiredForTutors,
@@ -191,7 +215,10 @@ export function computeEventEarnings(
   // student and Calico keeps the whole net collection. Nobody is owed anything,
   // except on a free repaso (list price 0) where the team set what each tutor
   // gets: Calico pays that out of pocket and the repaso closes at a loss.
-  if (paid.length > 0 && (collected === 0 || unpaid)) {
+  // Under LEVEL_BASED only the list price says it is free: 11 students with full
+  // coupons still get the class, and the tutor their minimum.
+  const isFree = levelBased ? toNumber(price) === 0 : collected === 0;
+  if (paid.length > 0 && (isFree || unpaid)) {
     const paysTutors = !unpaid && toNumber(price) === 0 && tutorMinPayout != null;
     const setByTeam = paysTutors ? Math.max(0, Math.round(toNumber(tutorMinPayout))) : 0;
     const tutorPayout = setByTeam * tutorsCount;
@@ -203,9 +230,12 @@ export function computeEventEarnings(
     };
   }
 
-  const pool = paid.length === 0
-    ? { meetsMinimum: false, base: 0, extra: 0 }
-    : tutorPoolRule({ netCollected, tutorMin, tutorsCount, policy });
+  let pool = { meetsMinimum: false, base: 0, extra: 0 };
+  if (paid.length > 0) {
+    pool = levelBased
+      ? repasoTutorPool({ amounts: paid, viaWompi: wompiCharges.length > 0, tutorMin, tutorsCount, held })
+      : tutorPoolRule({ netCollected, tutorMin, tutorsCount, policy });
+  }
 
   if (!pool.meetsMinimum) {
     return {

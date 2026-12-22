@@ -368,7 +368,7 @@ describe('getEventEarnings', () => {
     const out = await service.getEventEarnings({ months: 12 });
 
     expect(repo.eventEarningsRows).toHaveBeenCalledWith({ since: new Date('2025-10-20T12:00:00Z') });
-    expect(out.policy).toEqual({ tutorShareOfNet: 0.4, defaultTutorHourlyRate: 60000 });
+    expect(out.policy).toMatchObject({ tutorFactor: 1.5, calicoMin: 30000, minStudents: 11, extraTutorShare: 0.3 });
 
     const [next, past, free, subsidized] = out.items;
     expect(next).toMatchObject({

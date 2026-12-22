@@ -16,7 +16,7 @@ export const EVENT_INCLUDE = {
     orderBy: { position: 'asc' },
     include: { tutor: { select: { id: true, name: true, email: true, profilePictureUrl: true } } },
   },
-  course: { select: { id: true, name: true, code: true } },
+  course: { select: { id: true, name: true, code: true, complexity: true } },
 };
 
 const ADMIN_FILTERS = {
@@ -120,6 +120,30 @@ export async function adminStatsByEvent(eventIds) {
     });
   }
   return map;
+}
+
+/** Level of a course (`courses.complexity`), or null when it does not exist. */
+export async function findCourseLevel(courseId) {
+  const course = await prisma.course.findUnique({ where: { id: courseId }, select: { complexity: true } });
+  return course?.complexity ?? null;
+}
+
+/**
+ * Published repasos under the LEVEL_BASED rule that start in (after, until] and
+ * need a minimum of students (paid, with tutors who charge), soonest first.
+ */
+export async function findStartingWithMinimum({ after, until }) {
+  return prisma.event.findMany({
+    where: {
+      status: 'Published',
+      earningsRule: 'LEVEL_BASED',
+      price: { gt: 0 },
+      tutorsUnpaid: false,
+      startsAt: { gt: after, lte: until },
+    },
+    orderBy: { startsAt: 'asc' },
+    select: { id: true, title: true, startsAt: true, price: true, earningsRule: true, tutorsUnpaid: true },
+  });
 }
 
 /** Any registration row (any status) — locks the event's pricing. */

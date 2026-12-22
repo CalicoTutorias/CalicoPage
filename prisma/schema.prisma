@@ -811,7 +811,9 @@ model Event {
   // neto de Wompi). null = 60 000/h × horas (src/lib/payments/event-earnings.js).
   tutorMinPayout        Decimal?          @map("tutor_min_payout") @db.Decimal(10, 2)
   // Regla con que se pagan sus tutores: LEGACY = repasos realizados antes de la
-  // regla nueva (ya liquidados, se leen con la regla vieja); MIN_OR_SHARE = la nueva.
+  // regla nueva (ya liquidados, se leen con la regla vieja); MIN_OR_SHARE = los
+  // creados antes de F6; LEVEL_BASED = los de ahora (la pone createEvent):
+  // mínimo por nivel y 11 inscritos (src/shared/payments/repaso-pricing.js).
   earningsRule          EventEarningsRuleEnum @default(MIN_OR_SHARE) @map("earnings_rule")
   // Los tutores no cobran este repaso (lo dicta el equipo): no hay mínimo por
   // tutor ni 40 %, todo el neto es de Calico y se realiza con cualquier inscrito.
@@ -1468,6 +1470,7 @@ model IntegrationRequestLog {
 enum EventEarningsRuleEnum {
   LEGACY
   MIN_OR_SHARE
+  LEVEL_BASED
 }
 
 // ─── FINANZAS: LIBRO DE MOVIMIENTOS ──────────────────────────────────────

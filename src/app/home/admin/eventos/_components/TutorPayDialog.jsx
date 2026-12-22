@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
 import ConfirmDialog from './ConfirmDialog';
+import { LEVEL_BASED_RULE, REPASO_POLICY } from '@/shared/payments/repaso-pricing';
 import { HINT, INPUT, LABEL, errorKey } from './ui';
 
 /**
@@ -20,6 +21,8 @@ export default function TutorPayDialog({ event, onClose, onSaved }) {
   const { t } = useI18n();
   const fieldId = useId();
   const isFree = Number(event.price) === 0 && !event.requiresApproval;
+  const levelRule = event.earningsRule === LEVEL_BASED_RULE;
+  const payHint = levelRule ? 'tutorMinPayoutLevel' : 'tutorMinPayout';
 
   const [amount, setAmount] = useState(() => (event.tutorMinPayout == null ? '' : String(event.tutorMinPayout)));
   const [unpaid, setUnpaid] = useState(() => !isFree && Boolean(event.tutorsUnpaid));
@@ -71,7 +74,7 @@ export default function TutorPayDialog({ event, onClose, onSaved }) {
             />
             {t('admin.events.form.fields.tutorsUnpaid')}
           </label>
-          <p id={`${fieldId}-unpaid-hint`} className={`${HINT} pl-6`}>{t('admin.events.form.hints.tutorsUnpaid')}</p>
+          <p id={`${fieldId}-unpaid-hint`} className={`${HINT} pl-6`}>{t(`admin.events.form.hints.${levelRule ? 'tutorsUnpaidLevel' : 'tutorsUnpaid'}`)}</p>
         </div>
       )}
       {!unpaid && (
@@ -91,7 +94,11 @@ export default function TutorPayDialog({ event, onClose, onSaved }) {
             className={INPUT}
           />
           <p id={`${fieldId}-amount-hint`} className={HINT}>
-            {t(`admin.events.form.hints.${isFree ? 'tutorPayFree' : 'tutorMinPayout'}`)}
+            {t(`admin.events.form.hints.${isFree ? 'tutorPayFree' : payHint}`, {
+              factor: REPASO_POLICY.tutorFactor,
+              share: Math.round(REPASO_POLICY.extraTutorShare * 100),
+              next: REPASO_POLICY.minStudents + 1,
+            })}
           </p>
         </div>
       )}

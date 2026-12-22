@@ -39,6 +39,15 @@ export async function findLatestByType(userIds, type) {
     .map((r) => ({ userId: r.userId, createdAt: r._max.createdAt }));
 }
 
+/** Users already notified about an event (metadata.eventId) with that type since a date. */
+export async function findNotifiedAboutEvent({ type, eventId, since }) {
+  const rows = await prisma.notification.findMany({
+    where: { type, createdAt: { gte: since }, metadata: { path: ['eventId'], equals: eventId } },
+    select: { userId: true },
+  });
+  return rows.map((r) => r.userId);
+}
+
 /**
  * Find notifications for a user, ordered by newest first.
  * @param {number} userId

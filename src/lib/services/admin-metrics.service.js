@@ -16,8 +16,9 @@ import { ledgerCosts } from '@/shared/finance/ledger-math';
 import { getActiveUsers, invalidateGrowth } from './admin-growth.service';
 import { aggregateFinancials, aggregateFinancialsFromTotals, tutorOwedFromTotals } from '@/shared/payments/fees';
 import {
-  computeEventEarnings, sumEventEarnings, eventHours, EVENT_EARNINGS_POLICY,
+  computeEventEarnings, sumEventEarnings, eventHours,
 } from '../payments/event-earnings';
+import { REPASO_POLICY } from '@/shared/payments/repaso-pricing';
 import { eventSessionsOf, sessionsTotalHours } from '@/shared/events/event-sessions';
 import {
   bogotaDayToInstant, bogotaToday, bucketKeys, bucketRange, bucketStart, formatDay, previousPeriod,
@@ -87,6 +88,7 @@ function toEventEarningsItem(row, now) {
   // A repaso split over several days counts the hours of its sessions, not the span between them.
   const sessions = eventSessionsOf(row);
   const hours = sessions ? sessionsTotalHours(sessions) : eventHours(row.startsAt, row.endsAt);
+  const upcoming = new Date(row.endsAt) > now;
   const { perTutor, ...earnings } = computeEventEarnings({
     hours,
     amounts:      row.confirmedAmounts,
@@ -96,6 +98,7 @@ function toEventEarningsItem(row, now) {
     price:        row.price,
     earningsRule: row.earningsRule,
     tutorsUnpaid: row.tutorsUnpaid,
+    held:         !upcoming, // published, over and never cancelled
   });
   const owed = new Map(perTutor.map((p) => [p.tutorId, p.amount]));
   const paid = new Map();
@@ -112,7 +115,7 @@ function toEventEarningsItem(row, now) {
     course:      row.course,
     hours:       Math.round(hours * 100) / 100,
     paymentMode: eventPaymentMode(row),
-    upcoming:    new Date(row.endsAt) > now,
+    upcoming,
     ...earnings,
     settled,
     tutors: row.tutors.map((t) => ({
@@ -299,7 +302,7 @@ export async function getEventEarnings({ months = 12, from = null, to = null } =
         held:     sumEventEarnings(items.filter((e) => !e.upcoming)),
         upcoming: sumEventEarnings(items.filter((e) => e.upcoming)),
       },
-      policy: EVENT_EARNINGS_POLICY,
+      policy: REPASO_POLICY,
     };
   });
 }

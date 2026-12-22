@@ -22,6 +22,7 @@ jest.mock('@/lib/repositories/event.repository', () => ({
   findManyAdmin: jest.fn(),
   adminStatsByEvent: jest.fn(),
   countRegistrations: jest.fn(),
+  findCourseLevel: jest.fn(),
   deleteById: jest.fn(),
   findApprovedTutors: jest.fn(),
   findUsersByIds: jest.fn(),
@@ -185,6 +186,7 @@ beforeEach(() => {
   eventRepo.updateIfStatus.mockImplementation(async (id, status, data) => storedEvent(data));
   eventRepo.findApprovedTutors.mockImplementation(async (ids) => ids.map((id) => ({ id, name: 'Tutor' })));
   eventRepo.countRegistrations.mockResolvedValue(0);
+  eventRepo.findCourseLevel.mockResolvedValue('Foundational');
   eventRepo.adminStatsByEvent.mockResolvedValue(new Map());
   calendar.createEventMeeting.mockResolvedValue({ calendarEventId: 'gcal-1', meetLink: MEET });
   calendar.updateEventMeeting.mockResolvedValue(undefined);
@@ -311,6 +313,67 @@ describe('createEvent', () => {
       driverAdapterError: { cause: { kind: 'ForeignKeyConstraintViolation', constraint: { index: 'event_tutors_tutor_id_fkey' } } },
     }));
     await expect(service.createEvent({ adminId: ADMIN, data: draftInput() })).rejects.toMatchObject({ code: 'P2003' });
+  });
+});
+
+// ─── Level rule (F6) ──────────────────────────────────────────────────────
+
+describe('minimum per tutor of a LEVEL_BASED repaso', () => {
+  const COURSE = '33333333-3333-4333-8333-333333333333';
+  const created = async (overrides) => {
+    await service.createEvent({ adminId: ADMIN, data: draftInput(overrides) });
+    return eventRepo.create.mock.calls[0][0].data;
+  };
+
+  it.each([['Introductory', 105000], ['Foundational', 135000], ['Challenging', 165000]])(
+    'a new 2 h repaso of a %s course stores %i when left empty', async (level, expected) => {
+      eventRepo.findCourseLevel.mockResolvedValue(level);
+      expect(await created({ courseId: COURSE })).toMatchObject({ earningsRule: 'LEVEL_BASED', tutorMinPayout: expected });
+    },
+  );
+
+  it('without a course it uses the middle level', async () => {
+    expect(await created()).toMatchObject({ tutorMinPayout: 135000 });
+    expect(eventRepo.findCourseLevel).not.toHaveBeenCalled();
+  });
+
+  it('keeps what the admin typed, and nothing on a free repaso or one whose tutors do not charge', async () => {
+    expect(await created({ tutorMinPayout: 80000 })).toMatchObject({ tutorMinPayout: 80000 });
+    eventRepo.create.mockClear();
+    expect(await created({ price: 0 })).toMatchObject({ tutorMinPayout: null });
+    eventRepo.create.mockClear();
+    expect(await created({ tutorsUnpaid: true })).toMatchObject({ tutorMinPayout: null });
+  });
+
+  it('counts the duration, not the whole day, when the time is to be confirmed', async () => {
+    expect(await created({
+      timeTbc: true, durationHours: 3, startsAt: '2026-10-18T05:00:00.000Z', endsAt: '2026-10-19T04:59:00.000Z',
+    })).toMatchObject({ tutorMinPayout: 202500 });
+  });
+
+  it('editing refills an emptied minimum, but never touches a repaso of the previous rule', async () => {
+    eventRepo.findById.mockResolvedValue(storedEvent({ earningsRule: 'LEVEL_BASED', tutorMinPayout: '90000' }));
+    await service.updateEvent({ adminId: ADMIN, id: ID, data: { tutorMinPayout: null } });
+    expect(eventRepo.update.mock.calls[0][1]).toEqual({ tutorMinPayout: 135000 });
+
+    eventRepo.update.mockClear();
+    eventRepo.findById.mockResolvedValue(storedEvent({ earningsRule: 'MIN_OR_SHARE', tutorMinPayout: '90000' }));
+    await service.updateEvent({ adminId: ADMIN, id: ID, data: { tutorMinPayout: null } });
+    expect(eventRepo.update.mock.calls[0][1]).toEqual({ tutorMinPayout: null });
+  });
+
+  it('"Pago a tutores" refills it too', async () => {
+    eventRepo.findById.mockResolvedValue(storedEvent({ status: 'Published', earningsRule: 'LEVEL_BASED', tutorMinPayout: '90000' }));
+    await service.updateTutorPay({ adminId: ADMIN, id: ID, data: { tutorMinPayout: null, tutorsUnpaid: false } });
+    expect(eventRepo.update.mock.calls[0][1]).toEqual({ tutorMinPayout: 135000 });
+  });
+
+  it('says how many students it needs', () => {
+    const needs = (over) => service.serializeAdminEvent(storedEvent({ earningsRule: 'LEVEL_BASED', ...over })).minStudents;
+    expect(needs({})).toBe(11);
+    expect(needs({ price: '0' })).toBeNull();
+    expect(needs({ tutorsUnpaid: true })).toBeNull();
+    expect(needs({ earningsRule: 'MIN_OR_SHARE' })).toBeNull();
   });
 });
 

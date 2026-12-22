@@ -88,7 +88,7 @@ const DATA = {
     held:     { events: 1, collected: 360000, tutorPayout: 268000, wompiFees: 18850, calicoNet: 73150 },
     upcoming: { events: 1, collected: 880000, tutorPayout: 572000, wompiFees: 0, calicoNet: 308000 },
   },
-  policy: { tutorShareOfNet: 0.4, defaultTutorHourlyRate: 60000 },
+  policy: { tutorFactor: 1.5, calicoMin: 30000, minStudents: 11, extraTutorShare: 0.3 },
 };
 
 const rowOf = (title) => screen.getByRole('link', { name: title }).closest('tr');
@@ -96,8 +96,9 @@ const rowOf = (title) => screen.getByRole('link', { name: title }).closest('tr')
 it('explains the policy from the served numbers and shows the held / upcoming totals', () => {
   render(<EventEarningsTable data={DATA} />);
 
-  expect(screen.getByText(/greater of the per-tutor minimum and 40 % of the collection net of Wompi/)).toBeInTheDocument();
-  expect(screen.getByText(/\$60000\/h × hours applies/)).toBeInTheDocument();
+  expect(screen.getByText(/at least 1\.5 × the recommended price/)).toBeInTheDocument();
+  expect(screen.getByText(/from registrant 12 on, the tutors split 30 %/)).toBeInTheDocument();
+  expect(screen.getByText(/They need 11 registrants/)).toBeInTheDocument();
   expect(screen.getByText('Held: $73150 for Calico (1)')).toBeInTheDocument();
   expect(screen.getByText('Upcoming (projection): $308000 for Calico (1)')).toBeInTheDocument();
 });
@@ -118,6 +119,14 @@ it('renders a repaso with its money, split per tutor and the payouts already mad
   expect(row.getByText('—')).toBeInTheDocument(); // manual: no Wompi fee
   expect(row.getByText('$308000')).toBeInTheDocument();
   expect(row.getByText('Upcoming')).toBeInTheDocument();
+});
+
+it('a repaso under the level rule shows its exact minimum and what the extra registrants add', () => {
+  const [first] = DATA.items;
+  render(<EventEarningsTable data={{ ...DATA, items: [{ ...first, earningsRule: 'LEVEL_BASED', confirmed: 15, minConfirmed: 11, tutorBase: 135000, tutorExtra: 18000 }] }} />);
+
+  expect(screen.getByText('15 of 11 needed')).toBeInTheDocument();
+  expect(screen.getByText('Minimum $135000 + $18000 from extra registrants')).toBeInTheDocument();
 });
 
 it('shows the Wompi fee of a Wompi repaso and marks the ones below the minimum', () => {

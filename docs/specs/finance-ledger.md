@@ -65,15 +65,28 @@ Un paquete se cobra una vez y se gana hora por hora (`src/shared/payments/prepai
 
 **Pagar a un tutor exige cuenta y comprobante** (lote semanal, pago individual y pagos de repasos). Una transferencia fechada antes del corte es historia: no lo exige y no entra al libro (así se marcan como pagados los pagos viejos al arrancar).
 
-## Repasos (regla nueva)
+## Repasos
 
-Ver `src/lib/payments/event-earnings.js`: los tutores reciben `máx(n × M, 40 % × R)`, con `M` = mínimo por tutor (`events.tutor_min_payout`, 60 000/h × horas si no se definió) y `R` = recaudo − comisiones Wompi. El repaso solo se realiza si `R ≥ n × M`.
+Cada repaso guarda la regla con la que se creó (`events.earnings_rule`) y la conserva.
+
+### `LEVEL_BASED`: los creados desde F6 (diciembre de 2026)
+
+Números en `src/shared/payments/repaso-pricing.js`; las cuentas siguen en `src/lib/payments/event-earnings.js`.
+
+- **Mínimo por tutor** `M` = 1,5 × precio recomendado del nivel × horas. Se guarda en `events.tutor_min_payout` al crear el repaso (si el admin lo deja vacío, se pone el sugerido; sin materia, nivel intermedio): cambiar después el nivel de la materia no lo cambia.
+- **Precio sugerido** = (n × M + 30 000 de Calico) / 11 + comisión de Wompi, redondeado hacia arriba a 50. El admin puede poner otro.
+- **Desde el inscrito 12** (en orden de confirmación), lo que queda de cada pago después de Wompi se reparte 30 % para los tutores y 70 % para Calico.
+- **Menos de 11 inscritos**: el cron diario avisa a los admins y ellos deciden. Si lo cancelan, los pagos quedan como devoluciones pendientes. Si no lo cancelan y la fecha pasa, el repaso se hizo: cada tutor recibe `M` y Calico lo que quede, aunque sea menos de 30 000 o negativo.
+
+### `MIN_OR_SHARE`: los creados antes
+
+Los tutores reciben `máx(n × M, 40 % × R)`, con `M` = mínimo por tutor (`events.tutor_min_payout`, 60 000/h × horas si no se definió) y `R` = recaudo − comisiones Wompi. El repaso solo se realiza si `R ≥ n × M`.
 
 Repaso gratis: no recauda y, si no se define `tutor_min_payout`, no se le debe nada a los tutores (neto de Calico = 0). Si el equipo define un pago por tutor `M` (total por el repaso, no por hora), a cada tutor se le deben `M` con cualquier inscrito y el neto de Calico es `−n × M`: el repaso es una pérdida y así entra a la ganancia del periodo y a lo que se les debe a los tutores. En un repaso gratis nunca se usa el valor por hora de respaldo.
 
 ### Repasos ya realizados
 
-La migración `20261116170000_event_earnings_rule` marca como `LEGACY` los repasos que ya terminaron: se leen con la regla vieja (60 000/h desde 8 inscritos + 70 % del excedente) y no aparecen como deuda, porque sus tutores ya se pagaron. Los demás (y los nuevos) usan la regla nueva.
+La migración `20261116170000_event_earnings_rule` marca como `LEGACY` los repasos que ya terminaron: se leen con la regla vieja (60 000/h desde 8 inscritos + 70 % del excedente) y no aparecen como deuda, porque sus tutores ya se pagaron.
 
 ## Por pagar a tutores
 

@@ -62,9 +62,12 @@ const NO_SHOW_TYPES = new Set(['no_show_reported', 'no_show_decided']);
  */
 const COURSE_RECRUIT_TYPE = 'course_recruit_invite';
 
+/** Admins: a repaso starts soon without enough students. Same string as in notification.service. */
+const EVENT_BELOW_MINIMUM_TYPE = 'event_below_minimum';
+
 export default function NotificationDropdown() {
   const { user } = useAuth();
-  const { t, locale } = useI18n();
+  const { t, locale, formatDate } = useI18n();
   const { notifications, unreadCount, updateNotifications } = useNotificationContext();
   const [isOpen, setIsOpen] = useState(false);
   const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
@@ -179,7 +182,7 @@ export default function NotificationDropdown() {
     if (type === 'session_reassigned' || RESCHEDULE_TYPES.has(type)) {
       return <Calendar size={16} className="text-[var(--calico-info-text)]" />;
     }
-    if (NO_SHOW_TYPES.has(type)) {
+    if (NO_SHOW_TYPES.has(type) || type === EVENT_BELOW_MINIMUM_TYPE) {
       return <AlertCircle size={16} className="text-[var(--calico-orange-text)]" />;
     }
     if (type === UNIVERSITY_VERIFICATION_TYPE) {
@@ -235,6 +238,7 @@ export default function NotificationDropdown() {
     if (PACKAGE_TYPES.has(type)) return t(`notifications.package.${type}`);
     if (RESCHEDULE_TYPES.has(type)) return t(`notifications.reschedule.${type}`);
     if (NO_SHOW_TYPES.has(type)) return t(`notifications.noShow.${type}`);
+    if (type === EVENT_BELOW_MINIMUM_TYPE) return t('notifications.admin.eventBelowMinimum');
     if (type === 'review_received') return t('notifications.common.reviewReceived');
     if (type === 'session_reassigned') return t('notifications.common.sessionReassigned');
     if (type === UNIVERSITY_VERIFICATION_TYPE) return t('notifications.common.universityVerification');
@@ -298,6 +302,12 @@ export default function NotificationDropdown() {
       const body = t(`notifications.tutor.courseRecruitBody_${count === 1 ? 'one' : 'other'}`, { count, course, code });
       return email ? `${body} ${t('notifications.tutor.courseRecruitEmail', { email })}` : body;
     }
+    if (notification.type === EVENT_BELOW_MINIMUM_TYPE && notification.metadata?.title) {
+      const { title, confirmed, min, startsAt } = notification.metadata;
+      return t('notifications.admin.eventBelowMinimumBody', {
+        title, confirmed, min, date: formatDate(startsAt, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' }),
+      });
+    }
     if (notification.type === 'session_reassigned' && notification.metadata?.courseName) {
       const { courseName: course, toTutorName: tutor } = notification.metadata;
       return isTutor
@@ -349,6 +359,13 @@ export default function NotificationDropdown() {
     if (notification.type === UNIVERSITY_VERIFICATION_TYPE) {
       setIsOpen(false);
       router.push(`${routes.PROFILE}#${routes.UNIVERSITY_EMAIL_ANCHOR}`);
+      return;
+    }
+
+    // The repaso's admin page: wait for more students, or cancel it.
+    if (notification.type === EVENT_BELOW_MINIMUM_TYPE) {
+      setIsOpen(false);
+      if (notification.metadata?.eventId) router.push(routes.ADMIN_EVENT_DETAIL(notification.metadata.eventId));
       return;
     }
 

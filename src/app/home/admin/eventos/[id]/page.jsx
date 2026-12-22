@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
 import { MIN_CHARGE_COP } from '@/shared/payments/fees';
+import { REPASO_NOTICE_HOURS } from '@/shared/payments/repaso-pricing';
 import { countKey, formatEventDate, formatEventTime, formatSessionTime, joinNames, multiDaySessions } from '@/shared/utils/event-format';
 import routes from '@/routes';
 import AttendanceLink from '../_components/AttendanceLink';
@@ -75,6 +76,7 @@ export default function AdminEventDetailPage() {
   const { t, formatCurrency, locale } = useI18n();
 
   const [event, setEvent] = useState(null);
+  const [loadedAt, setLoadedAt] = useState(0); // when `event` was read, in ms
   const [loadError, setLoadError] = useState(null); // i18n key of the load failure
   const [editing, setEditing] = useState(false);
   // ?tab= opens a tab directly (Dinero → Devoluciones links to "payments").
@@ -99,6 +101,7 @@ export default function AdminEventDetailPage() {
     () => AdminEventService.get(id).then((res) => {
       if (res.success) {
         setEvent(res.event);
+        setLoadedAt(Date.now());
         setLoadError(null);
       } else {
         setLoadError(res.status === 404 || res.status === 400
@@ -133,6 +136,12 @@ export default function AdminEventDetailPage() {
 
   const status = event.derivedStatus;
   const confirmedCount = event.stats?.confirmed ?? 0;
+  // Students missing to reach the minimum (null: it has none, or it is reached).
+  const missing = status === 'published' && event.stats && event.minStudents > confirmedCount
+    ? event.minStudents - confirmedCount
+    : null;
+  // Close to the date it is time to decide: same window as the notice to the admins.
+  const mustDecide = missing !== null && new Date(event.startsAt).getTime() - loadedAt <= REPASO_NOTICE_HOURS * 3_600_000;
   const publicPath = routes.EVENT_DETAIL(event.slug);
   const publicUrl = typeof window === 'undefined' ? publicPath : `${window.location.origin}${publicPath}`;
   const posterUrl = typeof window === 'undefined' ? POSTER_PATH : `${window.location.origin}${POSTER_PATH}`;
@@ -166,7 +175,9 @@ export default function AdminEventDetailPage() {
       return;
     }
     setDialogError(null);
-    setCancelReason('');
+    setCancelReason(action === 'cancel' && missing !== null
+      ? t('admin.events.confirm.cancel.belowMinimumReason', { min: event.minStudents })
+      : '');
     setPending(action);
   };
 
@@ -361,6 +372,24 @@ export default function AdminEventDetailPage() {
               <dd className={INK}>{event.course ? `${event.course.code} · ${event.course.name}` : '—'}</dd>
             </div>
           </dl>
+
+          {missing !== null && (
+            <div className={`rounded-[var(--radius-lg)] px-4 py-3 text-sm flex flex-col gap-2 ${mustDecide ? TONE.warning : TONE.neutral}`}>
+              <p className="font-semibold">
+                {t('admin.events.detail.minimum.count', { confirmed: confirmedCount, min: event.minStudents })}
+              </p>
+              <p>{t(`admin.events.detail.minimum.${mustDecide ? 'decide' : 'info'}`, { hours: REPASO_NOTICE_HOURS })}</p>
+              {event.stats.awaitingApproval > 0 && (
+                <p>{t(countKey('admin.events.detail.minimum.awaiting', event.stats.awaitingApproval), { count: event.stats.awaitingApproval })}</p>
+              )}
+              {mustDecide && (
+                <Button variant="destructive" size="sm" className="self-start" onClick={() => openAction('cancel')}>
+                  <Ban />
+                  {t('admin.events.detail.minimum.cancel')}
+                </Button>
+              )}
+            </div>
+          )}
 
           {status === 'canceled' && (
             <p className={ERROR_BOX}>

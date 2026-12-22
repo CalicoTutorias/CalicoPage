@@ -8,12 +8,17 @@ import { AdminService } from '@/app/services/core/AdminService';
 import { TutorSearchService } from '@/app/services/utils/TutorSearchService';
 import { createCourseSearcher } from '@/app/services/utils/CourseSearch';
 import { useI18n } from '@/lib/i18n';
-import { validateEventDraft } from '@/shared/events/event-rules';
-import { EVENT_MAX_SESSIONS, EVENT_MIN_SESSIONS, normalizeSessions, sessionsEnvelope } from '@/shared/events/event-sessions';
+import { EVENT_MAX_DURATION_HOURS, validateEventDraft } from '@/shared/events/event-rules';
+import {
+  EVENT_MAX_SESSIONS, EVENT_MIN_SESSIONS, normalizeSessions, sessionsEnvelope, validateSessions,
+} from '@/shared/events/event-sessions';
 import { earlyBirdDiscount } from '@/shared/payments/event-pricing';
 import { MIN_CHARGE_COP } from '@/shared/payments/fees';
+import {
+  LEVEL_BASED_RULE, REPASO_POLICY, repasoForecast, repasoHours, repasoSuggestedPrice, repasoTutorMin,
+} from '@/shared/payments/repaso-pricing';
 import { bogotaLocalToUtc, countKey, utcToBogotaLocalInput } from '@/shared/utils/event-format';
-import { CARD, ERROR_BOX, FIELD_ERROR, HINT, INPUT, LABEL, MUTED, errorKey } from './ui';
+import { CARD, ERROR_BOX, FIELD_ERROR, HINT, INPUT, LABEL, MUTED, TONE, errorKey } from './ui';
 
 const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const COVER_MAX_BYTES = 5 * 1024 * 1024; // mirrors the presign route
@@ -74,6 +79,13 @@ const PAYMENT_MODES = [
   { value: 'free', labelKey: 'admin.events.form.paymentMode.free', hintKey: 'admin.events.form.paymentMode.freeHint' },
   { value: 'manual', labelKey: 'admin.events.form.paymentMode.manual', hintKey: 'admin.events.form.hints.requiresApproval' },
 ];
+
+/** Numbers of the pay rule, for its explanation. */
+const LEVEL_HINT = {
+  factor: REPASO_POLICY.tutorFactor,
+  share: Math.round(REPASO_POLICY.extraTutorShare * 100),
+  next: REPASO_POLICY.minStudents + 1,
+};
 
 const blankToEmpty = (v) => (v === null || v === undefined ? '' : String(v));
 
@@ -164,6 +176,13 @@ const hasRegistrations = (event) => {
   const s = event?.stats;
   return Boolean(s) && (s.confirmed + s.pending + (s.awaitingApproval ?? 0) + (s.rejected ?? 0) + s.canceled) > 0;
 };
+
+/** Hours of class of what is typed; 0 while its dates or duration are not usable yet. */
+function draftHours(draft) {
+  if (draft.sessions) return validateSessions(draft.sessions, draft.timeTbc) ? 0 : repasoHours(draft);
+  const hours = repasoHours(draft);
+  return hours > 0 && hours <= EVENT_MAX_DURATION_HOURS ? hours : 0;
+}
 
 function toUtcIso(local) {
   try {
@@ -511,6 +530,36 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
         price: formatCurrency(priceNum, 'COP'),
       })
     : null;
+
+  // Suggested amounts (repaso-pricing.js): only repasos under today's rule, paid
+  // and with tutors who charge. They follow the course level, hours and tutors.
+  const levelRule = !event || event.earningsRule === LEVEL_BASED_RULE;
+  const suggests = levelRule && form.paymentMode !== 'free' && !form.tutorsUnpaid;
+  const viaWompi = form.paymentMode === 'wompi';
+  const cop = (amount) => formatCurrency(amount, 'COP');
+  const hours = suggests ? draftHours(buildDraft()) : 0;
+  const suggestedTutorMin = suggests ? repasoTutorMin({ level: course?.complexity, hours }) : null;
+  const tutorMin = Number(form.tutorMinPayout) > 0 ? Number(form.tutorMinPayout) : suggestedTutorMin;
+  const suggestedPrice = suggests ? repasoSuggestedPrice({ tutorMin, tutorsCount: tutors.length, viaWompi }) : null;
+  const forecast = suggests
+    ? repasoForecast({
+        price: form.price,
+        tutorMin,
+        tutorsCount: tutors.length,
+        viaWompi,
+        ...(earlyBirdPreview ? { earlyBirdSlots: slotsNum, earlyBirdPercent: percentNum } : {}),
+      })
+    : null;
+  /** "Suggested: X" with a button that writes it; nothing once the field already has it. */
+  const suggestion = (field, amount, text) => (amount !== null && Number(form[field]) !== amount ? (
+    <div className="flex flex-wrap items-center gap-2">
+      <p className={HINT}>{text}</p>
+      <Button type="button" variant="outline" size="sm" onClick={() => set(field, String(amount))}>
+        {t('admin.events.form.actions.useSuggested', { amount: cop(amount) })}
+      </Button>
+    </div>
+  ) : null);
+
   const isVirtual = form.modality === 'Virtual';
   const lockedHint = t('admin.events.form.hints.locked');
 
@@ -828,7 +877,7 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
                         className={OPTION_BUTTON}
                         aria-label={t('admin.events.form.course.select', { name: c.name })}
                         onClick={() => {
-                          setCourse({ id: c.id, name: c.name, code: c.code });
+                          setCourse({ id: c.id, name: c.name, code: c.code, complexity: c.complexity });
                           setCourseQuery('');
                           clearErrors(['course']);
                         }}
@@ -1074,6 +1123,14 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
               {hintEl('price', priceLocked ? t('admin.events.form.hints.priceLocked') : t('admin.events.form.hints.price', { min: minLabel }))}
             </div>
           )}
+          {!priceLocked && suggests && (suggestedPrice === null
+            ? <p className={HINT}>{t('admin.events.form.hints.suggestedPriceMissing')}</p>
+            : suggestion('price', suggestedPrice, t('admin.events.form.hints.suggestedPrice', {
+                price: cop(suggestedPrice),
+                students: REPASO_POLICY.minStudents,
+                tutors: cop(tutorMin * Math.max(1, tutors.length)),
+                calico: cop(REPASO_POLICY.calicoMin),
+              })))}
 
           {form.paymentMode === 'wompi' && (
             <label className="flex items-center gap-2 text-sm text-[var(--calico-ink)]">
@@ -1126,6 +1183,16 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
               )}
             </div>
           )}
+          {forecast && (
+            <p className={`text-sm rounded-[var(--radius-lg)] px-3 py-2 self-start ${forecast.belowCalicoMin ? TONE.warning : TONE.neutral}`}>
+              {t(`admin.events.form.hints.${forecast.belowCalicoMin ? 'forecastLow' : 'forecast'}`, {
+                students: forecast.students,
+                tutors: cop(forecast.tutors),
+                calico: cop(forecast.calico),
+                min: cop(REPASO_POLICY.calicoMin),
+              })}
+            </p>
+          )}
           {errorEl('price')}
         </fieldset>
 
@@ -1163,7 +1230,7 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
                 />
                 {t('admin.events.form.fields.tutorsUnpaid')}
               </label>
-              <p id={id('tutorsUnpaid-hint')} className={`${HINT} pl-6`}>{t('admin.events.form.hints.tutorsUnpaid')}</p>
+              <p id={id('tutorsUnpaid-hint')} className={`${HINT} pl-6`}>{t(`admin.events.form.hints.${levelRule ? 'tutorsUnpaidLevel' : 'tutorsUnpaid'}`)}</p>
             </div>
           )}
           {!form.tutorsUnpaid && form.paymentMode !== 'free' && (
@@ -1177,12 +1244,23 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
                 step={1000}
                 value={form.tutorMinPayout}
                 onChange={(e) => set('tutorMinPayout', e.target.value)}
+                placeholder={suggestedTutorMin === null ? undefined : String(suggestedTutorMin)}
                 aria-describedby={id('tutorMinPayout-hint')}
                 className={INPUT}
               />
-              <p id={id('tutorMinPayout-hint')} className={HINT}>{t('admin.events.form.hints.tutorMinPayout')}</p>
+              <p id={id('tutorMinPayout-hint')} className={HINT}>
+                {levelRule ? t('admin.events.form.hints.tutorMinPayoutLevel', LEVEL_HINT) : t('admin.events.form.hints.tutorMinPayout')}
+              </p>
             </div>
           )}
+          {suggests && suggestion('tutorMinPayout', suggestedTutorMin, t(
+            `admin.events.form.hints.${course?.complexity ? 'suggestedTutorMin' : 'suggestedTutorMinNoCourse'}`,
+            {
+              amount: cop(suggestedTutorMin ?? 0),
+              level: t(`availability.courseSummary.complexityLevel.${course?.complexity ?? REPASO_POLICY.defaultLevel}`),
+              hours: Math.round(hours * 100) / 100,
+            },
+          ))}
         </fieldset>
 
         {/* Listed */}
