@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useI18n } from "../../../lib/i18n";
 import { Clock, CheckCircle, XCircle, Info, Edit2, Save, BookPlus, PauseCircle, PlayCircle } from "lucide-react";
 import PageSectionHeader from "../../components/PageSectionHeader/PageSectionHeader";
@@ -10,8 +10,23 @@ import { TutorCourseService } from "@/app/services/core/TutorCourseService";
 import { CALICO_COMMISSION_PCT } from "@/shared/payments/fees";
 import SuggestCourseModal from "../../components/SuggestCourseModal/SuggestCourseModal";
 import RequestCoursesModal from "./_components/RequestCoursesModal";
+import routes from "@/routes";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
+
+/**
+ * Lee y quita de la URL el ?pedir=<courseId> del aviso "pide esta materia"
+ * (plan F9.2). Devuelve el id o null.
+ */
+function takeRequestParam() {
+  if (typeof window === "undefined") return null;
+  const url = new URL(window.location.href);
+  const courseId = url.searchParams.get(routes.TUTOR_COURSES_REQUEST_PARAM);
+  if (!courseId) return null;
+  url.searchParams.delete(routes.TUTOR_COURSES_REQUEST_PARAM);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  return courseId;
+}
 
 function getPrice(tc) {
   return tc.course?.coursePrice?.price ?? tc.course?.basePrice ?? null;
@@ -57,6 +72,9 @@ export default function TutorMaterias() {
 
   // request modal (catálogo + detalles: ./_components/RequestCoursesModal)
   const [showModal, setShowModal] = useState(false);
+  // Materia que viene en ?pedir= (aviso "pide esta materia", plan F9.2).
+  const [requestCourseId, setRequestCourseId] = useState(null);
+  const deepLinkHandled = useRef(false);
   const [showSuggestCourse, setShowSuggestCourse] = useState(false);
 
   // remove
@@ -87,6 +105,21 @@ export default function TutorMaterias() {
       
       if (allRes.data?.success) {
         setAllCourses(allRes.data.courses ?? []);
+      }
+
+      // ?pedir=<courseId>, solo en la primera carga: abre la ventana de pedir
+      // con esa materia marcada si el tutor todavía no la tiene. Se lee de
+      // window.location (no useSearchParams) para no exigir un <Suspense> en
+      // la página, y se quita de la URL para que recargar no la vuelva a abrir.
+      if (!deepLinkHandled.current) {
+        deepLinkHandled.current = true;
+        const courseId = takeRequestParam();
+        const linked = (tutorRes.data?.courses ?? []).some((tc) => tc.courseId === courseId);
+        const exists = (allRes.data?.courses ?? []).some((c) => c.id === courseId);
+        if (courseId && !linked && exists) {
+          setRequestCourseId(courseId);
+          setShowModal(true);
+        }
       }
     } catch (error) {
       console.error("[Materias] Fetch error:", error);
@@ -130,6 +163,7 @@ export default function TutorMaterias() {
   // ── modal ─────────────────────────────────────────────────────────────────────
 
   function openModal() {
+    setRequestCourseId(null);
     setShowModal(true);
   }
 
@@ -467,7 +501,8 @@ export default function TutorMaterias() {
       {showModal && (
         <RequestCoursesModal
           availableCourses={availableCourses}
-          onClose={() => setShowModal(false)}
+          initialCourseId={requestCourseId}
+          onClose={() => { setShowModal(false); setRequestCourseId(null); }}
           onSubmitted={fetchData}
         />
       )}

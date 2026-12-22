@@ -16,6 +16,7 @@ import {
   Star,
   BadgeCheck,
   Users,
+  BookPlus,
 } from "lucide-react";
 import { NotificationService } from "../../services/core/NotificationService";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
@@ -46,6 +47,12 @@ const RESCHEDULE_TYPES = new Set([
   'reschedule_withdrawn',
   'session_rescheduled',
 ]);
+
+/**
+ * "Pide esta materia" (plan F9.2): students are waiting for a course the tutor
+ * could teach. Same string as COURSE_RECRUIT_TYPE in notification.service.
+ */
+const COURSE_RECRUIT_TYPE = 'course_recruit_invite';
 
 export default function NotificationDropdown() {
   const { user } = useAuth();
@@ -167,6 +174,9 @@ export default function NotificationDropdown() {
     if (type === UNIVERSITY_VERIFICATION_TYPE) {
       return <BadgeCheck size={16} className="text-[var(--calico-green-success-dark)]" />;
     }
+    if (type === COURSE_RECRUIT_TYPE) {
+      return <BookPlus size={16} className="text-[var(--calico-blue-tutor)]" />;
+    }
     if (isTutor) {
       switch (type) {
         case 'pending_session_request':
@@ -215,6 +225,7 @@ export default function NotificationDropdown() {
     if (type === 'review_received') return t('notifications.common.reviewReceived');
     if (type === 'session_reassigned') return t('notifications.common.sessionReassigned');
     if (type === UNIVERSITY_VERIFICATION_TYPE) return t('notifications.common.universityVerification');
+    if (type === COURSE_RECRUIT_TYPE) return t('notifications.tutor.courseRecruit');
     if (isTutor) {
       switch (type) {
         case 'pending_session_request':
@@ -268,6 +279,12 @@ export default function NotificationDropdown() {
         : 'notifications.tutor.availabilityReminderBodyOther';
       return t(key, { email: notification.metadata.email });
     }
+    if (notification.type === COURSE_RECRUIT_TYPE && notification.metadata?.courseName) {
+      const { courseName: course, courseCode: code, waiting, email } = notification.metadata;
+      const count = Number(waiting) || 0;
+      const body = t(`notifications.tutor.courseRecruitBody_${count === 1 ? 'one' : 'other'}`, { count, course, code });
+      return email ? `${body} ${t('notifications.tutor.courseRecruitEmail', { email })}` : body;
+    }
     if (notification.type === 'session_reassigned' && notification.metadata?.courseName) {
       const { courseName: course, toTutorName: tutor } = notification.metadata;
       return isTutor
@@ -319,6 +336,15 @@ export default function NotificationDropdown() {
     if (notification.type === UNIVERSITY_VERIFICATION_TYPE) {
       setIsOpen(false);
       router.push(`${routes.PROFILE}#${routes.UNIVERSITY_EMAIL_ANCHOR}`);
+      return;
+    }
+
+    // Students are waiting for a course: "Mis materias" with it ready to request,
+    // whichever mode the tutor is in.
+    if (notification.type === COURSE_RECRUIT_TYPE) {
+      setIsOpen(false);
+      const courseId = notification.metadata?.courseId;
+      router.push(courseId ? routes.TUTOR_COURSES_REQUEST(courseId) : routes.TUTOR_COURSES);
       return;
     }
 

@@ -33,14 +33,18 @@ const INPUT =
  *      cuántos tutores dictan cada materia.
  *   2. Para cada materia elegida, experiencia y evidencia (opcionales), y
  *      enviar. Calico aprueba cada una por separado.
+ *
+ * `initialCourseId` (enlace del aviso "pide esta materia", plan F9.2) abre
+ * el catálogo con esa materia ya marcada y buscada.
  */
-export default function RequestCoursesModal({ availableCourses, onClose, onSubmitted }) {
+export default function RequestCoursesModal({ availableCourses, initialCourseId = null, onClose, onSubmitted }) {
   const { t } = useI18n();
+  const initialCourse = initialCourseId ? availableCourses.find((c) => c.id === initialCourseId) : null;
   const [step, setStep] = useState("choose");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialCourse?.code ?? "");
   const [careerId, setCareerId] = useState("");
   const [sort, setSort] = useState("code");
-  const [selected, setSelected] = useState([]); // courseIds, in selection order
+  const [selected, setSelected] = useState(initialCourse ? [initialCourse.id] : []); // courseIds, in selection order
   const [details, setDetails] = useState({}); // courseId → { experience, workSampleUrl }
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");

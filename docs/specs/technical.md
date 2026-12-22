@@ -287,6 +287,7 @@ Which cookie identifies the caller: a request carrying `x-calico-app: admin` (se
 | `/api/admin/tutors/[userId]/courses/[courseId]` | PUT | Set a single tutor↔course status |
 | `/api/admin/tutors/availability-reminder` | POST | Bulk "publish your schedule" reminder (email + in-app) to every active tutor hidden from students for lack of free hours (`isListed === false` with `availability` among `hiddenReasons`); optional `{ userIds }`; skips tutors reminded within `AVAILABILITY_REMINDER_COOLDOWN_DAYS` and those hidden only for the missing photo (`ONLY_MISSING_PHOTO`); 503 until the Brevo template id is set |
 | `/api/admin/tutors/[userId]/availability-reminder` | POST | Same reminder to one tutor, no cooldown; 400 `ALREADY_LISTED` if the tutor is visible, 400 `ONLY_MISSING_PHOTO` if only the photo hides them |
+| `/api/admin/courses/[courseId]/recruit-tutors` | POST | "Pide esta materia" (plan F9.2, Personas → Reclutamiento): email + bell notice to every approved, active tutor of the course's career (own major, or already teaching another course of it, `Approved` or `Paused`) who does not have the course in any state. Skips tutors invited to the same course within `COURSE_RECRUIT_COOLDOWN_DAYS` (`RECENTLY_INVITED`). Returns `{ course, waiting, sent, failed, skipped }`; audited as `TUTOR_COURSE_RECRUIT`. 404 `COURSE_NOT_FOUND` · 409 `NO_WAITING_STUDENTS` / `COURSE_HAS_TUTOR` (re-checked on the server) · 503 if the Brevo template id is ever unset |
 
 ### Admin — Metrics (`requireAdminUser`, in-process TTL 5 min cache)
 
@@ -726,6 +727,7 @@ MIN_LISTING_HOURS=3           # horas libres mínimas para APARECER a los estudi
 AVAILABILITY_WINDOW_DAYS=7    # tamaño de la ventana móvil desde NOW()
 CALENDAR_SYNC_STALE_DAYS=14   # a partir de aquí la sincronización es rancia
 AVAILABILITY_REMINDER_COOLDOWN_DAYS=3  # margen entre recordatorios masivos "pon tu horario"
+COURSE_RECRUIT_COOLDOWN_DAYS=7         # margen del aviso "pide esta materia" por tutor y materia
 ```
 
 ---
@@ -827,6 +829,36 @@ omite a quien fue avisado hace menos de `AVAILABILITY_REMINDER_COOLDOWN_DAYS`
 del panel solo cuentan a quienes les faltan horas. Todo queda en
 `admin_audit_log` como `TUTOR_AVAILABILITY_REMINDER`.
 
+**Aviso «pide esta materia» (plan F9.2, desde 2026-12-22).** En admin →
+Personas → Reclutamiento, cada materia con estudiantes esperando («Avísame») y
+sin tutor visible tiene el botón «Avisar a N tutores» (con confirmación). Lo
+atiende `course-recruit.service.sendCourseRecruitInvites` vía
+`POST /api/admin/courses/[courseId]/recruit-tutors`:
+- **A quién**: una sola regla en SQL (`RECRUIT_ELIGIBLE_SQL` en
+  `course-notify.repository`) para el envío (`findRecruitCandidates`) y para el
+  conteo del tablero (`countRecruitableTutorsByCourse`): tutor aprobado y
+  activo, de la carrera de la materia (`users.career_id` = `courses.career_id`,
+  o ya dicta otra materia de esa carrera `Approved`/`Paused`), y sin la materia
+  en `tutor_courses` en ningún estado (ni pedida, ni en pausa, ni rechazada).
+  Lo de «ya dicta» existe porque, por ejemplo, las materias MATE las dictan
+  tutores de otras carreras.
+- **Canal**: correo Brevo `TEMPLATE_IDS.TUTOR_COURSE_RECRUIT` (#23, HTML en
+  `docs/emails/tutor-course-recruit.html`; si vuelve a `null` la ruta responde
+  503) y notificación `course_recruit_invite` con `metadata.courseId`, que solo
+  se crea si el correo salió y hace de registro del aviso.
+- **Margen**: no se le vuelve a escribir al mismo tutor por la misma materia
+  antes de `COURSE_RECRUIT_COOLDOWN_DAYS` (env, por defecto 7); por otra materia
+  sí. El tablero cuenta solo a quienes se les puede escribir hoy
+  (`recruitableTutors`) y muestra `lastInvitedAt`.
+- **Validación en el servidor**: la materia debe seguir con estudiantes
+  esperando y sin tutor visible (409 si no). Auditoría `TUTOR_COURSE_RECRUIT`
+  con `targetType: 'Course'`.
+- **Del lado del tutor**: el enlace del correo y el clic en la campana llevan a
+  `/tutor/materias?pedir=<courseId>` (`routes.TUTOR_COURSES_REQUEST`), que abre
+  la ventana de pedir con la materia marcada y buscada si el tutor todavía no la
+  tiene, y quita el parámetro de la URL. La campana traduce el aviso desde su
+  `metadata` (`notifications.tutor.courseRecruitBody_*`).
+
 UI compartida en `src/app/components/AvailabilityStatus/AvailabilityStatus.jsx`
 (`AvailabilityDot`, `AvailabilityBadge`, `AvailabilityLegend`), más el aviso
 `AvailabilityNudgeBanner`, montado en `src/app/tutor/layout.jsx`. Cuando
@@ -881,6 +913,7 @@ Single source of truth for template IDs is the `TEMPLATE_IDS` constant in that f
 | — | Group session invitation (`SESSION_INVITATION`, **no template**) | A guest is invited to a group session (`sendSessionInvitationEmail`). While the ID is `null` the email is sent with the subject + HTML written in `src/lib/emails/session-invitation.js` (Brevo `htmlContent`, no dashboard template needed). To move it to a Brevo template, create it with params `INVITER_NAME`, `COURSE_NAME`, `TUTOR_NAME`, `START_TIME`, `END_TIME`, `INVITATION_LINK` and put its ID in `TEMPLATE_IDS` |
 | — | Change of time by agreement (**no template**) | `sendSessionRescheduleEmail(email, kind, params)`: `requested` to whoever must answer, `accepted` / `declined` to whoever proposed. Subject + HTML written in `src/lib/emails/session-reschedule.js` (Brevo `htmlContent`); times in Bogotá time; the link opens `/sessions/<id>/detail` |
 | 16 | Tutor availability reminder ("Tu perfil no aparece (tutor)") | Admin sends reminder to tutors hidden from students (`sendTutorAvailabilityReminder`). Reference HTML in [`docs/emails/tutor-availability-reminder.html`](../emails/tutor-availability-reminder.html) — keep it in sync with the dashboard. Params: `TUTOR_NAME`, `AVAILABILITY_LINK`, `FREE_HOURS`, `MIN_LISTING_HOURS`, `THRESHOLD_HOURS`, `WINDOW_DAYS`, `CONTACT_EMAIL`. If the ID is ever unset the admin endpoints answer 503 |
+| 23 | Course recruit ("Course Recruit - Tutor : TUTOR_COURSE_RECRUIT", created through the API on 2026-12-22) | Admin → Personas → Reclutamiento → "Avisar a N tutores" (`sendTutorCourseRecruit`, plan F9.2). Reference HTML in [`docs/emails/tutor-course-recruit.html`](../emails/tutor-course-recruit.html), subject in its header comment. Params: `TUTOR_NAME`, `COURSE_NAME`, `COURSE_CODE`, `WAITING`, `REQUEST_LINK` (`/tutor/materias?pedir=<id>`), `CONTACT_EMAIL`. If the ID is ever unset the endpoint answers 503 |
 | — | Event emails (4 templates, **IDs not assigned yet**) | `EVENT_REGISTRATION_CONFIRMED` (registration confirmed, with `.ics`), `EVENT_REMINDER` (admin), `EVENT_CANCELED` (admin cancels event), `EVENT_SURVEY_REMINDER` (admin). Reference HTML in `docs/emails/event-*.html`; subject lines in each header comment. Put the IDs in `TEMPLATE_IDS`. While `null`: confirmations are skipped (warning), admin reminders answer 503. Sent via `sendEventEmail`, fire-and-forget under `waitUntil` |
 
 Templates 11/12/13 are referenced in code but missing from the Brevo dashboard — see [../BACKLOG.md](../BACKLOG.md).

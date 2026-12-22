@@ -1,0 +1,174 @@
+<!--
+  Plantilla Brevo — Aviso "pide esta materia" para tutores (plan F9.2)
+  ====================================================================
+
+  Uso en código: src/lib/services/email.service.js → sendTutorCourseRecruit()
+  ID de plantilla en Brevo: 23 (TEMPLATE_IDS.TUTOR_COURSE_RECRUIT), creada por
+  la API el 2026-12-22 con el nombre "Course Recruit - Tutor : TUTOR_COURSE_RECRUIT"
+  y el mismo remitente que la #16. Si el id vuelve a null, el botón "Avisar a
+  tutores" de admin → Personas → Reclutamiento responde 503. Este archivo es la
+  copia de referencia del HTML cargado en Brevo → Transactional → Templates →
+  #23 (sin este comentario). Si se edita aquí, hay que volver a subirlo a Brevo
+  (y al revés).
+
+  Asunto (el que tiene la plantilla #23):
+    Estudiantes buscan tutor para {{ params.COURSE_NAME }}
+    (sin el número: con 1 estudiante diría "1 estudiantes")
+
+  Preheader sugerido:
+    Nadie la dicta hoy en Calico. Si la viste y te fue bien, pídela en dos minutos.
+
+  Parámetros (todos strings; usar exactamente estos nombres en Brevo):
+    {{ params.TUTOR_NAME }}    Nombre del tutor
+    {{ params.COURSE_NAME }}   Nombre de la materia (p. ej. "Cálculo Integral")
+    {{ params.COURSE_CODE }}   Código de la materia (p. ej. "MATE1214")
+    {{ params.WAITING }}       Estudiantes esperando en «Avísame» (p. ej. "3")
+    {{ params.REQUEST_LINK }}  URL absoluta a /tutor/materias?pedir=<id>: abre
+                               la ventana de pedir con la materia ya marcada
+    {{ params.CONTACT_EMAIL }} Correo de soporte de Calico
+
+  Notas:
+    - Todo el CSS va inline: Gmail y Outlook ignoran <style> en gran parte.
+    - Colores del design system: naranja Calico #ff9505 / #b45309 (texto sobre
+      blanco), azul de la zona de tutor #006bb3, grises slate.
+    - Probar con "Send a test" en Brevo antes de guardar el ID en el código.
+-->
+<!DOCTYPE html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>Estudiantes buscan tutor para {{ params.COURSE_NAME }}</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f4f6f8; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; color:#1f2937;">
+
+  <!-- Preheader (oculto) -->
+  <div style="display:none; max-height:0; overflow:hidden; font-size:1px; line-height:1px; color:#f4f6f8; opacity:0;">
+    Nadie la dicta hoy en Calico. Si la viste y te fue bien, pídela en dos minutos.
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f6f8;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; background-color:#ffffff; border-radius:16px; overflow:hidden; box-shadow:0 1px 3px rgba(15,23,42,0.08);">
+
+          <!-- Cabecera -->
+          <tr>
+            <td style="background:#ff9505; background-image:linear-gradient(135deg,#fdae1e 0%,#ff9505 100%); padding:28px 32px; text-align:left;">
+              <span style="font-size:26px; font-weight:800; color:#ffffff; letter-spacing:-0.5px;">Calico</span>
+              <span style="display:block; margin-top:4px; font-size:13px; color:#fff7ed;">Tutorías entre estudiantes</span>
+            </td>
+          </tr>
+
+          <!-- Materia -->
+          <tr>
+            <td style="padding:32px 32px 8px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f0f7fc; border:1px solid #cfe3f3; border-radius:12px;">
+                <tr>
+                  <td style="padding:16px 18px;">
+                    <span style="display:block; font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#006bb3;">Materia sin tutor · {{ params.COURSE_CODE }}</span>
+                    <span style="display:block; margin-top:6px; font-size:18px; font-weight:700; line-height:1.35; color:#0f172a;">
+                      {{ params.COURSE_NAME }}
+                    </span>
+                    <span style="display:block; margin-top:4px; font-size:14px; color:#1e3a5f;">
+                      <strong>{{ params.WAITING }}</strong> estudiante(s) esperando que alguien la dicte
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Cuerpo -->
+          <tr>
+            <td style="padding:16px 32px 8px 32px; font-size:16px; line-height:1.6; color:#334155;">
+              <p style="margin:0 0 16px 0;">Hola <strong style="color:#0f172a;">{{ params.TUTOR_NAME }}</strong>,</p>
+              <p style="margin:0 0 16px 0;">
+                Hay estudiantes que pidieron que les avisemos cuando haya tutor para
+                <strong>{{ params.COURSE_NAME }}</strong>, y hoy nadie la ofrece en Calico.
+                Como ya eres tutor de esta carrera, pensamos en ti.
+              </p>
+              <p style="margin:0 0 8px 0;">
+                Si la viste y te fue bien, pedirla toma dos minutos:
+              </p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px 0;">
+                <tr>
+                  <td style="padding:4px 0; font-size:15px; color:#334155; vertical-align:top;">
+                    <span style="display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; background-color:#006bb3; color:#ffffff; font-size:12px; font-weight:700; margin-right:10px;">1</span>
+                    Abre el botón de abajo: la materia ya queda marcada.
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:4px 0; font-size:15px; color:#334155; vertical-align:top;">
+                    <span style="display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; background-color:#006bb3; color:#ffffff; font-size:12px; font-weight:700; margin-right:10px;">2</span>
+                    Cuéntanos tu experiencia con ella (opcional) y envía.
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:4px 0; font-size:15px; color:#334155; vertical-align:top;">
+                    <span style="display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; background-color:#006bb3; color:#ffffff; font-size:12px; font-weight:700; margin-right:10px;">3</span>
+                    Cuando la aprobemos y tengas horario publicado, les avisamos a los estudiantes que la esperan.
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- CTA -->
+          <tr>
+            <td align="center" style="padding:8px 32px 24px 32px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="center" style="border-radius:12px; background-color:#ff9505;">
+                    <a href="{{ params.REQUEST_LINK }}"
+                       style="display:inline-block; padding:14px 28px; font-size:16px; font-weight:700; color:#ffffff; text-decoration:none; border-radius:12px;">
+                      Pedir esta materia →
+                    </a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:12px 0 0 0; font-size:12px; color:#64748b;">
+                Si el botón no funciona, copia este enlace en tu navegador:<br>
+                <a href="{{ params.REQUEST_LINK }}" style="color:#006bb3; word-break:break-all;">{{ params.REQUEST_LINK }}</a>
+              </p>
+            </td>
+          </tr>
+
+          <!-- Nota -->
+          <tr>
+            <td style="padding:0 32px 28px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#fff7ed; border-left:4px solid #ff9505; border-radius:8px;">
+                <tr>
+                  <td style="padding:14px 16px; font-size:14px; line-height:1.5; color:#7c2d12;">
+                    <strong>¿No la puedes dictar?</strong> No pasa nada, ignora este correo.
+                    No te volveremos a escribir por esta misma materia en varios días.
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Pie -->
+          <tr>
+            <td style="padding:20px 32px 28px 32px; border-top:1px solid #e2e8f0; font-size:12px; line-height:1.6; color:#64748b;">
+              <p style="margin:0 0 6px 0;">
+                Recibes este correo porque eres tutor aprobado en Calico y dictas en la carrera de esta materia.
+              </p>
+              <p style="margin:0;">
+                ¿Dudas? Escríbenos a
+                <a href="mailto:{{ params.CONTACT_EMAIL }}" style="color:#b45309; text-decoration:none;">{{ params.CONTACT_EMAIL }}</a>.
+              </p>
+            </td>
+          </tr>
+
+        </table>
+
+        <p style="margin:16px 0 0 0; font-size:11px; color:#94a3b8;">© Calico Tutorías</p>
+
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

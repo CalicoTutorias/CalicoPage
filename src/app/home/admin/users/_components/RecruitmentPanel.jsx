@@ -2,16 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Download, RefreshCcw } from 'lucide-react';
+import { Download, Megaphone, RefreshCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import { toCsv } from '@/shared/utils/csv';
 import routes from '@/routes';
+import { COURSE_RECRUIT_COOLDOWN_DAYS } from '@/shared/config/availability';
 import {
   CHIP, ERROR_BOX, INK, MUTED, SUCCESS_BOX, TABLE_WRAP, TD, TH, TONE, TR,
 } from '../../eventos/_components/ui';
 import CourseNotifySubscriptions from './CourseNotifySubscriptions';
+import ConfirmDialog from '../../eventos/_components/ConfirmDialog';
 
 const NS = 'admin.tutors.recruitment';
 
@@ -28,6 +30,18 @@ export function supplyState(row) {
 }
 
 const STATE_TONE = { needsTutor: TONE.danger, noAvailability: TONE.warning, covered: TONE.success };
+
+/** Clave i18n en singular o plural según `count`. */
+const plural = (key, count) => `${key}_${count === 1 ? 'one' : 'other'}`;
+
+/** Mensaje de error del aviso a tutores según la respuesta de la API. */
+function recruitErrorKey(res) {
+  if (res.status === 503) return `${NS}.recruit.errorTemplate`;
+  if (res.error === 'NO_WAITING_STUDENTS') return `${NS}.recruit.errorNoWaiting`;
+  if (res.error === 'COURSE_HAS_TUTOR') return `${NS}.recruit.errorCovered`;
+  if (res.status === 429) return `${NS}.recruit.errorRateLimit`;
+  return `${NS}.recruit.error`;
+}
 
 function downloadCsv(filename, content) {
   const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
@@ -47,6 +61,11 @@ export default function RecruitmentPanel() {
   const { t, formatDate } = useI18n();
   const [reload, setReload] = useState(0);
   const [state, setState] = useState({ reload: null, items: [], error: false });
+  // Aviso "pide esta materia" (plan F9.2): fila a confirmar y resultado.
+  const [recruitRow, setRecruitRow] = useState(null);
+  const [recruitBusy, setRecruitBusy] = useState(false);
+  const [recruitError, setRecruitError] = useState(null);
+  const [flash, setFlash] = useState(null); // { text, failed }
 
   useEffect(() => {
     let ignore = false;
@@ -62,6 +81,38 @@ export default function RecruitmentPanel() {
   const loading = state.reload !== reload;
   const { items } = state;
   const uncovered = items.filter((r) => r.needsTutor);
+
+  const closeRecruit = () => {
+    setRecruitRow(null);
+    setRecruitError(null);
+  };
+
+  const confirmRecruit = async () => {
+    if (!recruitRow) return;
+    setRecruitBusy(true);
+    setRecruitError(null);
+    const res = await AdminService.sendCourseRecruitInvites(recruitRow.courseId);
+    setRecruitBusy(false);
+    if (!res.success) {
+      setRecruitError(t(recruitErrorKey(res)));
+      // La materia cambió desde que se abrió el tablero: se refresca detrás.
+      if (res.status === 409) setReload((n) => n + 1);
+      return;
+    }
+    const failed = res.failed?.length ?? 0;
+    setFlash({
+      text: t(`${NS}.recruit.result`, {
+        code: res.course?.code ?? recruitRow.courseCode,
+        sent: res.sent?.length ?? 0,
+        skipped: res.skipped?.length ?? 0,
+        failed,
+      }),
+      // Con algún correo rebotado se pinta como error: el admin debe verlo.
+      failed: failed > 0,
+    });
+    closeRecruit();
+    setReload((n) => n + 1);
+  };
 
   const exportCsv = () => {
     const rows = items.map((r) => ({
@@ -102,6 +153,8 @@ export default function RecruitmentPanel() {
           </div>
         </div>
 
+        {flash && <p role="status" className={flash.failed ? ERROR_BOX : SUCCESS_BOX}>{flash.text}</p>}
+
         {loading ? (
           <p className={`text-sm ${MUTED}`}>{t('common.loading')}</p>
         ) : state.error ? (
@@ -126,6 +179,7 @@ export default function RecruitmentPanel() {
                     <th className={`${TH} text-right`}>{t(`${NS}.columns.tutors`)}</th>
                     <th className={`${TH} text-right`}>{t(`${NS}.columns.requests`)}</th>
                     <th className={TH}>{t(`${NS}.columns.state`)}</th>
+                    <th className={TH}>{t(`${NS}.columns.recruit`)}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -159,6 +213,31 @@ export default function RecruitmentPanel() {
                         <td className={TD}>
                           <span className={`${CHIP} ${STATE_TONE[supply]}`}>{t(`${NS}.state.${supply}`)}</span>
                         </td>
+                        <td className={TD}>
+                          {r.needsTutor ? (
+                            <div className="flex flex-col items-start gap-1">
+                              {r.recruitableTutors > 0 ? (
+                                <Button size="sm" variant="outline" onClick={() => { setFlash(null); setRecruitRow(r); }}>
+                                  <Megaphone />
+                                  {t(plural(`${NS}.recruit.button`, r.recruitableTutors), { count: r.recruitableTutors })}
+                                </Button>
+                              ) : (
+                                <span className={`text-xs ${MUTED}`}>
+                                  {t(r.lastInvitedAt ? `${NS}.recruit.allInvited` : `${NS}.recruit.nobody`)}
+                                </span>
+                              )}
+                              {r.lastInvitedAt && (
+                                <span className={`text-xs whitespace-nowrap ${MUTED}`}>
+                                  {t(`${NS}.recruit.lastInvited`, {
+                                    date: formatDate(r.lastInvitedAt, { day: '2-digit', month: 'short' }),
+                                  })}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className={MUTED}>—</span>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
@@ -168,6 +247,32 @@ export default function RecruitmentPanel() {
           </>
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(recruitRow)}
+        title={recruitRow && t(`${NS}.recruit.confirmTitle`, { code: recruitRow.courseCode })}
+        message={recruitRow && (
+          <>
+            <p>
+              {t(plural(`${NS}.recruit.confirmBody`, recruitRow.recruitableTutors), {
+                count: recruitRow.recruitableTutors,
+                course: recruitRow.courseName,
+              })}
+            </p>
+            <p>
+              {t(plural(`${NS}.recruit.confirmWaiting`, recruitRow.waiting), { count: recruitRow.waiting })}
+              {' '}
+              {t(`${NS}.recruit.confirmCooldown`, { days: COURSE_RECRUIT_COOLDOWN_DAYS })}
+            </p>
+          </>
+        )}
+        confirmLabel={t(`${NS}.recruit.confirm`)}
+        cancelLabel={t(`${NS}.recruit.cancel`)}
+        busy={recruitBusy}
+        error={recruitError}
+        onConfirm={confirmRecruit}
+        onCancel={closeRecruit}
+      />
 
       <CourseNotifySubscriptions />
     </div>

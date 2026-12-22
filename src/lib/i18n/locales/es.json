@@ -1100,7 +1100,11 @@
       "availabilityReminderBodyGmail": "Tu perfil no aparece en la lista de tutores porque no tienes suficiente disponibilidad publicada. Te enviamos los detalles a {email}: búscalo en la pestaña Promociones de Gmail. Configura tu horario para que los estudiantes puedan encontrarte.",
       "availabilityReminderBodyOther": "Tu perfil no aparece en la lista de tutores porque no tienes suficiente disponibilidad publicada. Te enviamos los detalles a {email}: si no lo ves en tu bandeja principal, revisa Promociones o Spam. Configura tu horario para que los estudiantes puedan encontrarte.",
       "message": "Mensaje",
-      "sessionReassignedBody": "Calico reasignó tu tutoría de {course} a otro tutor. Ya no está en tu agenda."
+      "sessionReassignedBody": "Calico reasignó tu tutoría de {course} a otro tutor. Ya no está en tu agenda.",
+      "courseRecruit": "Pide una materia",
+      "courseRecruitBody_one": "1 estudiante está esperando tutor para {course} ({code}). Si la puedes dictar, pídela en Materias.",
+      "courseRecruitBody_other": "{count} estudiantes están esperando tutor para {course} ({code}). Si la puedes dictar, pídela en Materias.",
+      "courseRecruitEmail": "Te enviamos los detalles a {email}."
     },
     "student": {
       "sessionAccepted": "Sesión Aceptada",
@@ -2407,12 +2411,34 @@
           "listed": "Tutores visibles",
           "approved": "Tutores aprobados",
           "requests": "Solicitudes",
-          "state": "Estado"
+          "state": "Estado",
+          "recruit": "Avisar"
         },
         "state": {
           "needsTutor": "Necesita tutor",
           "noAvailability": "Sin disponibilidad",
           "covered": "Cubierta"
+        },
+        "recruit": {
+          "button_one": "Avisar a {count} tutor",
+          "button_other": "Avisar a {count} tutores",
+          "nobody": "Nadie de la carrera para avisar",
+          "allInvited": "Ya se les avisó a todos",
+          "lastInvited": "Último aviso: {date}",
+          "confirmTitle": "Avisar a tutores de {code}",
+          "confirmBody_one": "Le escribiremos a {count} tutor de la carrera que todavía no tiene {course}: un correo y un aviso en la campana para que la pida.",
+          "confirmBody_other": "Les escribiremos a {count} tutores de la carrera que todavía no tienen {course}: un correo y un aviso en la campana para que la pidan.",
+          "confirmWaiting_one": "El aviso dice que 1 estudiante la está esperando.",
+          "confirmWaiting_other": "El aviso dice que {count} estudiantes la están esperando.",
+          "confirmCooldown": "A quien ya se le avisó de esta materia no se le vuelve a escribir en {days} días.",
+          "confirm": "Enviar aviso",
+          "cancel": "Cancelar",
+          "result": "{code}: aviso enviado a {sent} tutores · {skipped} ya avisados hace poco · {failed} con error.",
+          "error": "No se pudo enviar el aviso. Intenta de nuevo.",
+          "errorTemplate": "Falta configurar la plantilla del correo en Brevo. Avísale al equipo técnico.",
+          "errorNoWaiting": "Ya nadie está esperando esta materia. Actualizamos el tablero.",
+          "errorCovered": "Esta materia ya tiene un tutor visible. Actualizamos el tablero.",
+          "errorRateLimit": "Demasiadas acciones seguidas. Espera un minuto e intenta de nuevo."
         }
       }
     },
@@ -3203,7 +3229,8 @@
         "USER_DELETE": "Usuario eliminado",
         "REVIEW_DELETE": "Reseña eliminada",
         "INTEGRATION_KEY_CREATE": "Llave de integración creada",
-        "INTEGRATION_KEY_REVOKE": "Llave de integración anulada"
+        "INTEGRATION_KEY_REVOKE": "Llave de integración anulada",
+        "TUTOR_COURSE_RECRUIT": "Aviso de materia a tutores"
       },
       "tabs": {
         "log": "Auditoría",

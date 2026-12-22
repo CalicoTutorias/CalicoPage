@@ -521,6 +521,31 @@ export async function getLastAvailabilityReminderAt(userIds) {
   return new Map(rows.map((r) => [r.userId, r.createdAt]));
 }
 
+// ─── "Pide esta materia" (admin → tutor, plan F9.2) ───────────────────
+
+export const COURSE_RECRUIT_TYPE = 'course_recruit_invite';
+
+/**
+ * Tutor receives: students are waiting for a course nobody offers and they
+ * could request it. Doubles as the "last invited for this course" record
+ * (metadata.courseId): the admin panel reads it to keep a margin between
+ * invites for the same course.
+ */
+export async function notifyCourseRecruit(
+  userId,
+  { courseId, courseCode, courseName, waiting, sentById = null, email = null },
+) {
+  const people = waiting === 1 ? '1 estudiante está esperando' : `${waiting} estudiantes están esperando`;
+  const emailPart = email ? ` Te enviamos los detalles a ${email}.` : '';
+
+  return notify({
+    userId,
+    type: COURSE_RECRUIT_TYPE,
+    message: `${people} tutor para ${courseName} (${courseCode}). Si la puedes dictar, pídela en Materias.${emailPart}`,
+    metadata: { courseId, courseCode, courseName, waiting, sentById, email },
+  });
+}
+
 // ─── Course approval/rejection events ──────────────────────────────────
 
 /** Tutor receives: their requested course was approved */

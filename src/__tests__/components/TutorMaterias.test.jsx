@@ -628,4 +628,61 @@ describe('TutorMaterias Component', () => {
       expect(screen.getByText(/5 years/i)).toBeInTheDocument();
     });
   });
+
+  // ─────────────────────────────────────────────────────────────────────
+  // ?pedir=<courseId> (aviso "pide esta materia", plan F9.2)
+  // ─────────────────────────────────────────────────────────────────────
+
+  describe('?pedir= deep link', () => {
+    const mockFetches = () => authFetch.authFetch.mockImplementation(async (url) => ({
+      ok: true,
+      data: { success: true, courses: url === '/api/tutor/courses' ? mockCourses : mockAllCourses },
+    }));
+
+    afterEach(() => window.history.replaceState({}, '', '/'));
+
+    it('opens the request modal with that course already chosen and cleans the URL', async () => {
+      window.history.pushState({}, '', '/tutor/materias?pedir=course-5');
+      mockFetches();
+
+      render(<TutorMaterias />);
+
+      await waitFor(() => {
+        expect(screen.getByText('tutorCourses.request.modalTitle')).toBeInTheDocument();
+      });
+      const checkbox = within(screen.getByText('Análisis').closest('label')).getByRole('checkbox');
+      expect(checkbox).toBeChecked();
+      // The catalog is searched down to that course.
+      expect(screen.queryByText('Trigonometría')).not.toBeInTheDocument();
+      expect(window.location.search).toBe('');
+      expect(window.location.pathname).toBe('/tutor/materias');
+    });
+
+    it('does nothing for a course the tutor already has, but still cleans the URL', async () => {
+      window.history.pushState({}, '', '/tutor/materias?pedir=course-1');
+      mockFetches();
+
+      render(<TutorMaterias />);
+
+      await waitFor(() => expect(screen.getByText('Cálculo I')).toBeInTheDocument());
+      await waitFor(() => expect(window.location.search).toBe(''));
+      expect(screen.queryByText('tutorCourses.request.modalTitle')).not.toBeInTheDocument();
+    });
+
+    it('opens the normal empty catalog from the button after a deep link was closed', async () => {
+      window.history.pushState({}, '', '/tutor/materias?pedir=course-5');
+      mockFetches();
+
+      render(<TutorMaterias />);
+      await waitFor(() => {
+        expect(screen.getByText('tutorCourses.request.modalTitle')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByTestId('icon-x').closest('button'));
+      fireEvent.click(screen.getByRole('button', { name: /tutorCourses\.request\.button/i }));
+
+      await waitFor(() => expect(screen.getByText('Trigonometría')).toBeInTheDocument());
+      const checkbox = within(screen.getByText('Análisis').closest('label')).getByRole('checkbox');
+      expect(checkbox).not.toBeChecked();
+    });
+  });
 });

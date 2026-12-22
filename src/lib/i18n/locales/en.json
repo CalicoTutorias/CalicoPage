@@ -1100,7 +1100,11 @@
       "availabilityReminderBodyGmail": "Your profile is not in the tutor list because you don't have enough published availability. We sent the details to {email}: look for it in Gmail's Promotions tab. Set up your schedule so students can find you.",
       "availabilityReminderBodyOther": "Your profile is not in the tutor list because you don't have enough published availability. We sent the details to {email}: if it's not in your main inbox, check Promotions or Spam. Set up your schedule so students can find you.",
       "message": "Message",
-      "sessionReassignedBody": "Calico reassigned your {course} session to another tutor. It is no longer on your schedule."
+      "sessionReassignedBody": "Calico reassigned your {course} session to another tutor. It is no longer on your schedule.",
+      "courseRecruit": "Request a course",
+      "courseRecruitBody_one": "1 student is waiting for a tutor for {course} ({code}). If you can teach it, request it in Courses.",
+      "courseRecruitBody_other": "{count} students are waiting for a tutor for {course} ({code}). If you can teach it, request it in Courses.",
+      "courseRecruitEmail": "We sent the details to {email}."
     },
     "student": {
       "sessionAccepted": "Session Accepted",
@@ -2407,12 +2411,34 @@
           "listed": "Visible tutors",
           "approved": "Approved tutors",
           "requests": "Requests",
-          "state": "Status"
+          "state": "Status",
+          "recruit": "Notify"
         },
         "state": {
           "needsTutor": "Needs a tutor",
           "noAvailability": "No availability",
           "covered": "Covered"
+        },
+        "recruit": {
+          "button_one": "Notify {count} tutor",
+          "button_other": "Notify {count} tutors",
+          "nobody": "No tutors in this major to notify",
+          "allInvited": "Everyone was already notified",
+          "lastInvited": "Last notice: {date}",
+          "confirmTitle": "Notify tutors about {code}",
+          "confirmBody_one": "We'll write to {count} tutor in this major who doesn't teach {course} yet: an email and a bell notification asking them to request it.",
+          "confirmBody_other": "We'll write to {count} tutors in this major who don't teach {course} yet: an email and a bell notification asking them to request it.",
+          "confirmWaiting_one": "The notice says 1 student is waiting for it.",
+          "confirmWaiting_other": "The notice says {count} students are waiting for it.",
+          "confirmCooldown": "Tutors already notified about this course won't get it again for {days} days.",
+          "confirm": "Send notice",
+          "cancel": "Cancel",
+          "result": "{code}: notice sent to {sent} tutors · {skipped} notified recently · {failed} failed.",
+          "error": "The notice couldn't be sent. Try again.",
+          "errorTemplate": "The Brevo email template isn't set up yet. Tell the tech team.",
+          "errorNoWaiting": "Nobody is waiting for this course anymore. The board was refreshed.",
+          "errorCovered": "This course already has a visible tutor. The board was refreshed.",
+          "errorRateLimit": "Too many actions in a row. Wait a minute and try again."
         }
       }
     },
@@ -3203,7 +3229,8 @@
         "USER_DELETE": "User deleted",
         "REVIEW_DELETE": "Review deleted",
         "INTEGRATION_KEY_CREATE": "Integration key created",
-        "INTEGRATION_KEY_REVOKE": "Integration key revoked"
+        "INTEGRATION_KEY_REVOKE": "Integration key revoked",
+        "TUTOR_COURSE_RECRUIT": "Course notice to tutors"
       },
       "tabs": {
         "log": "Audit",

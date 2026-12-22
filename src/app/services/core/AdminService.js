@@ -39,6 +39,18 @@ class AdminServiceClass {
     return { ok, status, ...(data || {}) };
   }
 
+  /**
+   * Aviso "pide esta materia" a los tutores de la carrera (plan F9.2).
+   * Devuelve { course, waiting, sent, failed, skipped }.
+   */
+  async sendCourseRecruitInvites(courseId) {
+    const { ok, status, data } = await authFetch(
+      `${BASE}/courses/${encodeURIComponent(courseId)}/recruit-tutors`,
+      { method: 'POST' },
+    );
+    return { ok, status, ...(data || {}) };
+  }
+
   async listPendingCourseRequests() {
     const { ok, status, data } = await authFetch(`${BASE}/tutor-courses`);
     return { ok, status, ...(data || {}) };

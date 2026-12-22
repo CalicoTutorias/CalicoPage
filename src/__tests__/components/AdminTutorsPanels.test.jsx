@@ -15,6 +15,7 @@ const cr = en.admin.courses.courseRequests;
 jest.mock('@/app/services/core/AdminService', () => {
   const AdminService = {
     getRecruitmentDemand: jest.fn(),
+    sendCourseRecruitInvites: jest.fn(),
     listPendingCourseRequests: jest.fn(),
     setTutorCourseStatus: jest.fn(),
   };
@@ -57,6 +58,96 @@ describe('RecruitmentPanel', () => {
     AdminService.getRecruitmentDemand.mockResolvedValue({ success: true, items: [] });
     render(<RecruitmentPanel />);
     expect(await screen.findByText(r.empty)).toBeInTheDocument();
+  });
+});
+
+// F9.2: "Avisar a tutores" en cada materia sin tutor visible.
+describe('RecruitmentPanel — notify tutors', () => {
+  const rc = r.recruit;
+  const fill = (str, vars) => Object.entries(vars).reduce((acc, [k, v]) => acc.replace(`{${k}}`, String(v)), str);
+  const row = (code) => screen.getByText(code).closest('tr');
+
+  it('offers the button only where tutors can be notified, and says why not elsewhere', async () => {
+    AdminService.getRecruitmentDemand.mockResolvedValue({
+      success: true,
+      items: [
+        demandRow({ courseId: 'a', courseCode: 'MATE1203', recruitableTutors: 4 }),
+        demandRow({ courseId: 'b', courseCode: 'FISI1018', recruitableTutors: 1 }),
+        demandRow({ courseId: 'c', courseCode: 'QUIM1101', recruitableTutors: 0, lastInvitedAt: null }),
+        demandRow({ courseId: 'd', courseCode: 'IBIO1105', recruitableTutors: 0, lastInvitedAt: '2026-12-20T15:00:00.000Z' }),
+        demandRow({ courseId: 'e', courseCode: 'ISIS1221', listedTutors: 1, needsTutor: false, recruitableTutors: 0 }),
+      ],
+    });
+    render(<RecruitmentPanel />);
+    await screen.findByText('MATE1203');
+
+    expect(within(row('MATE1203')).getByRole('button', { name: fill(rc.button_other, { count: 4 }) })).toBeInTheDocument();
+    expect(within(row('FISI1018')).getByRole('button', { name: fill(rc.button_one, { count: 1 }) })).toBeInTheDocument();
+    expect(within(row('QUIM1101')).getByText(rc.nobody)).toBeInTheDocument();
+    expect(within(row('IBIO1105')).getByText(rc.allInvited)).toBeInTheDocument();
+    expect(within(row('IBIO1105')).getByText(/^Last notice:/)).toBeInTheDocument();
+    expect(within(row('ISIS1221')).queryByRole('button')).toBeNull();
+  });
+
+  it('asks before sending, sends for that course, shows the result and reloads the board', async () => {
+    AdminService.getRecruitmentDemand.mockResolvedValue({
+      success: true,
+      items: [demandRow({ courseId: 'a', courseCode: 'MATE1203', courseName: 'Cálculo', waiting: 3, recruitableTutors: 4 })],
+    });
+    AdminService.sendCourseRecruitInvites.mockResolvedValue({
+      ok: true, status: 200, success: true,
+      course: { id: 'a', code: 'MATE1203', name: 'Cálculo' },
+      waiting: 3, sent: [{}, {}, {}], failed: [], skipped: [{}],
+    });
+    render(<RecruitmentPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: fill(rc.button_other, { count: 4 }) }));
+
+    const dialog = screen.getByRole('alertdialog');
+    expect(within(dialog).getByText(fill(rc.confirmTitle, { code: 'MATE1203' }))).toBeInTheDocument();
+    expect(within(dialog).getByText(fill(rc.confirmBody_other, { count: 4, course: 'Cálculo' }))).toBeInTheDocument();
+    expect(AdminService.sendCourseRecruitInvites).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: rc.confirm }));
+
+    expect(await screen.findByText(fill(rc.result, { code: 'MATE1203', sent: 3, skipped: 1, failed: 0 }))).toBeInTheDocument();
+    expect(AdminService.sendCourseRecruitInvites).toHaveBeenCalledWith('a');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await waitFor(() => expect(AdminService.getRecruitmentDemand).toHaveBeenCalledTimes(2));
+  });
+
+  it('paints the result as an error when some emails bounced', async () => {
+    AdminService.getRecruitmentDemand.mockResolvedValue({
+      success: true,
+      items: [demandRow({ courseId: 'a', courseCode: 'MATE1203', recruitableTutors: 3 })],
+    });
+    AdminService.sendCourseRecruitInvites.mockResolvedValue({
+      ok: true, status: 200, success: true,
+      course: { id: 'a', code: 'MATE1203', name: 'X' }, waiting: 1, sent: [{}], failed: [{}, {}], skipped: [],
+    });
+    render(<RecruitmentPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: fill(rc.button_other, { count: 3 }) }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: rc.confirm }));
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent(fill(rc.result, { code: 'MATE1203', sent: 1, skipped: 0, failed: 2 }));
+    expect(status.className).toContain('--calico-danger');
+  });
+
+  it.each([
+    [{ status: 503, error: 'template' }, 'errorTemplate'],
+    [{ status: 409, error: 'COURSE_HAS_TUTOR' }, 'errorCovered'],
+    [{ status: 409, error: 'NO_WAITING_STUDENTS' }, 'errorNoWaiting'],
+  ])('keeps the dialog open with a clear message on %o', async (res, key) => {
+    AdminService.getRecruitmentDemand.mockResolvedValue({
+      success: true,
+      items: [demandRow({ courseId: 'a', courseCode: 'MATE1203', recruitableTutors: 2 })],
+    });
+    AdminService.sendCourseRecruitInvites.mockResolvedValue({ ok: false, success: false, ...res });
+    render(<RecruitmentPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: fill(rc.button_other, { count: 2 }) }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: rc.confirm }));
+
+    expect(await within(screen.getByRole('alertdialog')).findByRole('alert')).toHaveTextContent(rc[key]);
   });
 });
 

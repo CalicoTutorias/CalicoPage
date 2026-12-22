@@ -38,6 +38,12 @@ const TEMPLATE_IDS = {
   // HTML de la plantilla: docs/emails/tutor-availability-reminder.html
   // Si vuelve a null, el envío falla con EMAIL_TEMPLATE_NOT_CONFIGURED (503 en admin).
   TUTOR_AVAILABILITY_REMINDER: 16, // params: TUTOR_NAME, AVAILABILITY_LINK, THRESHOLD_HOURS, WINDOW_DAYS, FREE_HOURS, MIN_LISTING_HOURS, CONTACT_EMAIL
+  // Aviso "hay estudiantes esperando esta materia, ¿la puedes dictar?" que un
+  // admin manda desde Personas → Reclutamiento (plan F9.2).
+  // Plantilla "Course Recruit - Tutor : TUTOR_COURSE_RECRUIT", creada por la API
+  // el 2026-12-22. HTML de referencia: docs/emails/tutor-course-recruit.html
+  // Si vuelve a null, el envío falla con EMAIL_TEMPLATE_NOT_CONFIGURED (503 en admin).
+  TUTOR_COURSE_RECRUIT: 23, // params: TUTOR_NAME, COURSE_NAME, COURSE_CODE, WAITING, REQUEST_LINK, CONTACT_EMAIL
 
   // Invitación a una tutoría grupal. Mientras sea null el correo sale con el
   // HTML de src/lib/emails/session-invitation.js (sin plantilla en Brevo); si
@@ -664,6 +670,42 @@ export async function sendTutorAvailabilityReminder(
       WINDOW_DAYS: String(windowDays),
       FREE_HOURS: String(Math.round(Number(freeHours) * 10) / 10),
       MIN_LISTING_HOURS: String(minListingHours),
+      CONTACT_EMAIL: process.env.SUPPORT_EMAIL || 'calico-tutorias@gmail.com',
+    },
+  });
+}
+
+/** ¿Está configurada la plantilla del aviso "pide esta materia"? */
+export function isTutorCourseRecruitConfigured() {
+  return Number.isInteger(TEMPLATE_IDS.TUTOR_COURSE_RECRUIT);
+}
+
+/**
+ * Aviso a un tutor de la carrera: hay estudiantes esperando una materia que
+ * nadie ofrece y él todavía no tiene. El enlace abre "Mis materias" con la
+ * materia ya elegida para pedirla.
+ *
+ * @param {{ email: string, name?: string }} tutor
+ * @param {{ courseId: string, courseCode: string, courseName: string, waiting: number }} course
+ */
+export async function sendTutorCourseRecruit(tutor, { courseId, courseCode, courseName, waiting }) {
+  if (!isTutorCourseRecruitConfigured()) {
+    const err = new Error('La plantilla de Brevo del aviso de materias no está configurada (TEMPLATE_IDS.TUTOR_COURSE_RECRUIT).');
+    err.code = 'EMAIL_TEMPLATE_NOT_CONFIGURED';
+    throw err;
+  }
+
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'http://localhost:3000';
+
+  return sendBrevoEmail({
+    to: [{ email: tutor.email, name: tutor.name || tutor.email }],
+    templateId: TEMPLATE_IDS.TUTOR_COURSE_RECRUIT,
+    params: {
+      TUTOR_NAME: tutor.name || 'Hola',
+      COURSE_NAME: courseName,
+      COURSE_CODE: courseCode,
+      WAITING: String(waiting),
+      REQUEST_LINK: `${baseUrl}/tutor/materias?pedir=${encodeURIComponent(courseId)}`,
       CONTACT_EMAIL: process.env.SUPPORT_EMAIL || 'calico-tutorias@gmail.com',
     },
   });

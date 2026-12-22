@@ -1,5 +1,6 @@
 import prisma from '../prisma';
 import crypto from 'crypto';
+import { Prisma } from '../../generated/prisma';
 import { startOfTodayAsDbDate } from '@/shared/availability/listing-visibility';
 
 const ACTIVE_PENDING_SQL = `"notified_at" IS NULL AND "cancelled_at" IS NULL`;
@@ -311,4 +312,123 @@ export async function findOpenDemandByCourse() {
     GROUP BY c.id, c.code, c.name
   `;
   return rows;
+}
+
+/**
+ * Estudiantes que siguen esperando una materia (suscripciones «Avísame» sin
+ * avisar ni cancelar).
+ * @param {string} courseId
+ * @returns {Promise<number>}
+ */
+export async function countPendingByCourse(courseId) {
+  const rows = await prisma.$queryRaw`
+    SELECT COUNT(*)::int AS waiting
+    FROM course_notify_subscriptions
+    WHERE course_id = ${courseId}
+      AND notified_at IS NULL AND cancelled_at IS NULL
+  `;
+  return Number(rows[0]?.waiting ?? 0);
+}
+
+// ─── Aviso "pide esta materia" a tutores (plan F9.2) ─────────────────────
+
+/**
+ * A quién se le puede pedir que dicte la materia `c` (una fila de `courses`)
+ * el tutor `u` (una fila de `users`). Una sola regla para el envío y para el
+ * conteo del tablero:
+ *   - tutor aprobado y activo;
+ *   - de la carrera de la materia: es su carrera (users.career_id) o ya dicta
+ *     otra materia de esa carrera (aprobada o en pausa). Así una materia de
+ *     MATE también llega a quien estudia otra cosa pero ya dicta MATE;
+ *   - todavía no tiene la materia en ningún estado: ni aprobada, ni pedida,
+ *     ni en pausa, ni rechazada.
+ */
+const RECRUIT_ELIGIBLE_SQL = Prisma.sql`
+  u.is_tutor_approved = true
+  AND u.is_active = true
+  AND NOT EXISTS (
+    SELECT 1 FROM tutor_courses own
+    WHERE own.tutor_id = u.id AND own.course_id = c.id
+  )
+  AND (
+    u.career_id = c.career_id
+    OR EXISTS (
+      SELECT 1
+      FROM tutor_courses tc2
+      JOIN courses c2 ON c2.id = tc2.course_id
+      WHERE tc2.tutor_id = u.id
+        AND tc2.status IN ('Approved', 'Paused')
+        AND c2.career_id = c.career_id
+    )
+  )
+`;
+
+/** Notificaciones del aviso de una materia: `n` es una fila de `notifications`. */
+function recruitInviteSql(inviteType) {
+  return Prisma.sql`n.type = ${inviteType} AND n.metadata->>'courseId' = c.id`;
+}
+
+/**
+ * Tutores a los que se les puede pedir la materia, con el último aviso que
+ * recibieron POR ESTA materia (la notificación de campana hace de registro).
+ * El margen entre avisos lo aplica el servicio.
+ *
+ * @param {string} courseId
+ * @param {string} inviteType  tipo de notificación del aviso
+ * @returns {Promise<Array<{ id: string, email: string, name: string|null, lastInvitedAt: Date|null }>>}
+ */
+export async function findRecruitCandidates(courseId, inviteType) {
+  return prisma.$queryRaw`
+    SELECT
+      u.id,
+      u.email,
+      u.name,
+      (
+        SELECT MAX(n.created_at) FROM notifications n
+        WHERE n.user_id = u.id AND ${recruitInviteSql(inviteType)}
+      ) AS "lastInvitedAt"
+    FROM courses c
+    JOIN users u ON ${RECRUIT_ELIGIBLE_SQL}
+    WHERE c.id = ${courseId}
+    ORDER BY u.name, u.email
+  `;
+}
+
+/**
+ * Por materia: a cuántos tutores se les puede escribir HOY (sin contar a los
+ * que ya recibieron el aviso de esa materia después de `since`) y cuándo salió
+ * el último aviso de esa materia.
+ *
+ * @param {string[]} courseIds
+ * @param {{ inviteType: string, since: Date }} opts
+ * @returns {Promise<Map<string, { recruitableTutors: number, lastInvitedAt: Date|null }>>}
+ */
+export async function countRecruitableTutorsByCourse(courseIds, { inviteType, since }) {
+  const ids = [...new Set((courseIds ?? []).filter(Boolean))];
+  if (ids.length === 0) return new Map();
+
+  const rows = await prisma.$queryRaw`
+    SELECT
+      c.id AS "courseId",
+      (
+        SELECT COUNT(*)::int FROM users u
+        WHERE ${RECRUIT_ELIGIBLE_SQL}
+          AND NOT EXISTS (
+            SELECT 1 FROM notifications n
+            WHERE n.user_id = u.id AND ${recruitInviteSql(inviteType)}
+              AND n.created_at > ${since}
+          )
+      ) AS "recruitableTutors",
+      (
+        SELECT MAX(n.created_at) FROM notifications n
+        WHERE ${recruitInviteSql(inviteType)}
+      ) AS "lastInvitedAt"
+    FROM courses c
+    WHERE c.id IN (${Prisma.join(ids)})
+  `;
+
+  return new Map(rows.map((r) => [r.courseId, {
+    recruitableTutors: Number(r.recruitableTutors ?? 0),
+    lastInvitedAt: r.lastInvitedAt ?? null,
+  }]));
 }

@@ -74,3 +74,10 @@ export const STUDENT_BOOKING_NOTICE_MINUTES = 6 * 60;
  * tutor no respeta este margen: el admin lo pide a propósito.
  */
 export const AVAILABILITY_REMINDER_COOLDOWN_DAYS = readPositiveNumber('AVAILABILITY_REMINDER_COOLDOWN_DAYS', 3);
+
+/**
+ * Días que el aviso "pide esta materia" (admin → Personas → Reclutamiento)
+ * espera antes de volver a escribirle al mismo tutor por la MISMA materia
+ * (plan F9.2). Por otra materia sí le puede llegar antes.
+ */
+export const COURSE_RECRUIT_COOLDOWN_DAYS = readPositiveNumber('COURSE_RECRUIT_COOLDOWN_DAYS', 7);

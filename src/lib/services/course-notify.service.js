@@ -6,6 +6,7 @@ import {
   countListedTutorsForCourse,
   countListedTutorsForCourses,
 } from './tutor-listing.service';
+import { getRecruitableTutorsByCourse } from './course-recruit.service';
 
 const ALLOWED_SOURCES = new Set(['course_card', 'course_detail', 'unknown']);
 
@@ -143,16 +144,24 @@ export async function getAdminMetrics() {
  *     aprobados pero ninguno visible, lo que falta es disponibilidad (un
  *     recordatorio), no reclutar.
  *   - `pendingRequests`: tutores ya aprobados que pidieron dictarla.
+ *   - Solo en las que no tienen tutor visible (botón "Avisar a tutores", plan
+ *     F9.2): `recruitableTutors`, a cuántos tutores de la carrera se les puede
+ *     escribir hoy, y `lastInvitedAt`, cuándo salió el último aviso.
  * Orden: primero sin tutor visible, luego más estudiantes esperando, luego
  * la espera más larga.
  */
 export async function getRecruitmentDemand() {
   const rows = await notifyRepo.findOpenDemandByCourse();
   const listed = await countListedTutorsForCourses(rows.map((r) => r.courseId));
+  const uncoveredIds = rows.filter((r) => !(listed.get(r.courseId) > 0)).map((r) => r.courseId);
+  const recruit = uncoveredIds.length > 0
+    ? await getRecruitableTutorsByCourse(uncoveredIds)
+    : new Map();
 
   return rows
     .map((r) => {
       const listedTutors = listed.get(r.courseId) ?? 0;
+      const invite = recruit.get(r.courseId);
       return {
         courseId: r.courseId,
         courseCode: r.courseCode,
@@ -163,6 +172,8 @@ export async function getRecruitmentDemand() {
         pendingRequests: Number(r.pendingRequests),
         listedTutors,
         needsTutor: listedTutors === 0,
+        recruitableTutors: invite?.recruitableTutors ?? 0,
+        lastInvitedAt: invite?.lastInvitedAt ?? null,
       };
     })
     .sort((a, b) => (

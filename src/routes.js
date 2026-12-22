@@ -77,6 +77,11 @@ const routes = {
     TUTOR_MATERIAS: '/tutor/materias',
     TUTOR_COURSES: '/tutor/materias',
     TUTOR_COURSE_DETAIL: (id) => `/tutor/materias/${id}`,
+    // "Mis materias" con la ventana de pedir abierta en esa materia (enlace del
+    // aviso "pide esta materia", plan F9.2). El correo arma la misma URL en
+    // email.service.sendTutorCourseRecruit.
+    TUTOR_COURSES_REQUEST_PARAM: 'pedir',
+    TUTOR_COURSES_REQUEST: (courseId) => `/tutor/materias?pedir=${encodeURIComponent(courseId)}`,
     TUTOR_DISPONIBILIDAD: '/tutor/disponibilidad',
     TUTOR_STATISTICS: '/tutor/statistics',
     // Section of the statistics page where tutors read the reviews they received.
