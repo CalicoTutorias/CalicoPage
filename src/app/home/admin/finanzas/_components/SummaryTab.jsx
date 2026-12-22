@@ -45,12 +45,16 @@ export default function SummaryTab({ config }) {
       }),
       p.sessions.canceledKept !== 0 && t('admin.finance.summary.profit.canceledKeptDetail', { amount: money(p.sessions.canceledKept) }),
     ].filter(Boolean).join(' · ')],
+    p.packages && ['packages', p.packages.net, p.packages.closed > 0 && t('admin.finance.summary.profit.packagesDetail', {
+      count: p.packages.closed, kept: money(p.packages.kept), fees: money(p.packages.wompiFees),
+    })],
     ['events', p.events.net, t('admin.finance.summary.profit.eventsDetail', { count: p.events.count, collected: money(p.events.collected) })],
     ['gmf', -p.gmf, null],
     ['expenses', -p.expenses, null],
     ['otherIncome', p.otherIncome, null],
     ['adjustments', p.adjustments, null],
-  ];
+  ].filter(Boolean);
+  const packages = s?.owed.packages;
 
   return (
     <div className="flex flex-col gap-5">
@@ -91,13 +95,26 @@ export default function SummaryTab({ config }) {
               icon={Clock}
               tone="orange"
               label={t('admin.finance.summary.committed')}
-              value={money(s.owed.upcomingSessions + s.owed.pendingRefunds)}
+              value={money(s.owed.upcomingSessions + (packages?.tutors ?? 0) + s.owed.pendingRefunds)}
               sub={t('admin.finance.summary.committedHint', {
                 upcoming: money(s.owed.upcomingSessions), refunds: money(s.owed.pendingRefunds),
               })}
             />
             <KpiCard icon={PiggyBank} tone="emerald" label={t('admin.finance.summary.available')} value={money(s.available)} sub={t('admin.finance.summary.availableHint')} />
           </div>
+
+          {packages?.count > 0 && (
+            <div className={`${CARD} p-4 flex items-start justify-between gap-3 flex-wrap`}>
+              <div className="min-w-0">
+                <h2 className={`text-sm font-bold ${INK}`}>{t('admin.finance.summary.packages.title')}</h2>
+                <p className={`text-xs ${MUTED}`}>{t('admin.finance.summary.packages.hint', { tutors: money(packages.tutors) })}</p>
+              </div>
+              <div className="sm:text-right">
+                <p className={`text-lg font-bold ${INK}`}>{money(packages.amount)}</p>
+                <p className={`text-xs ${MUTED}`}>{t('admin.finance.summary.packages.detail', { hours: packages.hours, count: packages.count })}</p>
+              </div>
+            </div>
+          )}
 
           <div className={TABLE_WRAP}>
             <table className="w-full text-sm">

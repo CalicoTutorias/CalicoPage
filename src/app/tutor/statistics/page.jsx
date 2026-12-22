@@ -552,9 +552,9 @@ export default function TutorStatistics() {
             // A SHARED coupon means the tutor agreed to take their share on the
             // discounted amount — flag it so the smaller payout is explained.
             commission: p.studentNoShow
-              ? t("tutorStats.transactions.studentNoShow")
+              ? t(`tutorStats.transactions.${p.prepaidHour ? "studentNoShowPackage" : "studentNoShow"}`)
               : p.lateCancellation
-                ? t("tutorStats.transactions.lateCancellation")
+                ? t(`tutorStats.transactions.${p.prepaidHour ? "lateCancellationPackage" : "lateCancellation"}`)
               : p.noShowPenalty
                 ? t("tutorStats.transactions.noShowPenalty", { rate: rateLabel })
                 : p.discountAbsorber === "SHARED"
@@ -564,7 +564,7 @@ export default function TutorStatistics() {
                     : rateLabel,
             statusCode: PAYOUT_BADGE[p.tutorPayoutState] ?? "default",
             status: t(`tutorStats.transactions.payoutState.${p.tutorPayoutState}`),
-            statusHint: t(`tutorStats.transactions.payoutHint.${p.lateCancellation && p.tutorPayoutState === "owed" ? "owedLateCancellation" : p.tutorPayoutState}`),
+            statusHint: t(`tutorStats.transactions.payoutHint.${p.lateCancellation && p.tutorPayoutState === "owed" ? (p.prepaidHour ? "owedLateCancellationPackage" : "owedLateCancellation") : p.tutorPayoutState}`),
             paidAt: p.tutorPayoutAt ?? null,
             methodCode: normalizeMethod(p.method),
             method: p.method || p.paymentMethod || t("tutorStats.transactions.methodDefault"),

@@ -8,10 +8,16 @@
 
 import prisma from '../prisma';
 import { METRICS_EXCLUDED_COURSE_CODES } from './metrics-exclusions';
-import { CANCELLATION_RULES } from '@/shared/sessions/cancellation';
+import { packageWompiFee, prepaidClosing, prepaidNotGiven } from '@/shared/payments/prepaid-package';
+import { CANCELLATION_RULES, paidFromPackage } from '@/shared/sessions/cancellation';
 
 const toNumber = (v) => (v == null ? null : Number(v));
 const isExcludedCourse = (code) => METRICS_EXCLUDED_COURSE_CODES.includes(code);
+
+/** What `packageWompiFee` reads of a payment. */
+const PACKAGE_CHARGE = { select: { paidAt: true, amount: true } };
+/** A canceled session whose hours went back to its prepaid package: its payment moved no money. */
+const HOURS_RETURNED = { package: { paidAt: { not: null } }, refundStatus: 'None' };
 
 // ─── Settings ───────────────────────────────────────────────────────────
 
@@ -244,12 +250,14 @@ export async function sessionPaymentSources(cutoff) {
       refundedAt: true,
       refundAccountId: true,
       refundProofS3Key: true,
+      package: PACKAGE_CHARGE,
       session: { select: { course: { select: { code: true } } } },
     },
   });
   return rows.map((p) => ({
     id: p.id,
     amount: Number(p.amount),
+    fromPackage: paidFromPackage(p),
     tutorPayoutBase: toNumber(p.tutorPayoutBase),
     tutorPayoutAmount: toNumber(p.tutorPayoutAmount),
     viaWompi: p.wompiId != null,
@@ -266,6 +274,20 @@ export async function sessionPaymentSources(cutoff) {
     refundedAt: p.refundedAt,
     refundAccountId: p.refundAccountId,
     refundProofS3Key: p.refundProofS3Key,
+  }));
+}
+
+/** Prepaid packages bought or refunded on/after the cutoff. */
+export async function packagePaymentSources(cutoff) {
+  const rows = await prisma.sessionPackage.findMany({
+    where: { paidAt: { not: null }, OR: [{ paidAt: { gte: cutoff } }, { refundedAt: { gte: cutoff } }] },
+    select: {
+      id: true, amount: true, paidAt: true, tutorId: true, refundStatus: true, refundAmount: true, refundedAt: true,
+      refundAccountId: true, refundProofS3Key: true, course: { select: { code: true } },
+    },
+  });
+  return rows.map(({ course, ...p }) => ({
+    ...p, amount: Number(p.amount), refundAmount: toNumber(p.refundAmount), excluded: isExcludedCourse(course.code),
   }));
 }
 
@@ -363,7 +385,7 @@ export async function heldSessionPayments({ from, to }) {
     },
     select: {
       amount: true, originalAmount: true, discountAmount: true, tutorPayoutBase: true, tutorPayoutAmount: true,
-      wompiId: true, refundStatus: true, refundAmount: true,
+      wompiId: true, refundStatus: true, refundAmount: true, package: PACKAGE_CHARGE,
     },
   });
   return rows.map((p) => ({
@@ -373,6 +395,7 @@ export async function heldSessionPayments({ from, to }) {
     tutorPayoutBase: toNumber(p.tutorPayoutBase),
     tutorPayoutAmount: toNumber(p.tutorPayoutAmount),
     viaWompi: p.wompiId != null,
+    wompiFee: packageWompiFee(p),
     refunded: p.refundStatus === 'Refunded' ? Number(p.refundAmount ?? p.amount) : 0,
   }));
 }
@@ -406,6 +429,7 @@ export async function refundedCanceledWompiCharges({ from, to }) {
  * Payments of the sessions canceled in [from, to) under a rule of
  * shared/sessions/cancellation.js: what was charged, what goes back to the
  * student (due or already sent) and the tutor's part of a late cancellation.
+ * Hours that went back to a prepaid package are not here: nothing moved.
  */
 export async function canceledSessionPayments({ from, to }) {
   const rows = await prisma.payment.findMany({
@@ -417,18 +441,59 @@ export async function canceledSessionPayments({ from, to }) {
         cancelledAt: { gte: from, lt: to },
         course: { code: { notIn: METRICS_EXCLUDED_COURSE_CODES } },
       },
+      OR: [{ session: { cancellationRule: CANCELLATION_RULES.LATE } }, { NOT: HOURS_RETURNED }],
     },
     select: {
-      amount: true, wompiId: true, refundAmount: true, tutorPayoutAmount: true,
+      amount: true, wompiId: true, refundAmount: true, tutorPayoutAmount: true, package: PACKAGE_CHARGE,
       session: { select: { cancellationRule: true } },
     },
   });
   return rows.map((p) => ({
     amount: Number(p.amount),
     viaWompi: p.wompiId != null,
+    wompiFee: packageWompiFee(p),
     refund: Number(p.refundAmount ?? 0),
     tutor: p.session.cancellationRule === CANCELLATION_RULES.LATE ? Number(p.tutorPayoutAmount) : 0,
   }));
+}
+
+const PACKAGE_MONEY = {
+  id: true, amount: true, committedMinutes: true, pricePerHour: true, discountPercent: true, tutorSharePercent: true,
+  refundAmount: true,
+  payments: {
+    select: {
+      amount: true, refundStatus: true,
+      session: { select: { status: true, cancellationRule: true, startTimestamp: true, endTimestamp: true } },
+    },
+  },
+};
+const COUNTED_PREPAID = { paidAt: { not: null }, course: { code: { notIn: METRICS_EXCLUDED_COURSE_CODES } } };
+
+/**
+ * Unused hours of the prepaid packages closed (expired or refunded) in
+ * [from, to): what stays with Calico and its part of the Wompi fee.
+ */
+export async function closedPackages({ from, to }) {
+  const rows = await prisma.sessionPackage.findMany({
+    where: { ...COUNTED_PREPAID, status: 'CLOSED', closedAt: { gte: from, lt: to } }, select: PACKAGE_MONEY,
+  });
+  return rows.map((pkg) => prepaidClosing(pkg, pkg.payments)).filter((c) => c.unused > 0);
+}
+
+/** Money charged for hours of prepaid packages that were not given yet. */
+export async function packagesNotGiven(now = new Date()) {
+  const rows = await prisma.sessionPackage.findMany({
+    where: { ...COUNTED_PREPAID, status: 'ACTIVE' }, select: PACKAGE_MONEY,
+  });
+  return rows.map((pkg) => prepaidNotGiven(pkg, pkg.payments, now)).filter((p) => p.amount > 0);
+}
+
+/** Σ to give back for prepaid packages whose refund is still waiting. */
+export async function pendingPackageRefunds() {
+  const agg = await prisma.sessionPackage.aggregate({
+    where: { paidAt: { not: null }, refundStatus: 'Pending' }, _sum: { refundAmount: true },
+  });
+  return Number(agg._sum.refundAmount ?? 0);
 }
 
 /** Σ to give back for canceled sessions whose refund is still waiting. */
@@ -487,6 +552,7 @@ export async function findPaymentForRefund(id) {
     where: { id },
     select: {
       id: true, status: true, amount: true, refundStatus: true, refundAmount: true, tutorPayoutStatus: true,
+      package: { select: { paidAt: true } },
     },
   });
 }
@@ -498,6 +564,35 @@ export async function markSessionPaymentRefunded(id, data) {
     data: { ...data, refundStatus: 'Refunded' },
   });
   return count === 1;
+}
+
+const PACKAGE_REFUND_SELECT = {
+  ...PACKAGE_MONEY,
+  usedMinutes: true, paidAt: true, closedAt: true, refundStatus: true, refundReason: true, refundMethod: true, refundMethodDetails: true, refundedAt: true,
+  student: { select: { id: true, name: true, email: true } },
+  tutor: { select: { id: true, name: true } },
+  course: { select: { code: true, name: true } },
+};
+
+export async function findPackageForRefund(id) {
+  return prisma.sessionPackage.findFirst({ where: { id, paidAt: { not: null } }, select: PACKAGE_REFUND_SELECT });
+}
+
+/** Pending → Refunded, atomically. @returns {Promise<boolean>} whether this call moved it */
+export async function markPackageRefunded(id, data) {
+  const { count } = await prisma.sessionPackage.updateMany({
+    where: { id, refundStatus: 'Pending' }, data: { ...data, refundStatus: 'Refunded' },
+  });
+  return count === 1;
+}
+
+/** Prepaid packages closed with money to give back, and the ones already refunded (newest first). */
+export async function packageRefundQueue({ limit = 50 } = {}) {
+  const list = (refundStatus, orderBy) => prisma.sessionPackage.findMany({
+    where: { paidAt: { not: null }, refundStatus }, orderBy, take: limit, select: PACKAGE_REFUND_SELECT,
+  });
+  const [pending, refunded] = await Promise.all([list('Pending', { closedAt: 'asc' }), list('Refunded', { refundedAt: 'desc' })]);
+  return { pending, refunded };
 }
 
 /**
@@ -557,6 +652,7 @@ export async function sessionRefundQueue({ limit = 50 } = {}) {
         amount: { gt: 0 },
         refundStatus: { not: 'Refunded' },
         session: { status: { in: ['Canceled', 'Rejected'] } },
+        NOT: HOURS_RETURNED,
       },
       orderBy: { createdAt: 'asc' },
       take: limit,

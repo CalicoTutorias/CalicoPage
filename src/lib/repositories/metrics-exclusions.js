@@ -37,6 +37,19 @@ export function heldSession(alias = 's') {
   return Prisma.sql`(${s}.status = 'Completed' OR (${s}.status = 'Accepted' AND ${s}.end_timestamp < NOW()))`;
 }
 
+/**
+ * The two sums fees.js needs for the Wompi fee of a group of payments `p`:
+ * SUM of what went through Wompi and how many charges it was. A session of a
+ * prepaid package has no charge of its own but carries its part of the one of
+ * the purchase, so it adds its amount and that fraction of a charge. Needs
+ * PREPAID_JOIN in the FROM.
+ */
+export const WOMPI_GROSS = Prisma.sql`
+  SUM(p.amount) FILTER (WHERE (p.wompi_id IS NOT NULL AND p.amount > 0) OR pk.id IS NOT NULL)`;
+export const WOMPI_COUNT = Prisma.sql`
+  SUM(CASE WHEN pk.amount > 0 THEN p.amount / pk.amount WHEN p.wompi_id IS NOT NULL AND p.amount > 0 THEN 1 ELSE 0 END)`;
+export const PREPAID_JOIN = Prisma.sql`LEFT JOIN session_packages pk ON pk.id = p.package_id AND pk.paid_at IS NOT NULL`;
+
 /** The same rule as a `where` fragment for `prisma.session` queries. */
 export const COUNTED_SESSION_WHERE = {
   course: { code: { notIn: METRICS_EXCLUDED_COURSE_CODES } },

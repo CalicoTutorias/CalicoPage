@@ -163,6 +163,7 @@ export default function EntriesTab({ config }) {
                   <td className={TD}>
                     <span className={`${CHIP} ${e.direction === 'IN' ? TONE.success : TONE.neutral}`}>
                       {t(`admin.finance.types.${e.type}`)}
+                      {e.sourceType === 'SessionPackage' && ` · ${t('admin.finance.entries.package')}`}
                     </span>
                     <div className="flex flex-wrap gap-1 mt-1">
                       {e.automatic && <span className={`${CHIP} ${TONE.info}`}>{t('admin.finance.entries.automatic')}</span>}

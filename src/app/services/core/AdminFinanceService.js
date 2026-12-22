@@ -113,7 +113,7 @@ class AdminFinanceServiceClass {
   }
 
   async listSessionRefunds() {
-    return shape(await authFetch(`${BASE}/session-refunds`), ['pending', 'refunded', 'events']);
+    return shape(await authFetch(`${BASE}/session-refunds`), ['pending', 'refunded', 'events', 'gmfRate']);
   }
 
   async refundSessionPayment(payload) {

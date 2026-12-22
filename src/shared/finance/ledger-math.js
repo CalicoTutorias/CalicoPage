@@ -106,7 +106,7 @@ const auto = (fields) => ({
 
 /**
  * Projected entries of one session payment row:
- *   { id, amount, tutorPayoutBase, tutorPayoutAmount, viaWompi, chargedAt, excluded,
+ *   { id, amount, tutorPayoutBase, tutorPayoutAmount, viaWompi, fromPackage, chargedAt, excluded,
  *     tutorId, tutorPayoutStatus, tutorPayoutAt, tutorPayoutAccountId,
  *     refundStatus, refundAmount, refundedAt, refundAccountId }
  * Only events on/after `cutoff` produce entries.
@@ -117,7 +117,8 @@ export function sessionPaymentEntries(row, { cutoff, accounts }) {
   const amount = money(row.amount);
   const excluded = Boolean(row.excluded);
 
-  if (amount > 0 && at(row.chargedAt)) {
+  // The hours of a prepaid package were charged once, on the purchase (packagePaymentEntries).
+  if (amount > 0 && !row.fromPackage && at(row.chargedAt)) {
     const accountId = row.viaWompi ? accounts.wompi : accounts.manual;
     out.push(auto({
       type: ENTRY_TYPES.SESSION_CHARGE, direction: 'IN', amount, accountId,
@@ -162,26 +163,22 @@ export function sessionPaymentEntries(row, { cutoff, accounts }) {
   return out;
 }
 
-/**
- * Projected entries of one Wompi charge of a repaso:
- *   { id, amount, createdAt, excluded, refundStatus, refundAmount, refundedAt, refundAccountId }
- */
-export function eventPaymentEntries(row, { cutoff, accounts }) {
+/** A charge that always went through Wompi, its estimated fee and its refund. */
+function wompiChargeEntries(row, { type, sourceType, paidAt, tutorId = null }, { cutoff, accounts }) {
   const out = [];
   const at = (d) => d && new Date(d) >= cutoff;
   const amount = money(row.amount);
-  const excluded = Boolean(row.excluded);
+  const common = { sourceType, sourceId: row.id, excludeFromProfit: Boolean(row.excluded) };
 
-  if (amount > 0 && at(row.createdAt)) {
+  if (amount > 0 && at(paidAt)) {
+    const effectiveAt = new Date(paidAt);
     out.push(auto({
-      type: ENTRY_TYPES.EVENT_CHARGE, direction: 'IN', amount, accountId: accounts.wompi,
-      effectiveAt: new Date(row.createdAt), sourceKey: `EVENT_CHARGE:EventPayment:${row.id}`,
-      sourceType: 'EventPayment', sourceId: row.id, excludeFromProfit: excluded,
+      ...common, type, direction: 'IN', amount, accountId: accounts.wompi, effectiveAt,
+      sourceKey: `${type}:${sourceType}:${row.id}`, tutorId,
     }));
     out.push(auto({
-      type: ENTRY_TYPES.WOMPI_FEE, direction: 'OUT', amount: money(wompiFee(amount)), accountId: accounts.wompi,
-      effectiveAt: new Date(row.createdAt), sourceKey: `WOMPI_FEE:EventPayment:${row.id}`,
-      sourceType: 'EventPayment', sourceId: row.id, isEstimate: true, excludeFromProfit: excluded,
+      ...common, type: ENTRY_TYPES.WOMPI_FEE, direction: 'OUT', amount: money(wompiFee(amount)), accountId: accounts.wompi,
+      effectiveAt, sourceKey: `WOMPI_FEE:${sourceType}:${row.id}`, isEstimate: true,
     }));
   }
 
@@ -189,16 +186,32 @@ export function eventPaymentEntries(row, { cutoff, accounts }) {
     const refunded = money(row.refundAmount ?? row.amount);
     if (refunded > 0) {
       out.push(auto({
-        type: ENTRY_TYPES.REFUND, direction: 'OUT', amount: refunded,
+        ...common, type: ENTRY_TYPES.REFUND, direction: 'OUT', amount: refunded,
         accountId: row.refundAccountId ?? accounts.bank,
-        effectiveAt: new Date(row.refundedAt), sourceKey: `REFUND:EventPayment:${row.id}`,
-        sourceType: 'EventPayment', sourceId: row.id, excludeFromProfit: excluded,
+        effectiveAt: new Date(row.refundedAt), sourceKey: `REFUND:${sourceType}:${row.id}`,
         proofS3Key: row.refundProofS3Key ?? null,
       }));
     }
   }
   return out;
 }
+
+/**
+ * Projected entries of one Wompi charge of a repaso:
+ *   { id, amount, createdAt, excluded, refundStatus, refundAmount, refundedAt, refundAccountId }
+ */
+export const eventPaymentEntries = (row, ctx) => wompiChargeEntries(
+  row, { type: ENTRY_TYPES.EVENT_CHARGE, sourceType: 'EventPayment', paidAt: row.createdAt }, ctx,
+);
+
+/**
+ * Projected entries of one prepaid package: the whole purchase and its Wompi
+ * fee once, on the day it was bought, and the refund of the unused hours.
+ *   { id, amount, paidAt, tutorId, excluded, refundStatus, refundAmount, refundedAt, refundAccountId }
+ */
+export const packagePaymentEntries = (row, ctx) => wompiChargeEntries(
+  row, { type: ENTRY_TYPES.SESSION_CHARGE, sourceType: 'SessionPackage', paidAt: row.paidAt, tutorId: row.tutorId }, ctx,
+);
 
 /** A confirmed registration of a manual (approval) repaso: { id, amount, confirmedAt, excluded }. */
 export function manualEventChargeEntries(row, { cutoff, accounts }) {

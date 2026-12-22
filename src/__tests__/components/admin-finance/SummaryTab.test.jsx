@@ -68,3 +68,22 @@ it('shows the error of a failed load', async () => {
   render(<SummaryTab config={CONFIG} />);
   expect(await screen.findByText('boom')).toBeInTheDocument();
 });
+
+it('shows what packages charged and did not give yet, and what the closed ones left', async () => {
+  const withPackages = { ...PERIOD, packages: { closed: 1, kept: 15300, wompiFees: 10482, net: 4818 } };
+  AdminFinanceService.getSummary.mockResolvedValue({
+    success: true,
+    summary: {
+      ...SUMMARY,
+      owed: { ...SUMMARY.owed, packages: { count: 2, hours: 8, amount: 308250, tutors: 214200 } },
+      profit: { period: withPackages, sinceCutoff: withPackages },
+    },
+  });
+  render(<SummaryTab config={CONFIG} />);
+
+  expect(await screen.findByText('$308250')).toBeInTheDocument();
+  expect(screen.getByText('8 h to give · packages: 2')).toBeInTheDocument();
+  expect(screen.getByText('$231200')).toBeInTheDocument(); // 17,000 booked + 214,200 not booked yet
+  expect(screen.getByText(/keeps \$214200 aside for the tutors/)).toBeInTheDocument();
+  expect(screen.getByText('1 with unused hours · Calico keeps $15300 · Wompi −$10482')).toBeInTheDocument();
+});

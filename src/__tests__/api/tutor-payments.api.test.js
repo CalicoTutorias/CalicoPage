@@ -125,4 +125,14 @@ describe('GET /api/payments/tutor/[tutorId]', () => {
     expect(res.status).toBe(500);
     expect((await res.json()).error).toBe('Internal server error');
   });
+
+  it('test_should_tell_a_prepaid_hour_from_a_session_of_a_manual_package', async () => {
+    prisma.payment.findMany.mockResolvedValue([
+      stored({ packageId: 'k1', package: { paidAt: new Date('2026-12-22T15:00:00.000Z') } }),
+      stored({ packageId: 'k2', package: { paidAt: null } }),
+      stored(),
+    ]);
+    const body = await (await GET(request())).json();
+    expect(body.map((p) => [p.fromPackage, p.prepaidHour])).toEqual([[true, true], [true, false], [false, false]]);
+  });
 });

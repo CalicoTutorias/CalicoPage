@@ -15,7 +15,11 @@
 
 import { Prisma } from '../../generated/prisma';
 import prisma from '../prisma';
-import { countedSession, heldSession, COUNTED_SESSION_WHERE, COUNTED_EVENT_WHERE } from './metrics-exclusions';
+import {
+  countedSession, heldSession, COUNTED_SESSION_WHERE, COUNTED_EVENT_WHERE, PREPAID_JOIN, WOMPI_COUNT, WOMPI_GROSS,
+} from './metrics-exclusions';
+import { prepaidWompiShare } from '@/shared/payments/prepaid-package';
+import { paidFromPackage } from '@/shared/sessions/cancellation';
 
 // ─── Helpers ────────────────────────────────────────────────────────────
 
@@ -62,8 +66,9 @@ export async function revenueThisMonth() {
  * price), `discountAmount`, `tutorPayoutBase` (what the tutor's share is
  * computed on — the list price when Calico absorbed a coupon),
  * `tutorPayoutAmount` (the tutor's share stored on the payment; null on rows
- * from before it existed) and `viaWompi` (false for manual sessions: no
- * gateway, no Wompi fee).
+ * from before it existed), `viaWompi` (false for manual sessions: no
+ * gateway, no Wompi fee) and `wompiFee` only on sessions of a prepaid package:
+ * their part of the fee of the purchase.
  */
 export async function paidPaymentsThisMonth() {
   const rows = await prisma.$queryRaw`
@@ -73,9 +78,11 @@ export async function paidPaymentsThisMonth() {
       p.discount_amount::float8   AS discount_amount,
       p.tutor_payout_base::float8 AS tutor_payout_base,
       p.tutor_payout_amount::float8 AS tutor_payout_amount,
-      (p.wompi_id IS NOT NULL)    AS via_wompi
+      (p.wompi_id IS NOT NULL)    AS via_wompi,
+      pk.amount::float8           AS package_amount
     FROM payments p
     JOIN sessions s ON s.id = p.session_id
+    ${PREPAID_JOIN}
     WHERE p.status = 'paid'
       AND p.created_at >= DATE_TRUNC('month', NOW())
       -- A paid session that was canceled or rejected earns nothing.
@@ -89,6 +96,7 @@ export async function paidPaymentsThisMonth() {
     tutorPayoutBase: toNumber(r.tutor_payout_base),
     tutorPayoutAmount: toNullableNumber(r.tutor_payout_amount),
     viaWompi:        Boolean(r.via_wompi),
+    ...(r.package_amount == null ? {} : { wompiFee: prepaidWompiShare(toNumber(r.amount), r.package_amount) }),
   }));
 }
 
@@ -148,8 +156,9 @@ export async function sessionsByWeek({ weeks = 12 } = {}) {
  *   tutorOwedStored   Σ tutor_payout_amount — the tutor's share stored on the rows
  *   tutorBaseUnstored Σ tutor_payout_base of rows without it (before 2026-12-21)
  *   discountCalico Σ (tutor_payout_base − amount) — discount Calico absorbed
- *   wompiGross / wompiCount — Σ amount / count of the real Wompi charges
- *                  (manual sessions and free bookings carry no gateway fee)
+ *   wompiGross / wompiCount — Σ amount / count of the Wompi charges (manual
+ *                  sessions and free bookings carry no gateway fee; a session of
+ *                  a prepaid package, its fraction of the purchase's)
  */
 export async function revenueByMonth({ months = 12 } = {}) {
   const rows = await prisma.$queryRaw`
@@ -163,10 +172,11 @@ export async function revenueByMonth({ months = 12 } = {}) {
       COALESCE(SUM(p.tutor_payout_base) FILTER (WHERE p.tutor_payout_amount IS NULL), 0)::float8 AS tutor_base_unstored,
       COALESCE(SUM(p.tutor_payout_base - p.amount), 0)::float8 AS discount_calico,
       COUNT(*)::int                                            AS payments_count,
-      COALESCE(SUM(p.amount) FILTER (WHERE p.wompi_id IS NOT NULL AND p.amount > 0), 0)::float8 AS wompi_gross,
-      COUNT(*) FILTER (WHERE p.wompi_id IS NOT NULL AND p.amount > 0)::int                       AS wompi_count
+      COALESCE(${WOMPI_GROSS}, 0)::float8                      AS wompi_gross,
+      COALESCE(${WOMPI_COUNT}, 0)::float8                      AS wompi_count
     FROM payments p
     JOIN sessions s ON s.id = p.session_id
+    ${PREPAID_JOIN}
     WHERE p.status = 'paid'
       AND p.created_at >= NOW() - (${months}::int * INTERVAL '1 month')
       AND s.status NOT IN ('Canceled', 'Rejected')
@@ -207,9 +217,10 @@ const PAID_BY_SESSION = (raw) => raw`
          SUM(p.tutor_payout_base) FILTER (WHERE p.tutor_payout_amount IS NULL) AS tutor_base_unstored,
          SUM(p.tutor_payout_base - p.amount)             AS discount_calico,
          COUNT(*)                                        AS payments_count,
-         SUM(p.amount) FILTER (WHERE p.wompi_id IS NOT NULL AND p.amount > 0) AS wompi_gross,
-         COUNT(*)      FILTER (WHERE p.wompi_id IS NOT NULL AND p.amount > 0) AS wompi_count
+         ${WOMPI_GROSS} AS wompi_gross,
+         ${WOMPI_COUNT} AS wompi_count
   FROM payments p
+  ${PREPAID_JOIN}
   WHERE p.status = 'paid'
   GROUP BY p.session_id`;
 
@@ -223,7 +234,7 @@ const MONEY_COLUMNS = (raw) => raw`
   COALESCE(SUM(pay.discount_calico), 0)::float8 AS discount_calico,
   COALESCE(SUM(pay.payments_count), 0)::int     AS payments_count,
   COALESCE(SUM(pay.wompi_gross), 0)::float8     AS wompi_gross,
-  COALESCE(SUM(pay.wompi_count), 0)::int        AS wompi_count`;
+  COALESCE(SUM(pay.wompi_count), 0)::float8     AS wompi_count`;
 
 const moneyOf = (r) => ({
   gross:          toNumber(r.gross),
@@ -421,6 +432,7 @@ const HISTORY_SELECT = {
       status:          true,
       createdAt:       true,
       wompiId:         true,
+      package:         { select: { paidAt: true } },
     },
   },
   _count: { select: { materials: true } },
@@ -447,6 +459,7 @@ async function sessionPage({ where, orderBy, select, limit, offset }) {
         status:          p.status,
         createdAt:       p.createdAt,
         viaWompi:        p.wompiId != null, // the id itself never leaves the repository
+        fromPackage:     paidFromPackage(p),
       })),
     })),
   };

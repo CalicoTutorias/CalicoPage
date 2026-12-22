@@ -363,7 +363,7 @@ export default function SessionsTable({ refreshToken = 0 }) {
                     </span>
                     {s.payment.status !== 'none' && (
                       <p className={`text-xs mt-1 ${MUTED}`}>
-                        {t(s.payment.viaWompi ? `${NS}.payment.wompi` : `${NS}.payment.noWompi`)}
+                        {t(`${NS}.payment.${s.payment.fromPackage ? 'package' : s.payment.viaWompi ? 'wompi' : 'noWompi'}`)}
                       </p>
                     )}
                   </td>

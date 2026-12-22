@@ -1,9 +1,12 @@
 import {
   PREPAID_REFUND_CAUSES,
   isPrepaid,
+  packageWompiFee,
   prepaidBalance,
+  prepaidClosing,
   prepaidDurations,
   prepaidExpiresAt,
+  prepaidNotGiven,
   prepaidPurchase,
   prepaidRefund,
   prepaidSessionPricing,
@@ -190,6 +193,46 @@ describe('the Wompi fee is charged once', () => {
 
   it('a package without a charge has no fee', () => {
     expect(prepaidWompiShare(0, 0)).toBe(0);
+  });
+});
+
+describe('the money of a package in Dinero', () => {
+  const NOW = new Date(START + 90 * 60_000);
+  const pkg = { ...prepaidPurchase({ pricePerHour: PRICE, hours: 8 }), refundAmount: null }; // 306,000
+  const given = { status: 'Accepted', endTimestamp: new Date(START + 60 * 60_000) };
+  const toCome = { status: 'Accepted', startTimestamp: new Date(START + 48 * 3_600_000), endTimestamp: new Date(START + 49 * 3_600_000) };
+  const canceled = (cancellationRule) => ({ status: 'Canceled', cancellationRule });
+
+  it('charged and not given: what was given or lost is out, what is booked is still in', () => {
+    const one = (session) => [book(pkg, [], 60, session)];
+    expect(prepaidNotGiven(pkg, [], NOW)).toEqual({ amount: 306_000, minutes: 480, tutorAmount: 244_800 });
+    expect(prepaidNotGiven(pkg, one(given), NOW)).toEqual({ amount: 267_750, minutes: 420, tutorAmount: 214_200 });
+    expect(prepaidNotGiven(pkg, one(canceled('Late')), NOW)).toEqual({ amount: 267_750, minutes: 420, tutorAmount: 214_200 });
+    // Booked: its payment already says what the tutor gets.
+    expect(prepaidNotGiven(pkg, one(toCome), NOW)).toEqual({ amount: 306_000, minutes: 480, tutorAmount: 214_200 });
+    expect(prepaidNotGiven(pkg, one(canceled('Early')), NOW)).toEqual({ amount: 306_000, minutes: 480, tutorAmount: 244_800 });
+  });
+
+  it('nothing left to give', () => {
+    const payments = bookAll(pkg, [120, 120, 120, 120]).map((p) => ({ ...p, session: { ...p.session, status: 'Completed' } }));
+    expect(prepaidNotGiven(pkg, payments, NOW)).toEqual({ amount: 0, minutes: 0, tutorAmount: 0 });
+  });
+
+  it('closed: what nobody used stays with Calico, minus the refund', () => {
+    const used = { ...book(pkg, [], 60, given), refundStatus: 'None' };
+    const expired = prepaidClosing(pkg, [used]);
+    expect(expired).toMatchObject({ unused: 267_750, kept: 267_750 });
+    expect(expired.wompiFee + packageWompiFee({ ...used, package: { paidAt: NOW, amount: pkg.amount } })).toBeCloseTo(wompiFee(306_000), 6);
+    expect(prepaidClosing({ ...pkg, refundAmount: '290700.00' }, [])).toEqual({ unused: 306_000, kept: 15_300, wompiFee: wompiFee(306_000) });
+    // Canceled after the package was closed: the money goes back through its own payment.
+    const later = { ...used, session: { ...used.session, ...canceled('Full') } };
+    expect(prepaidClosing(pkg, [{ ...later, refundStatus: 'Pending' }]).unused).toBe(267_750);
+    expect(prepaidClosing(pkg, [later]).unused).toBe(306_000);
+  });
+
+  it('any other payment pays its own fee', () => {
+    expect(packageWompiFee({ amount: 45_000 })).toBeUndefined();
+    expect(packageWompiFee({ amount: 45_000, package: { paidAt: null, amount: null } })).toBeUndefined();
   });
 });
 

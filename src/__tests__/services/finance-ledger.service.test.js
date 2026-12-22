@@ -31,6 +31,13 @@ jest.mock('@/lib/repositories/finance.repository', () => ({
   eventPaymentSources: jest.fn(),
   manualEventChargeSources: jest.fn(),
   eventTutorPayoutSources: jest.fn(),
+  packagePaymentSources: jest.fn(),
+  packagesNotGiven: jest.fn().mockResolvedValue([]),
+  closedPackages: jest.fn().mockResolvedValue([]),
+  pendingPackageRefunds: jest.fn().mockResolvedValue(0),
+  packageRefundQueue: jest.fn().mockResolvedValue({ pending: [], refunded: [] }),
+  findPackageForRefund: jest.fn(),
+  markPackageRefunded: jest.fn(),
   heldSessionPayments: jest.fn(),
   refundedCanceledWompiCharges: jest.fn().mockResolvedValue([]),
   pendingTutorShares: jest.fn(),
@@ -84,7 +91,7 @@ beforeEach(() => {
   repo.insertEntries.mockImplementation(async (rows) => rows.map((r) => ({ ...r, account: { id: r.accountId } })));
   repo.existingSourceKeys.mockResolvedValue(new Set());
   repo.insertProjectedEntries.mockImplementation(async (rows) => rows.length);
-  for (const fn of ['sessionPaymentSources', 'eventPaymentSources', 'manualEventChargeSources', 'eventTutorPayoutSources']) {
+  for (const fn of ['sessionPaymentSources', 'eventPaymentSources', 'manualEventChargeSources', 'eventTutorPayoutSources', 'packagePaymentSources']) {
     repo[fn].mockResolvedValue([]);
   }
   s3.headObject.mockResolvedValue({ contentType: 'image/png', contentLength: 1000 });
@@ -312,6 +319,41 @@ describe('refundSessionPayment', () => {
   });
 });
 
+describe('refundPackagePayment', () => {
+  const pkg = {
+    id: 'k1', amount: '306000.00', refundStatus: 'Pending', refundAmount: '267750.00',
+    payments: [{ amount: '38250.00', refundStatus: 'None', session: { status: 'Completed' } }],
+  };
+  const refund = (extra) => service.refundPackagePayment({ adminId: 'admin', packageId: 'k1', reason: 'el tutor no sigue', proofS3Key: PROOF, ...extra });
+
+  it('records what the package left to give back', async () => {
+    repo.findPackageForRefund.mockResolvedValue(pkg);
+    repo.markPackageRefunded.mockResolvedValue(true);
+    expect(await refund()).toEqual({ packageId: 'k1', refundAmount: 267750, tutorAlreadyPaid: false });
+    expect(repo.markPackageRefunded).toHaveBeenCalledWith('k1', expect.objectContaining({ refundAmount: 267750, refundAccountId: 'acc-bank' }));
+    expect(audit.logAction).toHaveBeenCalledWith(expect.objectContaining({ action: 'FINANCE_PACKAGE_REFUND', targetId: 'k1' }));
+  });
+
+  it('never more than the unused hours, twice, or without a refund waiting', async () => {
+    repo.findPackageForRefund.mockResolvedValue(pkg);
+    await expect(refund({ amount: 306000 })).rejects.toMatchObject({ rule: 'AMOUNT_OVER_CHARGE' });
+    repo.markPackageRefunded.mockResolvedValue(false);
+    await expect(refund()).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    repo.findPackageForRefund.mockResolvedValue({ ...pkg, refundStatus: 'None', refundAmount: null });
+    await expect(refund()).rejects.toMatchObject({ code: 'INVALID_STATE' });
+    repo.findPackageForRefund.mockResolvedValue(null);
+    await expect(refund()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  it('a session whose hours went back to the package gives no money back', async () => {
+    repo.findPaymentForRefund.mockResolvedValue({
+      id: 'p1', status: 'paid', amount: '38250.00', refundStatus: 'None', tutorPayoutStatus: 'pending', package: { paidAt: NOW },
+    });
+    await expect(service.refundSessionPayment({ adminId: 'admin', paymentId: 'p1', reason: 'x', proofS3Key: PROOF }))
+      .rejects.toMatchObject({ code: 'INVALID_STATE' });
+  });
+});
+
 // ─── Summary ─────────────────────────────────────────────────────────────
 
 describe('getSummary', () => {
@@ -346,7 +388,10 @@ describe('getSummary', () => {
 
     expect(out.accounts.find((a) => a.id === 'acc-bank').balance).toBe(899600);
     expect(out.cash).toBeCloseTo(899600 + 37905.6, 2);
-    expect(out.owed).toEqual({ sessions: 34000, events: 240000, total: 274000, upcomingSessions: 17000, pendingRefunds: 36000 });
+    expect(out.owed).toEqual({
+      sessions: 34000, events: 240000, total: 274000, upcomingSessions: 17000, pendingRefunds: 36000,
+      packages: { count: 0, hours: 0, amount: 0, tutors: 0 },
+    });
     expect(out.available).toBeCloseTo(out.cash - 274000 - 17000 - 36000, 2);
 
     const p = out.profit.period;
@@ -410,6 +455,38 @@ describe('getSummary', () => {
     expect(sessions.canceledCount).toBe(2);
     expect(sessions.canceledWompiFees).toBeCloseTo(2 * 2252.08, 1);
     expect(sessions.net).toBeCloseTo(-9000 - 4504.15, 1);
+    repo.canceledSessionPayments.mockResolvedValue([]);
+  });
+
+  it('a prepaid package: profit per hour given, the rest charged and not given, unused hours when it is closed', async () => {
+    repo.sumsByAccount.mockResolvedValue([{ accountId: 'acc-wompi', direction: 'IN', _sum: { amount: '1000000' } }]);
+    repo.pendingTutorShares.mockResolvedValue([]);
+    payouts.listPendingPayoutsByTutor.mockResolvedValue({ totals: { tutorOwed: 30600 } });
+    payouts.listEventPayouts.mockResolvedValue({ totalOwed: 0, events: [] });
+    repo.pendingEventRefunds.mockResolvedValue(0);
+    repo.pendingPackageRefunds.mockResolvedValueOnce(115425);
+    repo.packagesNotGiven.mockResolvedValueOnce([
+      { amount: 267750, minutes: 420, tutorAmount: 214200 }, { amount: 40500, minutes: 60, tutorAmount: 0 },
+    ]);
+    repo.heldSessionPayments.mockResolvedValue([
+      { amount: 38250, tutorPayoutBase: 38250, tutorPayoutAmount: 30600, viaWompi: false, wompiFee: 1300, refunded: 0 },
+    ]);
+    repo.canceledSessionPayments.mockResolvedValue([{ amount: 38250, viaWompi: false, wompiFee: 1300, refund: 0, tutor: 30600 }]);
+    repo.closedPackages.mockResolvedValue([{ unused: 121500, kept: 6075, wompiFee: 4664.5 }]);
+    repo.refundedCanceledWompiCharges.mockResolvedValue([]);
+    repo.profitEntries.mockResolvedValue([]);
+    eventFinance.mockResolvedValue({ tutorsOwed: 0, earnings: { events: 0, collected: 0, tutorPayout: 0, wompiFees: 0, calicoNet: 0 } });
+
+    const out = await service.getSummary();
+
+    expect(out.owed.packages).toEqual({ count: 2, hours: 8, amount: 308250, tutors: 214200 });
+    expect(out.owed.pendingRefunds).toBe(115425);
+    expect(out.available).toBe(1000000 - 30600 - 214200 - 115425);
+    const p = out.profit.period;
+    expect(p.sessions).toMatchObject({ wompiFees: 1300, canceledWompiFees: 1300, canceledCount: 1, canceledKept: 7650, net: 2 * (7650 - 1300) });
+    expect(p.packages).toEqual({ closed: 1, kept: 6075, wompiFees: 4664.5, net: 1410.5 });
+    expect(p.total).toBe(12700 + 1410.5);
+    repo.closedPackages.mockResolvedValue([]);
     repo.canceledSessionPayments.mockResolvedValue([]);
   });
 

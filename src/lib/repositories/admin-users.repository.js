@@ -11,7 +11,7 @@
  */
 
 import prisma from '../prisma';
-import { countedSession } from './metrics-exclusions';
+import { PREPAID_JOIN, countedSession } from './metrics-exclusions';
 
 const toNumber = (v) => (v == null ? 0 : Number(v));
 
@@ -75,7 +75,8 @@ export async function studentSessionStats(userId) {
 
 /**
  * Paid-payment totals for the user, both as a paying student (spent = what
- * they were actually charged, plus the coupon discounts they got) and as a
+ * they were actually charged, plus the discounts they got; a prepaid package
+ * counts once, by its purchase, and not by its sessions) and as a
  * tutor. What the tutor earned comes in two sums per bucket, for fees.js
  * `tutorOwedFromTotals`: the share stored on each payment
  * (tutor_payout_amount) and, for rows from before it existed, their base.
@@ -87,12 +88,7 @@ export async function studentSessionStats(userId) {
 export async function financialStats(userId) {
   const rows = await prisma.$queryRaw`
     SELECT
-      (SELECT COALESCE(SUM(amount), 0) FROM payments
-        WHERE student_id = ${userId} AND status = 'paid')::float8                            AS spent_gross,
-      (SELECT COALESCE(SUM(discount_amount), 0) FROM payments
-        WHERE student_id = ${userId} AND status = 'paid')::float8                            AS spent_discount,
-      (SELECT COUNT(*) FROM payments
-        WHERE student_id = ${userId} AND status = 'paid')::int                               AS spent_payments,
+      x.spent_gross, x.spent_discount, x.spent_payments,
       (SELECT COUNT(*) FROM payments
         WHERE tutor_id = ${userId} AND status = 'paid')::int                                 AS earned_payments,
       e.pending_stored, e.pending_unstored_base, e.paid_out_stored, e.paid_out_unstored_base
@@ -116,7 +112,18 @@ export async function financialStats(userId) {
       ) b
       WHERE p.tutor_id = ${userId} AND p.status = 'paid'
         AND ${countedSession('s')}
-    ) e;
+    ) e CROSS JOIN (
+      SELECT COALESCE(SUM(c.amount), 0)::float8 AS spent_gross, COALESCE(SUM(c.discount), 0)::float8 AS spent_discount,
+        COUNT(*)::int AS spent_payments
+      FROM (
+        SELECT p.amount, p.discount_amount AS discount FROM payments p
+        ${PREPAID_JOIN}
+        WHERE p.student_id = ${userId} AND p.status = 'paid' AND pk.id IS NULL
+        UNION ALL
+        SELECT amount, price_per_hour * committed_minutes / 60 - amount FROM session_packages
+        WHERE student_id = ${userId} AND paid_at IS NOT NULL
+      ) c
+    ) x;
   `;
   const r = rows[0] || {};
   return {

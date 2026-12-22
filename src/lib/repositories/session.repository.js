@@ -436,7 +436,7 @@ export async function findAdminDetailById(id) {
           tutorPayoutStatus: true,
           refundStatus: true,
           packageId: true,
-          package: { select: { paidAt: true, status: true } },
+          package: { select: { paidAt: true, status: true, amount: true } },
           couponId: true,
           wompiId: true,
         },

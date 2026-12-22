@@ -80,6 +80,7 @@ function toOperationsItem(row) {
       status:   paymentStatus,
       amount:   paymentStatus === 'none' ? null : shown.reduce((sum, p) => sum + p.amount, 0),
       viaWompi: shown.some((p) => p.viaWompi),
+      fromPackage: shown.some((p) => p.fromPackage),
     },
     cancellation: row.status === 'Canceled'
       ? { at: row.cancelledAt, reason: row.cancellationReason || null, by: cancelledByRole(row) }

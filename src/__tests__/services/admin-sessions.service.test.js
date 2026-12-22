@@ -82,7 +82,7 @@ describe('listSessions', () => {
       meetLink: 'https://meet.google.com/abc-defg-hij',
       missingMeet: false,
       noShowOpen: false,
-      payment: { status: 'paid', amount: 40000, viaWompi: true },
+      payment: { status: 'paid', amount: 40000, viaWompi: true, fromPackage: false },
       cancellation: null,
     }]);
   });
@@ -127,8 +127,8 @@ describe('listSessions', () => {
 
     const { items } = await service.listSessions({}, NOW);
 
-    expect(items[0].payment).toEqual({ status: 'none', amount: null, viaWompi: false });
-    expect(items[1].payment).toEqual({ status: 'pending', amount: 30000, viaWompi: false });
+    expect(items[0].payment).toEqual({ status: 'none', amount: null, viaWompi: false, fromPackage: false });
+    expect(items[1].payment).toEqual({ status: 'pending', amount: 30000, viaWompi: false, fromPackage: false });
   });
 
   it('test_should_describe_who_canceled_and_why', async () => {

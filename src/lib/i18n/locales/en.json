@@ -170,7 +170,8 @@
         "canceled": "The session was canceled, so it generates no payment.",
         "failed": "The charge to the student failed.",
         "not_applicable": "Test session: it generates no payment.",
-        "owedLateCancellation": "The student canceled with less than 1 hour left: you get 40% and Calico will transfer it to you."
+        "owedLateCancellation": "The student canceled with less than 1 hour left: you get 40% and Calico will transfer it to you.",
+        "owedLateCancellationPackage": "The student canceled with less than 1 hour left and lost that hour of their package: you are paid for it in full and Calico will transfer it to you."
       },
       "conceptPrefix": "Tutoring {course}",
       "studentFallback": "Student",
@@ -181,7 +182,9 @@
       "noShowPenalty": "{rate} · for missing an earlier session",
       "studentNoShow": "Split in half · the student did not come",
       "lateCancellation": "40% · the student canceled with less than 1 hour left",
-      "packageDiscountTutor": "{rate} · package discount, covered by you"
+      "packageDiscountTutor": "{rate} · package discount, covered by you",
+      "lateCancellationPackage": "Full pay · the student canceled with less than 1 hour left",
+      "studentNoShowPackage": "Full pay · the student did not come"
     },
     "loading": "Loading statistics..."
   },
@@ -3312,7 +3315,8 @@
       "paymentType": {
         "wompi": "Wompi",
         "manual": "Manual",
-        "courtesy": "Courtesy"
+        "courtesy": "Courtesy",
+        "package": "Package"
       },
       "payoutStatus": {
         "pending": "To pay",
@@ -3329,7 +3333,8 @@
         "type": {
           "all": "All",
           "wompi": "Wompi",
-          "manual": "Manual"
+          "manual": "Manual",
+          "package": "Package"
         }
       },
       "detail": {
@@ -3371,7 +3376,8 @@
         "hint": "On their next session, and only that one, the fee is {rate}. It is applied on its own when that session ends.",
         "missed": "missed {date} ({course})"
       },
-      "lateCancellation": "The student canceled with less than 1 h left (40%)"
+      "lateCancellation": "The student canceled with less than 1 h left (40%)",
+      "lateCancellationPackage": "The student canceled with less than 1 h left (package hour, full pay)"
     },
     "audit": {
       "title": "Audit log",
@@ -4644,7 +4650,8 @@
         "failed": "Failed",
         "none": "No payment",
         "wompi": "Via Wompi",
-        "noWompi": "Not via Wompi"
+        "noWompi": "Not via Wompi",
+        "package": "With package hours"
       },
       "meet": {
         "open": "Open Meet",
@@ -4764,7 +4771,9 @@
             "paid": "Already transferred"
           },
           "wompi": "Wompi fee",
-          "calico": "Calico net"
+          "calico": "Calico net",
+          "chargedPackage": "Paid with package hours",
+          "wompiPackage": "Its part of the Wompi fee"
         },
         "request": "What the student asked for",
         "topics": "Topics to review",
@@ -5170,9 +5179,16 @@
           "adjustments": "Adjustments",
           "total": "Profit",
           "byCategory": "This month's expenses by category",
-          "canceledKeptDetail": "Calico keeps {amount} from canceled ones"
+          "canceledKeptDetail": "Calico keeps {amount} from canceled ones",
+          "packages": "Closed packages (net)",
+          "packagesDetail": "{count} with unused hours · Calico keeps {kept} · Wompi −{fees}"
         },
-        "owedLink": "See and pay in the Pay tutors tab"
+        "owedLink": "See and pay in the Pay tutors tab",
+        "packages": {
+          "title": "Packages: charged, not given yet",
+          "hint": "Already in cash. It counts as profit as the hours are given. For the hours not booked yet, Committed keeps {tutors} aside for the tutors.",
+          "detail": "{hours} h to give · packages: {count}"
+        }
       },
       "entries": {
         "filters": {
@@ -5202,7 +5218,8 @@
         "reverse": "Reverse",
         "reverseTitle": "Reverse entry",
         "reverseBody": "An opposite entry of {amount} ({type}) is recorded. Its 4x1000 and, for a transfer, the other leg are reversed with it.",
-        "reverseHint": "The original entry is not deleted: it is marked as reversed."
+        "reverseHint": "The original entry is not deleted: it is marked as reversed.",
+        "package": "Hours package"
       },
       "entryForm": {
         "title": "New entry",
@@ -5230,8 +5247,8 @@
         }
       },
       "refunds": {
-        "pendingTitle": "Canceled tutoring to refund",
-        "pendingHint": "Charged payments of canceled or rejected tutoring sessions that have not been refunded.",
+        "pendingTitle": "Sessions and packages to refund",
+        "pendingHint": "What was charged for canceled or rejected sessions and for unused package hours, not refunded yet.",
         "pendingEmpty": "No pending refunds.",
         "doneTitle": "Refunds made",
         "doneEmpty": "No refunds recorded yet.",
@@ -5248,7 +5265,7 @@
         "dialogTitle": "I made the refund",
         "dialogBody": "{name} paid {amount} and gets back {due}. Record from which account and the proof.",
         "columns": {
-          "session": "Tutoring",
+          "session": "Session or package",
           "student": "Student",
           "status": "Status",
           "charged": "Charged",
@@ -5262,7 +5279,11 @@
         "eventsRow": "{count} payment(s) to refund · {amount} · session on {date}",
         "eventsOpen": "Go to the session's payments",
         "percentOf": "{percent}% of the charge",
-        "amountHint": "Leave it empty to record the calculated amount."
+        "amountHint": "Leave it empty to record the calculated amount.",
+        "packageRow": "{hours} h package ({unused} unused), bought on {date}",
+        "packageClosed": "Package closed",
+        "packageNoMethod": "Has not said how they want the refund yet",
+        "packageUnusedReason": "Did not use any hour of the package"
       },
       "settings": {
         "title": "Ledger",

@@ -170,7 +170,8 @@
         "canceled": "La tutoría se canceló, así que no genera pago.",
         "failed": "El cobro al estudiante falló.",
         "not_applicable": "Tutoría de prueba: no genera pago.",
-        "owedLateCancellation": "El estudiante canceló con menos de 1 hora: te corresponde el 40 % y Calico te lo va a transferir."
+        "owedLateCancellation": "El estudiante canceló con menos de 1 hora: te corresponde el 40 % y Calico te lo va a transferir.",
+        "owedLateCancellationPackage": "El estudiante canceló con menos de 1 hora y perdió esa hora de su paquete: la cobras completa y Calico te la va a transferir."
       },
       "conceptPrefix": "Tutoría {course}",
       "studentFallback": "Estudiante",
@@ -181,7 +182,9 @@
       "noShowPenalty": "{rate} · por no llegar a una tutoría anterior",
       "studentNoShow": "Mitad y mitad · no llegó el estudiante",
       "lateCancellation": "40 % · el estudiante canceló con menos de 1 hora",
-      "packageDiscountTutor": "{rate} · descuento de paquete, lo pones tú"
+      "packageDiscountTutor": "{rate} · descuento de paquete, lo pones tú",
+      "lateCancellationPackage": "Pago completo · el estudiante canceló con menos de 1 hora",
+      "studentNoShowPackage": "Pago completo · no llegó el estudiante"
     },
     "loading": "Cargando estadísticas..."
   },
@@ -3312,7 +3315,8 @@
       "paymentType": {
         "wompi": "Wompi",
         "manual": "Manual",
-        "courtesy": "Cortesía"
+        "courtesy": "Cortesía",
+        "package": "Paquete"
       },
       "payoutStatus": {
         "pending": "Por pagar",
@@ -3329,7 +3333,8 @@
         "type": {
           "all": "Todos",
           "wompi": "Wompi",
-          "manual": "Manual"
+          "manual": "Manual",
+          "package": "Paquete"
         }
       },
       "detail": {
@@ -3371,7 +3376,8 @@
         "hint": "En su siguiente tutoría, y solo en esa, la comisión es {rate}. Se aplica sola cuando esa tutoría termina.",
         "missed": "no llegó el {date} ({course})"
       },
-      "lateCancellation": "El estudiante canceló con menos de 1 h (40 %)"
+      "lateCancellation": "El estudiante canceló con menos de 1 h (40 %)",
+      "lateCancellationPackage": "El estudiante canceló con menos de 1 h (hora de paquete, pago completo)"
     },
     "audit": {
       "title": "Log de auditoría",
@@ -4644,7 +4650,8 @@
         "failed": "Fallido",
         "none": "Sin pago",
         "wompi": "Vía Wompi",
-        "noWompi": "Sin Wompi"
+        "noWompi": "Sin Wompi",
+        "package": "Con horas de un paquete"
       },
       "meet": {
         "open": "Abrir Meet",
@@ -4764,7 +4771,9 @@
             "paid": "Ya transferido"
           },
           "wompi": "Comisión de Wompi",
-          "calico": "Neto para Calico"
+          "calico": "Neto para Calico",
+          "chargedPackage": "Pagado con horas de un paquete",
+          "wompiPackage": "Su parte de la comisión de Wompi"
         },
         "request": "Lo que pidió el estudiante",
         "topics": "Temas a repasar",
@@ -5170,9 +5179,16 @@
           "adjustments": "Ajustes",
           "total": "Ganancia",
           "byCategory": "Gastos del mes por categoría",
-          "canceledKeptDetail": "Calico se queda con {amount} de las canceladas"
+          "canceledKeptDetail": "Calico se queda con {amount} de las canceladas",
+          "packages": "Paquetes cerrados (neto)",
+          "packagesDetail": "{count} con horas sin usar · Calico se queda con {kept} · Wompi −{fees}"
         },
-        "owedLink": "Ver y pagar en la pestaña Pagar a tutores"
+        "owedLink": "Ver y pagar en la pestaña Pagar a tutores",
+        "packages": {
+          "title": "Paquetes: cobrado y sin dictar",
+          "hint": "Ya está en la caja. Cuenta como ganancia a medida que se dictan las horas. Por las que faltan por agendar, Comprometido reserva {tutors} para los tutores.",
+          "detail": "{hours} h por dictar · paquetes: {count}"
+        }
       },
       "entries": {
         "filters": {
@@ -5202,7 +5218,8 @@
         "reverse": "Reversar",
         "reverseTitle": "Reversar movimiento",
         "reverseBody": "Se registra un movimiento contrario de {amount} ({type}). Su 4x1000 y, si es un traslado, la otra mitad se reversan con él.",
-        "reverseHint": "El movimiento original no se borra: queda marcado como reversado."
+        "reverseHint": "El movimiento original no se borra: queda marcado como reversado.",
+        "package": "Paquete de horas"
       },
       "entryForm": {
         "title": "Nuevo movimiento",
@@ -5230,8 +5247,8 @@
         }
       },
       "refunds": {
-        "pendingTitle": "Tutorías canceladas por devolver",
-        "pendingHint": "Pagos cobrados de tutorías canceladas o rechazadas que no se han devuelto.",
+        "pendingTitle": "Tutorías y paquetes por devolver",
+        "pendingHint": "Lo cobrado por tutorías canceladas o rechazadas y por horas de paquetes sin usar, que no se ha devuelto.",
         "pendingEmpty": "No hay devoluciones pendientes.",
         "doneTitle": "Devoluciones hechas",
         "doneEmpty": "Todavía no hay devoluciones registradas.",
@@ -5248,7 +5265,7 @@
         "dialogTitle": "Ya hice la devolución",
         "dialogBody": "{name} pagó {amount} y se le devuelven {due}. Registra desde qué cuenta y el comprobante.",
         "columns": {
-          "session": "Tutoría",
+          "session": "Tutoría o paquete",
           "student": "Estudiante",
           "status": "Estado",
           "charged": "Cobrado",
@@ -5262,7 +5279,11 @@
         "eventsRow": "{count} pago(s) por devolver · {amount} · repaso del {date}",
         "eventsOpen": "Ir a los pagos del repaso",
         "percentOf": "{percent} % de lo cobrado",
-        "amountHint": "Déjalo vacío para registrar el valor calculado."
+        "amountHint": "Déjalo vacío para registrar el valor calculado.",
+        "packageRow": "Paquete de {hours} h ({unused} sin usar), comprado el {date}",
+        "packageClosed": "Paquete cerrado",
+        "packageNoMethod": "Aún no dice cómo quiere la devolución",
+        "packageUnusedReason": "No usó ninguna hora del paquete"
       },
       "settings": {
         "title": "Libro de movimientos",

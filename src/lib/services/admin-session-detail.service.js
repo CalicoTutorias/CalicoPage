@@ -41,6 +41,7 @@ import * as notificationService from './notification.service';
 import * as auditService from './admin-audit.service';
 import { sessionConfirmedEmailParams } from './session.service';
 import { paymentBreakdown } from '@/shared/payments/fees';
+import { packageWompiFee } from '@/shared/payments/prepaid-package';
 import { isGroupSession, organizerIdOf } from '@/shared/sessions/group-session';
 import { paidFromPackage, returnsHours } from '@/shared/sessions/cancellation';
 import { NO_SHOW_OUTCOMES, studentAbsentTutorAmount } from '@/shared/sessions/no-show';
@@ -147,6 +148,7 @@ function serializePayment(p) {
     tutorPayoutBase: p.tutorPayoutBase,
     tutorPayoutAmount: p.tutorPayoutAmount,
     viaWompi,
+    wompiFee: packageWompiFee(p),
   });
   const groupSurcharge = toNum(p.groupSurcharge);
   return {

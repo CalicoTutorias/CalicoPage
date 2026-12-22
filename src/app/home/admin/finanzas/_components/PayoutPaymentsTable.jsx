@@ -12,13 +12,14 @@ import { CARD, CHIP, ERROR_BOX, HINT, INK, MUTED, TABLE_WRAP, TD, TH, TONE, TR }
 
 const PAGE_SIZE = 25;
 const PAYOUT_FILTERS = ['pending', 'paid', 'all'];
-const TYPE_FILTERS = ['all', 'wompi', 'manual'];
+const TYPE_FILTERS = ['all', 'wompi', 'manual', 'package'];
 // This header is longer than its dates: it wraps so the actions column stays in view.
 const WRAPPING_TH = TH.replace(' whitespace-nowrap', '');
 
 const TYPE_TONE = {
   wompi: TONE.info,
   manual: TONE.warning,
+  package: TONE.info,
   courtesy: TONE.neutral,
 };
 
@@ -44,7 +45,7 @@ function FilterGroup({ label, options, value, onChange, labelFor }) {
 }
 
 /**
- * Payment by payment: how the student paid (Wompi, manual or courtesy) and
+ * Payment by payment: how the student paid (Wompi, manual, package or courtesy) and
  * whether the tutor was already paid. Owns its filters and page; the parent
  * owns the confirmation modal, so `onMarkPaid` opens it and `refreshToken`
  * changes once it is done.
@@ -180,7 +181,7 @@ export default function PayoutPaymentsTable({ refreshToken, onMarkPaid }) {
                   <td className={`${TD} ${INK}`}>
                     <div className="whitespace-nowrap font-semibold">{formatCurrency(item.tutorOwed, 'COP')}</div>
                     {item.session?.cancellationRule === CANCELLATION_RULES.LATE && (
-                      <div className={`${HINT} mt-1`}>{t('admin.payouts.lateCancellation')}</div>
+                      <div className={`${HINT} mt-1`}>{t(`admin.payouts.${item.paymentType === 'package' ? 'lateCancellationPackage' : 'lateCancellation'}`)}</div>
                     )}
                     {item.penaltyAmount > 0 && (
                       <div className={`${HINT} mt-1`}>

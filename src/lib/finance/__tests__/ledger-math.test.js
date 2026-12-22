@@ -6,6 +6,7 @@ import {
   gmfOf,
   ledgerProfitItems,
   manualEventChargeEntries,
+  packagePaymentEntries,
   reversalOf,
   sessionPaymentEntries,
   withGmf,
@@ -116,6 +117,33 @@ describe('sessionPaymentEntries', () => {
   it('test-course money enters cash but is flagged out of the profit', () => {
     const entries = sessionPaymentEntries(session({ excluded: true }), ctx);
     expect(entries.every((e) => e.excludeFromProfit)).toBe(true);
+  });
+});
+
+describe('prepaid packages', () => {
+  const pkg = { id: 'k1', amount: 306000, paidAt: new Date('2026-11-05T00:00:00Z'), tutorId: 't1', refundStatus: 'None', refundAmount: null };
+
+  it('the purchase and its Wompi fee enter once, on the day it was bought', () => {
+    expect(packagePaymentEntries(pkg, ctx)).toEqual([
+      expect.objectContaining({
+        type: 'SESSION_CHARGE', direction: 'IN', amount: 306000, accountId: 'acc-wompi', effectiveAt: pkg.paidAt,
+        sourceKey: 'SESSION_CHARGE:SessionPackage:k1', sourceType: 'SessionPackage', tutorId: 't1',
+      }),
+      expect.objectContaining({ type: 'WOMPI_FEE', amount: Math.round(wompiFee(306000) * 100) / 100, sourceKey: 'WOMPI_FEE:SessionPackage:k1' }),
+    ]);
+  });
+
+  it('its sessions only move the transfer to the tutor', () => {
+    const paid = { viaWompi: false, fromPackage: true, tutorPayoutStatus: 'paid', tutorPayoutAt: new Date('2026-11-08T00:00:00Z') };
+    expect(sessionPaymentEntries(session({ viaWompi: false, fromPackage: true }), ctx)).toEqual([]);
+    expect(sessionPaymentEntries(session(paid), ctx).map((e) => e.type)).toEqual(['TUTOR_PAYOUT']);
+  });
+
+  it('the refund leaves once it was sent, not while it waits', () => {
+    const waiting = { ...pkg, refundStatus: 'Pending', refundAmount: 290700 };
+    expect(packagePaymentEntries(waiting, ctx)).toHaveLength(2);
+    const sent = packagePaymentEntries({ ...waiting, refundStatus: 'Refunded', refundedAt: new Date('2026-11-09T00:00:00Z') }, ctx);
+    expect(sent[2]).toMatchObject({ type: 'REFUND', direction: 'OUT', amount: 290700, accountId: 'acc-bank', sourceKey: 'REFUND:SessionPackage:k1' });
   });
 });
 

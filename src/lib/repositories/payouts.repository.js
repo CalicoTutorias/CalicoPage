@@ -12,7 +12,7 @@ import prisma from '../prisma';
 import { tutorOwedFor } from '@/shared/payments/fees';
 import { paymentTypeOf } from '../payments/payment-type';
 import { COUNTED_SESSION_WHERE } from './metrics-exclusions';
-import { CANCELLATION_RULES } from '@/shared/sessions/cancellation';
+import { CANCELLATION_RULES, paidFromPackage } from '@/shared/sessions/cancellation';
 
 const HAPPENED = (now) => [
   { status: 'Completed' },
@@ -56,6 +56,7 @@ const PAID_OUT_FILTER = { status: 'paid', tutorPayoutStatus: 'paid', session: CO
 const TYPE_FILTERS = {
   wompi: { wompiId: { not: null } },
   manual: { session: { source: 'ManualAdmin' } },
+  package: { package: { paidAt: { not: null } } },
 };
 
 const ORDER_BY_PAYOUT = {
@@ -70,7 +71,7 @@ const ORDER_BY_PAYOUT = {
  *
  * @param {object} [opts]
  * @param {'pending'|'paid'|'all'} [opts.payout] whether the tutor was already paid
- * @param {'all'|'wompi'|'manual'} [opts.type] how the student paid
+ * @param {'all'|'wompi'|'manual'|'package'} [opts.type] how the student paid
  * @returns {Promise<{ items: object[], total: number }>}
  */
 export async function findPayments({ payout = 'pending', type = 'all', limit = 25, offset = 0, now = new Date() } = {}) {
@@ -95,6 +96,7 @@ export async function findPayments({ payout = 'pending', type = 'all', limit = 2
         tutorPayoutBase: true,
         tutorPayoutAmount: true,
         wompiId: true,
+        package: { select: { paidAt: true, amount: true } },
         createdAt: true,
         noShowPenalty: { select: { penaltyAmount: true } },
         tutorPayoutStatus: true,
@@ -154,7 +156,8 @@ export async function findPayments({ payout = 'pending', type = 'all', limit = 2
  * `tutor_payout_base`; `totalTutorOwed` sums what each payment owes the
  * tutor (`tutorOwedFor` in `src/shared/payments/fees.js`: the share stored on
  * the row; mandatory since migration 20261222120000). `wompiGross` /
- * `wompiCount` cover only real Wompi charges: nothing else pays the gateway fee.
+ * `wompiCount` cover only real Wompi charges: nothing else pays the gateway fee
+ * (a session of a prepaid package adds its fraction of the purchase's charge).
  * `sessions` lists what is being paid for, oldest tutoring session first.
  */
 export async function aggregatePendingByTutor({ now = new Date() } = {}) {
@@ -169,6 +172,7 @@ export async function aggregatePendingByTutor({ now = new Date() } = {}) {
       tutorPayoutAmount: true,
       tutorId: true,
       wompiId: true,
+      package: { select: { paidAt: true, amount: true } },
       noShowPenalty: { select: { penaltyAmount: true } },
       session: {
         select: {
@@ -199,7 +203,7 @@ export async function aggregatePendingByTutor({ now = new Date() } = {}) {
       totalTutorOwed: 0,
       wompiGross: 0,
       wompiCount: 0,
-      typeCounts: { wompi: 0, manual: 0, courtesy: 0 },
+      typeCounts: { wompi: 0, manual: 0, package: 0, courtesy: 0 },
       sessions: [],
       paymentsCount: 0,
     };
@@ -215,7 +219,10 @@ export async function aggregatePendingByTutor({ now = new Date() } = {}) {
     entry.totalDiscount  += Number(p.discountAmount ?? 0);
     entry.totalTutorBase += Number(p.tutorPayoutBase ?? p.amount);
     entry.totalTutorOwed += tutorOwedFor(p);
-    if (p.wompiId && Number(p.amount) > 0) {
+    if (paidFromPackage(p)) {
+      entry.wompiGross += Number(p.amount);
+      entry.wompiCount += Number(p.amount) / Number(p.package.amount);
+    } else if (p.wompiId && Number(p.amount) > 0) {
       entry.wompiGross += Number(p.amount);
       entry.wompiCount += 1;
     }

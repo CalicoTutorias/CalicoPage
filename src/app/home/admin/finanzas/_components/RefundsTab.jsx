@@ -13,9 +13,12 @@ import {
 import TransferFields, { buildTransfer, emptyTransfer } from './TransferFields';
 import { errorText } from './format';
 
+const SHORT_DATE = { day: 'numeric', month: 'short', year: 'numeric' };
+
 /**
  * Every refund still to make, on one screen: tutoring payments of sessions
- * that were canceled or rejected (refunded right here) and the repasos with
+ * that were canceled or rejected and prepaid packages closed with unused hours
+ * (refunded right here) and the repasos with
  * payments waiting for theirs (recorded in each repaso's Pagos tab, linked),
  * plus the tutoring refunds already made.
  */
@@ -46,6 +49,12 @@ export default function RefundsTab() {
     return () => { ignore = true; };
   }, [apply]);
 
+  // Why a package was closed is known already: the admin can still change it.
+  const open = (r) => {
+    setRefunding(r);
+    setReason(r.packageId ? r.refundReason ?? t('admin.finance.refunds.packageUnusedReason') : '');
+  };
+
   const close = () => {
     setRefunding(null);
     setAmount('');
@@ -56,7 +65,7 @@ export default function RefundsTab() {
 
   const confirm = async () => {
     const partial = amount.trim() === '' ? null : Number(amount);
-    if (partial !== null && (!Number.isFinite(partial) || partial <= 0 || partial > refunding.amount)) {
+    if (partial !== null && (!Number.isFinite(partial) || partial <= 0 || partial > refunding.refundMax)) {
       setDialogError(t('admin.finance.refund.amountInvalid'));
       return;
     }
@@ -73,7 +82,7 @@ export default function RefundsTab() {
       return;
     }
     const res = await AdminFinanceService.refundSessionPayment({
-      paymentId: refunding.paymentId,
+      ...(refunding.packageId ? { packageId: refunding.packageId } : { paymentId: refunding.paymentId }),
       ...(partial !== null ? { amount: partial } : {}),
       reason: reason.trim(),
       accountId: built.transfer.accountId,
@@ -91,19 +100,21 @@ export default function RefundsTab() {
 
   // What comes off the profit when this refund is recorded: the 4x1000 of the
   // outgoing transfer and the Wompi fee (never recovered), unless the session
-  // was canceled under a rule: then its fee already came off that day.
+  // was canceled under a rule or the package was closed: then it already came off that day.
   const refundCost = (r) => {
     const refunded = amount.trim() === '' ? r.refundDue : Number(amount) || 0;
     const gmf = Math.round(refunded * data.gmfRate);
-    const wompi = r.session?.cancellationRule ? 0 : r.wompiFee ?? 0;
+    const wompi = r.packageId || r.session?.cancellationRule ? 0 : r.wompiFee ?? 0;
     return { wompi, gmf, total: wompi + gmf };
   };
 
   const sessionCell = (r) => (
     <td className={`${TD} ${INK}`}>
-      <div>{r.session?.course?.name}</div>
+      <div>{(r.package ?? r.session)?.course?.name}</div>
       <div className={`text-xs ${MUTED}`}>
-        {formatDate(r.session?.startTimestamp, { day: 'numeric', month: 'short', year: 'numeric' })}
+        {r.package
+          ? t('admin.finance.refunds.packageRow', { hours: r.package.hours, unused: r.package.unusedHours, date: formatDate(r.chargedAt, SHORT_DATE) })
+          : formatDate(r.session?.startTimestamp, SHORT_DATE)}
         {' · '}{r.tutor?.name}
       </div>
     </td>
@@ -156,14 +167,21 @@ export default function RefundsTab() {
               </thead>
               <tbody>
                 {data.pending.map((r) => (
-                  <tr key={r.paymentId} className={TR}>
+                  <tr key={r.packageId ?? r.paymentId} className={TR}>
                     {sessionCell(r)}
                     <td className={`${TD} ${INK}`}>
                       <div>{r.student?.name}</div>
                       <div className={`text-xs ${MUTED}`}>{r.student?.email}</div>
+                      {r.package && (
+                        <div className={`text-xs ${MUTED}`}>
+                          {r.package.refundMethod
+                            ? `${t(`packages.refund.${r.package.refundMethod}`)}: ${r.package.refundMethodDetails}`
+                            : t('admin.finance.refunds.packageNoMethod')}
+                        </div>
+                      )}
                     </td>
                     <td className={TD}>
-                      <span className={`${CHIP} ${TONE.warning}`}>{r.session?.status}</span>
+                      <span className={`${CHIP} ${TONE.warning}`}>{r.package ? t('admin.finance.refunds.packageClosed') : r.session?.status}</span>
                       {r.tutorAlreadyPaid && <p className={`${HINT} mt-1`}>{t('admin.finance.refunds.tutorAlreadyPaid')}</p>}
                     </td>
                     <td className={`${TD} text-right whitespace-nowrap font-semibold ${INK}`}>{money(r.amount)}</td>
@@ -174,7 +192,7 @@ export default function RefundsTab() {
                       )}
                     </td>
                     <td className={TD}>
-                      <Button size="sm" variant="outline" onClick={() => setRefunding(r)}>{t('admin.finance.refunds.refund')}</Button>
+                      <Button size="sm" variant="outline" onClick={() => open(r)}>{t('admin.finance.refunds.refund')}</Button>
                       {r.viaWompi && (
                         <p className={`${HINT} mt-1 whitespace-nowrap`}>
                           {t('admin.finance.refunds.wompiLost', { amount: money(r.wompiFee) })}
@@ -206,11 +224,11 @@ export default function RefundsTab() {
               </thead>
               <tbody>
                 {data.refunded.map((r) => (
-                  <tr key={r.paymentId} className={TR}>
+                  <tr key={r.packageId ?? r.paymentId} className={TR}>
                     {sessionCell(r)}
                     <td className={`${TD} text-xs ${MUTED}`}>{r.refundReason || '—'}</td>
                     <td className={`${TD} whitespace-nowrap text-xs ${MUTED}`}>
-                      {r.refundedAt ? formatDate(r.refundedAt, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                      {r.refundedAt ? formatDate(r.refundedAt, SHORT_DATE) : '—'}
                     </td>
                     <td className={`${TD} text-right whitespace-nowrap font-semibold ${INK}`}>
                       {money(r.refundAmount ?? r.amount)}

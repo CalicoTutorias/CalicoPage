@@ -194,7 +194,7 @@ describe('how the student paid', () => {
 
     const digest = (await aggregatePendingByTutor()).find((g) => g.tutor.id === ctx.tutor.id);
 
-    expect(digest.typeCounts).toEqual({ wompi: 1, manual: 1, courtesy: 1 });
+    expect(digest.typeCounts).toEqual({ wompi: 1, manual: 1, package: 0, courtesy: 1 });
     expect(digest.wompiCount).toBe(1);
     expect(digest.wompiGross).toBe(50000);
     expect(digest.totalTutorBase).toBe(150000);

@@ -14,6 +14,7 @@ import { listPendingPenalties, settlePenalties } from './no-show-penalty.service
 import * as s3 from '../s3';
 import { isFinanceProofKey } from '@/shared/finance/finance-proof';
 import { tutorOwedFor, aggregateFinancialsFromTotals, paymentBreakdown } from '@/shared/payments/fees';
+import { packageWompiFee } from '@/shared/payments/prepaid-package';
 import { paymentTypeOf } from '../payments/payment-type';
 
 const { ADMIN_ACTIONS } = auditService;
@@ -130,7 +131,7 @@ export async function listPayoutPayments(opts) {
   return {
     total,
     items: items.map((p) => {
-      const b = paymentBreakdown({ ...p, viaWompi: Boolean(p.wompiId) });
+      const b = paymentBreakdown({ ...p, viaWompi: Boolean(p.wompiId), wompiFee: packageWompiFee(p) });
       return {
         id:                p.id,
         gross:             b.amount,

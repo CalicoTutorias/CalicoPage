@@ -26,7 +26,7 @@
 
 import { tutorPayoutAmount, wompiFee } from './fees';
 import { MINUTES_PER_HOUR, isValidPackageHours, packagePricing, tierForHours } from './package-math';
-import { CANCELLATION_RULES, cancellationSplit } from '../sessions/cancellation';
+import { CANCELLATION_RULES, cancellationSplit, paidFromPackage } from '../sessions/cancellation';
 import { SESSION_DURATIONS, minutesBetween } from '../sessions/session-duration';
 import { semesterOf, semesterRange } from '../tutors/follow-up';
 
@@ -51,8 +51,8 @@ export const isPrepaid = (pkg) => pkg?.paidAt != null;
 
 /**
  * Si ya se pueden comprar paquetes en la página. Mientras no, la página los
- * muestra y el botón va a WhatsApp. Solo la simulación lo prende, hasta que
- * Dinero cuente bien la compra (plan F5-B, B6). Next escribe el valor al compilar.
+ * muestra y el botón va a WhatsApp. Solo la simulación lo prende, hasta
+ * que esté el panel del admin (plan F5-B, B7). Next escribe el valor al compilar.
  */
 export const isPurchaseOpen = () => process.env.NEXT_PUBLIC_PREPAID_PACKAGES === 'true';
 
@@ -158,6 +158,50 @@ export function prepaidWompiShare(amount, packageAmount) {
   const total = Number(packageAmount);
   if (!(total > 0)) return 0;
   return (wompiFee(total) * Number(amount)) / total;
+}
+
+/**
+ * Comisión de Wompi de un pago cubierto por un paquete (`package: { paidAt, amount }`):
+ * su parte de la de la compra. `undefined` en los demás: la suya propia (fees.js).
+ */
+export const packageWompiFee = (payment) => (
+  paidFromPackage(payment) ? prepaidWompiShare(payment.amount, payment.package.amount) : undefined
+);
+
+/** Si la tutoría ya se dictó o se perdió: su plata ya cuenta en la ganancia. */
+function isGiven(session, now) {
+  if (!usesPackageHours(session)) return false;
+  if (session.status !== 'Accepted') return session.status !== 'Pending';
+  return new Date(session.endTimestamp) < now;
+}
+
+/**
+ * Lo cobrado y sin dictar de un paquete abierto. `tutorAmount` es lo que se le
+ * deberá al tutor por las horas que faltan por AGENDAR; lo de las ya agendadas
+ * está guardado en sus pagos.
+ */
+export function prepaidNotGiven(pkg, payments = [], now = new Date()) {
+  const given = prepaidBalance(pkg, payments.filter((p) => isGiven(p.session, now)));
+  const { remainingMinutes } = prepaidBalance(pkg, payments);
+  return {
+    amount: given.remainingAmount,
+    minutes: given.remainingMinutes,
+    tutorAmount: prepaidSessionPricing(pkg, payments, remainingMinutes)?.tutorPayoutAmount ?? 0,
+  };
+}
+
+/**
+ * La plata de las horas sin usar de un paquete cerrado: `unused` se reparte
+ * entre lo devuelto (o por devolver) y lo que queda para Calico, que paga la
+ * parte de la comisión de Wompi. Una tutoría cancelada DESPUÉS del cierre no
+ * cuenta aquí: su plata se devuelve por su propio pago (`refundStatus`).
+ */
+export function prepaidClosing({ amount, refundAmount }, payments = []) {
+  const spent = payments
+    .filter((p) => usesPackageHours(p.session) || p.refundStatus !== 'None')
+    .reduce((acc, p) => acc + Number(p.amount), 0);
+  const unused = Math.max(0, Number(amount) - spent);
+  return { unused, kept: unused - Number(refundAmount ?? 0), wompiFee: prepaidWompiShare(unused, amount) };
 }
 
 /**

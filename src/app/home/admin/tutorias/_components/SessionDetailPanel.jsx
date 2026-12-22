@@ -118,7 +118,7 @@ function PaymentBreakdown({ payment: p, hours, group }) {
       )}
       <MoneyRow
         strong
-        label={t(p.viaWompi ? `${NS}.money.chargedWompi` : `${NS}.money.chargedManual`)}
+        label={t(`${NS}.money.${p.prepaid ? 'chargedPackage' : p.viaWompi ? 'chargedWompi' : 'chargedManual'}`)}
         hint={t(`admin.sessions.payment.${p.status}`)}
         value={cop(p.amount)}
       />
@@ -128,7 +128,9 @@ function PaymentBreakdown({ payment: p, hours, group }) {
         hint={t(`${NS}.money.tutorPayout.${p.tutorPayoutStatus}`)}
         value={cop(p.tutorOwed)}
       />
-      {p.viaWompi && <MoneyRow label={t(`${NS}.money.wompi`)} value={cop(p.wompiFee)} />}
+      {(p.viaWompi || p.prepaid) && (
+        <MoneyRow label={t(p.prepaid ? `${NS}.money.wompiPackage` : `${NS}.money.wompi`)} value={cop(p.wompiFee)} />
+      )}
       <MoneyRow strong label={t(`${NS}.money.calico`)} value={cop(p.calicoNet)} />
     </div>
   );

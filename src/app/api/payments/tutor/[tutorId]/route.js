@@ -14,7 +14,7 @@ import prisma from '@/lib/prisma';
 import { paymentBreakdown } from '@/shared/payments/fees';
 import { studentDidNotShow } from '@/shared/sessions/no-show';
 import { settlePenalties } from '@/lib/services/no-show-penalty.service';
-import { CANCELLATION_RULES } from '@/shared/sessions/cancellation';
+import { CANCELLATION_RULES, paidFromPackage } from '@/shared/sessions/cancellation';
 import { tutorPayoutStateOf } from '@/lib/payments/tutor-payout-state';
 
 export async function GET(request) {
@@ -45,6 +45,7 @@ export async function GET(request) {
         },
         noShowPenalty: { select: { id: true } },
         coupon: { select: { code: true } },
+        package: { select: { paidAt: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -76,6 +77,8 @@ export async function GET(request) {
         couponCode: p.coupon?.code ?? null,
         discountAbsorber: breakdown.discountAbsorber,
         fromPackage: Boolean(p.packageId),
+        // An hour of a prepaid package that was lost is paid to the tutor in full.
+        prepaidHour: paidFromPackage(p),
         status: p.status ?? 'pending',
         pagado: p.status === 'paid',
         tutorPayoutStatus: p.tutorPayoutStatus,

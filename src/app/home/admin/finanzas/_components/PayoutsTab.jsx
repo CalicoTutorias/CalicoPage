@@ -21,7 +21,7 @@ import { MAX_PROOF_FILE_SIZE, PROOF_ACCEPT, PROOF_TYPES } from '@/shared/payment
 import { errorKey } from '../../tutorias/_components/errors';
 
 const TABS = ['byTutor', 'events', 'flat'];
-const TYPE_TONE = { wompi: TONE.info, manual: TONE.warning, courtesy: TONE.neutral };
+const TYPE_TONE = { wompi: TONE.info, manual: TONE.warning, package: TONE.info, courtesy: TONE.neutral };
 
 // ─── Tutors who did not show up ─────────────────────────────────────────
 

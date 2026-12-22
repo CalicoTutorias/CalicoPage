@@ -11,9 +11,10 @@ Responde tres preguntas que el dashboard no respondía: **cuánta plata tiene Ca
 | Movimiento | Plata real que entra (`IN`) o sale (`OUT`) de una cuenta (`ledger_entries`). Solo se agrega: un trigger rechaza `UPDATE`/`DELETE`; se corrige con un `REVERSAL`. |
 | Caja | Saldo inicial + entradas − salidas, por cuenta. |
 | Por pagar | Lo devengado a tutores (sesiones ya ocurridas + repasos realizados) − lo transferido. |
-| Comprometido | Lo que les toca a los tutores de tutorías pagadas que aún no ocurren (`tutor_payout_amount`) + devoluciones pendientes de tutorías y repasos. |
+| Comprometido | Lo que les toca a los tutores de tutorías pagadas que aún no ocurren (`tutor_payout_amount`), lo que les tocará por las horas de paquetes sin agendar + devoluciones pendientes de tutorías, paquetes y repasos. |
+| Cobrado y sin dictar | Horas de paquetes prepagados abiertos que faltan por dictar (`owed.packages`): ya están en la caja y todavía no son ganancia. |
 | Disponible | Caja − por pagar − comprometido. |
-| Ganancia | Sesiones y repasos **cuando ocurren** (`fees.js`, `event-earnings.js`) + lo que queda de tutorías canceladas − 4x1000 − gastos + otros ingresos ± ajustes. |
+| Ganancia | Sesiones y repasos **cuando ocurren** (`fees.js`, `event-earnings.js`) + lo que queda de tutorías canceladas y de paquetes cerrados − 4x1000 − gastos + otros ingresos ± ajustes. |
 
 ## Movimientos automáticos (proyectados)
 
@@ -23,7 +24,9 @@ Responde tres preguntas que el dashboard no respondía: **cuánta plata tiene Ca
 | --- | --- |
 | `payments` pagado por Wompi | `SESSION_CHARGE` (IN, Wompi) + `WOMPI_FEE` (OUT, estimado) |
 | `payments` manual pagado (comprobante) | `SESSION_CHARGE` (IN, cuenta de cobros manuales) |
-| `payments.tutor_payout_status = paid` | `TUTOR_PAYOUT` (OUT, 85 % de `tutor_payout_base`, cuenta usada) |
+| `session_packages` prepagado (`paid_at`) | `SESSION_CHARGE` + `WOMPI_FEE` por la compra completa, el día de la compra; `REFUND` si se devolvió |
+| `payments` de una tutoría de un paquete prepagado | Ningún cobro (ya entró con la compra); sí el `TUTOR_PAYOUT` |
+| `payments.tutor_payout_status = paid` | `TUTOR_PAYOUT` (OUT, lo guardado en `tutor_payout_amount`, cuenta usada) |
 | `payments.refund_status = Refunded` | `REFUND` (OUT, total o parcial) |
 | `event_payments` | `EVENT_CHARGE` + `WOMPI_FEE`; `REFUND` si se devolvió |
 | Inscripción confirmada de repaso manual | `EVENT_CHARGE` (IN, cuenta de cobros manuales) |
@@ -42,6 +45,19 @@ Solo entran hechos con fecha ≥ corte. Los cursos de prueba (`TEST123`) entran 
 - **Anteriores** (sin regla): solo restan la comisión de Wompi, el día en que se registra la devolución.
 - `payments.refund_amount` guarda lo que hay que devolver desde que se cancela (`refund_status = Pending`). `session-refunds` lo usa cuando no se escribe otro monto, y entrega `refundDue` y `refundPercent`.
 - Aparecen en Dinero; Métricas sigue contando solo tutorías dictadas.
+
+## Paquetes prepagados
+
+Un paquete se cobra una vez y se gana hora por hora (`src/shared/payments/prepaid-package.js`):
+
+- **Caja**: la compra y su comisión de Wompi entran una sola vez, el día de la compra.
+- **Ganancia**: cada hora dictada (o perdida por cancelar tarde o no llegar) cuenta ese día, con su parte de la comisión de la compra (`packageWompiFee`). Ejemplo, 8 h por 306.000: cada hora deja 38.250 − 30.600 del tutor − 1.310 de Wompi = 6.340.
+- **Tutoría cancelada cuyas horas vuelven**: no cuenta en nada ni aparece en Devoluciones (`package.paid_at` con `refund_status = None`).
+- **Al cerrarse** (vencido o devuelto): lo que nadie usó, menos lo que se devuelve, es de Calico **ese día**, y paga su parte de Wompi (`profit.packages`, `prepaidClosing`). Registrar después la devolución solo resta su 4x1000.
+- **Devolución**: `session_packages.refund_status = Pending` sale en Devoluciones, con la llave o el Nequi del estudiante. Se registra con `POST session-refunds { packageId }`; nunca más que las horas sin usar.
+- Siempre cuadra: cobrado = dictado + perdido + sin dictar + sin usar de los cerrados.
+- Métricas cuenta las horas dictadas con su parte de Wompi (`WOMPI_GROSS` y `WOMPI_COUNT` en `metrics-exclusions.js`), no los cierres.
+- Un paquete manual (`paid_at` NULL) no usa nada de esto: cada tutoría es su propio cobro.
 
 ## Comprobantes
 
@@ -65,7 +81,7 @@ Es exactamente el "Total a transferir" de Pagos a tutores: tutorías (`payouts.s
 
 ## API (admin)
 
-`/api/admin/finance/{settings, accounts[/:id], categories[/:id], summary, entries[/:id/reverse | /:id/proof], proofs/presigned-url, session-refunds}`. Cambios en rutas existentes: `payouts/*/mark-paid` y `bulk-mark-paid` aceptan `accountId`, `paidAt`, `proofS3Key`; `events/:id/tutor-payouts` acepta `accountId`, `proofS3Key`; `events/:id/payments/:paymentId/refunded` acepta `amount` (parcial), `accountId`, `refundedAt`, `proofS3Key`.
+`/api/admin/finance/{settings, accounts[/:id], categories[/:id], summary, entries[/:id/reverse | /:id/proof], proofs/presigned-url, session-refunds}`. `POST session-refunds` recibe exactamente uno de `paymentId` o `packageId`. Cambios en rutas existentes: `payouts/*/mark-paid` y `bulk-mark-paid` aceptan `accountId`, `paidAt`, `proofS3Key`; `events/:id/tutor-payouts` acepta `accountId`, `proofS3Key`; `events/:id/payments/:paymentId/refunded` acepta `amount` (parcial), `accountId`, `refundedAt`, `proofS3Key`.
 
 ## Arranque
 

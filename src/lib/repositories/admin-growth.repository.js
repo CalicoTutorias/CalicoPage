@@ -26,7 +26,7 @@
  */
 
 import prisma from '../prisma';
-import { countedSession, heldSession } from './metrics-exclusions';
+import { PREPAID_JOIN, WOMPI_COUNT, WOMPI_GROSS, countedSession, heldSession } from './metrics-exclusions';
 
 const toNumber = (v) => (v == null ? 0 : Number(v));
 const toNullableNumber = (v) => (v == null ? null : Number(v));
@@ -210,12 +210,16 @@ export async function courseProfitability({ days = 90 } = {}) {
       COALESCE(SUM(p.tutor_payout_base - p.amount), 0)::float8 AS discount_calico,
       COUNT(DISTINCT s.id)::int                               AS sessions,
       -- Only real Wompi charges carry the gateway fee (manual sessions don't).
-      COALESCE(SUM(p.amount) FILTER (WHERE p.wompi_id IS NOT NULL AND p.amount > 0), 0)::float8 AS wompi_gross,
-      COUNT(*) FILTER (WHERE p.wompi_id IS NOT NULL AND p.amount > 0)::int                       AS wompi_count
+      COALESCE(${WOMPI_GROSS}, 0)::float8                     AS wompi_gross,
+      COALESCE(${WOMPI_COUNT}, 0)::float8                     AS wompi_count
     FROM payments p
     JOIN sessions s ON s.id = p.session_id
     JOIN courses  c ON c.id = s.course_id
+    ${PREPAID_JOIN}
     WHERE p.status = 'paid'
+      -- Canceled in time: the hours went back to the prepaid package, nothing was paid.
+      AND NOT (pk.id IS NOT NULL AND s.status IN ('Canceled', 'Rejected')
+        AND s.cancellation_rule IS DISTINCT FROM 'Late' AND p.refund_status = 'None')
       AND p.created_at >= NOW() - (${days}::int * INTERVAL '1 day')
       AND ${countedSession('s')}
     GROUP BY c.id, c.code, c.name, c.base_price

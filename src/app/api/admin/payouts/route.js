@@ -10,7 +10,7 @@
  * `flat` → one page of payments with per-row owed/net, how the student paid
  * (`paymentType`) and whether the tutor was paid (`tutorPayoutStatus`):
  *   ?payout=pending|paid|all  (default pending)
- *   ?type=all|wompi|manual    (default all)
+ *   ?type=all|wompi|manual|package (default all)
  *   ?limit=&offset=
  *
  * Auth: admin user.
@@ -25,7 +25,7 @@ import * as payoutsService from '@/lib/services/payouts.service';
 
 const flatQuerySchema = z.object({
   payout: z.enum(['pending', 'paid', 'all']).catch('pending'),
-  type: z.enum(['all', 'wompi', 'manual']).catch('all'),
+  type: z.enum(['all', 'wompi', 'manual', 'package']).catch('all'),
   limit: z.coerce.number().int().min(1).max(100).catch(25),
   offset: z.coerce.number().int().min(0).catch(0),
 });

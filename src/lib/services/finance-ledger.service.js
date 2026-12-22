@@ -25,7 +25,9 @@ import * as auditService from './admin-audit.service';
 import { eventFinance, invalidateAllMetrics } from './admin-metrics.service';
 import { listEventPayouts, listPendingPayoutsByTutor } from './payouts.service';
 import { aggregateFinancials, tutorOwedFor, wompiFee } from '@/shared/payments/fees';
-import { refundPercentOf } from '@/shared/sessions/cancellation';
+import { MINUTES_PER_HOUR } from '@/shared/payments/package-math';
+import { prepaidClosing } from '@/shared/payments/prepaid-package';
+import { paidFromPackage, refundPercentOf } from '@/shared/sessions/cancellation';
 import {
   ENTRY_TYPES,
   MANUAL_ENTRY_KINDS,
@@ -37,6 +39,7 @@ import {
   ledgerProfitItems,
   manualEventChargeEntries,
   money,
+  packagePaymentEntries,
   reversalOf,
   sessionPaymentEntries,
   withGmf,
@@ -60,6 +63,7 @@ export const FINANCE_ACTIONS = Object.freeze({
   ENTRY_CREATE: 'FINANCE_ENTRY_CREATE',
   ENTRY_REVERSE: 'FINANCE_ENTRY_REVERSE',
   SESSION_REFUND: 'FINANCE_SESSION_REFUND',
+  PACKAGE_REFUND: 'FINANCE_PACKAGE_REFUND',
 });
 
 const PROOF_UPLOAD_URL_EXPIRY = 10 * 60;
@@ -221,8 +225,9 @@ export async function syncLedger({ now = new Date() } = {}) {
   if (!config.configured) return 0;
   const ctx = { cutoff: config.cutoff, accounts: config.accounts };
 
-  const [sessions, eventPayments, manualEvents, eventPayouts] = await Promise.all([
+  const [sessions, packages, eventPayments, manualEvents, eventPayouts] = await Promise.all([
     repo.sessionPaymentSources(config.cutoff),
+    repo.packagePaymentSources(config.cutoff),
     repo.eventPaymentSources(config.cutoff),
     repo.manualEventChargeSources(config.cutoff),
     repo.eventTutorPayoutSources(config.cutoff),
@@ -230,6 +235,7 @@ export async function syncLedger({ now = new Date() } = {}) {
 
   const projected = withGmf([
     ...sessions.flatMap((r) => sessionPaymentEntries(r, ctx)),
+    ...packages.flatMap((r) => packagePaymentEntries(r, ctx)),
     ...eventPayments.flatMap((r) => eventPaymentEntries(r, ctx)),
     ...manualEvents.flatMap((r) => manualEventChargeEntries(r, ctx)),
     ...eventPayouts.flatMap((r) => eventTutorPayoutEntries(r, ctx)),
@@ -485,11 +491,13 @@ export async function getSummary({ from, to, now = new Date() } = {}) {
   const clampFrom = (d) => (d < config.cutoff ? config.cutoff : d);
 
   // "Por pagar" is exactly what the Pagos a tutores page says is left to transfer.
-  const [sums, shares, eventRefunds, sessionRefunds, sessionPayouts, eventPayouts] = await Promise.all([
+  const [sums, shares, notGiven, eventRefunds, sessionRefunds, packageRefunds, sessionPayouts, eventPayouts] = await Promise.all([
     repo.sumsByAccount(),
     repo.pendingTutorShares(now),
+    repo.packagesNotGiven(now),
     repo.pendingEventRefunds(),
     repo.pendingSessionRefunds(),
+    repo.pendingPackageRefunds(),
     listPendingPayoutsByTutor(),
     listEventPayouts(),
   ]);
@@ -513,9 +521,19 @@ export async function getSummary({ from, to, now = new Date() } = {}) {
   ]);
   const eventsOwed = money(eventPayouts.totalOwed);
 
-  const pendingRefunds = money(eventRefunds + sessionRefunds);
+  // Prepaid packages: charged already, given later. What the tutors will earn
+  // for the booked hours is in `sessionsUpcoming`; the rest is reserved here.
+  const sumOf = (key) => notGiven.reduce((acc, p) => acc + p[key], 0);
+  const packages = {
+    count: notGiven.length,
+    hours: sumOf('minutes') / MINUTES_PER_HOUR,
+    amount: money(sumOf('amount')),
+    tutors: money(sumOf('tutorAmount')),
+  };
+
+  const pendingRefunds = money(eventRefunds + sessionRefunds + packageRefunds);
   const owedToTutors = money(sessionsOwed + eventsOwed);
-  const committed = money(owedToTutors + sessionsUpcoming + pendingRefunds);
+  const committed = money(owedToTutors + sessionsUpcoming + packages.tutors + pendingRefunds);
 
   return {
     cutoffDate: config.cutoff,
@@ -526,6 +544,7 @@ export async function getSummary({ from, to, now = new Date() } = {}) {
       events: eventsOwed,
       total: owedToTutors,
       upcomingSessions: sessionsUpcoming,
+      packages,
       pendingRefunds,
     },
     available: money(cash - committed),
@@ -541,12 +560,13 @@ const stripInternal = ({ eventsTutorsOwed, ...rest }) => rest;
  * other income, adjustments).
  */
 async function profitOf({ from, to, now }) {
-  const [sessionRows, events, ledgerRows, oldCanceledCharges, canceledRows] = await Promise.all([
+  const [sessionRows, events, ledgerRows, oldCanceledCharges, canceledRows, closedPackages] = await Promise.all([
     repo.heldSessionPayments({ from, to }),
     eventFinance({ from, to, now }),
     repo.profitEntries({ from, to }),
     repo.refundedCanceledWompiCharges({ from, to }),
     repo.canceledSessionPayments({ from, to }),
+    repo.closedPackages({ from, to }),
   ]);
 
   const sessions = aggregateFinancials(sessionRows);
@@ -554,12 +574,17 @@ async function profitOf({ from, to, now }) {
   // Wompi fee of canceled sessions: lost, never recovered. Those canceled under
   // the 2027-1 rule count the day they were canceled, with what Calico keeps
   // of them (charged − refund − the tutor's part); the older ones, when refunded.
-  const canceledCharges = [
-    ...oldCanceledCharges,
-    ...canceledRows.filter((r) => r.viaWompi && r.amount > 0).map((r) => r.amount),
-  ];
+  // An hour of a prepaid package brings its part of the fee of the purchase.
+  const canceledFees = [
+    ...oldCanceledCharges.map((amount) => wompiFee(amount)),
+    ...canceledRows.map((r) => r.wompiFee ?? (r.viaWompi ? wompiFee(r.amount) : 0)),
+  ].filter((fee) => fee > 0);
   const canceledKept = money(canceledRows.reduce((acc, r) => acc + r.amount - r.refund - r.tutor, 0));
-  const canceledWompiFees = money(canceledCharges.reduce((acc, amount) => acc + wompiFee(amount), 0));
+  const canceledWompiFees = money(canceledFees.reduce((acc, fee) => acc + fee, 0));
+  // Hours of a package nobody used: Calico's the day it is closed, minus what goes back.
+  const packagesKept = money(closedPackages.reduce((acc, c) => acc + c.kept, 0));
+  const packagesFees = money(closedPackages.reduce((acc, c) => acc + c.wompiFee, 0));
+  const packagesNet = money(packagesKept - packagesFees);
   const ledger = ledgerProfitItems(ledgerRows);
 
   const byCategory = expensesByCategory(ledgerRows).map((c) => ({ ...c, name: c.name ?? 'Sin categoría' }));
@@ -576,10 +601,11 @@ async function profitOf({ from, to, now }) {
       wompiFees: money(sessions.wompiFeeTotal),
       refunds: sessionRefunds,
       canceledWompiFees,
-      canceledCount: canceledCharges.length,
+      canceledCount: canceledFees.length,
       canceledKept,
       net: sessionsNet,
     },
+    packages: { closed: closedPackages.length, kept: packagesKept, wompiFees: packagesFees, net: packagesNet },
     events: {
       count: events.earnings.events,
       collected: money(events.earnings.collected),
@@ -592,62 +618,92 @@ async function profitOf({ from, to, now }) {
     expensesByCategory: byCategory,
     otherIncome: ledger.otherIncome,
     adjustments: ledger.adjustments,
-    total: money(sessionsNet + eventsNet + ledger.total),
+    total: money(sessionsNet + packagesNet + eventsNet + ledger.total),
     eventsTutorsOwed: events.tutorsOwed,
   };
 }
 
 // ─── Session refunds ─────────────────────────────────────────────────────
 
-/**
- * Refund (all or part of) what a student paid for a tutoring session. The
- * Wompi fee is not recovered. The money leaves `accountId` with its proof;
- * the ledger projects the REFUND (and its 4x1000) from the payment row.
- */
-export async function refundSessionPayment({ adminId, paymentId, amount, accountId, refundedAt, reason, proofS3Key, request }) {
-  const payment = await repo.findPaymentForRefund(paymentId);
-  if (!payment) throw new FinanceError('Pago no encontrado', 'NOT_FOUND');
-  if (payment.status !== 'paid') throw new FinanceError('Solo se devuelve un pago cobrado', 'INVALID_STATE');
-  if (payment.refundStatus === 'Refunded') throw new FinanceError('Este pago ya fue devuelto', 'INVALID_STATE');
-
-  const charged = Number(payment.amount);
-  // Without an amount: what the cancellation rule left to give back.
-  const due = payment.refundAmount == null ? charged : Number(payment.refundAmount);
+/** Amount, reason and transfer of a refund; without an amount, what the rules left to give back. */
+async function readRefund({ amount, reason, accountId, refundedAt, proofS3Key, adminId }, { due, max }) {
   const value = amount == null ? due : parseAmount(amount);
-  if (value > charged) throw invalid('No se puede devolver más de lo cobrado', 'amount', 'AMOUNT_OVER_CHARGE');
+  if (value > max) throw invalid('No se puede devolver más de lo cobrado', 'amount', 'AMOUNT_OVER_CHARGE');
   const text = typeof reason === 'string' ? reason.trim().slice(0, 500) : '';
   if (!text) throw invalid('Indica el motivo de la devolución', 'reason', 'REASON_REQUIRED');
-
   const transfer = await resolveTransfer({ accountId, paidAt: refundedAt, proofS3Key });
-  const changed = await repo.markSessionPaymentRefunded(paymentId, {
+  return {
     refundAmount: value,
     refundReason: text,
     refundedAt: transfer.paidAt,
     refundedById: adminId,
     refundAccountId: transfer.accountId,
     refundProofS3Key: transfer.proofS3Key,
-  });
-  if (!changed) throw new FinanceError('Este pago ya fue devuelto', 'INVALID_STATE');
+  };
+}
 
+/**
+ * Refund (all or part of) what a student paid for a tutoring session. The
+ * Wompi fee is not recovered. The money leaves `accountId` with its proof;
+ * the ledger projects the REFUND (and its 4x1000) from the payment row.
+ */
+export async function refundSessionPayment({ adminId, paymentId, request, ...input }) {
+  const payment = await repo.findPaymentForRefund(paymentId);
+  if (!payment) throw new FinanceError('Pago no encontrado', 'NOT_FOUND');
+  if (payment.status !== 'paid') throw new FinanceError('Solo se devuelve un pago cobrado', 'INVALID_STATE');
+  if (payment.refundStatus === 'Refunded') throw new FinanceError('Este pago ya fue devuelto', 'INVALID_STATE');
+  if (paidFromPackage(payment) && payment.refundStatus === 'None') {
+    throw new FinanceError('Esta tutoría se pagó con un paquete: la plata se devuelve desde el paquete', 'INVALID_STATE');
+  }
+
+  const charged = Number(payment.amount);
+  const due = payment.refundAmount == null ? charged : Number(payment.refundAmount);
+  const refund = await readRefund({ ...input, adminId }, { due, max: charged });
+  if (!(await repo.markSessionPaymentRefunded(paymentId, refund))) throw new FinanceError('Este pago ya fue devuelto', 'INVALID_STATE');
+
+  const { refundAmount, refundReason: reason, refundAccountId: accountId } = refund;
+  const tutorAlreadyPaid = payment.tutorPayoutStatus === 'paid';
   await auditService.logAction({
     adminId,
     action: FINANCE_ACTIONS.SESSION_REFUND,
     targetType: 'Payment',
     targetId: paymentId,
-    payload: {
-      amount: value, due, charged, reason: text, accountId: transfer.accountId,
-      tutorAlreadyPaid: payment.tutorPayoutStatus === 'paid',
-    },
+    payload: { amount: refundAmount, due, charged, reason, accountId, tutorAlreadyPaid },
     request,
   });
-  return { paymentId, refundAmount: value, tutorAlreadyPaid: payment.tutorPayoutStatus === 'paid' };
+  return { paymentId, refundAmount, tutorAlreadyPaid };
 }
 
+/**
+ * Records that the refund of a closed prepaid package was sent. At most, the
+ * money of its unused hours: the rest already paid for sessions.
+ */
+export async function refundPackagePayment({ adminId, packageId, request, ...input }) {
+  const pkg = await repo.findPackageForRefund(packageId);
+  if (!pkg) throw new FinanceError('Paquete no encontrado', 'NOT_FOUND');
+  if (pkg.refundStatus !== 'Pending') throw new FinanceError('Este paquete no tiene una devolución pendiente', 'INVALID_STATE');
+
+  const due = Number(pkg.refundAmount);
+  const refund = await readRefund({ ...input, adminId }, { due, max: prepaidClosing(pkg, pkg.payments).unused });
+  if (!(await repo.markPackageRefunded(packageId, refund))) throw new FinanceError('Este paquete ya fue devuelto', 'INVALID_STATE');
+
+  const { refundAmount, refundReason: reason, refundAccountId: accountId } = refund;
+  await auditService.logAction({
+    adminId,
+    action: FINANCE_ACTIONS.PACKAGE_REFUND,
+    targetType: 'SessionPackage',
+    targetId: packageId,
+    payload: { amount: refundAmount, due, charged: Number(pkg.amount), reason, accountId },
+    request,
+  });
+  return { packageId, refundAmount, tutorAlreadyPaid: false };
+}
 
 function serializeRefundRow(p) {
   return {
     paymentId: p.id,
     amount: Number(p.amount),
+    refundMax: Number(p.amount),
     viaWompi: p.wompiId != null,
     // What Wompi keeps on a refund (Calico loses it).
     wompiFee: p.wompiId != null ? money(wompiFee(p.amount)) : 0,
@@ -666,16 +722,53 @@ function serializeRefundRow(p) {
   };
 }
 
-/** Paid sessions that were canceled / rejected and not refunded, and the refunds made. */
+/** The same row for a prepaid package: `package` instead of `session`. */
+function serializePackageRefundRow(pkg) {
+  const { unused, wompiFee: fee } = prepaidClosing(pkg, pkg.payments);
+  const refundDue = Number(pkg.refundAmount);
+  return {
+    packageId: pkg.id,
+    amount: Number(pkg.amount),
+    refundMax: unused,
+    viaWompi: true,
+    wompiFee: money(fee),
+    chargedAt: pkg.paidAt,
+    refundDue,
+    refundPercent: unused > 0 ? Math.round((refundDue / unused) * 100) : 100,
+    refundStatus: pkg.refundStatus,
+    refundAmount: refundDue,
+    refundReason: pkg.refundReason ?? null,
+    refundedAt: pkg.refundedAt ?? null,
+    tutorAlreadyPaid: false,
+    student: pkg.student,
+    tutor: pkg.tutor,
+    package: {
+      course: pkg.course,
+      hours: pkg.committedMinutes / MINUTES_PER_HOUR,
+      unusedHours: (pkg.committedMinutes - (pkg.usedMinutes ?? 0)) / MINUTES_PER_HOUR,
+      closedAt: pkg.closedAt,
+      // How the student wants it back; null until they say.
+      refundMethod: pkg.refundMethod ?? null,
+      refundMethodDetails: pkg.refundMethodDetails ?? null,
+    },
+  };
+}
+
+/**
+ * Money to give back (sessions canceled or rejected, prepaid packages closed
+ * with unused hours) and the refunds already made.
+ */
 export async function listSessionRefunds() {
-  const [{ pending, refunded }, events, config] = await Promise.all([
+  const [sessions, packages, events, config] = await Promise.all([
     repo.sessionRefundQueue(),
+    repo.packageRefundQueue(),
     repo.pendingEventRefundsByEvent(),
     loadConfig(),
   ]);
   return {
-    pending: pending.map(serializeRefundRow),
-    refunded: refunded.map(serializeRefundRow),
+    pending: [...sessions.pending.map(serializeRefundRow), ...packages.pending.map(serializePackageRefundRow)],
+    refunded: [...sessions.refunded.map(serializeRefundRow), ...packages.refunded.map(serializePackageRefundRow)]
+      .sort((a, b) => new Date(b.refundedAt) - new Date(a.refundedAt)),
     gmfRate: config.gmfRate,
     // Repasos with refunds waiting: listed here so every pending refund is on
     // one screen; each one is recorded in its repaso's Pagos tab.
