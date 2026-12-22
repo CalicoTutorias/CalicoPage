@@ -44,6 +44,9 @@ const TEMPLATE_IDS = {
   // el 2026-12-22. HTML de referencia: docs/emails/tutor-course-recruit.html
   // Si vuelve a null, el envío falla con EMAIL_TEMPLATE_NOT_CONFIGURED (503 en admin).
   TUTOR_COURSE_RECRUIT: 23, // params: TUTOR_NAME, COURSE_NAME, COURSE_CODE, WAITING, REQUEST_LINK, CONTACT_EMAIL
+  // Aviso "te quedan horas de tu paquete y se vencen" (plan F5-B). Mientras sea
+  // null solo sale el aviso en la campana. HTML: docs/emails/package-expiring.html
+  PACKAGE_EXPIRING: null, // params: STUDENT_NAME, HOURS_LEFT, COURSE_NAME, TUTOR_NAME, LAST_DAY, BOOK_LINK, CONTACT_EMAIL
 
   // Invitación a una tutoría grupal. Mientras sea null el correo sale con el
   // HTML de src/lib/emails/session-invitation.js (sin plantilla en Brevo); si
@@ -714,6 +717,24 @@ export async function sendTutorCourseRecruit(tutor, { courseId, courseCode, cour
       COURSE_CODE: courseCode,
       WAITING: String(waiting),
       REQUEST_LINK: `${baseUrl}/tutor/materias?pedir=${encodeURIComponent(courseId)}`,
+      CONTACT_EMAIL: process.env.SUPPORT_EMAIL || 'calico-tutorias@gmail.com',
+    },
+  });
+}
+
+/** @returns {Promise<object|null>} null while its Brevo template does not exist. */
+export async function sendPackageExpiring(student, { hoursLeft, courseName, tutorName, lastDay, bookLink }) {
+  if (!Number.isInteger(TEMPLATE_IDS.PACKAGE_EXPIRING)) return null;
+  return sendBrevoEmail({
+    to: [{ email: student.email, name: student.name || student.email }],
+    templateId: TEMPLATE_IDS.PACKAGE_EXPIRING,
+    params: {
+      STUDENT_NAME: student.name || 'Hola',
+      HOURS_LEFT: String(hoursLeft),
+      COURSE_NAME: courseName,
+      TUTOR_NAME: tutorName,
+      LAST_DAY: new Date(lastDay).toLocaleDateString('es-CO', { dateStyle: 'long', timeZone: 'America/Bogota' }),
+      BOOK_LINK: bookLink,
       CONTACT_EMAIL: process.env.SUPPORT_EMAIL || 'calico-tutorias@gmail.com',
     },
   });

@@ -67,6 +67,15 @@ describe('an open report', () => {
     expect(AdminService.decideNoShow).toHaveBeenCalledWith('ses-1', { outcome: 'studentAbsent', note: 'Hablé con ambos' });
   });
 
+  it('booked on a prepaid package: hours and full pay, no 30 %', () => {
+    const { container } = show({ session: sessionWith({ open: { ...OPEN, fromPackage: true, studentAbsentTutorAmount: 32400 }, decided: [] }) });
+    expect(container).toHaveTextContent(/pierde esas horas de su paquete y el tutor recibe \$\s?32\.400/);
+    expect(container).not.toHaveTextContent('la comisión es 30%');
+    pick('tutorRefund');
+    fireEvent.click(submit());
+    expect(window.confirm.mock.calls[0][0]).toContain('las horas vuelven al paquete');
+  });
+
   it('sends nothing when the admin says no', () => {
     window.confirm.mockReturnValue(false);
     show({ session: sessionWith({ open: OPEN, decided: [] }) });

@@ -13,6 +13,7 @@ import * as userService from './user.service';
 import * as availabilityRepository from '../repositories/availability.repository';
 import * as sessionRepository from '../repositories/session.repository';
 import { buildManualSessionSlots, MANUAL_SLOT_DAYS_AHEAD } from '../availability/manual-session-slots';
+import { acceptsPackages } from '@/shared/payments/package-math';
 import { maxSessionMinutesOf } from '@/shared/sessions/session-duration';
 import { STUDENT_BOOKING_NOTICE_MINUTES } from '@/shared/config/availability';
 
@@ -105,5 +106,8 @@ export async function getCourseAvailability(courseId, { viewerId = null, now = n
     .sort(([a], [b]) => Date.parse(a) - Date.parse(b))
     .map(([startTimestamp, options]) => ({ startTimestamp, options }));
 
-  return { tutors, slots };
+  return {
+    tutors: tutors.map((tutor) => ({ ...tutor, acceptsPackages: acceptsPackages(scheduleByTutor.get(tutor.id)) })),
+    slots,
+  };
 }

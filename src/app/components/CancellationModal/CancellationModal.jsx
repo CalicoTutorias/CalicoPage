@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  CANCELLATION_RULES, cancellationRuleFor, needsRefundMethod, refundPercentOf, sessionRefund,
+  CANCELLATION_RULES, cancellationRuleFor, needsRefundMethod, refundPercentOf, returnsHours, sessionRefund,
 } from "@/shared/sessions/cancellation";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import { useI18n } from "../../../lib/i18n";
@@ -64,6 +64,9 @@ function CancellationDialog({ onClose, session, onCancellationSuccess, currentUs
   const [error, setError] = useState(null);
 
   const charged = chargedOf(session);
+  // Booked on a prepaid package: hours go back to it, not money.
+  const fromPackage = (session.payments ?? []).some(returnsHours);
+  const isLate = refund.rule === CANCELLATION_RULES.LATE;
   const asksMethod = !isTutor && refund.amount > 0;
   const selected = METHODS.find((m) => m.value === method);
   const ready = (refundOnly || reason.trim())
@@ -77,6 +80,7 @@ function CancellationDialog({ onClose, session, onCancellationSuccess, currentUs
       ...(asksMethod ? { refundMethod: method } : {}),
       ...(asksMethod && details.trim() ? { refundMethodDetails: details.trim() } : {}),
       ...(asksMethod && !refundOnly ? { expectedRefund: refund.amount } : {}),
+      ...(fromPackage && !isTutor && !isLate ? { expectHoursReturned: true } : {}),
     });
     setLoading(false);
     if (res.success) {
@@ -90,10 +94,16 @@ function CancellationDialog({ onClose, session, onCancellationSuccess, currentUs
       setError(t(`${NS}.errors.REFUND_CHANGED`, { amount: formatCurrency(res.refund, "COP") }));
       return;
     }
+    if (res.code === "HOURS_NOT_RETURNED") {
+      setRefund({ rule: CANCELLATION_RULES.LATE, amount: 0 });
+      setError(t(`${NS}.errors.HOURS_NOT_RETURNED`));
+      return;
+    }
     setError(t(`${NS}.errors.${ERROR_CODES.includes(res.code) ? res.code : "generic"}`));
   };
 
   const refundText = () => {
+    if (fromPackage) return t(`${NS}.package.${isLate ? "late" : "early"}`);
     if (charged === 0) return t(`${NS}.refund.nothingPaid`);
     const figures = {
       amount: formatCurrency(refund.amount, "COP"),
@@ -184,7 +194,7 @@ function CancellationDialog({ onClose, session, onCancellationSuccess, currentUs
                   </div>
                 )}
 
-                {isTutor && <p className={NOTE}>{t(`${NS}.tutorCancelHint`)}</p>}
+                {isTutor && <p className={NOTE}>{t(`${NS}.${fromPackage ? "package.tutorHint" : "tutorCancelHint"}`)}</p>}
 
                 {asksMethod && (
                   <fieldset className="flex flex-col gap-3">
@@ -254,10 +264,10 @@ function CancellationDialog({ onClose, session, onCancellationSuccess, currentUs
                 <h3 className="text-lg font-semibold text-[var(--calico-ink)]">{t(`${NS}.${refundOnly ? "refundSaved" : "success"}`)}</h3>
                 <p className="text-sm text-[var(--calico-body-muted)]">
                   {isTutor
-                    ? t(`${NS}.tutorSuccessMessage`)
+                    ? t(`${NS}.${fromPackage ? "package.tutorHint" : "tutorSuccessMessage"}`)
                     : refund.amount > 0
                       ? t(`${NS}.successRefund`, { amount: formatCurrency(refund.amount, "COP") })
-                      : t(`${NS}.successNoRefund`)}
+                      : t(`${NS}.${fromPackage ? `package.${isLate ? "lateDone" : "earlyDone"}` : "successNoRefund"}`)}
                 </p>
               </div>
               <Button className="w-full" onClick={onClose}>{t("common.close")}</Button>

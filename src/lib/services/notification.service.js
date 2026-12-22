@@ -116,11 +116,14 @@ export async function notifySessionRejected(session, tutorName) {
 }
 
 /** Other party receives: session was cancelled */
+/** Added to a cancellation or a no-show of a session booked on a prepaid package. */
+const HOURS_RETURNED = ' Las horas volvieron a tu paquete: ya puedes agendar otra.';
+
 /**
  * @param {{ tutorShare?: number }} [options] pesos the tutor gets because the
  *   student canceled at the last hour (0: nothing); only the tutor hears it.
  */
-export async function notifySessionCancelled(session, cancelledByUserId, { tutorShare = 0 } = {}) {
+export async function notifySessionCancelled(session, cancelledByUserId, { tutorShare = 0, hoursReturned = false } = {}) {
   const courseName = session.course?.name || 'Tutoría';
   const promises = [];
 
@@ -155,7 +158,7 @@ export async function notifySessionCancelled(session, cancelledByUserId, { tutor
         notify({
           userId: p.studentId,
           type: 'session_cancelled',
-          message: `${tutorName} canceló la tutoría de ${courseName}.`,
+          message: `${tutorName} canceló la tutoría de ${courseName}.${hoursReturned ? HOURS_RETURNED : ''}`,
           sessionId: session.id,
           metadata: { cancelledBy: 'tutor', tutorName, courseName },
         }),
@@ -172,7 +175,7 @@ export async function notifySessionCancelled(session, cancelledByUserId, { tutor
  * With `requestedBy: 'tutor'` the tutor asked for it (plan F9.1): the students
  * hear that the tutor canceled, the tutor that Calico did it as they asked.
  */
-export async function notifySessionCancelledByCalico(session, { includeTutor = true, requestedBy = 'calico' } = {}) {
+export async function notifySessionCancelledByCalico(session, { includeTutor = true, requestedBy = 'calico', hoursReturned = false } = {}) {
   const courseName = session.course?.name || 'Tutoría';
   const byTutor = requestedBy === 'tutor';
   const tutorName = session.tutor?.name || 'Tu tutor';
@@ -194,9 +197,7 @@ export async function notifySessionCancelledByCalico(session, { includeTutor = t
       notify({
         userId: p.student?.id ?? p.studentId,
         type: 'session_cancelled',
-        message: byTutor
-          ? `${tutorName} canceló tu tutoría de ${courseName}.`
-          : `Calico canceló tu tutoría de ${courseName}.`,
+        message: `${byTutor ? tutorName : 'Calico'} canceló tu tutoría de ${courseName}.${hoursReturned ? HOURS_RETURNED : ''}`,
         sessionId: session.id,
         metadata: byTutor ? { cancelledBy: 'tutor', tutorName, courseName } : metadata,
       }),
@@ -221,15 +222,28 @@ export async function notifyNoShowReported({ session, userId, absentParty }) {
   });
 }
 
+// [tutor, student] when the session was booked on a prepaid package: the hour
+// is what moves, not the money.
+const PACKAGE_NO_SHOW = {
+  studentAbsent: (course) => [
+    `Confirmamos que nadie llegó a tu tutoría de ${course}. Era de un paquete de horas: la cobras completa.`,
+    `Confirmamos que no llegaste a tu tutoría de ${course}: esa hora de tu paquete cuenta como usada. Si quieres que analicemos tu caso, escríbenos.`,
+  ],
+  tutorRefund: (course) => [
+    `Confirmamos que no llegaste a la tutoría de ${course}: se canceló y no genera pago.`,
+    `Confirmamos que tu tutor no llegó a la tutoría de ${course}.${HOURS_RETURNED}`,
+  ],
+};
+
 /** An admin decided: tutor and student who booked learn what happens now. */
-export async function notifyNoShowDecided({ session, organizerId, outcome, startTimestamp = null }) {
+export async function notifyNoShowDecided({ session, organizerId, outcome, startTimestamp = null, fromPackage = false }) {
   const courseName = session.course?.name || 'Tutoría';
   const when = startTimestamp
     ? new Date(startTimestamp).toLocaleString('es-CO', {
       weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota',
     })
     : '';
-  const [toTutor, toStudent] = {
+  const [toTutor, toStudent] = (fromPackage && PACKAGE_NO_SHOW[outcome]?.(courseName)) || {
     studentAbsent: [
       `Confirmamos que nadie llegó a tu tutoría de ${courseName}. Recibes la mitad de lo que queda después de la pasarela de pagos.`,
       `Confirmamos que no llegaste a tu tutoría de ${courseName}, así que no hay devolución. Si quieres que analicemos tu caso, escríbenos.`,
@@ -456,6 +470,65 @@ export async function notifyPackagePurchased({ packageId, student, tutor, course
       metadata,
     }),
   ]);
+}
+
+const longDate = (date) => new Date(date).toLocaleDateString('es-CO', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Bogota',
+});
+
+const packageMetadata = (pkg, extra = {}) => ({
+  packageId: pkg.id, courseName: pkg.course.name, tutorName: pkg.tutor.name, ...extra,
+});
+
+/** Student receives: hours of a prepaid package left and the last day to use them. */
+export async function notifyPackageExpiring({ pkg, hoursLeft, lastDay }) {
+  return notify({
+    userId: pkg.student.id,
+    type: 'package_expiring',
+    message: `Te quedan ${hoursLeft} h de ${pkg.course.name} con ${pkg.tutor.name}. Úsalas a más tardar el ${longDate(lastDay)}: después se vencen.`,
+    metadata: packageMetadata(pkg, { hoursLeft }),
+  });
+}
+
+/** Student receives: the package expired with hours left. */
+export async function notifyPackageExpired({ pkg, hoursLeft }) {
+  return notify({
+    userId: pkg.student.id,
+    type: 'package_expired',
+    message: `Se venció tu paquete de ${pkg.course.name} con ${pkg.tutor.name}. Quedaron ${hoursLeft} h sin usar.`,
+    metadata: packageMetadata(pkg, { hoursLeft }),
+  });
+}
+
+/** Student and tutor: the package was closed and its unused hours are refunded. */
+export async function notifyPackageRefunded({ pkg, amount, byCalico }) {
+  const pesos = `$${Number(amount).toLocaleString('es-CO')}`;
+  return Promise.all([
+    notify({
+      userId: pkg.student.id,
+      type: 'package_refunded',
+      message: byCalico
+        ? `Cerramos tu paquete de ${pkg.course.name} con ${pkg.tutor.name}. Te devolvemos ${pesos} por las horas que no usaste: dinos cómo los quieres recibir.`
+        : `Cerramos tu paquete de ${pkg.course.name} con ${pkg.tutor.name}. Te devolvemos ${pesos}.`,
+      metadata: packageMetadata(pkg, { amount: Number(amount) }),
+    }),
+    notify({
+      userId: pkg.tutor.id,
+      type: 'package_refunded',
+      message: `Se cerró el paquete de ${pkg.course.name} de ${pkg.student.name}. Las tutorías que ya diste se te pagan igual.`,
+      metadata: packageMetadata(pkg, { studentName: pkg.student.name }),
+    }),
+  ]);
+}
+
+/** Calico moved the hours left of a package to another tutor: the three of them hear it. */
+export async function notifyPackageTutorChanged({ pkg, fromTutor, hoursLeft }) {
+  const metadata = packageMetadata(pkg, { studentName: pkg.student.name, hoursLeft });
+  return Promise.all([
+    [pkg.student.id, `Las ${hoursLeft} h que te quedan de ${pkg.course.name} ahora son con ${pkg.tutor.name}. Ya puedes agendar.`],
+    [pkg.tutor.id, `Calico te asignó un paquete: ${pkg.student.name} tiene ${hoursLeft} h de ${pkg.course.name} para agendar contigo.`],
+    [fromTutor.id, `Las horas que le quedaban a ${pkg.student.name} de ${pkg.course.name} pasaron a otro tutor. Las tutorías que ya diste se te pagan igual.`],
+  ].map(([userId, message]) => notify({ userId, type: 'package_tutor_changed', message, metadata })));
 }
 
 /** Student receives: payment failed */

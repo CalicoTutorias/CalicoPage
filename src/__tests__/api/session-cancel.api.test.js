@@ -63,12 +63,12 @@ describe('the student who booked', () => {
     const { status, body } = await cancelAs(STUDENT, { ...ANSWER, expectedRefund: 42750 });
 
     expect(status).toBe(200);
-    expect(body.refund).toEqual({ original: 45000, amount: 42750, percent: 95, method: 'nequi' });
+    expect(body.refund).toEqual({ original: 45000, amount: 42750, percent: 95, method: 'nequi', fromPackage: false, hoursReturned: false });
     expect(repo.cancelByUser).toHaveBeenCalledWith(expect.objectContaining({
       sessionId: 'sess_1', userId: STUDENT, rule: 'Early', refundMethod: 'nequi', refundMethodDetails: '3100000000',
     }));
     expect(calendar.cancelTutoringSessionEvent).toHaveBeenCalledWith('evt');
-    expect(notifications.notifySessionCancelled).toHaveBeenCalledWith(expect.anything(), STUDENT, { tutorShare: 0 });
+    expect(notifications.notifySessionCancelled).toHaveBeenCalledWith(expect.anything(), STUDENT, { tutorShare: 0, hoursReturned: false });
     expect(email.sendSessionCancellationToStudent.mock.calls[0][6]).toBe(42750);
     expect(email.sendSessionCancellationToAdmin.mock.calls[0].slice(3)).toEqual([45000, 'nequi', '3100000000', 42750]);
   });
@@ -81,7 +81,7 @@ describe('the student who booked', () => {
 
     expect(body.refund).toMatchObject({ amount: 20250, percent: 45 });
     expect(repo.cancelByUser).toHaveBeenCalledWith(expect.objectContaining({ rule: 'Late' }));
-    expect(notifications.notifySessionCancelled).toHaveBeenCalledWith(expect.anything(), STUDENT, { tutorShare: 18000 });
+    expect(notifications.notifySessionCancelled).toHaveBeenCalledWith(expect.anything(), STUDENT, { tutorShare: 18000, hoursReturned: false });
   });
 
   it('is asked again when the refund went down while the window was open', async () => {
@@ -166,7 +166,7 @@ describe('the student, after the tutor or Calico canceled', () => {
     repo.findPaidPayments.mockResolvedValue([{ id: 'pay_1', amount: '45000', refundAmount: '45000', tutorPayoutAmount: '36000' }]);
     const { status, body } = await cancelAs(STUDENT, { refundMethod: 'use_future_session' });
     expect(status).toBe(200);
-    expect(body.refund).toEqual({ original: 45000, amount: 45000, percent: 100, method: 'use_future_session' });
+    expect(body.refund).toEqual({ original: 45000, amount: 45000, percent: 100, method: 'use_future_session', fromPackage: false, hoursReturned: false });
     expect(repo.setRefundMethod).toHaveBeenCalledWith('sess_1', { refundMethod: 'use_future_session', refundMethodDetails: null });
     expect(email.sendSessionCancellationToAdmin).toHaveBeenCalledTimes(1);
   });

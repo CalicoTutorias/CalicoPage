@@ -3,6 +3,7 @@
  * much time is left decides what goes back to the student and whether the tutor
  * gets a part: shared/sessions/cancellation.js, applied here and never taken
  * from the request. The refund itself is sent by hand from Dinero → Devoluciones.
+ * A session booked on a prepaid package gives hours back instead of money.
  *
  * Calico's own cancellations live in admin-session-detail.service.
  */
@@ -14,7 +15,7 @@ import * as notificationService from './notification.service';
 import { scopeSessionForStudent } from './session.service';
 import { organizerIdOf } from '@/shared/sessions/group-session';
 import {
-  CANCELLATION_RULES, cancellationRuleFor, needsRefundMethod, refundPercentOf, sessionRefund,
+  CANCELLATION_RULES, cancellationRuleFor, needsRefundMethod, refundPercentOf, returnsHours, sessionRefund,
 } from '@/shared/sessions/cancellation';
 
 export const REFUND_METHODS = Object.freeze(['llave', 'nequi', 'use_future_session']);
@@ -31,6 +32,7 @@ const ERRORS = Object.freeze({
   REFUND_METHOD_REQUIRED: [400, 'Falta cómo quieres recibir la devolución'],
   REFUND_DETAILS_REQUIRED: [400, 'Falta tu llave'],
   REFUND_CHANGED: [409, 'El valor de la devolución cambió'],
+  HOURS_NOT_RETURNED: [409, 'Ya falta menos de 1 hora: las horas no vuelven al paquete'],
   SESSION_CHANGED: [409, 'La tutoría cambió mientras la cancelabas'],
 });
 
@@ -55,10 +57,13 @@ function readRefundMethod({ refundMethod, refundMethodDetails }) {
 async function settlementOf(sessionId, rule) {
   const payments = await sessionRepo.findPaidPayments(sessionId);
   const sum = (pick) => payments.reduce((acc, p) => acc + pick(p), 0);
+  const fromPackage = payments.some(returnsHours);
   return {
     paymentId: payments[0]?.id ?? null,
     charged: sum((p) => Number(p.amount)),
-    refund: sum((p) => Number(p.refundAmount ?? p.amount)),
+    refund: sum((p) => Number(p.refundAmount ?? (returnsHours(p) ? 0 : p.amount))),
+    fromPackage,
+    hoursReturned: fromPackage && rule !== CANCELLATION_RULES.LATE,
     tutor: rule === CANCELLATION_RULES.LATE ? sum((p) => Number(p.tutorPayoutAmount)) : 0,
   };
 }
@@ -88,7 +93,9 @@ async function tellEveryone({ session, userId, reason, method, settlement }) {
     ...(userId !== session.tutorId ? [emailCalico({ session, reason, method, settlement })] : []),
   ];
   await quietly('Notification', session.id, () => (
-    notificationService.notifySessionCancelled(session, userId, { tutorShare: settlement.tutor })
+    notificationService.notifySessionCancelled(session, userId, {
+      tutorShare: settlement.tutor, hoursReturned: settlement.hoursReturned,
+    })
   ));
   for (const sent of await Promise.allSettled(emails)) {
     if (sent.status === 'rejected') console.error('[session-cancellation] Email failed', { sessionId: session.id, err: sent.reason?.message });
@@ -102,10 +109,13 @@ function emailCalico({ session, reason, method, settlement }) {
   );
 }
 
+/** `fromPackage`: nothing was charged for this session; `hoursReturned` says if the package got its hours back. */
 const refundOf = (settlement, rule, method) => ({
+  fromPackage: settlement.fromPackage,
+  hoursReturned: settlement.hoursReturned,
   original: settlement.charged,
   amount: settlement.refund,
-  percent: rule ? refundPercentOf(rule) : 100,
+  percent: settlement.fromPackage ? 0 : rule ? refundPercentOf(rule) : 100,
   method: method?.refundMethod ?? null,
 });
 
@@ -116,10 +126,12 @@ const refundOf = (settlement, rule, method) => ({
  * @param {number|null} [args.expectedRefund] what the screen promised the
  *   student; when the hour passed meanwhile and it is less now, nothing is
  *   canceled and REFUND_CHANGED carries the new `refund`.
+ * @param {boolean} [args.expectHoursReturned] the same for a prepaid package: the
+ *   screen said its hours come back. HOURS_NOT_RETURNED when they no longer do.
  * @returns {Promise<{ session: object, refund: object, waitingForRefund: boolean }>}
  */
 export async function cancel({
-  sessionId, userId, reason, refundMethod, refundMethodDetails, expectedRefund = null, now = new Date(),
+  sessionId, userId, reason, refundMethod, refundMethodDetails, expectedRefund = null, expectHoursReturned = false, now = new Date(),
 }) {
   const session = await loadSession(sessionId);
   const role = roleOf(session, userId);
@@ -133,6 +145,10 @@ export async function cancel({
   if (!rule) throw cancellationError('CANCELLATION_DEADLINE_PASSED');
   const text = reason?.trim().slice(0, CANCEL_REASON_MAX);
   if (!text) throw cancellationError('REASON_REQUIRED');
+
+  if (expectHoursReturned && rule === CANCELLATION_RULES.LATE && session.payments?.some(returnsHours)) {
+    throw cancellationError('HOURS_NOT_RETURNED');
+  }
 
   const promised = sessionRefund(rule, session.payments);
   let method = null;

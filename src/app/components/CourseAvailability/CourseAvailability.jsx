@@ -10,6 +10,7 @@ import routes from '@/routes';
 import { AvailabilityService } from '@/app/services/core/AvailabilityService';
 import { useAuth } from '@/app/context/SecureAuthContext';
 import AuthModal from '@/app/components/AuthModal/AuthModal';
+import PackageOffer from '@/app/components/PackageOffer/PackageOffer';
 import NotifyMeButton from '@/app/components/NotifyMeButton/NotifyMeButton';
 import { savePendingBooking, clearPendingBooking } from '@/app/services/utils/pendingBooking';
 import { DEFAULT_SESSION_MINUTES } from '@/shared/sessions/session-duration';
@@ -37,7 +38,7 @@ function formatRating(rating) {
  *
  * Mount it with `key={courseId}`: a new course starts from a clean state.
  */
-export default function CourseAvailability({ courseId, courseName = '' }) {
+export default function CourseAvailability({ courseId, courseName = '', pricePerHour = null }) {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const { t, locale } = useI18n();
@@ -267,6 +268,12 @@ export default function CourseAvailability({ courseId, courseName = '' }) {
         {t('courseAvailability.title')}
       </h2>
       <p className="mb-4 text-sm text-[var(--calico-slate-500)]">{t('courseAvailability.subtitle')}</p>
+
+      {status === 'ready' && data.tutors.some((tutor) => tutor.acceptsPackages) && (
+        <div className="mb-6">
+          <PackageOffer pricePerHour={pricePerHour} courseName={courseName} />
+        </div>
+      )}
 
       {body}
 

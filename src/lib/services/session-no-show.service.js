@@ -8,6 +8,7 @@
  * completion are frozen (payouts.repository, session.repository).
  *
  * Decision (`outcome`), blocked once the tutor was paid for the session:
+ *   (a session booked on a prepaid package: see shared/sessions/no-show.js)
  *   studentAbsent    nothing is refunded; the tutor gets half after Wompi, the
  *                    session is Completed and nobody is asked for a review
  *   tutorRefund      canceled and charged to the tutor; a paid one lands in
@@ -22,9 +23,10 @@ import * as detailService from './admin-session-detail.service';
 import * as notificationService from './notification.service';
 import * as auditService from './admin-audit.service';
 import { invalidateAllMetrics } from './admin-metrics.service';
+import { paidFromPackage, returnsHours } from '@/shared/sessions/cancellation';
 import { organizerIdOf } from '@/shared/sessions/group-session';
 import {
-  NO_SHOW_NOTE_MAX, NO_SHOW_OUTCOMES, NO_SHOW_PARTIES, noShowWindow, noShowWindowState, studentNoShowTutorAmount,
+  NO_SHOW_NOTE_MAX, NO_SHOW_OUTCOMES, NO_SHOW_PARTIES, noShowWindow, noShowWindowState, studentAbsentTutorAmount,
 } from '@/shared/sessions/no-show';
 
 const { ADMIN_ACTIONS } = auditService;
@@ -114,6 +116,8 @@ export async function getForSession({ sessionId, userId, now = new Date() }) {
     role,
     report: toPublicReport(report, userId),
     canReport: blocker === null,
+    // Booked on a prepaid package: what is decided moves an hour, not money.
+    fromPackage: Boolean(session.payments?.some(paidFromPackage)),
     // Only while waiting makes the button appear on its own.
     opensAt: blocker === 'TOO_EARLY' ? noShowWindow(session).from : null,
   };
@@ -178,9 +182,7 @@ export async function decide({
       id: open.id,
       sessionId,
       ...decision,
-      tutorAmountFor: (p) => studentNoShowTutorAmount({
-        amount: p.amount, tutorPayoutBase: p.tutorPayoutBase, viaWompi: Boolean(p.wompiId),
-      }),
+      tutorAmountFor: studentAbsentTutorAmount,
     });
     if (!done) throw noShowError('SESSION_CHANGED');
   } else {
@@ -220,6 +222,7 @@ export async function decide({
   });
   await notificationService.notifyNoShowDecided({
     session, organizerId: organizerIdOf(session), outcome, startTimestamp,
+    fromPackage: Boolean(session.payments?.some(outcome === 'tutorRefund' ? returnsHours : paidFromPackage)),
   });
 
   return { ...result, session: await detailService.getSessionDetail(sessionId, now) };

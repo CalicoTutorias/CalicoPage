@@ -12,9 +12,13 @@
  *   - The tutor did not come: full refund, or the session moves to another time
  *     at no cost. Either way Calico keeps 30 % instead of 20 % of the next
  *     session that tutor gives, and only of that one.
+ *   - Booked on a prepaid package: a student who did not come spent the hour and
+ *     the tutor is paid in full; when the tutor did not come the hour returns to
+ *     the package, which refunds no money and so has no 30 %.
  */
 
 import { tutorPayoutAmount, wompiFee } from '../payments/fees';
+import { paidFromPackage } from './cancellation';
 
 export const NO_SHOW_WAIT_MINUTES = 15;
 export const NO_SHOW_REPORT_HOURS = 48;
@@ -64,6 +68,14 @@ const cents = (n) => Math.round(n * 100) / 100;
 export function studentNoShowTutorAmount({ amount, tutorPayoutBase, viaWompi }) {
   const fee = viaWompi ? wompiFee(amount) : 0;
   return cents(Math.max(0, (Number(tutorPayoutBase) - fee) / 2));
+}
+
+/** What a payment owes the tutor when no student came to its session. */
+export function studentAbsentTutorAmount(payment) {
+  if (paidFromPackage(payment)) return Number(payment.tutorPayoutAmount);
+  return studentNoShowTutorAmount({
+    amount: payment.amount, tutorPayoutBase: payment.tutorPayoutBase, viaWompi: Boolean(payment.wompiId),
+  });
 }
 
 /** What the tutor gets for the session that carries the penalty (70 % of the base). */

@@ -11,6 +11,7 @@ jest.mock('@/lib/i18n', () => {
   return {
     useI18n: () => ({
       locale: 'es',
+      formatCurrency: (n) => `$${n}`,
       t: (key, vars = {}) => String(get(key)).replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? `{${v}}`),
     }),
   };

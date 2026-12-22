@@ -17,6 +17,7 @@ import {
   clearPendingBooking,
 } from '../../services/utils/pendingBooking';
 import { Button } from '../../../components/ui/button';
+import PackageOffer from '../../components/PackageOffer/PackageOffer';
 import BookingSummary from './BookingSummary';
 import BookingForm from './BookingForm';
 import { computeSessionAmount, pricePerHour, sessionDurationHours } from '@/shared/payments/session-amount';
@@ -59,6 +60,8 @@ function AgendarContent() {
     // both before charging, whatever this page shows.
     const [groupSize, setGroupSize] = useState(1);
     const [maxGroupSize, setMaxGroupSize] = useState(1);
+    // Whether to tell the student about hour packages with this tutor.
+    const [tutorAcceptsPackages, setTutorAcceptsPackages] = useState(false);
     // Re-scan for [data-reveal] children once the slot becomes available and
     // the booking layout mounts (initial render only has spinner/error states).
     const containerRef = useScrollReveal([slotStatus]);
@@ -160,7 +163,8 @@ function AgendarContent() {
         };
     }, [sessionFromUrl]);
 
-    // How many people this tutor accepts per session (public tutor profile).
+    // How many people this tutor accepts per session, and whether they accept
+    // hour packages (public tutor profile).
     useEffect(() => {
         const tutorId = sessionFromUrl?.tutorId;
         if (!tutorId) return undefined;
@@ -172,10 +176,13 @@ function AgendarContent() {
                 const max = Number(data?.tutor?.maxGroupSize);
                 const safeMax = Number.isInteger(max) ? Math.min(Math.max(max, 1), GROUP_MAX_SIZE) : 1;
                 setMaxGroupSize(safeMax);
+                setTutorAcceptsPackages(data?.tutor?.acceptsPackages === true);
                 setGroupSize((size) => Math.min(size, safeMax));
             })
             .catch(() => {
-                if (!cancelled) setMaxGroupSize(1);
+                if (cancelled) return;
+                setMaxGroupSize(1);
+                setTutorAcceptsPackages(false);
             });
         return () => {
             cancelled = true;
@@ -317,11 +324,19 @@ function AgendarContent() {
             </h1>
 
             <div className="grid lg:grid-cols-[minmax(280px,1fr)_2fr] gap-6 items-start">
-                <aside data-reveal className="lg:sticky lg:top-24">
+                <aside data-reveal className="lg:sticky lg:top-24 flex flex-col gap-4">
                     <BookingSummary
                         session={fullSession}
                         pricing={appliedCoupon ? { ...appliedCoupon.pricing, couponCode: appliedCoupon.code } : null}
                     />
+                    {/* Packages are for individual sessions only. */}
+                    {tutorAcceptsPackages && groupSize === 1 && (
+                        <PackageOffer
+                            pricePerHour={coursePerHour}
+                            courseName={fullSession.course}
+                            tutorName={fullSession.tutorName}
+                        />
+                    )}
                 </aside>
                 <section data-reveal style={{ transitionDelay: '0.08s' }}>
                     <BookingForm

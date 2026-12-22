@@ -6,7 +6,7 @@
  * `{ success: false, code }` for the UI to translate.
  *
  * Backend:
- *   GET  /api/sessions/:id/no-show   { role, report, canReport, opensAt }
+ *   GET  /api/sessions/:id/no-show   { role, report, canReport, opensAt, fromPackage }
  *   POST /api/sessions/:id/no-show   { note? }
  */
 
@@ -29,6 +29,7 @@ class SessionNoShowServiceClass {
       report: data.report ?? null,
       canReport: Boolean(data.canReport),
       opensAt: data.opensAt ?? null,
+      fromPackage: Boolean(data.fromPackage),
     };
   }
 

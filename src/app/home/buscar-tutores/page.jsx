@@ -104,6 +104,8 @@ function BuscarTutoresContent() {
     const [results, setResults] = useState([]);
     const [loading, setLoading] = useState(false);
     const [selectedCourse, setSelectedCourse] = useState(null);
+    // The selected course as the server has it: the package block needs its price.
+    const [courseRecord, setCourseRecord] = useState(null);
     const [showSuggestCourse, setShowSuggestCourse] = useState(false);
     const [courseComplexityFilter, setCourseComplexityFilter] = useState('all');
     const [courseCareerFilter, setCourseCareerFilter] = useState('all');
@@ -279,6 +281,7 @@ function BuscarTutoresContent() {
                             <CourseAvailabilitySummary
                                 courseId={selectedCourseId || undefined}
                                 courseNameFallback={selectedCourseName || undefined}
+                                onCourseResolved={setCourseRecord}
                             />
                         </aside>
                         <div className="course-availability-shell__panel course-availability-shell__panel--scroll">
@@ -295,6 +298,7 @@ function BuscarTutoresContent() {
                                     key={selectedCourseId}
                                     courseId={selectedCourseId}
                                     courseName={selectedCourseName}
+                                    pricePerHour={courseRecord?.id === selectedCourseId ? courseRecord.basePrice : null}
                                 />
                             </div>
                         </div>

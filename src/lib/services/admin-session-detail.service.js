@@ -42,7 +42,8 @@ import * as auditService from './admin-audit.service';
 import { sessionConfirmedEmailParams } from './session.service';
 import { paymentBreakdown } from '@/shared/payments/fees';
 import { isGroupSession, organizerIdOf } from '@/shared/sessions/group-session';
-import { NO_SHOW_OUTCOMES, studentNoShowTutorAmount } from '@/shared/sessions/no-show';
+import { paidFromPackage, returnsHours } from '@/shared/sessions/cancellation';
+import { NO_SHOW_OUTCOMES, studentAbsentTutorAmount } from '@/shared/sessions/no-show';
 import { ADMIN_CANCEL_REQUESTERS, DEFAULT_ADMIN_CANCEL_REQUESTER } from '@/shared/sessions/admin-cancel';
 
 const { ADMIN_ACTIONS } = auditService;
@@ -160,6 +161,7 @@ function serializePayment(p) {
     discountAmount:    split.discountAmount,
     discountAbsorber:  split.discountAbsorber,
     fromPackage:       Boolean(p.packageId),
+    prepaid:           paidFromPackage(p),
     withCoupon:        Boolean(p.couponId),
     tutorOwed:         split.tutorOwed,
     wompiFee:          split.wompiFee,
@@ -175,6 +177,7 @@ async function noShowInfo(session) {
   if (!session.noShows?.length) return null;
   const rows = await noShowRepo.listBySession(session.id);
   const open = rows.find((r) => r.status === 'Reported') ?? null;
+  const hoursReturned = session.payments.some((p) => paidFromPackage(p) && p.refundStatus === 'None');
   const toRow = (r) => ({
     id: r.id,
     absentParty: r.absentParty,
@@ -188,8 +191,8 @@ async function noShowInfo(session) {
     decidedBy: r.decidedBy?.name ?? null,
     decisionNote: r.decisionNote,
     // Only a tutor who did not come, when it was refunded (moving the session
-    // has no penalty); pending until their next session.
-    penalty: r.status === 'Confirmed' && r.absentParty === 'Tutor' && r.resolution === 'Refund'
+    // or returning package hours has no penalty); pending until their next session.
+    penalty: r.status === 'Confirmed' && r.absentParty === 'Tutor' && r.resolution === 'Refund' && !hoursReturned
       ? { charged: Boolean(r.penaltyPaymentId), amount: r.penaltyAmount == null ? null : Number(r.penaltyAmount) }
       : null,
   });
@@ -198,9 +201,8 @@ async function noShowInfo(session) {
       ...toRow(open),
       outcomes: NO_SHOW_OUTCOMES,
       tutorAlreadyPaid: session.payments.some((p) => p.tutorPayoutStatus !== 'pending'),
-      studentAbsentTutorAmount: session.payments.reduce((sum, p) => sum + studentNoShowTutorAmount({
-        amount: p.amount, tutorPayoutBase: p.tutorPayoutBase, viaWompi: Boolean(p.wompiId),
-      }), 0),
+      fromPackage: session.payments.some(paidFromPackage),
+      studentAbsentTutorAmount: session.payments.reduce((sum, p) => sum + studentAbsentTutorAmount(p), 0),
     },
     decided: rows.filter((r) => r.status !== 'Reported').map(toRow),
   };
@@ -388,7 +390,8 @@ export async function reassignTutor({ sessionId, newTutorId, reason = null, admi
  *   notifications (a decided no-show); emails still go out.
  * @param {boolean} [args.withDetail] false to skip rebuilding the detail
  *   (bulk callers do not show it; it presigns every attachment link).
- * @returns {Promise<{ session: object|null, calendar: 'deleted'|'failed'|'none', emailsSent: number, emailsFailed: number, refundPending: boolean }>}
+ * @returns {Promise<{ session: object|null, calendar: 'deleted'|'failed'|'none', emailsSent: number, emailsFailed: number, refundPending: boolean, hoursReturned: boolean }>}
+ *   hoursReturned: booked on a prepaid package, which got its hours back.
  */
 export async function cancelSession({
   sessionId, reason, adminId, request = null, now = new Date(),
@@ -410,7 +413,8 @@ export async function cancelSession({
   });
   if (!canceled) throw detailError('SESSION_CHANGED');
 
-  const paidPayments = session.payments.filter((p) => p.status === 'paid' && Number(p.amount) > 0);
+  const hoursReturned = session.payments.some(returnsHours);
+  const paidPayments = session.payments.filter((p) => p.status === 'paid' && Number(p.amount) > 0 && !returnsHours(p));
   await auditService.logAction({
     adminId,
     action: ADMIN_ACTIONS.SESSION_CANCEL,
@@ -454,6 +458,7 @@ export async function cancelSession({
     try {
       await notificationService.notifySessionCancelledByCalico(session, {
         includeTutor: notifyTutor,
+        hoursReturned,
         ...(byTutor ? { requestedBy } : {}),
       });
     } catch (err) {
@@ -467,6 +472,7 @@ export async function cancelSession({
     emailsSent: sends.length - emailsFailed,
     emailsFailed,
     refundPending: paidPayments.length > 0,
+    hoursReturned,
   };
 }
 

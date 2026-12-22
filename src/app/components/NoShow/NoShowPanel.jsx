@@ -67,7 +67,7 @@ export default function NoShowPanel({ session, isTutor = false, onChanged }) {
   }, [opensAt]);
 
   if (!data) return null;
-  const { report, canReport, role } = data;
+  const { report, canReport, role, fromPackage } = data;
   const waiting = Boolean(opensAt) && started;
   if (!report && !canReport && !waiting && !error) return null;
 
@@ -95,7 +95,9 @@ export default function NoShowPanel({ session, isTutor = false, onChanged }) {
   } else if (report?.status === 'Dismissed') {
     reportText = t(`${NS}.decided.dismissed`);
   } else if (report) {
-    reportText = t(`${NS}.decided.${report.resolution}.${side}`);
+    // On a prepaid package only a move (Reschedule) reads the same.
+    const packageText = fromPackage && report.resolution !== 'Reschedule';
+    reportText = t(`${NS}.decided.${report.resolution}.${packageText ? 'package.' : ''}${side}`);
   }
 
   return (

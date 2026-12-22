@@ -603,7 +603,8 @@
         "SESSION_CHANGED": "La tutoría cambió mientras la cancelabas. Recarga la página e inténtalo de nuevo.",
         "INVALID_STATUS": "Esta tutoría ya no se puede cancelar.",
         "REFUND_CHANGED": "Ya falta menos de 1 hora: ahora la devolución es de {amount}. Si estás de acuerdo, confirma otra vez.",
-        "generic": "No pudimos cancelar la tutoría. Inténtalo de nuevo."
+        "generic": "No pudimos cancelar la tutoría. Inténtalo de nuevo.",
+        "HOURS_NOT_RETURNED": "Ya falta menos de 1 hora: si cancelas, pierdes esas horas de tu paquete. Si estás de acuerdo, confirma otra vez."
       },
       "keep": "No cancelar",
       "refundSaved": "Listo",
@@ -614,6 +615,13 @@
         "late": "Falta menos de 1 hora, así que te devolvemos {amount}: el {percent} % de los {paid} que pagaste. El resto cubre el tiempo que el tutor te reservó y los costos de Calico.",
         "full": "Te devolvemos {amount}, todo lo que pagaste.",
         "nothingPaid": "No has pagado esta tutoría, así que no hay nada por devolver."
+      },
+      "package": {
+        "early": "La agendaste con tu paquete: las horas vuelven a él y puedes agendar otra tutoría.",
+        "late": "Falta menos de 1 hora: si cancelas, esas horas de tu paquete se pierden y el tutor las cobra.",
+        "earlyDone": "Las horas volvieron a tu paquete.",
+        "lateDone": "Esas horas de tu paquete cuentan como usadas.",
+        "tutorHint": "Le avisamos al estudiante y las horas vuelven a su paquete."
       }
     }
   },
@@ -3455,7 +3463,9 @@
         "REVIEW_DELETE": "Reseña eliminada",
         "INTEGRATION_KEY_CREATE": "Llave de integración creada",
         "INTEGRATION_KEY_REVOKE": "Llave de integración anulada",
-        "TUTOR_COURSE_RECRUIT": "Aviso de materia a tutores"
+        "TUTOR_COURSE_RECRUIT": "Aviso de materia a tutores",
+        "SESSION_PACKAGE_REFUND": "Paquete de horas devuelto",
+        "SESSION_PACKAGE_TUTOR": "Paquete de horas: cambio de tutor"
       },
       "tabs": {
         "log": "Auditoría",
@@ -4880,11 +4890,13 @@
           "outcomes": {
             "studentAbsent": {
               "label": "No llegó el estudiante",
-              "hint": "Sin devolución. El tutor recibe {amount}: la mitad de lo que queda después de Wompi. En una grupal, solo si no llegó nadie."
+              "hint": "Sin devolución. El tutor recibe {amount}: la mitad de lo que queda después de Wompi. En una grupal, solo si no llegó nadie.",
+              "packageHint": "El estudiante pierde esas horas de su paquete y el tutor recibe {amount}, la tutoría completa."
             },
             "tutorRefund": {
               "label": "No llegó el tutor: devolver el dinero",
-              "hint": "Se cancela la tutoría y, si estaba pagada, queda en Dinero → Devoluciones. En la siguiente tutoría de {tutor}, y solo en esa, la comisión es {rate}."
+              "hint": "Se cancela la tutoría y, si estaba pagada, queda en Dinero → Devoluciones. En la siguiente tutoría de {tutor}, y solo en esa, la comisión es {rate}.",
+              "packageHint": "Se cancela la tutoría y las horas vuelven al paquete del estudiante. Sin multa para {tutor}, porque no se devuelve dinero."
             },
             "tutorReschedule": {
               "label": "No llegó el tutor: reagendar sin costo",
@@ -4899,7 +4911,9 @@
             "studentAbsent": "¿Confirmar que no llegó el estudiante? No hay devolución y {tutor} recibe {amount}. No se puede deshacer.",
             "tutorRefund": "¿Confirmar que {tutor} no llegó? La tutoría se cancela y su siguiente tutoría paga {rate} de comisión. No se puede deshacer.",
             "tutorReschedule": "¿Confirmar que {tutor} no llegó y mover la tutoría a {when}?",
-            "dismiss": "¿Cerrar el reporte y contar la tutoría como dictada?"
+            "dismiss": "¿Cerrar el reporte y contar la tutoría como dictada?",
+            "studentAbsentPackage": "¿Confirmar que no llegó el estudiante? Pierde esas horas de su paquete y {tutor} recibe {amount}. No se puede deshacer.",
+            "tutorRefundPackage": "¿Confirmar que {tutor} no llegó? La tutoría se cancela y las horas vuelven al paquete. No se puede deshacer."
           },
           "dateLabel": "Nueva fecha",
           "timeLabel": "Hora de inicio (Colombia)",
@@ -4920,7 +4934,8 @@
             "studentAbsent": "Listo: no llegó el estudiante. El tutor recibe la mitad y no hay devolución.",
             "tutorRefund": "Listo: no llegó el tutor y la tutoría quedó cancelada.",
             "tutorReschedule": "Listo: no llegó el tutor y la tutoría quedó en el nuevo horario.",
-            "dismiss": "Listo: la tutoría cuenta como dictada."
+            "dismiss": "Listo: la tutoría cuenta como dictada.",
+            "studentAbsentPackage": "Listo: no llegó el estudiante. El tutor recibe la tutoría completa."
           },
           "calendarFailed": "No se pudo actualizar el evento de Google Calendar. Hazlo a mano en el calendario de Calico.",
           "emailsFailed": "No se pudieron enviar {count} correo(s); avísales por otro medio.",
@@ -4939,9 +4954,12 @@
             "Split": "No llegó el estudiante: mitad y mitad",
             "meta": "Tutoría del {start} · decidió {admin} el {date}",
             "penaltyCharged": "Comisión del {rate} ya cobrada en su siguiente tutoría: {amount} menos para el tutor.",
-            "penaltyPending": "Comisión del {rate} pendiente: se cobra en su siguiente tutoría."
+            "penaltyPending": "Comisión del {rate} pendiente: se cobra en su siguiente tutoría.",
+            "SplitPackage": "No llegó el estudiante: horas usadas",
+            "RefundPackage": "No llegó el tutor: las horas volvieron al paquete"
           }
-        }
+        },
+        "hoursReturned": "Era de un paquete prepagado: las horas volvieron al paquete del estudiante. No hay dinero por devolver."
       },
       "createdOn": "Creada {date}",
       "noShowOpen": "No llegó: por decidir"
@@ -5953,7 +5971,8 @@
       "TRY_AGAIN": "No pudimos mover la tutoría en este momento. Intenta de nuevo.",
       "GUEST_CANNOT_RESCHEDULE": "Solo quien agendó la tutoría puede proponer o responder cambios de horario.",
       "RATE_LIMITED": "Demasiados intentos. Espera unos minutos.",
-      "GENERIC": "No pudimos completar la acción. Intenta de nuevo."
+      "GENERIC": "No pudimos completar la acción. Intenta de nuevo.",
+      "PACKAGE_EXPIRED": "Tu paquete de horas vence antes de esa fecha. Elige una anterior."
     },
     "home": {
       "title": "Cambios de horario por responder",
@@ -5995,7 +6014,11 @@
       "dismissed": "Calico revisó el reporte: la tutoría cuenta como dictada.",
       "Refund": {
         "tutor": "Calico confirmó que no llegaste: la tutoría se canceló y no genera pago. En tu siguiente tutoría, y solo en esa, la comisión de Calico será del 30 %.",
-        "student": "Calico confirmó que tu tutor no llegó y canceló la tutoría. Si la pagaste, elige en tu historial cómo quieres la devolución."
+        "student": "Calico confirmó que tu tutor no llegó y canceló la tutoría. Si la pagaste, elige en tu historial cómo quieres la devolución.",
+        "package": {
+          "tutor": "Calico confirmó que no llegaste: la tutoría se canceló y no genera pago.",
+          "student": "Calico confirmó que tu tutor no llegó y canceló la tutoría. Las horas volvieron a tu paquete."
+        }
       },
       "Reschedule": {
         "tutor": "Calico confirmó que no llegaste y movió la tutoría a otro horario.",
@@ -6003,7 +6026,11 @@
       },
       "Split": {
         "tutor": "Calico confirmó que no llegó ningún estudiante. Recibes la mitad de lo que queda después de la pasarela de pagos.",
-        "student": "Calico confirmó que no llegaste a la tutoría, así que no hay devolución."
+        "student": "Calico confirmó que no llegaste a la tutoría, así que no hay devolución.",
+        "package": {
+          "tutor": "Calico confirmó que no llegó el estudiante. Era de un paquete de horas: cobras la tutoría completa.",
+          "student": "Calico confirmó que no llegaste, así que esas horas de tu paquete cuentan como usadas."
+        }
       }
     },
     "errors": {
@@ -6026,5 +6053,17 @@
   "packageHours": {
     "between": "{min} a {max} h",
     "from": "{min} h o más"
+  },
+  "packageOffer": {
+    "title": "Paga menos por hora con un paquete",
+    "subtitle": "Toma varias horas de la misma materia con el mismo tutor.",
+    "perHour": "{price} por hora",
+    "off": "{percent} % menos",
+    "cta": "Pedir un paquete por WhatsApp",
+    "message": {
+      "tutor": "Hola, Calico. Quiero un paquete de horas de {course} con {tutor}.",
+      "course": "Hola, Calico. Quiero un paquete de horas de {course}.",
+      "any": "Hola, Calico. Quiero un paquete de horas."
+    }
   }
 }

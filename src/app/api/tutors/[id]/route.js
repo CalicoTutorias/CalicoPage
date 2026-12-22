@@ -11,6 +11,7 @@ import { NextResponse } from 'next/server';
 import { tryAuthenticateRequest } from '@/lib/auth/middleware';
 import prisma from '@/lib/prisma';
 import * as reviewService from '@/lib/services/review.service';
+import { acceptsPackages } from '@/shared/payments/package-math';
 import { maxGroupSizeOf } from '@/shared/sessions/group-session';
 
 export async function GET(request, { params }) {
@@ -60,7 +61,7 @@ export async function GET(request, { params }) {
     // form offers up to it; create-intent enforces it before charging.
     const schedule = await prisma.schedule.findUnique({
       where: { userId: tutorUserId },
-      select: { maxGroupSize: true },
+      select: { maxGroupSize: true, acceptsPackages: true },
     });
 
     const courseIds = tutorProfile.tutorCourses.map((tc) => tc.course.id);
@@ -112,6 +113,7 @@ export async function GET(request, { params }) {
       subjects,
       numSessions: tutorProfile.numSessions || 0,
       maxGroupSize: maxGroupSizeOf(schedule),
+      acceptsPackages: acceptsPackages(schedule),
     };
 
     if (showSensitive) {

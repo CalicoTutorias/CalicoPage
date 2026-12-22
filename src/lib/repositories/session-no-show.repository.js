@@ -132,7 +132,9 @@ export async function confirmStudentAbsent({ id, sessionId, adminId, note, now, 
     if (count !== 1) throw changed();
 
     await releasePenalty(tx, sessionId);
-    const payments = await tx.payment.findMany({ where: { sessionId } });
+    const payments = await tx.payment.findMany({
+      where: { sessionId }, include: { package: { select: { paidAt: true } } },
+    });
     for (const payment of payments) {
       await tx.payment.update({
         where: { id: payment.id },
@@ -199,9 +201,14 @@ function falseWhenChanged(err) {
 
 // ─── Penalty: 30 % commission on the tutor's next session ───────────────
 
-// Only when the student got the money back: moving the session has no penalty.
+// Only when the student got the money back: moving the session has no penalty,
+// and neither does returning its hours to a prepaid package.
 const PENDING_PENALTY_WHERE = {
-  status: 'Confirmed', absentParty: 'Tutor', resolution: 'Refund', penaltyPaymentId: null,
+  status: 'Confirmed',
+  absentParty: 'Tutor',
+  resolution: 'Refund',
+  penaltyPaymentId: null,
+  NOT: { session: { payments: { some: { package: { paidAt: { not: null } }, refundStatus: 'None' } } } },
 };
 
 /** Tutors who still have to pay a penalty, oldest first. */

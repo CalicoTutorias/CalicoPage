@@ -17,11 +17,13 @@
  *  - The proposed time does NOT have to be inside the tutor's published
  *    availability: the tutor agrees to it by proposing or accepting. It only
  *    cannot overlap another session of that tutor.
+ *  - A session booked on a prepaid package has to start before it expires.
  *
  * Calico (admin) moves a session without asking anyone:
  * src/lib/services/admin-session-detail.service.js → rescheduleSession.
  */
 
+import { paidFromPackage } from '@/shared/sessions/cancellation';
 import { organizerIdOf } from '@/shared/sessions/group-session';
 
 export const RESCHEDULABLE_STATUSES = Object.freeze(['Pending', 'Accepted']);
@@ -64,9 +66,14 @@ export function rescheduleSessionBlocker(session, now = new Date()) {
   return null;
 }
 
+/** When the package that paid for this session expires, or null. */
+export function packageExpiryOf(session) {
+  return (session?.payments ?? []).find(paidFromPackage)?.package.expiresAt ?? null;
+}
+
 /**
  * Why `start` cannot be proposed for this session, or null.
- * @returns {null | 'INVALID_TIME' | 'START_IN_PAST' | 'SAME_TIME' | 'TOO_FAR_AHEAD'}
+ * @returns {null | 'INVALID_TIME' | 'START_IN_PAST' | 'SAME_TIME' | 'TOO_FAR_AHEAD' | 'PACKAGE_EXPIRED'}
  */
 export function proposedStartBlocker(session, start, now = new Date()) {
   const at = ms(start);
@@ -74,6 +81,8 @@ export function proposedStartBlocker(session, start, now = new Date()) {
   if (at <= ms(now)) return 'START_IN_PAST';
   if (at === ms(session.startTimestamp)) return 'SAME_TIME';
   if (at > ms(now) + RESCHEDULE_MAX_DAYS_AHEAD * DAY_MS) return 'TOO_FAR_AHEAD';
+  const expiry = packageExpiryOf(session);
+  if (expiry && at >= ms(expiry)) return 'PACKAGE_EXPIRED';
   return null;
 }
 

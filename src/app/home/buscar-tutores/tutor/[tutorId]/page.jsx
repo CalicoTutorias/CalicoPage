@@ -9,6 +9,7 @@ import routes from '../../../../../routes';
 import { useI18n } from '../../../../../lib/i18n';
 import { useScrollReveal } from '../../../../hooks/useScrollReveal';
 import TutorProfileHeader from '../../../../components/TutorProfile/TutorProfileHeader';
+import PackageOffer from '../../../../components/PackageOffer/PackageOffer';
 import TutorSubjectsSection from './TutorSubjectsSection';
 import TutorReviewsSection from '../../../../components/TutorProfile/TutorReviewsSection';
 
@@ -159,6 +160,14 @@ function TutorDetailContent() {
                             onSelectSubject={handleSelectSubject}
                         />
                     </div>
+
+                    {tutor.acceptsPackages && tutor.subjects?.length > 0 && (
+                        <PackageOffer
+                            pricePerHour={selectedSubject?.price}
+                            courseName={selectedSubject?.courseName}
+                            tutorName={tutor.name}
+                        />
+                    )}
 
                     {/* Calendar appears once a subject is selected. The scroll
                         anchor sits above the heading so smooth-scroll lands

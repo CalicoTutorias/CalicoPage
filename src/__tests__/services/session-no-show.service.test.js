@@ -107,7 +107,7 @@ describe('report', () => {
 describe('getForSession', () => {
   it('says from when it can be reported while the 15 minutes run', async () => {
     expect(await service.getForSession({ sessionId: 's1', userId: 'ana', now: new Date('2027-02-01T15:05:00.000Z') }))
-      .toEqual({ role: 'organizer', report: null, canReport: false, opensAt: new Date('2027-02-01T15:15:00.000Z') });
+      .toEqual({ role: 'organizer', report: null, canReport: false, fromPackage: false, opensAt: new Date('2027-02-01T15:15:00.000Z') });
   });
 
   it('never sends the notes of either side', async () => {

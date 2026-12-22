@@ -2,7 +2,8 @@
  * GET /api/cron/complete-sessions — daily Vercel Cron (vercel.json). Completes
  * the Accepted sessions that ended over an hour ago, so students are asked to
  * rate them and tutors to rate their students. See session-auto-complete.service.
- * Also drops the integration request logs past their retention.
+ * Also drops the integration request logs past their retention, and warns about
+ * and closes the prepaid packages that expire (package-lifecycle.service).
  *
  * Auth: requireCronSecret (`Authorization: Bearer <CRON_SECRET>`, sent by Vercel).
  */
@@ -12,6 +13,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { requireCronSecret } from '@/lib/auth/guards';
 import * as autoCompleteService from '@/lib/services/session-auto-complete.service';
+import { runPackageExpiry } from '@/lib/services/package-lifecycle.service';
 import { pruneRequestLogs } from '@/lib/services/integration-key.service';
 import { invalidateAllMetrics } from '@/lib/services/admin-metrics.service';
 
@@ -22,8 +24,10 @@ export async function GET(request) {
   await pruneRequestLogs(); // never throws
 
   try {
-    const result = await autoCompleteService.autoCompleteEndedSessions();
-    if (result.completed > 0) invalidateAllMetrics();
+    const completed = await autoCompleteService.autoCompleteEndedSessions();
+    // After it: a package is only closed once its last session is completed.
+    const result = { ...completed, packages: await runPackageExpiry() };
+    if (completed.completed > 0 || result.packages.closed > 0) invalidateAllMetrics();
     console.log('[cron/complete-sessions]', JSON.stringify(result));
     return NextResponse.json({ success: true, ...result });
   } catch (err) {

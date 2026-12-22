@@ -12,6 +12,10 @@
  * "No llegó" (no-show.js). Percentages of the student go on what they paid; the
  * tutor's goes on `tutorPayoutBase`, so a coupon Calico absorbs never costs the
  * tutor. The result is written on the payment when the session is canceled.
+ *
+ * A session booked on a prepaid package (`paidFromPackage`) gives no money back:
+ * its hours return to the package (payments/prepaid-package.js), unless the
+ * student canceled in the last hour, which spends them and pays the tutor in full.
  */
 
 export const STUDENT_CANCEL_NOTICE_HOURS = 1;
@@ -59,12 +63,25 @@ export function cancellationSplit(rule, { amount, tutorPayoutBase = amount }) {
   };
 }
 
+/**
+ * Whether the hours of a prepaid package paid for the session of this payment.
+ * (A manual package has no `paidAt`: each of its sessions is charged on its own.)
+ */
+export const paidFromPackage = (payment) => payment?.package?.paidAt != null;
+
+/**
+ * Whether undoing this session puts hours back in a package instead of giving
+ * money back. In a package already closed they could not be used: money, then.
+ */
+export const returnsHours = (payment) => paidFromPackage(payment) && payment.package.status === 'ACTIVE';
+
 const isCharged = (p) => p.status === 'paid' && Number(p.amount) > 0;
-const waitsForRefund = (p) => isCharged(p) && p.refundStatus !== 'Refunded';
+const waitsForRefund = (p) => isCharged(p)
+  && (paidFromPackage(p) ? p.refundStatus === 'Pending' : p.refundStatus !== 'Refunded');
 
 /** What the student gets back for the whole session: only what was really charged counts. */
 export function sessionRefund(rule, payments = []) {
-  return payments.filter(isCharged).reduce((acc, p) => acc + cancellationSplit(rule, p).refund, 0);
+  return payments.filter((p) => isCharged(p) && !returnsHours(p)).reduce((acc, p) => acc + cancellationSplit(rule, p).refund, 0);
 }
 
 /** Whether the student who booked still has to say how they want their money back. */

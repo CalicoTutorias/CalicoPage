@@ -7,7 +7,7 @@
 
 import prisma from '../prisma';
 import { releasePenalty } from './session-no-show.repository';
-import { CANCELLATION_RULES, cancellationSplit } from '@/shared/sessions/cancellation';
+import { CANCELLATION_RULES, cancellationSplit, paidFromPackage, returnsHours } from '@/shared/sessions/cancellation';
 
 // Standard includes for session queries
 const SESSION_INCLUDE = {
@@ -40,6 +40,8 @@ const SESSION_INCLUDE = {
       refundStatus: true,
       refundAmount: true,
       createdAt: true,
+      // Prepaid (`paidAt`): canceling returns hours, not money.
+      package: { select: { paidAt: true, status: true, expiresAt: true } },
     },
   },
   // "No llegó" (plan F7-A): only what happened. The notes and who reported
@@ -432,7 +434,9 @@ export async function findAdminDetailById(id) {
           tutorPayoutBase: true,
           tutorPayoutAmount: true,
           tutorPayoutStatus: true,
+          refundStatus: true,
           packageId: true,
+          package: { select: { paidAt: true, status: true } },
           couponId: true,
           wompiId: true,
         },
@@ -511,9 +515,14 @@ async function cancelActive({ sessionId, rule, data, fromStart = null }) {
     await releasePenalty(tx, sessionId);
     const payments = await tx.payment.findMany({
       where: { sessionId, status: 'paid' },
-      select: { id: true, amount: true, tutorPayoutBase: true, refundStatus: true },
+      select: {
+        id: true, amount: true, tutorPayoutBase: true, refundStatus: true, package: { select: { paidAt: true, status: true } },
+      },
     });
     for (const payment of payments) {
+      // The canceled session already says whether the package gets its hours back
+      // (prepaid-package.js → usesPackageHours); late, the tutor keeps full pay.
+      if (returnsHours(payment) || (paidFromPackage(payment) && rule !== CANCELLATION_RULES.FULL)) continue;
       const { refund, tutor } = cancellationSplit(rule, payment);
       const refundDue = refund > 0 && payment.refundStatus === 'None';
       await tx.payment.update({
@@ -573,7 +582,9 @@ export async function setRefundMethod(sessionId, { refundMethod, refundMethodDet
 export async function findPaidPayments(sessionId) {
   return prisma.payment.findMany({
     where: { sessionId, status: 'paid' },
-    select: { id: true, amount: true, refundAmount: true, tutorPayoutAmount: true },
+    select: {
+      id: true, amount: true, refundAmount: true, tutorPayoutAmount: true, package: { select: { paidAt: true, status: true } },
+    },
     orderBy: { createdAt: 'asc' },
   });
 }

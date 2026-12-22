@@ -20,6 +20,9 @@ const ERRORS = new Set([
   'NO_OPEN_REPORT', 'TUTOR_ALREADY_PAID', 'SESSION_CHANGED', 'START_IN_PAST', 'SAME_TIME', 'SESSION_CONFLICT',
 ]);
 
+/** Decisions that move package hours instead of money when a prepaid package paid. */
+const PACKAGE_TEXTS = new Set(['studentAbsent', 'tutorRefund']);
+
 function toUtc(date, time) {
   if (!date || !time) return null;
   try {
@@ -53,7 +56,7 @@ function DecideForm({ session, report, onDecided }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!ready || !window.confirm(t(`${NS}.confirm.${outcome}`, params))) return;
+    if (!ready || !window.confirm(t(`${NS}.confirm.${outcome}${report.fromPackage && PACKAGE_TEXTS.has(outcome) ? 'Package' : ''}`, params))) return;
     setSubmitting(true);
     setError('');
     const res = await AdminService.decideNoShow(session.id, {
@@ -88,7 +91,7 @@ function DecideForm({ session, report, onDecided }) {
             />
             <span className={`text-sm ${INK}`}>
               {t(`${NS}.outcomes.${key}.label`)}
-              <span className={`block ${HINT}`}>{t(`${NS}.outcomes.${key}.hint`, params)}</span>
+              <span className={`block ${HINT}`}>{t(`${NS}.outcomes.${key}.${report.fromPackage && PACKAGE_TEXTS.has(key) ? 'packageHint' : 'hint'}`, params)}</span>
             </span>
           </label>
         ))}
@@ -124,6 +127,7 @@ export default function NoShowSection({ session, outcome = null, onDecided }) {
   const { t, formatCurrency, formatDateTime } = useI18n();
   const open = session.noShow?.open ?? null;
   const decided = session.noShow?.decided ?? [];
+  const fromPackage = Boolean(session.payments?.some((p) => p.prepaid));
 
   return (
     <section className={`${CARD} p-4 flex flex-col gap-3`}>
@@ -131,9 +135,10 @@ export default function NoShowSection({ session, outcome = null, onDecided }) {
 
       {outcome && (
         <div className="flex flex-col gap-1">
-          <p className={SUCCESS_BOX}>{t(`${NS}.done.${outcome.outcome}`)}</p>
+          <p className={SUCCESS_BOX}>{t(`${NS}.done.${outcome.outcome}${fromPackage && outcome.outcome === 'studentAbsent' ? 'Package' : ''}`)}</p>
           {outcome.calendar === 'failed' && <p className={ERROR_BOX}>{t(`${NS}.calendarFailed`)}</p>}
           {outcome.emailsFailed > 0 && <p className={ERROR_BOX}>{t(`${NS}.emailsFailed`, { count: outcome.emailsFailed })}</p>}
+          {outcome.hoursReturned && <p className={INFO_BOX}>{t('admin.sessions.detail.hoursReturned')}</p>}
           {outcome.refundPending && <p className={INFO_BOX}>{t(`${NS}.refundPending`)}</p>}
         </div>
       )}
@@ -156,7 +161,7 @@ export default function NoShowSection({ session, outcome = null, onDecided }) {
       {decided.map((r) => (
         <div key={r.id} className="flex flex-col gap-0.5">
           <p className={`text-sm ${INK}`}>
-            {t(r.status === 'Dismissed' ? `${NS}.history.Dismissed` : `${NS}.history.${r.resolution}`)}
+            {t(r.status === 'Dismissed' ? `${NS}.history.Dismissed` : `${NS}.history.${r.resolution}${fromPackage && r.resolution !== 'Reschedule' ? 'Package' : ''}`)}
           </p>
           <p className={`text-xs ${MUTED}`}>
             {t(`${NS}.history.meta`, {

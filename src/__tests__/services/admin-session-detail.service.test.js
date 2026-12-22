@@ -302,7 +302,7 @@ describe('cancelSession', () => {
       OLD.email, OLD.name, expect.objectContaining({ id: 'session-1' }), 'El tutor no llegó',
     );
     expect(notificationService.notifySessionCancelledByCalico).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'session-1' }), { includeTutor: true },
+      expect.objectContaining({ id: 'session-1' }), { includeTutor: true, hoursReturned: false },
     );
     expect(result).toEqual(expect.objectContaining({
       calendar: 'deleted', emailsSent: 2, emailsFailed: 0, refundPending: true,
@@ -321,7 +321,7 @@ describe('cancelSession', () => {
       payload: expect.objectContaining({ requestedBy: 'tutor' }),
     }));
     expect(notificationService.notifySessionCancelledByCalico).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'session-1' }), { includeTutor: true, requestedBy: 'tutor' },
+      expect.objectContaining({ id: 'session-1' }), { includeTutor: true, hoursReturned: false, requestedBy: 'tutor' },
     );
   });
 
@@ -527,7 +527,7 @@ describe('cancelFutureSessionsOfTutor', () => {
     expect(sessionRepo.cancelByAdmin).toHaveBeenCalledTimes(2);
     expect(emailService.sendSessionCancellationToStudent).toHaveBeenCalledTimes(2);
     expect(emailService.sendSessionCancellationToTutor).not.toHaveBeenCalled();
-    expect(notificationService.notifySessionCancelledByCalico).toHaveBeenCalledWith(expect.anything(), { includeTutor: false });
+    expect(notificationService.notifySessionCancelledByCalico).toHaveBeenCalledWith(expect.anything(), { includeTutor: false, hoursReturned: false });
     expect(auditService.logAction).toHaveBeenCalledWith(expect.objectContaining({
       action: 'SESSION_CANCEL',
       payload: expect.objectContaining({ trigger: 'TUTOR_SUSPENDED' }),

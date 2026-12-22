@@ -59,13 +59,14 @@ describe('getCourseAvailability', () => {
     arrange({
       tutors: [tutor('ana', 'Ana', 4.8, 12), tutor('beto', 'Beto')],
       blocks: [mondayBlock('ana', '10:00', '12:00'), mondayBlock('beto', '11:00', '13:00')],
+      schedules: [{ userId: 'beto', timezone: 'America/Bogota', acceptsPackages: false }],
     });
 
     const { tutors, slots } = await getCourseAvailability(COURSE, { now: NOW });
 
     expect(tutors).toEqual([
-      { id: 'ana', name: 'Ana', profilePictureUrl: null, rating: 4.8, reviewCount: 12 },
-      { id: 'beto', name: 'Beto', profilePictureUrl: null, rating: 0, reviewCount: 0 },
+      { id: 'ana', name: 'Ana', profilePictureUrl: null, rating: 4.8, reviewCount: 12, acceptsPackages: true },
+      { id: 'beto', name: 'Beto', profilePictureUrl: null, rating: 0, reviewCount: 0, acceptsPackages: false },
     ]);
     // Monday only: the blocks are one-time.
     expect(slots).toEqual([
@@ -172,6 +173,6 @@ describe('getCourseAvailability', () => {
 
     const { tutors } = await getCourseAvailability(COURSE, { now: NOW });
 
-    expect(Object.keys(tutors[0]).sort()).toEqual(['id', 'name', 'profilePictureUrl', 'rating', 'reviewCount']);
+    expect(Object.keys(tutors[0]).sort()).toEqual(['acceptsPackages', 'id', 'name', 'profilePictureUrl', 'rating', 'reviewCount']);
   });
 });

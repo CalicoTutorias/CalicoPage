@@ -603,7 +603,8 @@
         "SESSION_CHANGED": "The session changed while you were canceling it. Reload the page and try again.",
         "INVALID_STATUS": "This session can no longer be canceled.",
         "REFUND_CHANGED": "There is now less than 1 hour left: the refund is {amount}. If you agree, confirm again.",
-        "generic": "We couldn't cancel the session. Please try again."
+        "generic": "We couldn't cancel the session. Please try again.",
+        "HOURS_NOT_RETURNED": "Less than 1 hour is left now: if you cancel, you lose those package hours. If you agree, confirm again."
       },
       "keep": "Don't cancel",
       "refundSaved": "Done",
@@ -614,6 +615,13 @@
         "late": "There is less than 1 hour left, so we'll refund {amount}: {percent}% of the {paid} you paid. The rest covers the time the tutor set aside for you and Calico's costs.",
         "full": "We'll refund {amount}, everything you paid.",
         "nothingPaid": "You haven't paid for this session, so there is nothing to refund."
+      },
+      "package": {
+        "early": "You booked it with your package: the hours go back to it and you can book another session.",
+        "late": "Less than 1 hour left: if you cancel, you lose those package hours and the tutor is paid for them.",
+        "earlyDone": "The hours are back in your package.",
+        "lateDone": "Those package hours count as used.",
+        "tutorHint": "We tell the student and the hours go back to their package."
       }
     }
   },
@@ -3455,7 +3463,9 @@
         "REVIEW_DELETE": "Review deleted",
         "INTEGRATION_KEY_CREATE": "Integration key created",
         "INTEGRATION_KEY_REVOKE": "Integration key revoked",
-        "TUTOR_COURSE_RECRUIT": "Course notice to tutors"
+        "TUTOR_COURSE_RECRUIT": "Course notice to tutors",
+        "SESSION_PACKAGE_REFUND": "Hours package refunded",
+        "SESSION_PACKAGE_TUTOR": "Hours package: tutor changed"
       },
       "tabs": {
         "log": "Audit",
@@ -4880,11 +4890,13 @@
           "outcomes": {
             "studentAbsent": {
               "label": "The student did not come",
-              "hint": "No refund. The tutor gets {amount}: half of what is left after Wompi. In a group, only if nobody came."
+              "hint": "No refund. The tutor gets {amount}: half of what is left after Wompi. In a group, only if nobody came.",
+              "packageHint": "The student loses those package hours and the tutor gets {amount}, the full session."
             },
             "tutorRefund": {
               "label": "The tutor did not come: refund",
-              "hint": "The session is canceled and, if it was paid, goes to Money → Refunds. On the next session of {tutor}, and only that one, the fee is {rate}."
+              "hint": "The session is canceled and, if it was paid, goes to Money → Refunds. On the next session of {tutor}, and only that one, the fee is {rate}.",
+              "packageHint": "The session is canceled and the hours go back to the student’s package. No penalty for {tutor}, because no money is refunded."
             },
             "tutorReschedule": {
               "label": "The tutor did not come: reschedule at no cost",
@@ -4899,7 +4911,9 @@
             "studentAbsent": "Confirm that the student did not come? There is no refund and {tutor} gets {amount}. This cannot be undone.",
             "tutorRefund": "Confirm that {tutor} did not come? The session is canceled and their next session pays a {rate} fee. This cannot be undone.",
             "tutorReschedule": "Confirm that {tutor} did not come and move the session to {when}?",
-            "dismiss": "Close the report and count the session as given?"
+            "dismiss": "Close the report and count the session as given?",
+            "studentAbsentPackage": "Confirm that the student did not show up? They lose those package hours and {tutor} gets {amount}. This cannot be undone.",
+            "tutorRefundPackage": "Confirm that {tutor} did not show up? The session is canceled and the hours go back to the package. This cannot be undone."
           },
           "dateLabel": "New date",
           "timeLabel": "Start time (Colombia)",
@@ -4920,7 +4934,8 @@
             "studentAbsent": "Done: the student did not come. The tutor gets half and there is no refund.",
             "tutorRefund": "Done: the tutor did not come and the session is canceled.",
             "tutorReschedule": "Done: the tutor did not come and the session has its new time.",
-            "dismiss": "Done: the session counts as given."
+            "dismiss": "Done: the session counts as given.",
+            "studentAbsentPackage": "Done: the student did not show up. The tutor gets the full session."
           },
           "calendarFailed": "The Google Calendar event could not be updated. Do it by hand in Calico's calendar.",
           "emailsFailed": "{count} email(s) could not be sent; let them know another way.",
@@ -4939,9 +4954,12 @@
             "Split": "The student did not come: split in half",
             "meta": "Session on {start} · decided by {admin} on {date}",
             "penaltyCharged": "{rate} fee already charged on their next session: {amount} less for the tutor.",
-            "penaltyPending": "{rate} fee pending: charged on their next session."
+            "penaltyPending": "{rate} fee pending: charged on their next session.",
+            "SplitPackage": "Student did not show up: hours used",
+            "RefundPackage": "Tutor did not show up: hours back in the package"
           }
-        }
+        },
+        "hoursReturned": "It was booked with a prepaid package: the hours went back to the student’s package. There is no money to refund."
       },
       "createdOn": "Created {date}",
       "noShowOpen": "No-show: to decide"
@@ -5953,7 +5971,8 @@
       "TRY_AGAIN": "We could not move the session right now. Try again.",
       "GUEST_CANNOT_RESCHEDULE": "Only whoever booked the session can propose or answer changes of time.",
       "RATE_LIMITED": "Too many attempts. Wait a few minutes.",
-      "GENERIC": "We could not complete the action. Try again."
+      "GENERIC": "We could not complete the action. Try again.",
+      "PACKAGE_EXPIRED": "Your hours package expires before that date. Choose an earlier one."
     },
     "home": {
       "title": "Changes of time to answer",
@@ -5995,7 +6014,11 @@
       "dismissed": "Calico reviewed the report: the session counts as given.",
       "Refund": {
         "tutor": "Calico confirmed you did not come: the session was canceled and generates no payment. On your next session, and only that one, Calico's fee will be 30%.",
-        "student": "Calico confirmed your tutor did not come and canceled the session. If you paid for it, choose in your history how to get the refund."
+        "student": "Calico confirmed your tutor did not come and canceled the session. If you paid for it, choose in your history how to get the refund.",
+        "package": {
+          "tutor": "Calico confirmed that you did not show up: the session was canceled and is not paid.",
+          "student": "Calico confirmed that your tutor did not show up and canceled the session. The hours are back in your package."
+        }
       },
       "Reschedule": {
         "tutor": "Calico confirmed you did not come and moved the session to another time.",
@@ -6003,7 +6026,11 @@
       },
       "Split": {
         "tutor": "Calico confirmed that no student came. You get half of what is left after the payment gateway.",
-        "student": "Calico confirmed you did not come to the session, so there is no refund."
+        "student": "Calico confirmed you did not come to the session, so there is no refund.",
+        "package": {
+          "tutor": "Calico confirmed that the student did not show up. It was booked with an hours package: you are paid for the full session.",
+          "student": "Calico confirmed that you did not show up, so those package hours count as used."
+        }
       }
     },
     "errors": {
@@ -6026,5 +6053,17 @@
   "packageHours": {
     "between": "{min} to {max} h",
     "from": "{min} h or more"
+  },
+  "packageOffer": {
+    "title": "Pay less per hour with a package",
+    "subtitle": "Take several hours of the same course with the same tutor.",
+    "perHour": "{price} per hour",
+    "off": "{percent}% off",
+    "cta": "Ask for a package on WhatsApp",
+    "message": {
+      "tutor": "Hi, Calico. I want an hours package for {course} with {tutor}.",
+      "course": "Hi, Calico. I want an hours package for {course}.",
+      "any": "Hi, Calico. I want an hours package."
+    }
   }
 }

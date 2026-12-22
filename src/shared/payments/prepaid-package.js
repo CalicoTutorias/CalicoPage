@@ -37,6 +37,14 @@ export const PREPAID_REFUND_CAUSES = Object.freeze({ STUDENT: 'student', PROVIDE
 export const PREPAID_MIN_VALID_DAYS = 45;
 
 const DAY_MS = 24 * 3_600_000;
+
+/** Con cuántos días de anticipación se avisa que quedan horas por usar. */
+export const PREPAID_REMIND_DAYS = 30;
+/**
+ * Un paquete vencido se cierra estos días después: la última tutoría puede ser
+ * el último día y hay 48 h para reportar que alguien no llegó.
+ */
+export const PREPAID_CLOSE_GRACE_DAYS = 3;
 const SHORTEST_SESSION = Math.min(...SESSION_DURATIONS);
 
 export const isPrepaid = (pkg) => pkg?.paidAt != null;
@@ -78,6 +86,12 @@ export function usesPackageHours(session) {
   if (session?.status === 'Rejected') return false;
   if (session?.status === 'Canceled') return session.cancellationRule === CANCELLATION_RULES.LATE;
   return Boolean(session);
+}
+
+/** Si falta saber en qué termina alguna tutoría del paquete: por dictar o con un «No llegó» sin decidir. */
+export function hasOpenSessions(payments = []) {
+  return payments.some(({ session }) => ['Pending', 'Accepted'].includes(session.status)
+    || Boolean(session.noShows?.some((n) => n.status === 'Reported')));
 }
 
 /** Minutos y pesos usados y por usar. Incluye lo agendado que aún no se dicta. */

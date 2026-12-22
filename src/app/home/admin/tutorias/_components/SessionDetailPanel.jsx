@@ -482,6 +482,7 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
           {cancelOutcome.emailsFailed > 0 && (
             <p className={ERROR_BOX}>{t(`${NS}.cancel.emailsFailed`, { count: cancelOutcome.emailsFailed })}</p>
           )}
+          {cancelOutcome.hoursReturned && <p className={INFO_BOX}>{t(`${NS}.hoursReturned`)}</p>}
           {cancelOutcome.refundPending && <p className={INFO_BOX}>{t(`${NS}.cancel.refundPending`)}</p>}
         </div>
       )}

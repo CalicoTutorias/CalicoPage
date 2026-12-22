@@ -28,6 +28,10 @@ const PACKAGE_SELECT = {
   amount: true,
   paidAt: true,
   expiresAt: true,
+  closeReason: true,
+  refundStatus: true,
+  refundAmount: true,
+  refundMethod: true,
   student: { select: { id: true, name: true, email: true, kind: true } },
   tutor: { select: { id: true, name: true } },
   course: { select: { id: true, code: true, name: true } },
@@ -39,7 +43,7 @@ const PACKAGE_SELECT = {
       discountAmount: true,
       tutorPayoutBase: true,
       status: true,
-      session: { select: { id: true, status: true, cancellationRule: true, startTimestamp: true, endTimestamp: true } },
+      session: { select: { id: true, status: true, cancellationRule: true, startTimestamp: true, endTimestamp: true, noShows: { select: { status: true } } } },
     },
     orderBy: { session: { startTimestamp: 'asc' } },
   },
@@ -98,6 +102,60 @@ export async function closeIfActive(id, { closedById, usedMinutes, settlementAmo
   const { count } = await prisma.sessionPackage.updateMany({
     where: { id, status: 'ACTIVE' },
     data: { status: 'CLOSED', closedAt: new Date(), closedById, usedMinutes, settlementAmount },
+  });
+  return count === 1;
+}
+
+// ─── Prepaid packages: expiry, refund and change of tutor ───────────────
+
+const ACTIVE_PREPAID = { paidAt: { not: null }, status: 'ACTIVE' };
+
+/** Prepaid packages that expire between `now` and `until` and whose student was not told yet. */
+export async function findToRemind({ now, until, limit = 200 }) {
+  return prisma.sessionPackage.findMany({
+    where: { ...ACTIVE_PREPAID, expiryRemindedAt: null, expiresAt: { gt: now, lte: until } },
+    orderBy: { expiresAt: 'asc' },
+    take: limit,
+    select: PACKAGE_SELECT,
+  });
+}
+
+/** @returns {Promise<boolean>} false when another run already took this reminder. */
+export async function markReminded(id, now) {
+  const { count } = await prisma.sessionPackage.updateMany({
+    where: { id, ...ACTIVE_PREPAID, expiryRemindedAt: null }, data: { expiryRemindedAt: now },
+  });
+  return count === 1;
+}
+
+/** Ids of the prepaid packages still open that expired before `expiredBefore`. */
+export async function findExpiredIds({ expiredBefore, limit = 200 }) {
+  const rows = await prisma.sessionPackage.findMany({
+    where: { ...ACTIVE_PREPAID, expiresAt: { lte: expiredBefore } },
+    orderBy: { expiresAt: 'asc' },
+    take: limit,
+    select: { id: true },
+  });
+  return rows.map((r) => r.id);
+}
+
+/**
+ * Changes a package with nobody booking on it meanwhile: `decide(pkg)` gets it
+ * as it is once locked and answers what to write; when it throws, nothing is
+ * written. A booking that was waiting fails with P2034, retries and finds the
+ * package already changed.
+ */
+export async function updateLocked(id, decide) {
+  return prisma.$transaction(async (tx) => {
+    const data = decide(await lockForBooking(tx, id));
+    return tx.sessionPackage.update({ where: { id }, data, select: PACKAGE_SELECT });
+  });
+}
+
+/** @returns {Promise<boolean>} false when it was already chosen or nothing is owed. */
+export async function setRefundMethod(id, { refundMethod, refundMethodDetails }) {
+  const { count } = await prisma.sessionPackage.updateMany({
+    where: { id, refundStatus: 'Pending', refundMethod: null }, data: { refundMethod, refundMethodDetails },
   });
   return count === 1;
 }

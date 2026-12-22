@@ -152,3 +152,9 @@ describe('once reported or decided', () => {
     expect(screen.getByText(es.decided.dismissed)).toBeInTheDocument();
   });
 });
+
+it.each([['Split', 'Student'], ['Refund', 'Tutor']])('booked on a prepaid package, a decided %s talks about hours, not money', async (resolution, absentParty) => {
+  const report = { status: 'Confirmed', resolution, absentParty, mine: false };
+  await show(answer({ role: 'organizer', report, fromPackage: true }));
+  expect(screen.getByRole('status')).toHaveTextContent(es.decided[resolution].package.student);
+});
