@@ -960,9 +960,10 @@ model Payment {
   tutorPayoutBase   Decimal               @map("tutor_payout_base") @db.Decimal(10, 2)
   // Lo que le toca al tutor, en pesos, fijado al crear el pago con la regla de
   // ese momento (fees.js tutorPayoutAmount). Un cambio de comisión no toca los
-  // pagos ya escritos. Vacío solo en pagos de antes de la migración
-  // 20261221000000; quien lee usa fees.js tutorOwedFor (respaldo: base × 85 %).
-  tutorPayoutAmount Decimal?              @map("tutor_payout_amount") @db.Decimal(10, 2)
+  // pagos ya escritos. Obligatorio desde 20261222120000 (los pagos de antes de
+  // 20261221000000 se llenaron con base × 85 %); quien lee usa fees.js
+  // tutorOwedFor.
+  tutorPayoutAmount Decimal               @map("tutor_payout_amount") @db.Decimal(10, 2)
   // Recargo de tutoría grupal ya incluido en originalAmount (0 en individuales):
   // 10.000 por persona extra por hora (src/shared/sessions/group-session.js).
   groupSurcharge    Decimal               @default(0) @map("group_surcharge") @db.Decimal(10, 2)

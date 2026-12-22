@@ -257,7 +257,7 @@ describe('proposing another time', () => {
     await prisma.payment.create({
       data: {
         sessionId: paid.session.id, studentId: paid.student.id, tutorId: paid.tutor.id,
-        amount: 60000, originalAmount: 60000, tutorPayoutBase: 60000, status: 'paid', tutorPayoutStatus: 'paid',
+        amount: 60000, originalAmount: 60000, tutorPayoutBase: 60000, tutorPayoutAmount: 51000, status: 'paid', tutorPayoutStatus: 'paid',
       },
     });
     expect(await api.propose(paid.student, paid.session.id, inHours(72))).toMatchObject({ status: 409, body: { error: 'TUTOR_ALREADY_PAID' } });
@@ -554,7 +554,7 @@ describe('a proposal about a session that changed', () => {
     await prisma.payment.create({
       data: {
         sessionId: session.id, studentId: student.id, tutorId: tutor.id,
-        amount: 60000, originalAmount: 60000, tutorPayoutBase: 60000, status: 'paid', tutorPayoutStatus: 'paid',
+        amount: 60000, originalAmount: 60000, tutorPayoutBase: 60000, tutorPayoutAmount: 51000, status: 'paid', tutorPayoutStatus: 'paid',
       },
     });
 

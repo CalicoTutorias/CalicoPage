@@ -128,7 +128,7 @@ it('test_should_never_return_contacts_links_free_text_or_session_money', async (
   });
   await prisma.payment.create({
     data: {
-      sessionId: held.id, studentId: student.id, tutorId: tutor.id, amount: 98765, originalAmount: 98765, tutorPayoutBase: 98765, status: 'paid',
+      sessionId: held.id, studentId: student.id, tutorId: tutor.id, amount: 98765, originalAmount: 98765, tutorPayoutBase: 98765, tutorPayoutAmount: 83950.25, status: 'paid',
     },
   });
 

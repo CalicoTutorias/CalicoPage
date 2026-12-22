@@ -499,6 +499,7 @@ async function main() {
       originalAmount: 35000,
       discountAmount: 0,
       tutorPayoutBase: 35000,
+      tutorPayoutAmount: 29750, // 85 % de la base (fees.js tutorPayoutAmount)
       status: 'paid',
       tutorPayoutStatus: 'pending',
       wompiId: 'test_wompi_paid_001',

@@ -316,7 +316,9 @@ describe('invitations', () => {
     const text = JSON.stringify(res.body);
     expect(text).not.toContain(world.organizer.email);
     expect(text).not.toContain(MEET_LINK);
-    expect(text).not.toContain('60000');
+    // The price as a number of its own: the random course code (`I${tag}0001`)
+    // or a UUID can carry "60000" inside other digits.
+    expect(text).not.toMatch(/\b60000\b/);
   });
 
   it('adds the guest to the session, its calendar event and emails the Meet when they accept', async () => {
