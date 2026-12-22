@@ -1,10 +1,8 @@
 /**
  * Seguimiento de tutores (plan F9.1): admin report, read-only, of what each
- * tutor rejected or canceled in a semester, so someone talks with them when
+ * tutor rejected, canceled or missed in a semester, so someone talks with them when
  * they reach the team's rule (shared/tutors/follow-up.js). Nothing here acts
  * on a tutor.
- *
- * No-shows are not recorded yet (plan F7): `noShows` is null until they are.
  */
 
 import * as followUpRepo from '../repositories/tutor-follow-up.repository';
@@ -32,7 +30,7 @@ const byName = (a, b) => (a.name || '').localeCompare(b.name || '', 'es', { sens
  *   period: { key: string, label: string|null, from: Date|null, to: Date|null },
  *   thresholds: { rejected: number, cancelledOrNoShow: number },
  *   tutors: Array<{ id, name, email, suspended: boolean, held: number, rejected: number,
- *     cancelled: number, noShows: null, reasons: string[], incidents: object[] }>,
+ *     cancelled: number, noShows: number, reasons: string[], incidents: object[] }>,
  * }>} tutors who reached the rule first, then by incidents, then by name.
  */
 export async function getTutorFollowUp({ period = DEFAULT_FOLLOW_UP_PERIOD, now = new Date() } = {}) {
@@ -60,7 +58,7 @@ export async function getTutorFollowUp({ period = DEFAULT_FOLLOW_UP_PERIOD, now 
   }
 
   const tutors = rows.map((r) => {
-    const counts = { rejected: Number(r.rejected) || 0, cancelled: Number(r.cancelled) || 0, noShows: null };
+    const counts = { rejected: Number(r.rejected) || 0, cancelled: Number(r.cancelled) || 0, noShows: Number(r.noShows) || 0 };
     return {
       id: r.id,
       name: r.name,
@@ -75,7 +73,7 @@ export async function getTutorFollowUp({ period = DEFAULT_FOLLOW_UP_PERIOD, now 
 
   tutors.sort((a, b) => (
     (b.reasons.length > 0) - (a.reasons.length > 0)
-    || (b.rejected + b.cancelled) - (a.rejected + a.cancelled)
+    || (b.rejected + b.cancelled + b.noShows) - (a.rejected + a.cancelled + a.noShows)
     || byName(a, b)
   ));
 

@@ -30,11 +30,16 @@ jest.mock('@/lib/services/finance-transfer.service', () => ({
   resolveTransfer: jest.fn(),
 }));
 jest.mock('@/lib/s3', () => ({ generateDownloadUrl: jest.fn() }));
+jest.mock('@/lib/services/no-show-penalty.service', () => ({
+  settlePenalties: jest.fn(),
+  listPendingPenalties: jest.fn(),
+}));
 
 const repo = require('@/lib/repositories/payouts.repository');
 const auditService = require('@/lib/services/admin-audit.service');
 const { invalidateAllMetrics } = require('@/lib/services/admin-metrics.service');
 const { resolveTransfer } = require('@/lib/services/finance-transfer.service');
+const penalties = require('@/lib/services/no-show-penalty.service');
 const service = require('@/lib/services/payouts.service');
 
 const TRANSFER = { accountId: 'acc-bank', paidAt: new Date('2026-11-14T15:00:00Z'), proofS3Key: 'finance-proofs/2026-11/abc.png' };
@@ -42,7 +47,23 @@ const TRANSFER = { accountId: 'acc-bank', paidAt: new Date('2026-11-14T15:00:00Z
 beforeEach(() => {
   jest.clearAllMocks();
   repo.findManualAwaitingProof.mockResolvedValue([]);
+  penalties.settlePenalties.mockResolvedValue({ applied: 0 });
+  penalties.listPendingPenalties.mockResolvedValue([]);
   resolveTransfer.mockResolvedValue(TRANSFER);
+});
+
+// ─── No-show penalties (plan F7-A) ───────────────────────────────────────
+
+it('charges pending penalties before reading what tutors are owed, and lists the ones still waiting', async () => {
+  const waiting = { id: 'ns1', tutor: { id: 'tA', name: 'Ana' } };
+  penalties.listPendingPenalties.mockResolvedValue([waiting]);
+  repo.aggregatePendingByTutor.mockResolvedValue([]);
+
+  const { pendingPenalties } = await service.listPendingPayoutsByTutor();
+
+  expect(pendingPenalties).toEqual([waiting]);
+  expect(penalties.settlePenalties.mock.invocationCallOrder[0])
+    .toBeLessThan(repo.aggregatePendingByTutor.mock.invocationCallOrder[0]);
 });
 
 // ─── listPendingPayoutsByTutor ───────────────────────────────────────────

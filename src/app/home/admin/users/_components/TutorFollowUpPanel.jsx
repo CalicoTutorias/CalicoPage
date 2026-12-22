@@ -25,10 +25,10 @@ const plural = (key, count) => `${key}_${count === 1 ? 'one' : 'other'}`;
 
 const DAY = { day: '2-digit', month: 'short', year: 'numeric' };
 
-/** Un rechazo o una cancelación, con lo que el admin necesita para hablar con el tutor. */
+/** Un rechazo, una cancelación o una inasistencia, con lo que el admin necesita para hablar con el tutor. */
 function IncidentItem({ incident }) {
   const { t, formatDate } = useI18n();
-  const kindKey = incident.kind === 'rejected' ? 'rejected' : incident.viaCalico ? 'viaCalico' : 'cancelled';
+  const kindKey = incident.kind === 'cancelled' && incident.viaCalico ? 'viaCalico' : incident.kind;
   return (
     <li className="flex flex-col gap-0.5 py-2 border-t border-[var(--calico-slate-100)] first:border-t-0">
       <div className="flex flex-wrap items-center gap-2">
@@ -54,10 +54,10 @@ function IncidentItem({ incident }) {
 }
 
 /**
- * Personas → Seguimiento (plan F9.1): rechazos y cancelaciones de cada tutor
+ * Personas → Seguimiento (plan F9.1): rechazos, cancelaciones e inasistencias de cada tutor
  * en el semestre, para hablar con él cuando llega a la regla del equipo
  * (5 rechazos, o 3 entre cancelaciones e inasistencias). Solo lectura: nada
- * aquí suspende ni avisa a nadie. Las inasistencias llegan con F7.
+ * aquí suspende ni avisa a nadie. Las inasistencias son las que confirmó un admin (F7-A).
  */
 export default function TutorFollowUpPanel() {
   const { t } = useI18n();
@@ -79,7 +79,7 @@ export default function TutorFollowUpPanel() {
   }, [period, requestKey]);
 
   const loading = state.key !== requestKey;
-  const withIncidents = state.tutors.filter((r) => r.rejected + r.cancelled > 0);
+  const withIncidents = state.tutors.filter((r) => r.rejected + r.cancelled + r.noShows > 0);
   const clean = state.tutors.length - withIncidents.length;
   const flagged = withIncidents.filter((r) => r.reasons?.length > 0).length;
 
@@ -169,10 +169,7 @@ export default function TutorFollowUpPanel() {
                         <td className={`${TD} text-right ${MUTED}`}>{r.held}</td>
                         <td className={`${TD} text-right font-semibold ${INK}`}>{r.rejected}</td>
                         <td className={`${TD} text-right font-semibold ${INK}`}>{r.cancelled}</td>
-                        <td className={`${TD} text-right ${MUTED}`}>
-                          <span title={t(`${NS}.noShowsPending`)}>—</span>
-                          <span className="sr-only">{t(`${NS}.noShowsPending`)}</span>
-                        </td>
+                        <td className={`${TD} text-right font-semibold ${INK}`}>{r.noShows}</td>
                         <td className={TD}>
                           {r.reasons?.length > 0 ? (
                             <div className="flex flex-col items-start gap-1">
@@ -180,7 +177,7 @@ export default function TutorFollowUpPanel() {
                               {r.reasons.map((reason) => (
                                 <span key={reason} className={`text-xs whitespace-nowrap ${MUTED}`}>
                                   {t(`${NS}.reasons.${reason}`, {
-                                    count: reason === 'rejected' ? r.rejected : r.cancelled + (r.noShows ?? 0),
+                                    count: reason === 'rejected' ? r.rejected : r.cancelled + r.noShows,
                                     limit: FOLLOW_UP_THRESHOLDS[reason],
                                   })}
                                 </span>

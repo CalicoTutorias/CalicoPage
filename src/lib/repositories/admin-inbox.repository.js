@@ -69,6 +69,16 @@ export async function pendingEventApprovalsByEvent({ now = new Date() } = {}) {
     .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt));
 }
 
+/** Reportes de «No llegó» sin decidir: congelan el pago al tutor. */
+export async function openNoShowsSummary() {
+  const agg = await prisma.sessionNoShow.aggregate({
+    where: { status: 'Reported' },
+    _count: { _all: true },
+    _min: { createdAt: true },
+  });
+  return { count: agg._count._all, oldestAt: agg._min.createdAt };
+}
+
 /** Tutorías que empiezan en la ventana y el tutor todavía no acepta. */
 export async function pendingSessionsStartingSoon({ now = new Date(), hours = 24 } = {}) {
   const until = new Date(now.getTime() + hours * 60 * 60 * 1000);

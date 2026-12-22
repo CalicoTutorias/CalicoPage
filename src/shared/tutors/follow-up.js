@@ -63,13 +63,12 @@ export function followUpPeriodRange(period, now = new Date()) {
 }
 
 /**
- * Which parts of the rule a tutor reached in the period. `noShows` is null
- * while the page does not record no-shows (plan F7): it then adds nothing.
+ * Which parts of the rule a tutor reached in the period.
  * @returns {Array<'rejected'|'cancelledOrNoShow'>} empty when none.
  */
-export function followUpReasons({ rejected = 0, cancelled = 0, noShows = null }) {
+export function followUpReasons({ rejected = 0, cancelled = 0, noShows = 0 }) {
   const reasons = [];
   if (rejected >= FOLLOW_UP_THRESHOLDS.rejected) reasons.push('rejected');
-  if (cancelled + (noShows ?? 0) >= FOLLOW_UP_THRESHOLDS.cancelledOrNoShow) reasons.push('cancelledOrNoShow');
+  if (cancelled + noShows >= FOLLOW_UP_THRESHOLDS.cancelledOrNoShow) reasons.push('cancelledOrNoShow');
   return reasons;
 }

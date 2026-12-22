@@ -74,7 +74,8 @@ Approval is **granular per subject**, not all-or-nothing:
 | Guest of a group session | Cannot cancel it; can leave before it starts (seat freed, nothing to refund). Only the student who booked cancels, for everyone |
 | Change of time by agreement | Not a cancellation: the tutor or the student who booked proposes another time and the other one accepts or declines. No 6-hour limit, no refund, same payment. Details in `docs/specs/functional.md` §2.2.2 |
 | Tutor cancels a confirmed session | Student receives automatic refund |
-| Tutor no-show (student waits 10 min) | Full refund + incident logged against tutor |
+| Tutor no-show (student waits 15 min and reports it) | Once an admin confirms it: full refund, or the session moves to another time at no cost. It counts in the tutor's follow-up and Calico keeps 30 % instead of 20 % of that tutor's next session, only that one |
+| Student no-show (tutor waits 15 min and reports it) | Once an admin confirms it: no refund. Tutor and Calico split in half what is left after the Wompi fee, on the price before a coupon Calico absorbs. In a group, only if nobody came. Details in `docs/specs/functional.md` §2.2.3 |
 | Admin cancels from `/home/admin/tutorias` (any time, until the tutor is paid) | Tutor and student notified; a paid session goes to Finanzas → Devoluciones and the student picks the refund method |
 | Admin suspends tutor | Their sessions that have not started are canceled like an admin cancellation: students notified, Meet deleted, paid ones go to Finanzas → Devoluciones |
 

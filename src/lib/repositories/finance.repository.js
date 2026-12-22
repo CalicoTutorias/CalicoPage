@@ -417,14 +417,16 @@ export async function pendingTutorShares(now = new Date()) {
     },
     select: {
       amount: true, tutorPayoutBase: true, tutorPayoutAmount: true,
-      session: { select: { status: true, endTimestamp: true } },
+      session: { select: { status: true, endTimestamp: true, noShows: { where: { status: 'Reported' }, select: { id: true } } } },
     },
   });
   return rows.map((p) => ({
     tutorPayoutBase: Number(p.tutorPayoutBase ?? p.amount),
     tutorPayoutAmount: toNumber(p.tutorPayoutAmount),
-    happened: p.session.status === 'Completed'
-      || (p.session.status === 'Accepted' && new Date(p.session.endTimestamp) < now),
+    // Same rule as payouts.repository.payableSessionWhere: an open no-show
+    // report is not owed until an admin decides it.
+    happened: !p.session.noShows?.length && (p.session.status === 'Completed'
+      || (p.session.status === 'Accepted' && new Date(p.session.endTimestamp) < now)),
   }));
 }
 

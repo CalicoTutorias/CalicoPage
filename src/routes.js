@@ -136,6 +136,8 @@ const routes = {
     ADMIN_SESSIONS_TAB: (tab) => `/home/admin/tutorias?tab=${tab}`,
     // Tutorías dadas entre dos días de Bogotá (YYYY-MM-DD, ambos inclusive).
     ADMIN_SESSIONS_RANGE: (from, to) => `/home/admin/tutorias?from=${from}&to=${to}`,
+    // Tutorías con un reporte de «No llegó» sin decidir.
+    ADMIN_SESSIONS_NO_SHOWS: '/home/admin/tutorias?noShow=true',
     ADMIN_COURSES_TAB: (tab) => `/home/admin/courses?tab=${tab}`,
     // Rutas viejas: redirigen (next.config.mjs) a su sub-pestaña.
     ADMIN_MANUAL_SESSIONS: '/home/admin/tutorias?tab=manual',

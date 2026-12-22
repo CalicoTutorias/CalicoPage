@@ -16,11 +16,11 @@ const COLUMN_COUNT = 7;
 const CELL_PADDING_PX = 16;
 // SessionStatusEnum (prisma/schema.prisma); the API validates the same list.
 const STATUSES = ['Pending', 'Accepted', 'Rejected', 'Completed', 'Canceled'];
-const FLAGS = ['upcoming', 'missingMeet', 'includeTest'];
+const FLAGS = ['upcoming', 'missingMeet', 'noShow', 'includeTest'];
 const dayParam = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : '');
 
 const EMPTY_FILTERS = {
-  statuses: [], from: '', to: '', search: '', upcoming: false, missingMeet: false, includeTest: false,
+  statuses: [], from: '', to: '', search: '', upcoming: false, missingMeet: false, noShow: false, includeTest: false,
 };
 
 const STATUS_TONE = {
@@ -51,12 +51,14 @@ const isHttps = (url) => /^https:\/\//i.test(url);
 export default function SessionsTable({ refreshToken = 0 }) {
   const { t, formatCurrency, formatDate, formatDateTime } = useI18n();
   // Métricas links here with ?from=&to= (the sessions of a period or of one
-  // bar of the chart): they seed the date filters once, on arrival.
+  // bar of the chart) and Inicio with ?noShow=true (reports to decide): they
+  // seed the filters once, on arrival.
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState(() => ({
     ...EMPTY_FILTERS,
     from: dayParam(searchParams?.get('from')),
     to: dayParam(searchParams?.get('to')),
+    noShow: searchParams?.get('noShow') === 'true',
   }));
   const [searchDraft, setSearchDraft] = useState('');
   const [page, setPage] = useState(0);
@@ -134,6 +136,22 @@ export default function SessionsTable({ refreshToken = 0 }) {
     ...r,
     items: r.items.map((item) => (item.id === detail.id
       ? { ...item, startTimestamp: detail.startTimestamp, endTimestamp: detail.endTimestamp }
+      : item)),
+  });
+
+  // An admin decided the no-show: the session may be over, canceled or moved.
+  const showNoShowDecided = (detail) => setResult((r) => r && {
+    ...r,
+    items: r.items.map((item) => (item.id === detail.id
+      ? {
+        ...item,
+        status: detail.status,
+        startTimestamp: detail.startTimestamp,
+        endTimestamp: detail.endTimestamp,
+        missingMeet: item.missingMeet && detail.status === 'Accepted',
+        noShowOpen: false,
+        cancellation: detail.cancellation,
+      }
       : item)),
   });
 
@@ -322,6 +340,9 @@ export default function SessionsTable({ refreshToken = 0 }) {
                   </td>
                   <td className={`${TD} max-w-[14rem] text-xs`}>
                     <span className={`${CHIP} ${STATUS_TONE[s.status] || TONE.neutral}`}>{t(`${NS}.status.${s.status}`)}</span>
+                    {s.noShowOpen && (
+                      <span className={`${CHIP} ${TONE.warning} mt-1`}>{t(`${NS}.noShowOpen`)}</span>
+                    )}
                     <p className={`mt-1 ${MUTED}`}>{t(`${NS}.source.${s.source}`)}</p>
                     {s.cancellation && (
                       <div className="mt-1">
@@ -359,6 +380,7 @@ export default function SessionsTable({ refreshToken = 0 }) {
                           onReassigned={showNewTutor}
                           onRescheduled={showRescheduled}
                           onCanceled={showCanceled}
+                          onNoShowDecided={showNoShowDecided}
                         />
                       </div>
                     </td>

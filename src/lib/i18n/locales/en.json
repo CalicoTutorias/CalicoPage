@@ -154,6 +154,7 @@
       "payoutState": {
         "paid": "Paid",
         "owed": "To be paid",
+        "under_review": "Under review",
         "upcoming": "Upcoming",
         "awaiting_student": "Not collected",
         "canceled": "Canceled",
@@ -163,6 +164,7 @@
       "payoutHint": {
         "paid": "Calico already transferred this payment to you.",
         "owed": "The session ended and the student paid: Calico will transfer it to you.",
+        "under_review": "There is a report that someone did not come. Calico is looking into it; the payment is on hold meanwhile.",
         "upcoming": "The student already paid. We transfer it once the session ends.",
         "awaiting_student": "Manual session: the student has not paid yet.",
         "canceled": "The session was canceled, so it generates no payment.",
@@ -174,7 +176,9 @@
       "methodDefault": "transfer",
       "sharedCoupon": "{rate} · shared coupon",
       "packageDiscount": "{rate} · package discount shared with Calico",
-      "groupSession": "{rate} · group session"
+      "groupSession": "{rate} · group session",
+      "noShowPenalty": "{rate} · for missing an earlier session",
+      "studentNoShow": "Split in half · the student did not come"
     },
     "loading": "Loading statistics..."
   },
@@ -1234,6 +1238,10 @@
       "reschedule_declined": "Change of time declined",
       "reschedule_withdrawn": "Proposal withdrawn",
       "session_rescheduled": "Your session changed time"
+    },
+    "noShow": {
+      "no_show_reported": "You were reported as a no-show",
+      "no_show_decided": "Calico decided a no-show report"
     }
   },
   "review": {
@@ -2043,7 +2051,10 @@
         "The student may request a refund for a session as long as it has not yet taken place (i.e., the session has not been held).",
         "When the tutor cancels an already-accepted session, the student is entitled to the corresponding refund.",
         "Refunds are handled manually by the Calico team according to the refund method selected by the student; they are not processed automatically by the payment gateway.",
-        "The tutor may decline a session request before accepting it, without penalty."
+        "The tutor may decline a session request before accepting it, without penalty.",
+        "Whoever comes to the session must wait 15 minutes. After that they can report on the platform that the other side did not come, up to 48 hours after the end time. Calico reviews every report and decides.",
+        "If the student does not come, there is no refund: what is left after the payment gateway fee is split in half between the tutor and Calico. In a group session this applies only if no student comes.",
+        "If the tutor does not come, the student gets a full refund or the session is rescheduled at no cost, and Calico's fee on that tutor's next session, and only that one, is 30% instead of 20%."
       ]
     },
     "s7": {
@@ -2541,7 +2552,7 @@
       },
       "followUp": {
         "title": "Tutor follow-up",
-        "subtitle": "Each tutor's rejections and cancellations in the period. The team's rule: at {rejected} rejections, or {cancelled} between cancellations and no-shows, someone talks with the tutor. Nothing here is automatic.",
+        "subtitle": "Each tutor's rejections, cancellations and no-shows in the period. The team's rule: at {rejected} rejections, or {cancelled} between cancellations and no-shows, someone talks with the tutor. Nothing here is automatic.",
         "periodLabel": "Period",
         "periods": {
           "current": "This semester ({label})",
@@ -2550,14 +2561,14 @@
         },
         "refresh": "Refresh",
         "error": "Could not load the tutor follow-up.",
-        "empty": "No tutor has rejections or cancellations in this period.",
-        "summary_one": "{count} tutor with rejections or cancellations.",
-        "summary_other": "{count} tutors with rejections or cancellations.",
+        "empty": "No tutor has rejections, cancellations or no-shows in this period.",
+        "summary_one": "{count} tutor with rejections, cancellations or no-shows.",
+        "summary_other": "{count} tutors with rejections, cancellations or no-shows.",
         "flagged_one": "{count} reached the rule.",
         "flagged_other": "{count} reached the rule.",
         "flaggedNone": "None reached the rule.",
-        "clean_one": "{count} more tutor with no rejections or cancellations in this period.",
-        "clean_other": "{count} more tutors with no rejections or cancellations in this period.",
+        "clean_one": "{count} more tutor with no rejections, cancellations or no-shows in this period.",
+        "clean_other": "{count} more tutors with no rejections, cancellations or no-shows in this period.",
         "columns": {
           "tutor": "Tutor",
           "held": "Given",
@@ -2568,8 +2579,7 @@
           "detail": "Detail"
         },
         "suspended": "Suspended",
-        "noShowsPending": "No-shows are not recorded yet",
-        "noShowsNote": "Counts the sessions the tutor rejected and the ones canceled by the tutor or by an admin at their request (Sessions → Cancel → \"The tutor\"). What Calico cancels on its own does not count. No-shows will be added once the site records them.",
+        "noShowsNote": "Counts the sessions the tutor rejected, the ones canceled by the tutor or by an admin at their request (Sessions → Cancel → \"The tutor\") and the no-shows an admin confirmed in Sessions. What Calico cancels on its own does not count.",
         "status": {
           "talk": "Talk with the tutor",
           "belowLimit": "Below the rule"
@@ -2587,6 +2597,7 @@
           "rejected": "Rejected",
           "cancelled": "Canceled by the tutor",
           "viaCalico": "Canceled by Calico at the tutor's request",
+          "noShow": "Did not come",
           "session": "session on {date}",
           "reason": "Reason: {reason}",
           "noReason": "No reason recorded"
@@ -3282,6 +3293,12 @@
         "by": "Recorded by {name}",
         "viewProof": "View proof",
         "proofError": "The proof could not be opened. Try again."
+      },
+      "noShowPenalty": {
+        "chip": "{rate} no-show fee: −{amount}",
+        "title": "Tutors who did not come",
+        "hint": "On their next session, and only that one, the fee is {rate}. It is applied on its own when that session ends.",
+        "missed": "missed {date} ({course})"
       }
     },
     "audit": {
@@ -3330,6 +3347,7 @@
         "SESSION_RESCHEDULE": "Session rescheduled",
         "SESSION_REASSIGN_TUTOR": "Session reassigned",
         "SESSION_CANCEL": "Session canceled",
+        "SESSION_NO_SHOW_DECIDE": "No-show decided",
         "SESSION_MATERIAL_UPLOAD": "Session material uploaded",
         "SESSION_MATERIAL_DELETE": "Session material deleted",
         "SESSION_PACKAGE_CREATE": "Hours package created",
@@ -4516,6 +4534,7 @@
         "to": "To",
         "upcoming": "Upcoming",
         "missingMeet": "No Meet link",
+        "noShow": "No-shows to decide",
         "includeTest": "Include tests",
         "clear": "Clear filters",
         "export": "Export CSV",
@@ -4706,7 +4725,8 @@
             "SESSION_ENDED": "The session already ended; it cannot be reassigned.",
             "TUTOR_ALREADY_PAID": "The tutor was already paid for this session; it cannot be reassigned.",
             "PACKAGE_SESSION": "It belongs to an hours package with this tutor; it cannot be reassigned.",
-            "SESSION_HAS_REVIEWS": "The session already has reviews; it cannot be reassigned."
+            "SESSION_HAS_REVIEWS": "The session already has reviews; it cannot be reassigned.",
+            "NO_SHOW_OPEN": "There is an undecided no-show report. Decide it first."
           },
           "errors": {
             "TUTOR_NOT_OFFERING": "That tutor no longer offers this course.",
@@ -4715,6 +4735,7 @@
             "SESSION_NOT_REASSIGNABLE": "Only pending or scheduled sessions can be reassigned.",
             "SESSION_ENDED": "The session already ended.",
             "TUTOR_ALREADY_PAID": "The tutor was already paid for this session.",
+            "NO_SHOW_OPEN": "There is an undecided no-show report. Decide it first.",
             "PACKAGE_SESSION": "It belongs to an hours package with this tutor.",
             "SESSION_HAS_REVIEWS": "The session already has reviews.",
             "SESSION_CONFLICT": "That tutor has another session at that time.",
@@ -4745,6 +4766,7 @@
           "errors": {
             "SESSION_NOT_RESCHEDULABLE": "Only pending or scheduled sessions can be rescheduled.",
             "TUTOR_ALREADY_PAID": "The tutor was already paid for this session.",
+            "NO_SHOW_OPEN": "There is an undecided no-show report. Decide it first.",
             "START_IN_PAST": "The new time must be in the future.",
             "SAME_TIME": "That is the time it already has.",
             "SESSION_CONFLICT": "The tutor already has another session overlapping that time.",
@@ -4777,6 +4799,7 @@
           "errors": {
             "SESSION_NOT_CANCELABLE": "Only pending or scheduled sessions can be canceled.",
             "TUTOR_ALREADY_PAID": "The tutor has already been paid for this session.",
+            "NO_SHOW_OPEN": "There is an undecided no-show report. Decide it first.",
             "SESSION_CHANGED": "The session changed in the meantime. Reload and try again.",
             "INVALID_REASON": "Write a reason of at least 5 characters.",
             "RATE_LIMITED": "Too many actions in a row. Wait a minute and try again.",
@@ -4792,9 +4815,79 @@
               "tutor": "The tutor asked to cancel it: it counts in People → Follow-up and the student sees the tutor canceled it."
             }
           }
+        },
+        "noShow": {
+          "title": "No-show",
+          "question": "What happened?",
+          "alreadyPaid": "The tutor was already paid for this session: here you can only close the report.",
+          "outcomes": {
+            "studentAbsent": {
+              "label": "The student did not come",
+              "hint": "No refund. The tutor gets {amount}: half of what is left after Wompi. In a group, only if nobody came."
+            },
+            "tutorRefund": {
+              "label": "The tutor did not come: refund",
+              "hint": "The session is canceled and, if it was paid, goes to Money → Refunds. On the next session of {tutor}, and only that one, the fee is {rate}."
+            },
+            "tutorReschedule": {
+              "label": "The tutor did not come: reschedule at no cost",
+              "hint": "Same session and payment at another time. On the next session of {tutor}, and only that one, the fee is {rate}."
+            },
+            "dismiss": {
+              "label": "The session did take place",
+              "hint": "The report is closed and nothing changes: tutor payout and reviews go on."
+            }
+          },
+          "confirm": {
+            "studentAbsent": "Confirm that the student did not come? There is no refund and {tutor} gets {amount}. This cannot be undone.",
+            "tutorRefund": "Confirm that {tutor} did not come? The session is canceled and their next session pays a {rate} fee. This cannot be undone.",
+            "tutorReschedule": "Confirm that {tutor} did not come and move the session to {when}? Their next session pays a {rate} fee.",
+            "dismiss": "Close the report and count the session as given?"
+          },
+          "dateLabel": "New date",
+          "timeLabel": "Start time (Colombia)",
+          "noteLabel": "Internal note (optional, only admins see it)",
+          "submit": "Confirm decision",
+          "submitting": "Saving…",
+          "errors": {
+            "NO_OPEN_REPORT": "This report was already decided. Reload the session.",
+            "TUTOR_ALREADY_PAID": "The tutor was already paid for this session.",
+            "SESSION_CHANGED": "The session changed in the meantime. Reload and try again.",
+            "START_IN_PAST": "The new time must be in the future.",
+            "SAME_TIME": "That is the time it already has.",
+            "SESSION_CONFLICT": "The tutor already has another session overlapping that time.",
+            "RATE_LIMITED": "Too many actions in a row. Wait a minute and try again.",
+            "generic": "The decision could not be saved."
+          },
+          "done": {
+            "studentAbsent": "Done: the student did not come. The tutor gets half and there is no refund.",
+            "tutorRefund": "Done: the tutor did not come and the session is canceled.",
+            "tutorReschedule": "Done: the tutor did not come and the session has its new time.",
+            "dismiss": "Done: the session counts as given."
+          },
+          "calendarFailed": "The Google Calendar event could not be updated. Do it by hand in Calico's calendar.",
+          "emailsFailed": "{count} email(s) could not be sent; let them know another way.",
+          "refundPending": "It was paid: it is now pending in Money → Refunds. The student chooses the method from their history.",
+          "reported": {
+            "Tutor": "{name} (student) reported that the tutor did not come · {date}",
+            "Student": "{name} (tutor) reported that the student did not come · {date}"
+          },
+          "note": "Note: {note}",
+          "noNote": "No note.",
+          "frozen": "Until you decide, the tutor payout and the reviews are on hold.",
+          "history": {
+            "Dismissed": "Report closed: the session did take place",
+            "Refund": "The tutor did not come: refunded",
+            "Reschedule": "The tutor did not come: rescheduled",
+            "Split": "The student did not come: split in half",
+            "meta": "Session on {start} · decided by {admin} on {date}",
+            "penaltyCharged": "{rate} fee already charged on their next session: {amount} less for the tutor.",
+            "penaltyPending": "{rate} fee pending: charged on their next session."
+          }
         }
       },
-      "createdOn": "Created {date}"
+      "createdOn": "Created {date}",
+      "noShowOpen": "No-show: to decide"
     },
     "home": {
       "title": "Home",
@@ -4821,6 +4914,10 @@
         "unbooked": {
           "title": "Payments charged without a session",
           "cta": "Review payments"
+        },
+        "noShows": {
+          "title": "No-show reports to decide",
+          "cta": "Decide reports"
         },
         "applications": {
           "title": "Tutor applications",
@@ -5794,6 +5891,66 @@
       "itemNoName": "Someone proposes moving your {course} session",
       "change": "{from} → {to}",
       "answer": "Answer"
+    }
+  },
+  "noShow": {
+    "title": "No-show?",
+    "wait": {
+      "tutor": "If the student does not come, wait 15 minutes: you can tell us here from {time}.",
+      "student": "If your tutor does not come, wait 15 minutes: you can tell us here from {time}."
+    },
+    "intro": {
+      "tutor": "Waited 15 minutes and nobody came? Tell us and we will look into it.",
+      "student": "Waited 15 minutes and your tutor did not come? Tell us and we will look into it."
+    },
+    "open": {
+      "tutor": "The student did not come",
+      "student": "My tutor did not come"
+    },
+    "confirm": {
+      "tutor": "Tell us only if nobody came (in a group, no student at all). Calico talks with both sides and decides. If confirmed, you get half of what is left after the payment gateway.",
+      "student": "Calico talks with both sides and decides. If confirmed, we refund you or move the session at no cost."
+    },
+    "noteLabel": "What happened? (optional)",
+    "notePlaceholder": "E.g. I waited in the Meet until 3:20 and wrote on WhatsApp",
+    "cancel": "Back",
+    "send": "Send report",
+    "sending": "Sending…",
+    "reported": {
+      "mine": "We got your report. Calico is looking into it and will notify you here once it decides.",
+      "me": "Someone reported that you did not come to this session. Calico is looking into it; if that is not right, tell us.",
+      "other": "There is a report that someone did not come to this session. Calico is looking into it."
+    },
+    "decided": {
+      "dismissed": "Calico reviewed the report: the session counts as given.",
+      "Refund": {
+        "tutor": "Calico confirmed you did not come: the session was canceled and generates no payment. On your next session, and only that one, Calico's fee will be 30%.",
+        "student": "Calico confirmed your tutor did not come and canceled the session. If you paid for it, choose in your history how to get the refund."
+      },
+      "Reschedule": {
+        "tutor": "Calico confirmed you did not come and moved the session to another time. On your next session, and only that one, Calico's fee will be 30%.",
+        "student": "Calico confirmed your tutor did not come and moved the session to another time, at no extra cost."
+      },
+      "Split": {
+        "tutor": "Calico confirmed that no student came. You get half of what is left after the payment gateway.",
+        "student": "Calico confirmed you did not come to the session, so there is no refund."
+      }
+    },
+    "errors": {
+      "TOO_EARLY": "Not yet: wait 15 minutes from the start time.",
+      "WINDOW_CLOSED": "More than 48 hours have passed since the session ended. Write to us and we will look into it.",
+      "SESSION_NOT_REPORTABLE": "This session can no longer be reported.",
+      "SESSION_REVIEWED": "This session already has a review, so it counts as given.",
+      "TUTOR_ALREADY_PAID": "The tutor was already paid for this session. Write to us and we will look into it.",
+      "ALREADY_REPORTED": "This session already has a report.",
+      "NOTE_TOO_LONG": "The note is too long: 500 characters at most.",
+      "RATE_LIMITED": "Too many attempts in a row. Wait a few minutes.",
+      "GENERIC": "The report could not be sent. Try again."
+    },
+    "contact": {
+      "lead": "If you want us to look into your case,",
+      "cta": "write to us",
+      "message": "Hi, Calico. I would like you to look into my case for session {id}."
     }
   }
 }

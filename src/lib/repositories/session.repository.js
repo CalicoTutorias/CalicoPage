@@ -6,6 +6,7 @@
  */
 
 import prisma from '../prisma';
+import { releasePenalty } from './session-no-show.repository';
 
 // Standard includes for session queries
 const SESSION_INCLUDE = {
@@ -37,6 +38,9 @@ const SESSION_INCLUDE = {
       createdAt: true,
     },
   },
+  // "No llegó" (plan F7-A): only what happened. The notes and who reported
+  // stay out: both sides read this payload.
+  noShows: { select: { status: true, absentParty: true, sessionStart: true } },
 };
 
 // ===== SESSION CRUD =====
@@ -328,6 +332,7 @@ export async function markCompletedIfAccepted(id) {
  * Accepted sessions that ended before `endedBefore`, for the daily job that
  * completes them. A manual session whose student payment is still pending is
  * left out: uploading the proof is what completes it (manual-session.service).
+ * So is one with an open "No llegó" report: an admin decides it first.
  */
 export async function findSessionsToAutoComplete({ endedBefore, limit = 200 }) {
   return prisma.session.findMany({
@@ -335,6 +340,7 @@ export async function findSessionsToAutoComplete({ endedBefore, limit = 200 }) {
       status: 'Accepted',
       endTimestamp: { lt: endedBefore },
       NOT: { source: 'ManualAdmin', payments: { some: { status: 'pending' } } },
+      noShows: { none: { status: 'Reported' } },
     },
     select: {
       id: true,
@@ -423,6 +429,7 @@ export async function findAdminDetailById(id) {
           wompiId: true,
         },
       },
+      noShows: { select: { status: true } },
       _count: { select: { reviews: true, studentReviews: true } },
     },
   });
@@ -489,6 +496,7 @@ export async function cancelByAdmin({ sessionId, adminId, cancelledBy = adminId,
         cancellationReason: reason,
       },
     });
+    if (count === 1) await releasePenalty(tx, sessionId);
     return count === 1;
   });
 }
@@ -510,6 +518,7 @@ export async function rescheduleByAdmin({ sessionId, fromStart, toStart, toEnd }
       where: { id: sessionId, status: { in: ['Pending', 'Accepted'] }, startTimestamp: fromStart },
       data: { startTimestamp: toStart, endTimestamp: toEnd },
     });
+    if (count === 1) await releasePenalty(tx, sessionId);
     return count === 1;
   });
 }

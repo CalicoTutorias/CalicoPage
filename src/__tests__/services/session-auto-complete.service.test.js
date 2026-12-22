@@ -7,9 +7,11 @@
 
 jest.mock('@/lib/repositories/session.repository', () => ({ findSessionsToAutoComplete: jest.fn() }));
 jest.mock('@/lib/services/session.service', () => ({ completeSession: jest.fn() }));
+jest.mock('@/lib/services/no-show-penalty.service', () => ({ settlePenalties: jest.fn() }));
 
 const sessionRepo = require('@/lib/repositories/session.repository');
 const { completeSession } = require('@/lib/services/session.service');
+const { settlePenalties } = require('@/lib/services/no-show-penalty.service');
 const service = require('@/lib/services/session-auto-complete.service');
 
 const NOW = new Date('2026-11-12T11:00:00.000Z');
@@ -29,6 +31,15 @@ beforeEach(() => {
 });
 
 afterEach(() => jest.restoreAllMocks());
+
+it('charges the no-show penalties once the sessions are completed', async () => {
+  sessionRepo.findSessionsToAutoComplete.mockResolvedValue([row('recent', 1)]);
+
+  await service.autoCompleteEndedSessions({ now: NOW });
+
+  expect(settlePenalties).toHaveBeenCalledWith({ now: NOW });
+  expect(completeSession.mock.invocationCallOrder[0]).toBeLessThan(settlePenalties.mock.invocationCallOrder[0]);
+});
 
 it('only looks at sessions that ended over an hour ago', async () => {
   sessionRepo.findSessionsToAutoComplete.mockResolvedValue([]);

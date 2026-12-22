@@ -30,6 +30,7 @@ export const RECRUITMENT_TOP_N = 5;
  */
 export const INBOX_SLA_HOURS = {
   unbooked: 24,
+  noShows: 48, // el pago al tutor está en pausa mientras tanto
   applications: 48,
   recruitment: null,
   eventApprovals: null,

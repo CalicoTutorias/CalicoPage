@@ -18,6 +18,7 @@
 
 import * as studentReviewRepo from '../repositories/student-review.repository';
 import * as sessionRepo from '../repositories/session.repository';
+import { studentDidNotShow } from '@/shared/sessions/no-show';
 
 /**
  * Publish a tutor→student review for a finished session (write-once).
@@ -51,6 +52,12 @@ export async function createStudentReview(sessionId, tutorId, { studentId, ratin
   }
   if (session.status === 'Canceled' || session.status === 'Rejected') {
     const err = new Error('No se puede calificar una sesión cancelada o rechazada');
+    err.code = 'SESSION_NOT_ELIGIBLE';
+    throw err;
+  }
+
+  if (session.noShows?.some((n) => n.status === 'Reported') || studentDidNotShow(session)) {
+    const err = new Error('No se puede calificar una tutoría con una inasistencia reportada');
     err.code = 'SESSION_NOT_ELIGIBLE';
     throw err;
   }

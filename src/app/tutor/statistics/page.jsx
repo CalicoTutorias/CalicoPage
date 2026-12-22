@@ -40,6 +40,7 @@ const owedOf = (p) =>
 const PAYOUT_BADGE = {
   paid: "completed",
   owed: "pending",
+  under_review: "pending",
   awaiting_student: "pending",
   canceled: "failed",
   failed: "failed",
@@ -550,12 +551,15 @@ export default function TutorStatistics() {
             amount,
             // A SHARED coupon means the tutor agreed to take their share on the
             // discounted amount — flag it so the smaller payout is explained.
-            commission:
-              p.discountAbsorber === "SHARED"
-                ? t("tutorStats.transactions.sharedCoupon", { rate: rateLabel })
-                : p.discountAbsorber === "MIXED"
-                  ? t("tutorStats.transactions.packageDiscount", { rate: rateLabel })
-                  : rateLabel,
+            commission: p.studentNoShow
+              ? t("tutorStats.transactions.studentNoShow")
+              : p.noShowPenalty
+                ? t("tutorStats.transactions.noShowPenalty", { rate: rateLabel })
+                : p.discountAbsorber === "SHARED"
+                  ? t("tutorStats.transactions.sharedCoupon", { rate: rateLabel })
+                  : p.discountAbsorber === "MIXED"
+                    ? t("tutorStats.transactions.packageDiscount", { rate: rateLabel })
+                    : rateLabel,
             statusCode: PAYOUT_BADGE[p.tutorPayoutState] ?? "default",
             status: t(`tutorStats.transactions.payoutState.${p.tutorPayoutState}`),
             statusHint: t(`tutorStats.transactions.payoutHint.${p.tutorPayoutState}`),

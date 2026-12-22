@@ -21,7 +21,7 @@ const fill = (str, vars) => Object.entries(vars).reduce((acc, [k, v]) => acc.rep
 
 const tutor = (over) => ({
   id: 't', name: 'Tutor', email: 't@uniandes.edu.co', suspended: false, held: 0, rejected: 0, cancelled: 0,
-  noShows: null, reasons: [], incidents: [], ...over,
+  noShows: 0, reasons: [], incidents: [], ...over,
 });
 
 const REPORT = {
@@ -48,7 +48,7 @@ const REPORT = {
         },
       ],
     }),
-    tutor({ id: 'beto', name: 'Beto Ruiz', email: 'beto@uniandes.edu.co', cancelled: 1, suspended: true }),
+    tutor({ id: 'beto', name: 'Beto Ruiz', email: 'beto@uniandes.edu.co', noShows: 1, suspended: true }),
     tutor({ id: 'ana', name: 'Ana Gómez', held: 9 }),
     tutor({ id: 'dani', name: 'Dani Paz' }),
   ],
@@ -82,11 +82,11 @@ it('lists the tutors with rejections or cancellations and flags who reached the 
   expect(screen.getByText(`${fill(f.summary_other, { count: 2 })} ${fill(f.flagged_one, { count: 1 })}`)).toBeInTheDocument();
 });
 
-it('says no-shows are not recorded yet instead of showing a zero', async () => {
+it('lists a tutor whose only incident is a no-show, and says what counts', async () => {
   render(<TutorFollowUpPanel />);
-  const caro = await screen.findByRole('link', { name: 'Caro Díaz' });
+  await screen.findByRole('link', { name: 'Caro Díaz' });
 
-  expect(within(caro.closest('tr')).getAllByText(f.noShowsPending).length).toBeGreaterThan(0);
+  expect(within(rowOf('Beto Ruiz')).getByText('1')).toBeInTheDocument();
   expect(screen.getByText(f.noShowsNote)).toBeInTheDocument();
 });
 

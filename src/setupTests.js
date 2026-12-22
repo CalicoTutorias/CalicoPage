@@ -8,6 +8,11 @@ if (typeof global.Request === 'undefined' && typeof globalThis.Request !== 'unde
 if (typeof global.Response === 'undefined' && typeof globalThis.Response !== 'undefined') global.Response = globalThis.Response;
 if (typeof global.Headers === 'undefined' && typeof globalThis.Headers !== 'undefined') global.Headers = globalThis.Headers;
 
+// next/jest loads the local .env, whose database is the real one. A unit test
+// that forgets to mock a repository must fail here, never reach that database.
+process.env.DATABASE_URL = 'postgresql://unit:unit@127.0.0.1:1/unit_tests_have_no_database';
+delete process.env.PRISMA_ACCELERATE_URL;
+
 // jest-dom adds custom jest matchers for asserting on DOM nodes.
 // allows you to do things like:
 // expect(element).toHaveTextContent(/react/i)

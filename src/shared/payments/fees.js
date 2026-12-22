@@ -107,11 +107,14 @@ export function tutorPayout(amount) {
  * The base includes the group surcharge (coupons never discount it), and the
  * tutor gets half of the surcharge instead of the commission share:
  *   (base − groupSurcharge) × 80 % + groupSurcharge × 50 %
+ *
+ * `commissionRate` is only for the penalty of a tutor who did not show up
+ * (src/shared/sessions/no-show.js).
  */
-export function tutorPayoutAmount(tutorPayoutBase, { groupSurcharge = 0 } = {}) {
+export function tutorPayoutAmount(tutorPayoutBase, { groupSurcharge = 0, commissionRate = CALICO_COMMISSION_RATE } = {}) {
   const base = Math.max(0, toNumber(tutorPayoutBase));
   const surcharge = Math.min(base, Math.max(0, toNumber(groupSurcharge)));
-  const owed = (base - surcharge) * TUTOR_SHARE_RATE + surcharge * GROUP_SURCHARGE_TUTOR_SHARE;
+  const owed = (base - surcharge) * (1 - commissionRate) + surcharge * GROUP_SURCHARGE_TUTOR_SHARE;
   return Math.round(owed * 100) / 100;
 }
 

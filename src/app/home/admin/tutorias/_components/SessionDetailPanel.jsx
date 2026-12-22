@@ -9,13 +9,15 @@
  * The student's files come with 15-minute links from the detail endpoint; the
  * material block is the shared SessionMaterials (admins can list, download and
  * upload). `onReassigned(detail)` / `onRescheduled(detail)` / `onCanceled(detail)`
- * let the table update the row in place.
+ * let the table update the row in place, and `onNoShowDecided(detail)` after an
+ * admin decides a "No llegó" report (NoShowSection).
  */
 
 import { useEffect, useId, useState } from 'react';
 import { CalendarClock, CalendarX2, ExternalLink, FileText, Loader2, UserRoundCog } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SessionMaterials from '@/app/components/SessionMaterials/SessionMaterials';
+import NoShowSection from './NoShowSection';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import { ADMIN_CANCEL_REQUESTERS, DEFAULT_ADMIN_CANCEL_REQUESTER } from '@/shared/sessions/admin-cancel';
@@ -27,13 +29,15 @@ const SECTION = `${CARD} p-4 flex flex-col gap-2`;
 const TITLE = `text-sm font-semibold ${INK}`;
 const REASSIGN_ERRORS = new Set([
   'TUTOR_NOT_OFFERING', 'SAME_TUTOR', 'SELF_BOOKING', 'SESSION_NOT_REASSIGNABLE', 'SESSION_ENDED',
-  'TUTOR_ALREADY_PAID', 'PACKAGE_SESSION', 'SESSION_HAS_REVIEWS', 'SESSION_CONFLICT', 'SESSION_CHANGED',
+  'TUTOR_ALREADY_PAID', 'NO_SHOW_OPEN', 'PACKAGE_SESSION', 'SESSION_HAS_REVIEWS', 'SESSION_CONFLICT', 'SESSION_CHANGED',
 ]);
 
-const CANCEL_ERRORS = new Set(['SESSION_NOT_CANCELABLE', 'TUTOR_ALREADY_PAID', 'SESSION_CHANGED', 'INVALID_REASON', 'INVALID_REQUESTER']);
+const CANCEL_ERRORS = new Set([
+  'SESSION_NOT_CANCELABLE', 'TUTOR_ALREADY_PAID', 'NO_SHOW_OPEN', 'SESSION_CHANGED', 'INVALID_REASON', 'INVALID_REQUESTER',
+]);
 const MIN_CANCEL_REASON = 5;
 const RESCHEDULE_ERRORS = new Set([
-  'SESSION_NOT_RESCHEDULABLE', 'TUTOR_ALREADY_PAID', 'START_IN_PAST', 'SAME_TIME', 'SESSION_CONFLICT',
+  'SESSION_NOT_RESCHEDULABLE', 'TUTOR_ALREADY_PAID', 'NO_SHOW_OPEN', 'START_IN_PAST', 'SAME_TIME', 'SESSION_CONFLICT',
   'MEET_NOT_SHAREABLE', 'MEET_NOT_ADJACENT', 'SESSION_CHANGED',
 ]);
 
@@ -370,7 +374,7 @@ function CancelForm({ session, onDone }) {
   );
 }
 
-export default function SessionDetailPanel({ sessionId, onReassigned, onRescheduled, onCanceled }) {
+export default function SessionDetailPanel({ sessionId, onReassigned, onRescheduled, onCanceled, onNoShowDecided }) {
   const { t, locale, formatDateTime } = useI18n();
   const [result, setResult] = useState(null); // { key, session, error }
   const [reload, setReload] = useState(0);
@@ -380,6 +384,7 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
   const [cancelOutcome, setCancelOutcome] = useState(null);
   const [rescheduling, setRescheduling] = useState(false);
   const [rescheduleOutcome, setRescheduleOutcome] = useState(null);
+  const [noShowOutcome, setNoShowOutcome] = useState(null);
   const requestKey = `${sessionId}|${reload}`;
 
   useEffect(() => {
@@ -417,6 +422,14 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
     setOutcome(null);
     setCancelOutcome(null);
     setRescheduleOutcome(null);
+    setNoShowOutcome(null);
+  };
+
+  const handleNoShowDecided = (res) => {
+    clearOutcomes();
+    setNoShowOutcome(res);
+    setReload((n) => n + 1);
+    if (res.session) onNoShowDecided?.(res.session);
   };
 
   const handleRescheduled = (res) => {
@@ -471,6 +484,10 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
           )}
           {cancelOutcome.refundPending && <p className={INFO_BOX}>{t(`${NS}.cancel.refundPending`)}</p>}
         </div>
+      )}
+
+      {(s.noShow || noShowOutcome) && (
+        <NoShowSection session={s} outcome={noShowOutcome} onDecided={handleNoShowDecided} />
       )}
 
       <div className="grid gap-3 md:grid-cols-2">

@@ -85,8 +85,12 @@ describe('student', () => {
     expect(screen.queryByText(/Uploaded by/)).toBeNull();
   });
 
-  it('test_should_show_nothing_when_there_is_no_material', async () => {
-    SessionMaterialService.list.mockResolvedValue(studentView({ count: 0, materials: [] }));
+  it.each([
+    ['unlocked', studentView({ count: 0, materials: [] })],
+    ['locked', lockedView('REVIEW_REQUIRED', 0)],
+  ])('test_should_show_nothing_when_there_is_no_material (%s)', async (_label, view) => {
+    // The service also returns the HTTP status, as the real one does.
+    SessionMaterialService.list.mockResolvedValue({ ok: true, status: 200, ...view });
     const { container } = render(<SessionMaterials sessionId="s1" />);
 
     await waitFor(() => expect(container).toBeEmptyDOMElement());

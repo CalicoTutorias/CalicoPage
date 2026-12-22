@@ -34,6 +34,7 @@
 import * as s3 from '../s3';
 import * as sessionRepo from '../repositories/session.repository';
 import * as academicRepo from '../repositories/academic.repository';
+import * as noShowRepo from '../repositories/session-no-show.repository';
 import * as calicoCalendar from './calico-calendar.service';
 import * as emailService from './email.service';
 import * as notificationService from './notification.service';
@@ -41,6 +42,7 @@ import * as auditService from './admin-audit.service';
 import { sessionConfirmedEmailParams } from './session.service';
 import { paymentBreakdown } from '@/shared/payments/fees';
 import { isGroupSession, organizerIdOf } from '@/shared/sessions/group-session';
+import { NO_SHOW_OUTCOMES, studentNoShowTutorAmount } from '@/shared/sessions/no-show';
 import { ADMIN_CANCEL_REQUESTERS, DEFAULT_ADMIN_CANCEL_REQUESTER } from '@/shared/sessions/admin-cancel';
 
 const { ADMIN_ACTIONS } = auditService;
@@ -56,13 +58,16 @@ function detailError(code) {
   return err;
 }
 
+const hasOpenNoShow = (session) => Boolean(session.noShows?.some((n) => n.status === 'Reported'));
+
 /**
  * Why this session cannot change tutor now, or null when it can.
- * @returns {null | 'SESSION_NOT_REASSIGNABLE' | 'SESSION_ENDED' | 'TUTOR_ALREADY_PAID' | 'PACKAGE_SESSION' | 'SESSION_HAS_REVIEWS'}
+ * @returns {null | 'SESSION_NOT_REASSIGNABLE' | 'SESSION_ENDED' | 'NO_SHOW_OPEN' | 'TUTOR_ALREADY_PAID' | 'PACKAGE_SESSION' | 'SESSION_HAS_REVIEWS'}
  */
 export function reassignBlocker(session, now = new Date()) {
   if (!REASSIGNABLE_STATUSES.has(session.status)) return 'SESSION_NOT_REASSIGNABLE';
   if (new Date(session.endTimestamp).getTime() <= now.getTime()) return 'SESSION_ENDED';
+  if (hasOpenNoShow(session)) return 'NO_SHOW_OPEN';
   if (session.payments.some((p) => p.tutorPayoutStatus !== 'pending')) return 'TUTOR_ALREADY_PAID';
   if (session.payments.some((p) => p.packageId)) return 'PACKAGE_SESSION';
   if (session._count.reviews > 0 || session._count.studentReviews > 0) return 'SESSION_HAS_REVIEWS';
@@ -71,10 +76,12 @@ export function reassignBlocker(session, now = new Date()) {
 
 /**
  * Why an admin cannot cancel this session, or null when they can.
- * @returns {null | 'SESSION_NOT_CANCELABLE' | 'TUTOR_ALREADY_PAID'}
+ * An open "No llegó" report is decided first: it says what happens to the money.
+ * @returns {null | 'SESSION_NOT_CANCELABLE' | 'NO_SHOW_OPEN' | 'TUTOR_ALREADY_PAID'}
  */
 export function cancelBlocker(session) {
   if (!CANCELABLE_STATUSES.has(session.status)) return 'SESSION_NOT_CANCELABLE';
+  if (hasOpenNoShow(session)) return 'NO_SHOW_OPEN';
   if (session.payments.some((p) => p.tutorPayoutStatus !== 'pending')) return 'TUTOR_ALREADY_PAID';
   return null;
 }
@@ -82,10 +89,11 @@ export function cancelBlocker(session) {
 /**
  * Why an admin cannot reschedule this session, or null when they can. No time
  * limit: a session whose slot passed without being given can still be moved.
- * @returns {null | 'SESSION_NOT_RESCHEDULABLE' | 'TUTOR_ALREADY_PAID'}
+ * @returns {null | 'SESSION_NOT_RESCHEDULABLE' | 'NO_SHOW_OPEN' | 'TUTOR_ALREADY_PAID'}
  */
 export function rescheduleBlocker(session) {
   if (!RESCHEDULABLE_STATUSES.has(session.status)) return 'SESSION_NOT_RESCHEDULABLE';
+  if (hasOpenNoShow(session)) return 'NO_SHOW_OPEN';
   if (session.payments.some((p) => p.tutorPayoutStatus !== 'pending')) return 'TUTOR_ALREADY_PAID';
   return null;
 }
@@ -159,6 +167,44 @@ function serializePayment(p) {
   };
 }
 
+/**
+ * "No llegó" reports of the session (plan F7-A): the open one with what each
+ * decision would leave the tutor, and the ones already decided.
+ */
+async function noShowInfo(session) {
+  if (!session.noShows?.length) return null;
+  const rows = await noShowRepo.listBySession(session.id);
+  const open = rows.find((r) => r.status === 'Reported') ?? null;
+  const toRow = (r) => ({
+    id: r.id,
+    absentParty: r.absentParty,
+    status: r.status,
+    resolution: r.resolution,
+    sessionStart: r.sessionStart,
+    reportedBy: r.reportedBy?.name ?? null,
+    note: r.note,
+    createdAt: r.createdAt,
+    decidedAt: r.decidedAt,
+    decidedBy: r.decidedBy?.name ?? null,
+    decisionNote: r.decisionNote,
+    // Only a tutor who did not come has a penalty; pending until their next session.
+    penalty: r.status === 'Confirmed' && r.absentParty === 'Tutor'
+      ? { charged: Boolean(r.penaltyPaymentId), amount: r.penaltyAmount == null ? null : Number(r.penaltyAmount) }
+      : null,
+  });
+  return {
+    open: open && {
+      ...toRow(open),
+      outcomes: NO_SHOW_OUTCOMES,
+      tutorAlreadyPaid: session.payments.some((p) => p.tutorPayoutStatus !== 'pending'),
+      studentAbsentTutorAmount: session.payments.reduce((sum, p) => sum + studentNoShowTutorAmount({
+        amount: p.amount, tutorPayoutBase: p.tutorPayoutBase, viaWompi: Boolean(p.wompiId),
+      }), 0),
+    },
+    decided: rows.filter((r) => r.status !== 'Reported').map(toRow),
+  };
+}
+
 async function serializeDetail(session, now) {
   const attachments = await Promise.all(
     session.attachments.map(async (a) => ({
@@ -192,6 +238,7 @@ async function serializeDetail(session, now) {
     attachments,
     group:          groupInfo(session),
     payments:       session.payments.map(serializePayment),
+    noShow:         await noShowInfo(session),
     cancellation: session.status === 'Canceled'
       ? { at: session.cancelledAt, reason: session.cancellationReason || null, by: cancelledByRole(session) }
       : null,
@@ -336,13 +383,15 @@ export async function reassignTutor({ sessionId, newTutorId, reason = null, admi
  *   (shared/sessions/admin-cancel.js): 'tutor' charges it to the tutor
  *   (cancelled_by = tutor, Personas → Seguimiento) and tells the students the
  *   tutor canceled; the audit row keeps the admin.
+ * @param {boolean} [args.notifyInApp] false when the caller sends its own
+ *   notifications (a decided no-show); emails still go out.
  * @param {boolean} [args.withDetail] false to skip rebuilding the detail
  *   (bulk callers do not show it; it presigns every attachment link).
  * @returns {Promise<{ session: object|null, calendar: 'deleted'|'failed'|'none', emailsSent: number, emailsFailed: number, refundPending: boolean }>}
  */
 export async function cancelSession({
   sessionId, reason, adminId, request = null, now = new Date(),
-  notifyTutor = true, trigger = null, withDetail = true,
+  notifyTutor = true, notifyInApp = true, trigger = null, withDetail = true,
   requestedBy = DEFAULT_ADMIN_CANCEL_REQUESTER,
 }) {
   if (!ADMIN_CANCEL_REQUESTERS.includes(requestedBy)) throw detailError('INVALID_REQUESTER');
@@ -400,13 +449,15 @@ export async function cancelSession({
   const emailsFailed = sent.filter((r) => r.status === 'rejected').length;
   if (emailsFailed) console.error(`[admin-session-detail] ${emailsFailed} cancellation email(s) failed`, { sessionId });
 
-  try {
-    await notificationService.notifySessionCancelledByCalico(session, {
-      includeTutor: notifyTutor,
-      ...(byTutor ? { requestedBy } : {}),
-    });
-  } catch (err) {
-    console.error('[admin-session-detail] Cancellation notifications failed', { sessionId, err: err?.message });
+  if (notifyInApp) {
+    try {
+      await notificationService.notifySessionCancelledByCalico(session, {
+        includeTutor: notifyTutor,
+        ...(byTutor ? { requestedBy } : {}),
+      });
+    } catch (err) {
+      console.error('[admin-session-detail] Cancellation notifications failed', { sessionId, err: err?.message });
+    }
   }
 
   return {

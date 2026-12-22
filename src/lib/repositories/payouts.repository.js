@@ -17,12 +17,14 @@ import { COUNTED_SESSION_WHERE } from './metrics-exclusions';
  * A session the tutor is owed for. Going by its end time and not only by the
  * `Completed` status, because no screen marks a tutoring session as Completed:
  * with that rule alone a paid session would never reach this list. Test courses
- * stay out, as in every money view. admin-users.repository applies this same
+ * stay out, as in every money view, and so does a session with an open "No
+ * llegó" report: what it owes depends on what an admin decides. admin-users.repository applies this same
  * rule in raw SQL (earned_gross_pending).
  */
 export function payableSessionWhere(now = new Date()) {
   return {
     ...COUNTED_SESSION_WHERE,
+    noShows: { none: { status: 'Reported' } },
     OR: [
       { status: 'Completed' },
       { status: 'Accepted', endTimestamp: { lt: now } },
@@ -79,6 +81,7 @@ export async function findPayments({ payout = 'pending', type = 'all', limit = 2
         tutorPayoutAmount: true,
         wompiId: true,
         createdAt: true,
+        noShowPenalty: { select: { penaltyAmount: true } },
         tutorPayoutStatus: true,
         tutorPayoutAt: true,
         tutorPayoutNote: true,
@@ -150,6 +153,7 @@ export async function aggregatePendingByTutor({ now = new Date() } = {}) {
       tutorPayoutAmount: true,
       tutorId: true,
       wompiId: true,
+      noShowPenalty: { select: { penaltyAmount: true } },
       session: {
         select: {
           source: true,
@@ -188,6 +192,7 @@ export async function aggregatePendingByTutor({ now = new Date() } = {}) {
       paymentId: p.id,
       startTimestamp: p.session.startTimestamp,
       course: p.session.course,
+      penaltyAmount: p.noShowPenalty ? Number(p.noShowPenalty.penaltyAmount) : 0,
     });
     entry.totalGross     += Number(p.amount);
     entry.totalListGross += Number(p.originalAmount ?? p.amount);
@@ -283,7 +288,13 @@ export async function markPayoutsAsPaid(paymentIds, {
     let moved = 0;
     for (const payment of candidates) {
       const result = await tx.payment.updateMany({
-        where: { id: payment.id, status: 'paid', tutorPayoutStatus: 'pending' },
+        where: {
+          id: payment.id,
+          status: 'paid',
+          tutorPayoutStatus: 'pending',
+          // Reported after the list was loaded: an admin has to decide it first.
+          session: { noShows: { none: { status: 'Reported' } } },
+        },
         data: {
           tutorPayoutStatus: 'paid',
           tutorPayoutAt:     now,

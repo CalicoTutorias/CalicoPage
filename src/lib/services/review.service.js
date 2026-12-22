@@ -14,6 +14,7 @@ import * as sessionRepo from '../repositories/session.repository';
 import * as userRepo from '../repositories/user.repository';
 import * as notificationService from './notification.service';
 import { completeSession } from './session.service';
+import { studentDidNotShow } from '@/shared/sessions/no-show';
 
 /**
  * Create a review for a completed session.
@@ -45,6 +46,12 @@ export async function createReview(sessionId, studentId, { tutorId, rating, comm
   }
   if (session.status === 'Canceled' || session.status === 'Rejected') {
     const err = new Error('No se puede calificar una sesión cancelada o rechazada');
+    err.code = 'SESSION_NOT_ELIGIBLE';
+    throw err;
+  }
+
+  if (session.noShows?.some((n) => n.status === 'Reported') || studentDidNotShow(session)) {
+    const err = new Error('No se puede calificar una tutoría con una inasistencia reportada');
     err.code = 'SESSION_NOT_ELIGIBLE';
     throw err;
   }

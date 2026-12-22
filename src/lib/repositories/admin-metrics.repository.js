@@ -462,6 +462,7 @@ const OPERATIONS_SELECT = {
   googleMeetLink:     true,
   cancellationReason: true,
   cancelledBy:        true,
+  noShows:      { where: { status: 'Reported' }, select: { id: true } },
   tutor:        { select: { id: true, name: true, email: true } },
   participants: { select: { student: { select: { id: true, name: true, email: true, kind: true } } } },
 };
@@ -477,10 +478,11 @@ const contains = (q) => ({ contains: q, mode: 'insensitive' });
  *                course code or name
  *   upcoming     start ≥ `now`
  *   missingMeet  Accepted sessions without a Meet link
+ *   noShow       sessions with a no-show report nobody has decided
  *   includeTest  false = leave test courses out (COUNTED_SESSION_WHERE)
  */
 export function operationsWhere(filters = {}, now = new Date()) {
-  const { statuses = [], from = null, to = null, search = '', upcoming = false, missingMeet = false, includeTest = false } = filters;
+  const { statuses = [], from = null, to = null, search = '', upcoming = false, missingMeet = false, noShow = false, includeTest = false } = filters;
   const and = [];
   if (!includeTest) and.push(COUNTED_SESSION_WHERE);
   if (statuses.length > 0) and.push({ status: { in: statuses } });
@@ -488,6 +490,7 @@ export function operationsWhere(filters = {}, now = new Date()) {
   if (to) and.push({ startTimestamp: { lt: to } });
   if (upcoming) and.push({ startTimestamp: { gte: now } });
   if (missingMeet) and.push({ status: 'Accepted', OR: [{ googleMeetLink: null }, { googleMeetLink: '' }] });
+  if (noShow) and.push({ noShows: { some: { status: 'Reported' } } });
   const q = search.trim();
   if (q) {
     and.push({

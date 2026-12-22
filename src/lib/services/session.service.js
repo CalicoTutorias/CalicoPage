@@ -10,6 +10,7 @@
 import * as Sentry from '@sentry/nextjs';
 import { waitUntil } from '@vercel/functions';
 import * as sessionRepo from '../repositories/session.repository';
+import { studentDidNotShow } from '@/shared/sessions/no-show';
 import * as availabilityRepo from '../repositories/availability.repository';
 import * as userRepo from '../repositories/user.repository';
 import * as reviewRepo from '../repositories/review.repository';
@@ -205,6 +206,11 @@ export async function getSessionsByStudent(studentId, limit = 50) {
   return sessions.map((session) => scopeSessionForStudent(session, studentId));
 }
 
+/** A no-show under review, or confirmed against the student: there is nothing to rate. */
+const nobodyRates = (session) => (
+  Boolean(session.noShows?.some((n) => n.status === 'Reported')) || studentDidNotShow(session)
+);
+
 export async function getStudentHistory(studentId, limit = 50) {
   // Get all sessions where student participated
   const sessions = await sessionRepo.findByStudent(studentId, limit);
@@ -218,7 +224,8 @@ export async function getStudentHistory(studentId, limit = 50) {
     // Only create pending reviews for sessions that actually ran (not canceled/rejected)
     const isEligible = isPast &&
       session.status !== 'Canceled' &&
-      session.status !== 'Rejected';
+      session.status !== 'Rejected' &&
+      !nobodyRates(session);
 
     if (isEligible) {
       // Only create a placeholder when NO review row exists yet for this
@@ -267,9 +274,9 @@ export async function getStudentHistory(studentId, limit = 50) {
   const enriched = await Promise.all(
     sessionsWithReviews.map(async (session) => {
       // Find pending review: one where student is reviewer and tutor is reviewee, rating is null
-      const pendingReview = session.reviews?.find(
+      const pendingReview = (!nobodyRates(session) && session.reviews?.find(
         (r) => r.studentId === studentId && r.tutorId === session.tutorId && r.rating === null
-      ) || null;
+      )) || null;
 
       return {
         ...scopeSessionForStudent(session, studentId),
@@ -750,6 +757,13 @@ export async function cancelSession(sessionId, userId) {
 
   if (session.status === 'Completed' || session.status === 'Canceled' || session.status === 'Rejected') {
     const err = new Error(`No se puede cancelar una sesión con status "${session.status}"`);
+    err.code = 'INVALID_STATUS';
+    throw err;
+  }
+
+  // An admin decides a reported no-show first: it says who is paid what.
+  if (session.noShows?.some((n) => n.status === 'Reported')) {
+    const err = new Error('Esta tutoría tiene un reporte de inasistencia en revisión');
     err.code = 'INVALID_STATUS';
     throw err;
   }

@@ -9,6 +9,7 @@ jest.mock('@/lib/repositories/tutor-dashboard.repository', () => ({
   findTutorSessions: jest.fn(),
   findTutorPayments: jest.fn(),
 }));
+jest.mock('@/lib/services/no-show-penalty.service', () => ({ settlePenalties: jest.fn().mockResolvedValue({ applied: 0 }) }));
 
 const repo = require('@/lib/repositories/tutor-dashboard.repository');
 const service = require('@/lib/services/tutor-dashboard.service');

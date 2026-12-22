@@ -15,6 +15,10 @@
  *                Dated by `cancelled_at`.
  *   - held:      sessions given in the period (context for the counts), by
  *                their start, with the metrics rule (heldSession).
+ *   - noShows:   reports an admin confirmed against the tutor (session_no_shows,
+ *                plan F7-A), refunded or rescheduled. Dated by the session
+ *                they missed and charged to whoever was its tutor then. The
+ *                cancellation that refunds one is not counted again.
  * Test courses (TEST123) never count.
  */
 
@@ -36,14 +40,18 @@ function inRange(column, { from, to }) {
 const REJECTED_AT = Prisma.sql`s.created_at`;
 const CANCELLED_AT = Prisma.sql`COALESCE(s.cancelled_at, s.created_at)`;
 const IS_REJECTED = Prisma.sql`s.status = 'Rejected'`;
-const IS_TUTOR_CANCEL = Prisma.sql`(s.status = 'Canceled' AND s.cancelled_by = s.tutor_id)`;
+const IS_TUTOR_NO_SHOW = Prisma.sql`(n.status = 'Confirmed' AND n.absent_party = 'Tutor')`;
+const IS_TUTOR_CANCEL = Prisma.sql`(s.status = 'Canceled' AND s.cancelled_by = s.tutor_id AND NOT EXISTS (
+  SELECT 1 FROM session_no_shows n
+  WHERE n.session_id = s.id AND n.resolution = 'Refund' AND ${IS_TUTOR_NO_SHOW}
+))`;
 
 /**
  * One row per approved tutor (active or suspended), plus anyone else with a
  * rejection or a tutor cancellation in the period (a tutor approval revoked
  * since).
  * @param {{ from: Date|null, to: Date|null }} range
- * @returns {Promise<Array<{ id, name, email, isActive, held, rejected, cancelled }>>}
+ * @returns {Promise<Array<{ id, name, email, isActive, held, rejected, cancelled, noShows }>>}
  */
 export async function countTutorIncidents(range) {
   const rows = await prisma.$queryRaw`
@@ -56,6 +64,13 @@ export async function countTutorIncidents(range) {
       FROM sessions s
       WHERE ${countedSession('s')}
       GROUP BY s.tutor_id
+    ),
+    missed AS (
+      SELECT n.tutor_id, COUNT(*)::int AS no_shows
+      FROM session_no_shows n
+      JOIN sessions s ON s.id = n.session_id
+      WHERE ${IS_TUTOR_NO_SHOW} AND ${inRange(Prisma.sql`n.session_start`, range)} AND ${countedSession('s')}
+      GROUP BY n.tutor_id
     )
     SELECT
       u.id,
@@ -64,12 +79,15 @@ export async function countTutorIncidents(range) {
       u.is_active                AS "isActive",
       COALESCE(p.held, 0)::int      AS held,
       COALESCE(p.rejected, 0)::int  AS rejected,
-      COALESCE(p.cancelled, 0)::int AS cancelled
+      COALESCE(p.cancelled, 0)::int AS cancelled,
+      COALESCE(m.no_shows, 0)::int  AS "noShows"
     FROM users u
     LEFT JOIN per_tutor p ON p.tutor_id = u.id
+    LEFT JOIN missed m ON m.tutor_id = u.id
     WHERE u.is_tutor_approved = TRUE
        OR p.rejected > 0
        OR p.cancelled > 0
+       OR m.no_shows > 0
   `;
   return rows;
 }
@@ -79,7 +97,7 @@ export async function countTutorIncidents(range) {
  * talking with the tutor. `viaCalico` is true when an admin made the
  * cancellation at the tutor's request (its SESSION_CANCEL audit row).
  * @param {{ from: Date|null, to: Date|null }} range
- * @returns {Promise<Array<{ id, tutorId, kind: 'rejected'|'cancelled', at, startTimestamp, courseCode, courseName, reason, viaCalico }>>}
+ * @returns {Promise<Array<{ id, tutorId, kind: 'rejected'|'cancelled'|'noShow', at, startTimestamp, courseCode, courseName, reason, viaCalico }>>}
  */
 export async function listTutorIncidents(range) {
   return prisma.$queryRaw`
@@ -103,7 +121,22 @@ export async function listTutorIncidents(range) {
         (${IS_REJECTED} AND ${inRange(REJECTED_AT, range)})
         OR (${IS_TUTOR_CANCEL} AND ${inRange(CANCELLED_AT, range)})
       )
-    ORDER BY "at" DESC, s.id
+    UNION ALL
+    SELECT
+      n.id,
+      n.tutor_id,
+      'noShow',
+      n.session_start,
+      n.session_start,
+      c.code,
+      c.name,
+      n.decision_note,
+      FALSE
+    FROM session_no_shows n
+    JOIN sessions s ON s.id = n.session_id
+    JOIN courses c ON c.id = s.course_id
+    WHERE ${IS_TUTOR_NO_SHOW} AND ${inRange(Prisma.sql`n.session_start`, range)} AND ${countedSession('s')}
+    ORDER BY "at" DESC, id
     LIMIT ${FOLLOW_UP_INCIDENTS_MAX}
   `;
 }

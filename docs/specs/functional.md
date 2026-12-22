@@ -101,6 +101,25 @@ When tutor and student agree (usually over WhatsApp) to move a session, either o
 - If the Calendar event cannot be moved the session still moves; the person accepting is told to go by the time shown in Calico, and the failure is reported to Sentry.
 - Calico (admin) can still move any session without asking anyone (§4, `/home/admin/tutorias`).
 
+### 2.2.3 No-shows ("No llegó")
+
+Since plan F7-A. Whoever came waits 15 minutes and then reports, from the session detail, that the other side did not:
+
+- **Who reports:** the tutor ("No llegó el estudiante"; in a group only when nobody came) or the student who booked ("No llegó mi tutor"). A guest of a group cannot. Optional note, only admins read it.
+- **When:** from 15 minutes after the start until 48 hours after the end. One report per session and time. Not once the tutor was paid for the session or a student already rated it.
+- **Meanwhile:** the tutor's payout, the automatic completion, the reviews and canceling or moving the session are on hold. Whoever was reported gets a notification and a link to write to Calico ("Si quieres que analicemos tu caso, escríbenos").
+- **An admin decides** (Inicio → "Reportes de «No llegó» por decidir", or Tutorías → the session), and may contradict the report:
+
+| Decision | Session | Money |
+|---|---|---|
+| The student did not come | Completed, nobody rates anybody | No refund. The tutor gets (payout base − Wompi fee) / 2, Calico the other half. 45 000 COP → 21 374 |
+| The tutor did not come: refund | Canceled, charged to the tutor | Dinero → Devoluciones when it was paid. Penalty |
+| The tutor did not come: reschedule | Same session and payment at a new time | No extra cost. Penalty |
+| The session did take place | As it was | As always |
+
+- **Afterwards** both sides read the decision in the session detail, with the link to write to Calico: on the canceled session if it was refunded, or until the new time starts if it was moved.
+- **Penalty:** on the tutor's next session, and only that one, Calico keeps 30 % instead of 20 % (half of a group surcharge, as always). It is charged on its own to the first paid session that starts after the decision, once it ends. Two no-shows go to two different sessions. If the session that carried it is later canceled, moved or ends in a student no-show, the penalty waits for the next one. Dinero → Pagar a tutores lists the tutors who still have one pending.
+
 ### 2.3 Session Attachments
 
 Students can attach study materials to a session in two moments:
@@ -332,10 +351,10 @@ The sections below describe each flow; where a heading still names an old route,
 
 **Recruitment** (Personas → Reclutamiento): one row per course with students waiting on "Avísame", courses nobody offers first. Since 2026-12-22 (plan F9.2), each course with no visible tutor has a **"Avisar a N tutores"** button: after a confirmation that says how many tutors, which course, how many students wait and the margin, it emails and notifies in the bell every approved, active tutor of that course's career (their own major, or they already teach another course of it) who does not have the course yet in any state (approved, requested, paused or rejected), asking them to request it. Nothing is automatic. The same tutor is not written to again about the same course for 7 days (`COURSE_RECRUIT_COOLDOWN_DAYS`); about another course they can be. The row shows the date of the last notice, and "Ya se les avisó a todos" / "Nadie de la carrera para avisar" when nobody is left. The server checks again that the course still has students waiting and no visible tutor. The result shows sent / skipped / failed, and it is logged in Auditoría (Tutores group). The email is Brevo template 23; if it were ever unset, the button would answer "Falta configurar la plantilla del correo en Brevo" and send nothing.
 
-**Follow-up** (Personas → Seguimiento, since 2026-12-22, plan F9.1): a read-only report for talking with a tutor; nothing is automatic and nobody is suspended by it. The team's rule: **5 rejections, or 3 between cancellations and no-shows**, means the team talks with the tutor first. Per semester in Bogotá time (January–June, July–December), with the current one by default, the previous one, or "Todo". One row per tutor who has a rejection or a cancellation in the period, those who reached the rule first, with sessions held, rejections, cancellations, no-shows and the status "Hablar con el tutor" (which of the two limits) or "Por debajo del límite"; a suspended tutor is marked. "Ver" opens each case: date, course, session date and reason, and whether it was cancelled through Calico. What counts:
+**Follow-up** (Personas → Seguimiento, since 2026-12-22, plan F9.1): a read-only report for talking with a tutor; nothing is automatic and nobody is suspended by it. The team's rule: **5 rejections, or 3 between cancellations and no-shows**, means the team talks with the tutor first. Per semester in Bogotá time (January–June, July–December), with the current one by default, the previous one, or "Todo". One row per tutor who has a rejection, a cancellation or a no-show in the period, those who reached the rule first, with sessions held, rejections, cancellations, no-shows and the status "Hablar con el tutor" (which of the two limits) or "Por debajo del límite"; a suspended tutor is marked. "Ver" opens each case: date, course, session date and reason, and whether it was cancelled through Calico. What counts:
 - **Rejections:** only sessions the tutor rejected (status Rejected), dated when they were booked (there is no rejection date). Today paid bookings are accepted on their own, so this stays at 0 until tutors can reject again.
 - **Cancellations:** only those charged to the tutor: the tutor cancelled it, or an admin cancelled it saying the tutor asked. Those Calico cancels on its own (including the suspension of a tutor), payment rollbacks and test courses do not count.
-- **No-shows:** not recorded yet (plan F7); the column shows "—".
+- **No-shows:** the ones an admin confirmed (§2.2.3), dated by the session. A refunded no-show counts once, as a no-show and not also as a cancellation.
 
 **Who asked to cancel** (Tutorías → a session → Cancelar): the form asks "¿Quién pidió cancelar?" — **Calico** (default) or **El tutor**. If the tutor asked, the cancellation is charged to the tutor (`cancelled_by` = tutor, so it counts in Seguimiento), the students' bell says "<tutor> canceló tu tutoría de X" and the tutor's "Calico canceló la tutoría de X, como lo pediste"; Auditoría keeps which admin did it and who asked. Everything else (email, Calendar, refund) is the same as a Calico cancellation.
 
@@ -449,6 +468,7 @@ Sidebar group "Finanzas y operación". A tutor is owed for a session once **the 
 
 - **Por tutor:** what to transfer to each tutor, with their key, the date of each tutoring session (oldest first), how many payments of each type, and "mark all as paid".
 - **Detalle por pago:** one row per payment with the date and time of the tutoring session, its type (**Wompi**, **Manual** or **Cortesía**, a 100 % coupon), what was charged, what the tutor gets and whether the tutor was paid (**Por pagar** / **Pagado**, with date and note). Filters by payout state and by type. Each pending row can be marked on its own.
+- A session with an undecided "No llegó" report is not listed nor payable until an admin decides it. The payment that carried a no-show penalty says so and how much it took (§2.2.3).
 
 Marking is an audit-logged record of a transfer made outside the platform; a payment already marked keeps its original date. Calico's net discounts the Wompi fee only on real Wompi charges.
 
@@ -462,6 +482,7 @@ In-app notification bell (header). Types:
 - Reminders
 - Group sessions: invitation received (opens the invitation), invitation accepted / declined (organiser), a student joined or left the group (tutor, organiser)
 - Change of time by agreement: proposal received (whoever must answer), accepted / declined (whoever proposed), withdrawn (whoever had to answer), session moved (guests of a group session). All open the session detail
+- "No llegó": you were reported as missing (tutor, or the student who booked), and what Calico decided (both). They open the session detail
 - Schedule reminder "Publica tu horario" (tutor) — created only when an admin sends the availability reminder and the email went out; clicking it opens the availability page. Its timestamp is what the admin panel shows as "last reminder sent". The text names the address the email went to and where to look for it: Gmail users are told to check the **Promociones** tab (where these HTML emails usually land, without a push notification); everyone else is told to check Promociones or Spam
 
 Notification center: mark individual or all as read.
@@ -512,6 +533,7 @@ Duplicate payments, payments for a cancelled event or a cancelled registration a
 | Tutor approval granularity | Per-subject — a tutor can be approved for some courses and not others |
 | Tutor visibility | Students only see tutors with a profile photo (since 2026-12-22) and ≥ 3 free hours (`MIN_LISTING_HOURS`) in the next 7 days; the same rule drives course "tutores disponibles" counters and the "Avísame" flow. Hidden tutors see a red alert in their zone and profile that says why |
 | Tutor follow-up | 5 rejections, or 3 between cancellations and no-shows, in a semester → the team talks with the tutor first; never automatic (Personas → Seguimiento). Only cancellations charged to the tutor count |
+| No-shows | Wait 15 min, report within 48 h of the end, an admin decides. Student: no refund, half and half after Wompi. Tutor: refund or free reschedule, and 30 % commission on their next session only (§2.2.3) |
 | Schedule reminder | Admins can email hidden tutors (Brevo template 16 + in-app notification); bulk sends skip anyone reminded in the last 3 days, single sends don't; every send is audited as `TUTOR_AVAILABILITY_REMINDER` |
 | Pricing authority | Calico sets all prices; tutors cannot override |
 | Server-authoritative amount | Client-submitted `amount` is always ignored on payment creation |

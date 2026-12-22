@@ -31,7 +31,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * used as an exclusive bound.
  */
 function toRepoFilters({
-  statuses = [], from = null, to = null, search = '', upcoming = false, missingMeet = false, includeTest = false,
+  statuses = [], from = null, to = null, search = '', upcoming = false, missingMeet = false, noShow = false,
+  includeTest = false,
 } = {}) {
   return {
     statuses,
@@ -40,6 +41,7 @@ function toRepoFilters({
     search,
     upcoming,
     missingMeet,
+    noShow,
     includeTest,
   };
 }
@@ -73,6 +75,7 @@ function toOperationsItem(row) {
     })),
     meetLink:    row.googleMeetLink || null,
     missingMeet: row.status === 'Accepted' && !row.googleMeetLink,
+    noShowOpen:  Boolean(row.noShows?.length),
     payment: {
       status:   paymentStatus,
       amount:   paymentStatus === 'none' ? null : shown.reduce((sum, p) => sum + p.amount, 0),
@@ -87,7 +90,7 @@ function toOperationsItem(row) {
 /**
  * One page of the operations listing.
  * @param {{ statuses?: string[], from?: string|null, to?: string|null, search?: string,
- *   upcoming?: boolean, missingMeet?: boolean, includeTest?: boolean,
+ *   upcoming?: boolean, missingMeet?: boolean, noShow?: boolean, includeTest?: boolean,
  *   limit?: number, offset?: number }} query — validated by the route
  */
 export async function listSessions({ limit = 25, offset = 0, ...filters } = {}, now = new Date()) {

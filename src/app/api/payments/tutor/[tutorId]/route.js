@@ -12,6 +12,8 @@ import { NextResponse } from 'next/server';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import prisma from '@/lib/prisma';
 import { paymentBreakdown } from '@/shared/payments/fees';
+import { studentDidNotShow } from '@/shared/sessions/no-show';
+import { settlePenalties } from '@/lib/services/no-show-penalty.service';
 import { tutorPayoutStateOf } from '@/lib/payments/tutor-payout-state';
 
 export async function GET(request) {
@@ -36,8 +38,10 @@ export async function GET(request) {
             status: true,
             endTimestamp: true,
             course: { select: { id: true, name: true, code: true } },
+            noShows: { select: { status: true, absentParty: true } },
           },
         },
+        noShowPenalty: { select: { id: true } },
         coupon: { select: { code: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -64,6 +68,8 @@ export async function GET(request) {
         tutorPayoutBase: breakdown.tutorPayoutBase,
         tutorOwed: breakdown.tutorOwed,
         groupSurcharge: Number(p.groupSurcharge ?? 0) || 0,
+        noShowPenalty: Boolean(p.noShowPenalty),
+        studentNoShow: studentDidNotShow(p.session),
         couponCode: p.coupon?.code ?? null,
         discountAbsorber: breakdown.discountAbsorber,
         status: p.status ?? 'pending',

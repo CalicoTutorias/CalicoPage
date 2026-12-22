@@ -195,6 +195,22 @@ describe('sessionService.getStudentHistory', () => {
     expect(reviewRepo.upsertReview).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['a_no_show_is_under_review', { status: 'Reported', absentParty: 'Tutor' }],
+    ['the_student_did_not_come', { status: 'Confirmed', absentParty: 'Student' }],
+  ])('test_should_not_ask_for_a_review_when_%s', async (_, noShow) => {
+    const pending = { studentId: STUDENT_ID, tutorId: TUTOR_ID, rating: null, status: 'pending' };
+    sessionRepo.findByStudent.mockResolvedValue([
+      past('s1', { reviews: [], noShows: [noShow] }),
+      past('s2', { reviews: [pending], noShows: [noShow] }),
+    ]);
+
+    const result = await sessionService.getStudentHistory(STUDENT_ID);
+
+    expect(reviewRepo.upsertReview).not.toHaveBeenCalled();
+    expect(result.map((s) => s.pendingReview)).toEqual([null, null]);
+  });
+
   it('test_should_skip_pending_review_creation_for_upcoming_sessions', async () => {
     sessionRepo.findByStudent.mockResolvedValue([upcoming('s_future')]);
 

@@ -154,6 +154,7 @@
       "payoutState": {
         "paid": "Pagado",
         "owed": "Por pagar",
+        "under_review": "En revisión",
         "upcoming": "Por dictar",
         "awaiting_student": "Sin cobrar",
         "canceled": "Cancelada",
@@ -163,6 +164,7 @@
       "payoutHint": {
         "paid": "Calico ya te transfirió este pago.",
         "owed": "La tutoría ya terminó y el estudiante pagó: Calico te lo va a transferir.",
+        "under_review": "Hay un reporte de que alguien no llegó. Calico lo está revisando; mientras tanto el pago está en pausa.",
         "upcoming": "El estudiante ya pagó. Te lo transferimos cuando termine la tutoría.",
         "awaiting_student": "Tutoría manual: el estudiante todavía no ha pagado.",
         "canceled": "La tutoría se canceló, así que no genera pago.",
@@ -174,7 +176,9 @@
       "methodDefault": "transferencia",
       "sharedCoupon": "{rate} · cupón compartido",
       "packageDiscount": "{rate} · descuento de paquete compartido con Calico",
-      "groupSession": "{rate} · tutoría grupal"
+      "groupSession": "{rate} · tutoría grupal",
+      "noShowPenalty": "{rate} · por no llegar a una tutoría anterior",
+      "studentNoShow": "Mitad y mitad · no llegó el estudiante"
     },
     "loading": "Cargando estadísticas..."
   },
@@ -1234,6 +1238,10 @@
       "reschedule_declined": "Cambio de horario rechazado",
       "reschedule_withdrawn": "Propuesta de cambio retirada",
       "session_rescheduled": "Tu tutoría cambió de horario"
+    },
+    "noShow": {
+      "no_show_reported": "Reportaron que no llegaste",
+      "no_show_decided": "Calico decidió sobre un «No llegó»"
     }
   },
   "review": {
@@ -2226,7 +2234,10 @@
         "El estudiante puede solicitar el reembolso de una sesión siempre y cuando esta no se haya llevado a cabo; es decir, mientras la sesión no haya sido asistida.",
         "Cuando el tutor cancela una sesión ya aceptada, el estudiante tiene derecho al reembolso correspondiente.",
         "Los reembolsos se gestionan de forma manual por el equipo de Calico según el método de devolución seleccionado por el estudiante; no se procesan de forma automática por la pasarela de pago.",
-        "El tutor puede rechazar una solicitud de sesión antes de aceptarla, sin penalización."
+        "El tutor puede rechazar una solicitud de sesión antes de aceptarla, sin penalización.",
+        "Quien llegue a la sesión debe esperar 15 minutos. Pasado ese tiempo puede reportar en la plataforma que la otra parte no llegó, hasta 48 horas después de la hora de fin. Calico revisa cada reporte y decide.",
+        "Si el estudiante no llega, no hay reembolso: lo que queda después de la comisión de la pasarela de pago se reparte por mitades entre el tutor y Calico. En una sesión grupal esto aplica solo si no llega ningún estudiante.",
+        "Si el tutor no llega, el estudiante recibe el reembolso completo o la sesión se reagenda sin costo, y la comisión de Calico en la siguiente sesión de ese tutor, y solo en esa, es del 30 % en lugar del 20 %."
       ]
     },
     "s7": {
@@ -2541,7 +2552,7 @@
       },
       "followUp": {
         "title": "Seguimiento de tutores",
-        "subtitle": "Rechazos y cancelaciones de cada tutor en el periodo. La regla del equipo: con {rejected} rechazos, o {cancelled} entre cancelaciones e inasistencias, se habla con el tutor. Nada aquí es automático.",
+        "subtitle": "Rechazos, cancelaciones e inasistencias de cada tutor en el periodo. La regla del equipo: con {rejected} rechazos, o {cancelled} entre cancelaciones e inasistencias, se habla con el tutor. Nada aquí es automático.",
         "periodLabel": "Periodo",
         "periods": {
           "current": "Este semestre ({label})",
@@ -2550,14 +2561,14 @@
         },
         "refresh": "Actualizar",
         "error": "No se pudo cargar el seguimiento de tutores.",
-        "empty": "Ningún tutor tiene rechazos ni cancelaciones en este periodo.",
-        "summary_one": "{count} tutor con rechazos o cancelaciones.",
-        "summary_other": "{count} tutores con rechazos o cancelaciones.",
+        "empty": "Ningún tutor tiene rechazos, cancelaciones ni inasistencias en este periodo.",
+        "summary_one": "{count} tutor con rechazos, cancelaciones o inasistencias.",
+        "summary_other": "{count} tutores con rechazos, cancelaciones o inasistencias.",
         "flagged_one": "{count} llegó a la regla.",
         "flagged_other": "{count} llegaron a la regla.",
         "flaggedNone": "Ninguno llegó a la regla.",
-        "clean_one": "{count} tutor más sin rechazos ni cancelaciones en este periodo.",
-        "clean_other": "{count} tutores más sin rechazos ni cancelaciones en este periodo.",
+        "clean_one": "{count} tutor más sin rechazos, cancelaciones ni inasistencias en este periodo.",
+        "clean_other": "{count} tutores más sin rechazos, cancelaciones ni inasistencias en este periodo.",
         "columns": {
           "tutor": "Tutor",
           "held": "Dictadas",
@@ -2568,8 +2579,7 @@
           "detail": "Detalle"
         },
         "suspended": "Suspendido",
-        "noShowsPending": "Las inasistencias aún no se registran",
-        "noShowsNote": "Cuentan las tutorías que el tutor rechazó y las que canceló él mismo o un admin a su pedido (Tutorías → Cancelar → «El tutor»). Lo que cancela Calico por su cuenta no cuenta. Las inasistencias se sumarán cuando la página las registre.",
+        "noShowsNote": "Cuentan las tutorías que el tutor rechazó, las que canceló él mismo o un admin a su pedido (Tutorías → Cancelar → «El tutor») y las inasistencias que confirmó un admin en Tutorías. Lo que cancela Calico por su cuenta no cuenta.",
         "status": {
           "talk": "Hablar con el tutor",
           "belowLimit": "Por debajo de la regla"
@@ -2587,6 +2597,7 @@
           "rejected": "Rechazada",
           "cancelled": "La canceló el tutor",
           "viaCalico": "La canceló Calico a pedido del tutor",
+          "noShow": "No llegó",
           "session": "tutoría del {date}",
           "reason": "Motivo: {reason}",
           "noReason": "Sin motivo registrado"
@@ -3282,6 +3293,12 @@
         "by": "Registró {name}",
         "viewProof": "Ver comprobante",
         "proofError": "No se pudo abrir el comprobante. Inténtalo de nuevo."
+      },
+      "noShowPenalty": {
+        "chip": "Comisión {rate} por no llegar: −{amount}",
+        "title": "Tutores que no llegaron",
+        "hint": "En su siguiente tutoría, y solo en esa, la comisión es {rate}. Se aplica sola cuando esa tutoría termina.",
+        "missed": "no llegó el {date} ({course})"
       }
     },
     "audit": {
@@ -3330,6 +3347,7 @@
         "SESSION_RESCHEDULE": "Tutoría reprogramada",
         "SESSION_REASSIGN_TUTOR": "Tutoría reasignada",
         "SESSION_CANCEL": "Tutoría cancelada",
+        "SESSION_NO_SHOW_DECIDE": "«No llegó» decidido",
         "SESSION_MATERIAL_UPLOAD": "Material de tutoría subido",
         "SESSION_MATERIAL_DELETE": "Material de tutoría eliminado",
         "SESSION_PACKAGE_CREATE": "Paquete de horas creado",
@@ -4516,6 +4534,7 @@
         "to": "Hasta",
         "upcoming": "Próximas",
         "missingMeet": "Sin link de Meet",
+        "noShow": "«No llegó» por decidir",
         "includeTest": "Incluir pruebas",
         "clear": "Limpiar filtros",
         "export": "Exportar CSV",
@@ -4706,7 +4725,8 @@
             "SESSION_ENDED": "La tutoría ya terminó; no se puede reasignar.",
             "TUTOR_ALREADY_PAID": "Al tutor ya se le pagó esta tutoría; no se puede reasignar.",
             "PACKAGE_SESSION": "Es parte de un paquete de horas con este tutor; no se puede reasignar.",
-            "SESSION_HAS_REVIEWS": "La tutoría ya tiene reseñas; no se puede reasignar."
+            "SESSION_HAS_REVIEWS": "La tutoría ya tiene reseñas; no se puede reasignar.",
+            "NO_SHOW_OPEN": "Hay un reporte de «No llegó» sin decidir. Decídelo primero."
           },
           "errors": {
             "TUTOR_NOT_OFFERING": "Ese tutor ya no ofrece esta materia.",
@@ -4715,6 +4735,7 @@
             "SESSION_NOT_REASSIGNABLE": "Solo se pueden reasignar tutorías pendientes o programadas.",
             "SESSION_ENDED": "La tutoría ya terminó.",
             "TUTOR_ALREADY_PAID": "Al tutor ya se le pagó esta tutoría.",
+            "NO_SHOW_OPEN": "Hay un reporte de «No llegó» sin decidir. Decídelo primero.",
             "PACKAGE_SESSION": "Es parte de un paquete de horas con este tutor.",
             "SESSION_HAS_REVIEWS": "La tutoría ya tiene reseñas.",
             "SESSION_CONFLICT": "Ese tutor tiene otra tutoría a esa hora.",
@@ -4745,6 +4766,7 @@
           "errors": {
             "SESSION_NOT_RESCHEDULABLE": "Solo se pueden reprogramar tutorías pendientes o programadas.",
             "TUTOR_ALREADY_PAID": "Al tutor ya se le pagó esta tutoría.",
+            "NO_SHOW_OPEN": "Hay un reporte de «No llegó» sin decidir. Decídelo primero.",
             "START_IN_PAST": "El nuevo horario tiene que ser en el futuro.",
             "SAME_TIME": "Es el mismo horario que ya tiene.",
             "SESSION_CONFLICT": "El tutor ya tiene otra tutoría que se cruza con ese horario.",
@@ -4777,6 +4799,7 @@
           "errors": {
             "SESSION_NOT_CANCELABLE": "Solo se pueden cancelar tutorías pendientes o programadas.",
             "TUTOR_ALREADY_PAID": "Al tutor ya se le pagó esta tutoría.",
+            "NO_SHOW_OPEN": "Hay un reporte de «No llegó» sin decidir. Decídelo primero.",
             "SESSION_CHANGED": "La tutoría cambió mientras tanto. Recarga y vuelve a intentar.",
             "INVALID_REASON": "Escribe un motivo de al menos 5 caracteres.",
             "RATE_LIMITED": "Demasiadas acciones seguidas. Espera un minuto e inténtalo de nuevo.",
@@ -4792,9 +4815,79 @@
               "tutor": "El tutor pidió cancelarla: cuenta en Personas → Seguimiento y el estudiante ve que la canceló el tutor."
             }
           }
+        },
+        "noShow": {
+          "title": "No llegó",
+          "question": "¿Qué pasó?",
+          "alreadyPaid": "Al tutor ya se le pagó esta tutoría: aquí solo puedes cerrar el reporte.",
+          "outcomes": {
+            "studentAbsent": {
+              "label": "No llegó el estudiante",
+              "hint": "Sin devolución. El tutor recibe {amount}: la mitad de lo que queda después de Wompi. En una grupal, solo si no llegó nadie."
+            },
+            "tutorRefund": {
+              "label": "No llegó el tutor: devolver el dinero",
+              "hint": "Se cancela la tutoría y, si estaba pagada, queda en Dinero → Devoluciones. En la siguiente tutoría de {tutor}, y solo en esa, la comisión es {rate}."
+            },
+            "tutorReschedule": {
+              "label": "No llegó el tutor: reagendar sin costo",
+              "hint": "Misma tutoría y mismo pago en otro horario. En la siguiente tutoría de {tutor}, y solo en esa, la comisión es {rate}."
+            },
+            "dismiss": {
+              "label": "La tutoría sí se dio",
+              "hint": "Se cierra el reporte y todo sigue igual: pago al tutor y reseñas."
+            }
+          },
+          "confirm": {
+            "studentAbsent": "¿Confirmar que no llegó el estudiante? No hay devolución y {tutor} recibe {amount}. No se puede deshacer.",
+            "tutorRefund": "¿Confirmar que {tutor} no llegó? La tutoría se cancela y su siguiente tutoría paga {rate} de comisión. No se puede deshacer.",
+            "tutorReschedule": "¿Confirmar que {tutor} no llegó y mover la tutoría a {when}? Su siguiente tutoría paga {rate} de comisión.",
+            "dismiss": "¿Cerrar el reporte y contar la tutoría como dictada?"
+          },
+          "dateLabel": "Nueva fecha",
+          "timeLabel": "Hora de inicio (Colombia)",
+          "noteLabel": "Nota interna (opcional, solo la ven los admins)",
+          "submit": "Confirmar decisión",
+          "submitting": "Guardando…",
+          "errors": {
+            "NO_OPEN_REPORT": "Este reporte ya se decidió. Recarga la tutoría.",
+            "TUTOR_ALREADY_PAID": "Al tutor ya se le pagó esta tutoría.",
+            "SESSION_CHANGED": "La tutoría cambió mientras tanto. Recarga y vuelve a intentar.",
+            "START_IN_PAST": "El nuevo horario tiene que ser en el futuro.",
+            "SAME_TIME": "Es el mismo horario que ya tiene.",
+            "SESSION_CONFLICT": "El tutor ya tiene otra tutoría que se cruza con ese horario.",
+            "RATE_LIMITED": "Demasiadas acciones seguidas. Espera un minuto e inténtalo de nuevo.",
+            "generic": "No se pudo guardar la decisión."
+          },
+          "done": {
+            "studentAbsent": "Listo: no llegó el estudiante. El tutor recibe la mitad y no hay devolución.",
+            "tutorRefund": "Listo: no llegó el tutor y la tutoría quedó cancelada.",
+            "tutorReschedule": "Listo: no llegó el tutor y la tutoría quedó en el nuevo horario.",
+            "dismiss": "Listo: la tutoría cuenta como dictada."
+          },
+          "calendarFailed": "No se pudo actualizar el evento de Google Calendar. Hazlo a mano en el calendario de Calico.",
+          "emailsFailed": "No se pudieron enviar {count} correo(s); avísales por otro medio.",
+          "refundPending": "Estaba pagada: queda pendiente en Dinero → Devoluciones. El estudiante elige el método desde su historial.",
+          "reported": {
+            "Tutor": "{name} (estudiante) reportó que el tutor no llegó · {date}",
+            "Student": "{name} (tutor) reportó que no llegó el estudiante · {date}"
+          },
+          "note": "Nota: {note}",
+          "noNote": "Sin nota.",
+          "frozen": "Mientras no decidas, el pago al tutor y las reseñas están en pausa.",
+          "history": {
+            "Dismissed": "Reporte cerrado: la tutoría sí se dio",
+            "Refund": "No llegó el tutor: dinero devuelto",
+            "Reschedule": "No llegó el tutor: reagendada",
+            "Split": "No llegó el estudiante: mitad y mitad",
+            "meta": "Tutoría del {start} · decidió {admin} el {date}",
+            "penaltyCharged": "Comisión del {rate} ya cobrada en su siguiente tutoría: {amount} menos para el tutor.",
+            "penaltyPending": "Comisión del {rate} pendiente: se cobra en su siguiente tutoría."
+          }
         }
       },
-      "createdOn": "Creada {date}"
+      "createdOn": "Creada {date}",
+      "noShowOpen": "No llegó: por decidir"
     },
     "home": {
       "title": "Inicio",
@@ -4821,6 +4914,10 @@
         "unbooked": {
           "title": "Pagos cobrados sin tutoría",
           "cta": "Revisar pagos"
+        },
+        "noShows": {
+          "title": "Reportes de «No llegó» por decidir",
+          "cta": "Decidir reportes"
         },
         "applications": {
           "title": "Postulaciones de tutor",
@@ -5794,6 +5891,66 @@
       "itemNoName": "Te proponen mover tu tutoría de {course}",
       "change": "{from} → {to}",
       "answer": "Responder"
+    }
+  },
+  "noShow": {
+    "title": "¿No llegó?",
+    "wait": {
+      "tutor": "Si el estudiante no llega, espéralo 15 minutos: podrás avisarnos aquí desde las {time}.",
+      "student": "Si tu tutor no llega, espéralo 15 minutos: podrás avisarnos aquí desde las {time}."
+    },
+    "intro": {
+      "tutor": "¿Esperaste 15 minutos y no llegó nadie? Avísanos y lo revisamos.",
+      "student": "¿Esperaste 15 minutos y tu tutor no llegó? Avísanos y lo revisamos."
+    },
+    "open": {
+      "tutor": "No llegó el estudiante",
+      "student": "No llegó mi tutor"
+    },
+    "confirm": {
+      "tutor": "Avísanos solo si no llegó nadie (en una grupal, ningún estudiante). Calico habla con ambos lados y decide. Si se confirma, recibes la mitad de lo que quede después de la pasarela de pagos.",
+      "student": "Calico habla con ambos lados y decide. Si se confirma, te devolvemos el dinero o reagendamos la tutoría sin costo."
+    },
+    "noteLabel": "¿Qué pasó? (opcional)",
+    "notePlaceholder": "Ej.: esperé en el Meet hasta las 3:20 y le escribí por WhatsApp",
+    "cancel": "Volver",
+    "send": "Enviar reporte",
+    "sending": "Enviando…",
+    "reported": {
+      "mine": "Recibimos tu reporte. Calico lo está revisando y te avisa en la campana cuando decida.",
+      "me": "Reportaron que no llegaste a esta tutoría. Calico lo está revisando; si no fue así, cuéntanos.",
+      "other": "Hay un reporte de que alguien no llegó a esta tutoría. Calico lo está revisando."
+    },
+    "decided": {
+      "dismissed": "Calico revisó el reporte: la tutoría cuenta como dictada.",
+      "Refund": {
+        "tutor": "Calico confirmó que no llegaste: la tutoría se canceló y no genera pago. En tu siguiente tutoría, y solo en esa, la comisión de Calico será del 30 %.",
+        "student": "Calico confirmó que tu tutor no llegó y canceló la tutoría. Si la pagaste, elige en tu historial cómo quieres la devolución."
+      },
+      "Reschedule": {
+        "tutor": "Calico confirmó que no llegaste y movió la tutoría a otro horario. En tu siguiente tutoría, y solo en esa, la comisión de Calico será del 30 %.",
+        "student": "Calico confirmó que tu tutor no llegó y movió la tutoría a otro horario, sin costo adicional."
+      },
+      "Split": {
+        "tutor": "Calico confirmó que no llegó ningún estudiante. Recibes la mitad de lo que queda después de la pasarela de pagos.",
+        "student": "Calico confirmó que no llegaste a la tutoría, así que no hay devolución."
+      }
+    },
+    "errors": {
+      "TOO_EARLY": "Todavía no: espera 15 minutos desde la hora de inicio.",
+      "WINDOW_CLOSED": "Ya pasaron más de 48 horas desde que terminó la tutoría. Escríbenos y lo revisamos.",
+      "SESSION_NOT_REPORTABLE": "Esta tutoría ya no se puede reportar.",
+      "SESSION_REVIEWED": "Esta tutoría ya tiene una reseña, así que cuenta como dictada.",
+      "TUTOR_ALREADY_PAID": "Esta tutoría ya se le pagó al tutor. Escríbenos y lo revisamos.",
+      "ALREADY_REPORTED": "Esta tutoría ya tiene un reporte.",
+      "NOTE_TOO_LONG": "La nota es muy larga: máximo 500 caracteres.",
+      "RATE_LIMITED": "Demasiados intentos seguidos. Espera unos minutos.",
+      "GENERIC": "No se pudo enviar el reporte. Inténtalo de nuevo."
+    },
+    "contact": {
+      "lead": "Si quieres que analicemos tu caso,",
+      "cta": "escríbenos",
+      "message": "Hola, Calico. Quiero que analicen mi caso en la tutoría {id}."
     }
   }
 }

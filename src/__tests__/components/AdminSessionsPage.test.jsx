@@ -106,7 +106,7 @@ describe('sessions table', () => {
     render(<AdminSessionsPage />);
     await screen.findByText('Ana Estudiante');
     expect(lastFilters()).toEqual({
-      statuses: [], from: '', to: '', search: '', upcoming: false, missingMeet: false, includeTest: false,
+      statuses: [], from: '', to: '', search: '', upcoming: false, missingMeet: false, noShow: false, includeTest: false,
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Scheduled' }));

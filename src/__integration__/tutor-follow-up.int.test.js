@@ -85,7 +85,7 @@ it('counts rejections and the tutor’s own cancellations, not Calico’s, rollb
   const row = rowOf(report, tutor);
 
   expect(report.period.label).toBe('2026-1');
-  expect(row).toMatchObject({ rejected: 2, cancelled: 1, held: 1, noShows: null, reasons: [] });
+  expect(row).toMatchObject({ rejected: 2, cancelled: 1, held: 1, noShows: 0, reasons: [] });
   expect(row.incidents.map((i) => i.kind).sort()).toEqual(['cancelled', 'rejected', 'rejected']);
   expect(row.incidents.find((i) => i.kind === 'cancelled')).toMatchObject({
     reason: 'Me enfermé', viaCalico: false, course: { code: course.code },

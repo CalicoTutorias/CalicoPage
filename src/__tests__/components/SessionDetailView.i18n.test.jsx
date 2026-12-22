@@ -10,6 +10,7 @@ import SessionDetailView from '@/app/components/SessionDetailView/SessionDetailV
 import NotifyMeButton from '@/app/components/NotifyMeButton/NotifyMeButton';
 import CourseNotifyService from '@/app/services/integrations/CourseNotifyService';
 import { TutoringSessionService } from '@/app/services/core/TutoringSessionService';
+import { authFetch } from '@/app/services/authFetch';
 
 const LOCALES = {
   es: require('@/lib/i18n/locales/es.json'),
@@ -76,6 +77,18 @@ describe('SessionDetailView', () => {
     expect(screen.getByText(m.policy.title)).toBeInTheDocument();
     expect(screen.getByText(m.actions.cancel)).toBeInTheDocument();
     expect(screen.getByText(date)).toBeInTheDocument();
+  });
+
+  it.each(['es', 'en'])('says on a canceled session that the tutor did not come, in %s', async (locale) => {
+    const m = LOCALES[locale];
+    authFetch.mockResolvedValueOnce({
+      ok: true,
+      data: { success: true, role: 'organizer', canReport: false, opensAt: null, report: { status: 'Confirmed', resolution: 'Refund', absentParty: 'Tutor', mine: true } },
+    });
+    renderIn(locale, <SessionDetailView session={{ ...session, status: 'Canceled' }} />);
+    expect(await screen.findByText(m.noShow.decided.Refund.student)).toBeInTheDocument();
+    expect(screen.getByText(m.sessionDetailView.unavailable.canceled)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: m.noShow.contact.cta })).toBeInTheDocument();
   });
 
   it.each(['es', 'en'])('explains a session that does not exist in %s', async (locale) => {

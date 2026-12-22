@@ -34,6 +34,13 @@ describe('tutorPayoutStateOf', () => {
     expect(tutorPayoutStateOf(payment({ session: { status: 'Completed', endTimestamp: FUTURE } }), NOW)).toBe('owed');
   });
 
+  it('test_should_be_under_review_while_a_no_show_report_is_open', () => {
+    const reported = (status) => payment({ session: { status: 'Completed', noShows: [{ status }] } });
+    expect(tutorPayoutStateOf(reported('Reported'), NOW)).toBe('under_review');
+    expect(tutorPayoutStateOf(reported('Dismissed'), NOW)).toBe('owed');
+    expect(tutorPayoutStateOf(reported('Confirmed'), NOW)).toBe('owed');
+  });
+
   it('test_should_be_upcoming_when_the_session_has_not_ended', () => {
     expect(tutorPayoutStateOf(payment({ session: { endTimestamp: FUTURE } }), NOW)).toBe('upcoming');
   });

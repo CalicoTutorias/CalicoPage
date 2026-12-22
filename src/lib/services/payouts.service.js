@@ -10,6 +10,7 @@ import * as repo from '../repositories/payouts.repository';
 import * as auditService from './admin-audit.service';
 import { eventTutorBalances, invalidateAllMetrics } from './admin-metrics.service';
 import { resolveTransfer } from './finance-transfer.service';
+import { listPendingPenalties, settlePenalties } from './no-show-penalty.service';
 import * as s3 from '../s3';
 import { isFinanceProofKey } from '@/shared/finance/finance-proof';
 import { tutorOwedFor, aggregateFinancialsFromTotals, paymentBreakdown } from '@/shared/payments/fees';
@@ -37,9 +38,13 @@ class DomainError extends Error {
  * Sorted by amount owed DESC so the largest-pending tutors appear first.
  */
 export async function listPendingPayoutsByTutor() {
-  const [groups, awaiting] = await Promise.all([
+  // A tutor who did not show up pays 30 % on their next session: charged here,
+  // before anyone sees (and transfers) the amount.
+  await settlePenalties();
+  const [groups, awaiting, pendingPenalties] = await Promise.all([
     repo.aggregatePendingByTutor(),
     repo.findManualAwaitingProof(),
+    listPendingPenalties(),
   ]);
 
   const enriched = groups.map((g) => {
@@ -82,6 +87,7 @@ export async function listPendingPayoutsByTutor() {
   return {
     groups: enriched,
     awaitingProof: awaiting.map(toAwaitingProofRow),
+    pendingPenalties,
     totals: {
       gross:          totals.gross,
       listGross:      totals.listGross,
@@ -119,6 +125,7 @@ function toAwaitingProofRow(p) {
  * paid and whether the tutor was already paid. See repo.findPayments for filters.
  */
 export async function listPayoutPayments(opts) {
+  await settlePenalties();
   const { items, total } = await repo.findPayments(opts);
   return {
     total,
@@ -134,6 +141,8 @@ export async function listPayoutPayments(opts) {
         tutorOwed:         b.tutorOwed,
         calicoNet:         b.calicoNet,
         wompiFee:          b.wompiFee,
+        // What a no-show penalty took off the tutor here (null without one).
+        penaltyAmount:     p.noShowPenalty ? Number(p.noShowPenalty.penaltyAmount) : null,
         createdAt:         p.createdAt,
         paymentType:       paymentTypeOf(p),
         tutorPayoutStatus: p.tutorPayoutStatus,
@@ -167,7 +176,8 @@ export async function getPayoutProofUrl(paymentId) {
  * Mark a single payment as paid out. Idempotent (re-marking a paid one is
  * a no-op except for the audit entry).
  *
- * @throws DomainError NOT_FOUND | INVALID_INPUT (the student has not paid it)
+ * @throws DomainError NOT_FOUND | INVALID_INPUT (the student has not paid it, or
+ *   an open no-show report froze it)
  */
 export async function markPayoutAsPaid({ paymentId, adminId, note, accountId, paidAt, proofS3Key, request }) {
   if (!paymentId) throw new DomainError('Missing payment id', 'INVALID_INPUT');
@@ -177,7 +187,12 @@ export async function markPayoutAsPaid({ paymentId, adminId, note, accountId, pa
   const updated = await repo.markPayoutAsPaid(paymentId, { adminId, note, ...transfer });
   if (!updated) throw new DomainError('Payment not found', 'NOT_FOUND');
   if (updated.tutorPayoutStatus !== 'paid') {
-    throw new DomainError('El estudiante todavía no ha pagado esta tutoría.', 'INVALID_INPUT');
+    throw new DomainError(
+      updated.status === 'paid'
+        ? 'Esta tutoría tiene un reporte de inasistencia sin decidir.'
+        : 'El estudiante todavía no ha pagado esta tutoría.',
+      'INVALID_INPUT',
+    );
   }
 
   invalidateAllMetrics();

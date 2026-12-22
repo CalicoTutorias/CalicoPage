@@ -17,6 +17,9 @@
  * RescheduleRequestPanel card: the tutor or the student who booked proposes
  * another time and the other one accepts or declines.
  *
+ * Once a session starts, the NoShowPanel card lets the tutor or the student who
+ * booked report that the other side did not come, and says how it was decided.
+ *
  * Group sessions add the GroupSessionPanel card (seats, people, invitations).
  * Among the students only the one who booked can cancel; a guest gets
  * "Salir de la tutoría" instead, which frees their seat and nothing else.
@@ -44,6 +47,9 @@ import { useI18n } from '@/lib/i18n';
 import { SessionInvitationService } from '../../services/core/SessionInvitationService';
 import GroupSessionPanel from '../GroupSessionPanel/GroupSessionPanel';
 import RescheduleRequestPanel from '../RescheduleRequest/RescheduleRequestPanel';
+import NoShowPanel from '../NoShow/NoShowPanel';
+import ContactCalicoLink from '../NoShow/ContactCalicoLink';
+import { studentDidNotShow } from '@/shared/sessions/no-show';
 import { useAuth } from '../../context/SecureAuthContext';
 import { TutoringSessionService } from '../../services/core/TutoringSessionService';
 import { authFetch } from '../../services/authFetch';
@@ -276,7 +282,10 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     studentReviewStatus.length > 0 &&
     studentReviewStatus.length >= (session?.participants?.length || 0) &&
     studentReviewStatus.every((r) => r.status === 'done');
-  const canRateStudents = isTutor && session?.status === 'Completed';
+  // Reported or confirmed: nobody rates a session that did not take place.
+  const noShowOpen = Boolean(session?.noShows?.some((n) => n.status === 'Reported'));
+  const tookPlace = !noShowOpen && !studentDidNotShow(session);
+  const canRateStudents = isTutor && session?.status === 'Completed' && tookPlace;
 
   // ─── Render ────────────────────────────────────────────────────────────────
 
@@ -351,6 +360,12 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
         <h2 className="text-lg font-semibold text-gray-700 mb-2">{t(`${NS}.unavailable.title`)}</h2>
         <p className="text-sm text-gray-500 mb-2">{message}</p>
         <StatusBadge status={session.status} />
+        {/* Canceled because the tutor did not come: what Calico decided */}
+        {session.status === 'Canceled' && (isTutor || isStudent) && (
+          <div className="mt-6 text-left">
+            <NoShowPanel session={session} isTutor={isTutor} />
+          </div>
+        )}
         <div className="mt-6">
           <button
             onClick={() => router.push(backUrl)}
@@ -438,12 +453,15 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             </p>
           </div>
         )}
-        {session.status === 'Completed' && isStudent && (
-          <div className="flex items-center gap-3 rounded-xl bg-blue-50 border border-blue-200 p-4 mb-6">
-            <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
-            <p className="text-sm text-blue-800 font-medium">
-              {t(`${NS}.banners.completedStudent`)}
-            </p>
+        {session.status === 'Completed' && isStudent && tookPlace && (
+          <div className="rounded-xl bg-blue-50 border border-blue-200 p-4 mb-6 space-y-1">
+            <div className="flex items-center gap-3">
+              <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
+              <p className="text-sm text-blue-800 font-medium">
+                {t(`${NS}.banners.completedStudent`)}
+              </p>
+            </div>
+            <ContactCalicoLink sessionId={session.id} />
           </div>
         )}
         {canRateStudents && (
@@ -534,6 +552,11 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
               isTutor={isTutor}
               onChanged={() => loadSession(true)}
             />
+          )}
+
+          {/* "No llegó": report it, or how the report ended */}
+          {(isTutor || isStudent) && (session.status === 'Accepted' || session.status === 'Completed') && (
+            <NoShowPanel session={session} isTutor={isTutor} onChanged={() => loadSession(true)} />
           )}
 
           {/* Course + Schedule */}

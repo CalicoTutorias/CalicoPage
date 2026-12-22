@@ -14,6 +14,7 @@
 
 import * as repo from '../repositories/tutor-dashboard.repository';
 import { tutorOwedFor } from '@/shared/payments/fees';
+import { settlePenalties } from './no-show-penalty.service';
 import { tutorPayoutStateOf, TUTOR_PAYOUT_STATES } from '../payments/tutor-payout-state';
 
 const BOGOTA_OFFSET_MS = 5 * 60 * 60_000; // UTC-5 all year, no daylight saving
@@ -50,6 +51,7 @@ const round2 = (n) => Math.round(n * 100) / 100;
  * With `courseId`, every figure covers that course only (the course page).
  */
 export async function getTutorDashboardStats(tutorId, { now = new Date(), courseId = null } = {}) {
+  await settlePenalties({ tutorId, now });
   const [sessions, payments] = await Promise.all([
     repo.findTutorSessions(tutorId, { courseId }),
     repo.findTutorPayments(tutorId, { courseId }),

@@ -12,7 +12,7 @@ import { authFetch, authFetchBlob } from '../authFetch';
 const BASE = '/api/admin';
 
 /** Query string of the /home/admin/tutorias filters (see /api/admin/sessions). */
-function sessionFilterParams({ statuses = [], from, to, search, upcoming, missingMeet, includeTest } = {}) {
+function sessionFilterParams({ statuses = [], from, to, search, upcoming, missingMeet, noShow, includeTest } = {}) {
   const params = new URLSearchParams();
   for (const s of statuses) params.append('status', s);
   if (from) params.set('from', from);
@@ -20,6 +20,7 @@ function sessionFilterParams({ statuses = [], from, to, search, upcoming, missin
   if (search?.trim()) params.set('search', search.trim());
   if (upcoming) params.set('upcoming', 'true');
   if (missingMeet) params.set('missingMeet', 'true');
+  if (noShow) params.set('noShow', 'true');
   if (includeTest) params.set('includeTest', 'true');
   return params;
 }
@@ -308,6 +309,18 @@ class AdminServiceClass {
     const { ok, status, data } = await authFetch(`${BASE}/sessions/${encodeURIComponent(sessionId)}/reschedule`, {
       method: 'POST',
       body: JSON.stringify(shareMeetWithSessionId ? { startTimestamp, shareMeetWithSessionId } : { startTimestamp }),
+    });
+    return { ok, status, ...(data || {}) };
+  }
+
+  /**
+   * Decide the open "No llegó" report of a session.
+   * @param {{ outcome: string, startTimestamp?: string, note?: string }} decision
+   */
+  async decideNoShow(sessionId, decision) {
+    const { ok, status, data } = await authFetch(`${BASE}/sessions/${encodeURIComponent(sessionId)}/no-show`, {
+      method: 'POST',
+      body: JSON.stringify(decision),
     });
     return { ok, status, ...(data || {}) };
   }

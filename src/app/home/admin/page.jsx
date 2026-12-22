@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle, BookPlus, CalendarClock, CalendarDays, CalendarPlus, CheckCircle2, DollarSign, GraduationCap,
-  Megaphone, RefreshCcw, TicketPercent, UserPlus, UserSearch, Users, Wallet,
+  Megaphone, RefreshCcw, TicketPercent, UserPlus, UserSearch, Users, UserX, Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
@@ -84,6 +84,11 @@ export default function AdminHomePage() {
     unbooked: (it) => ({
       icon: AlertTriangle,
       href: routes.ADMIN_SESSIONS_TAB('unbooked'),
+      details: [age(it.oldestAt)],
+    }),
+    noShows: (it) => ({
+      icon: UserX,
+      href: routes.ADMIN_SESSIONS_NO_SHOWS,
       details: [age(it.oldestAt)],
     }),
     applications: (it) => ({

@@ -56,7 +56,8 @@ export default function SessionMaterials({ sessionId, onCountChange }) {
       .then((res) => {
         if (!active) return;
         if (res?.success) {
-          setView({ status: 'ready', ...res });
+          // `res.status` is the HTTP one.
+          setView({ ...res, status: 'ready' });
           onCountChange?.(res.count);
         } else {
           setView({ status: res?.status === 403 || res?.status === 404 ? 'hidden' : 'error' });

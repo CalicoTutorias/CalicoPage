@@ -109,6 +109,7 @@ export async function financialStats(userId) {
       CROSS JOIN LATERAL (SELECT
         -- Same rule as payouts.repository.payableSessionWhere.
         (p.tutor_payout_status = 'pending'
+          AND NOT EXISTS (SELECT 1 FROM session_no_shows n WHERE n.session_id = s.id AND n.status = 'Reported')
           AND (s.status = 'Completed' OR (s.status = 'Accepted' AND s.end_timestamp < NOW()))) AS payable,
         (p.tutor_payout_status = 'paid')                                                     AS paid_out
       ) b

@@ -41,6 +41,7 @@ export async function findTutorPayments(tutorId, { courseId = null } = {}) {
           startTimestamp: true,
           endTimestamp: true,
           course: { select: { code: true } },
+          noShows: { select: { status: true } },
         },
       },
     },

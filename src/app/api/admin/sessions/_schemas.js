@@ -7,6 +7,7 @@
  *   search       student / tutor name or email, course code or name
  *   upcoming     true = start ≥ now, soonest first
  *   missingMeet  true = Accepted sessions without a Meet link
+ *   noShow       true = with a no-show report nobody has decided
  *   includeTest  true = include test-course sessions (default: excluded)
  */
 
@@ -23,6 +24,7 @@ const filterShape = {
   search:      z.string().trim().max(100).default(''),
   upcoming:    flag,
   missingMeet: flag,
+  noShow:      flag,
   includeTest: flag,
 };
 
@@ -44,7 +46,7 @@ export const sessionListSchema = z
 /** Raw query values for the schemas; absent params become undefined (→ defaults). */
 export function readSessionQuery(searchParams, extraKeys = []) {
   const raw = { statuses: searchParams.getAll('status') };
-  for (const key of ['from', 'to', 'search', 'upcoming', 'missingMeet', 'includeTest', ...extraKeys]) {
+  for (const key of ['from', 'to', 'search', 'upcoming', 'missingMeet', 'noShow', 'includeTest', ...extraKeys]) {
     raw[key] = searchParams.get(key) ?? undefined;
   }
   return raw;

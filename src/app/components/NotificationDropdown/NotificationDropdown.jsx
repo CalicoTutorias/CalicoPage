@@ -48,6 +48,9 @@ const RESCHEDULE_TYPES = new Set([
   'session_rescheduled',
 ]);
 
+/** "No llegó" (plan F7-A). Same strings as NO_SHOW_TYPES in notification.service. */
+const NO_SHOW_TYPES = new Set(['no_show_reported', 'no_show_decided']);
+
 /**
  * "Pide esta materia" (plan F9.2): students are waiting for a course the tutor
  * could teach. Same string as COURSE_RECRUIT_TYPE in notification.service.
@@ -171,6 +174,9 @@ export default function NotificationDropdown() {
     if (type === 'session_reassigned' || RESCHEDULE_TYPES.has(type)) {
       return <Calendar size={16} className="text-[var(--calico-info-text)]" />;
     }
+    if (NO_SHOW_TYPES.has(type)) {
+      return <AlertCircle size={16} className="text-[var(--calico-orange-text)]" />;
+    }
     if (type === UNIVERSITY_VERIFICATION_TYPE) {
       return <BadgeCheck size={16} className="text-[var(--calico-green-success-dark)]" />;
     }
@@ -222,6 +228,7 @@ export default function NotificationDropdown() {
   const getNotificationTypeLabel = (type) => {
     if (GROUP_TYPES.has(type)) return t(`notifications.group.${type}`);
     if (RESCHEDULE_TYPES.has(type)) return t(`notifications.reschedule.${type}`);
+    if (NO_SHOW_TYPES.has(type)) return t(`notifications.noShow.${type}`);
     if (type === 'review_received') return t('notifications.common.reviewReceived');
     if (type === 'session_reassigned') return t('notifications.common.sessionReassigned');
     if (type === UNIVERSITY_VERIFICATION_TYPE) return t('notifications.common.universityVerification');
@@ -355,8 +362,9 @@ export default function NotificationDropdown() {
       if (notification.metadata?.invitationId) router.push(routes.INVITATION(notification.metadata.invitationId));
       return;
     }
-    // A change of time is answered on the session's own page.
-    if (RESCHEDULE_TYPES.has(notification.type)) {
+    // A change of time is answered on the session's own page; a no-show is
+    // explained there too.
+    if (RESCHEDULE_TYPES.has(notification.type) || NO_SHOW_TYPES.has(notification.type)) {
       setIsOpen(false);
       if (notification.sessionId) router.push(routes.SESSION_DETAIL(notification.sessionId));
       return;

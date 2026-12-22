@@ -199,6 +199,54 @@ export async function notifySessionCancelledByCalico(session, { includeTutor = t
   return Promise.all(promises);
 }
 
+/** Types of the "No llegó" flow (plan F7-A); the dropdown labels them. */
+export const NO_SHOW_TYPES = Object.freeze({ REPORTED: 'no_show_reported', DECIDED: 'no_show_decided' });
+
+/** Whoever was reported as missing hears it at once, so they can write to Calico. */
+export async function notifyNoShowReported({ session, userId, absentParty }) {
+  const courseName = session.course?.name || 'Tutoría';
+  const who = absentParty === 'Tutor' ? 'El estudiante' : 'Tu tutor';
+  return notify({
+    userId,
+    type: NO_SHOW_TYPES.REPORTED,
+    message: `${who} reportó que no llegaste a la tutoría de ${courseName}. Calico lo va a revisar; si no fue así, escríbenos.`,
+    sessionId: session.id,
+    metadata: { courseName, absentParty },
+  });
+}
+
+/** An admin decided: tutor and student who booked learn what happens now. */
+export async function notifyNoShowDecided({ session, organizerId, outcome, startTimestamp = null }) {
+  const courseName = session.course?.name || 'Tutoría';
+  const when = startTimestamp
+    ? new Date(startTimestamp).toLocaleString('es-CO', {
+      weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota',
+    })
+    : '';
+  const penalty = 'En tu siguiente tutoría, y solo en esa, la comisión de Calico será del 30 %.';
+  const [toTutor, toStudent] = {
+    studentAbsent: [
+      `Confirmamos que nadie llegó a tu tutoría de ${courseName}. Recibes la mitad de lo que queda después de la pasarela de pagos.`,
+      `Confirmamos que no llegaste a tu tutoría de ${courseName}, así que no hay devolución. Si quieres que analicemos tu caso, escríbenos.`,
+    ],
+    tutorRefund: [
+      `Confirmamos que no llegaste a la tutoría de ${courseName}: se canceló y no genera pago. ${penalty}`,
+      `Confirmamos que tu tutor no llegó a la tutoría de ${courseName}. Si la pagaste, elige en tu historial cómo quieres la devolución.`,
+    ],
+    tutorReschedule: [
+      `Confirmamos que no llegaste a la tutoría de ${courseName}: quedó para el ${when}. ${penalty}`,
+      `Tu tutoría de ${courseName} quedó para el ${when}, sin costo adicional.`,
+    ],
+    dismiss: [
+      `Revisamos el reporte de la tutoría de ${courseName}: la contamos como dictada.`,
+      `Revisamos el reporte de tu tutoría de ${courseName}: la contamos como dictada. Si quieres que analicemos tu caso, escríbenos.`,
+    ],
+  }[outcome];
+  return Promise.all([[session.tutorId, toTutor], [organizerId, toStudent]].filter(([id]) => id).map(([userId, message]) => notify({
+    userId, type: NO_SHOW_TYPES.DECIDED, message, sessionId: session.id, metadata: { courseName, outcome },
+  })));
+}
+
 /**
  * Calico moved a session to another tutor: the new tutor gets it as a
  * scheduled session, the previous tutor learns it is no longer theirs and the

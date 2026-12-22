@@ -61,10 +61,19 @@ it('flags the tutors who reached the rule and lists them first', async () => {
   const { tutors } = await getTutorFollowUp({ now: NOW });
 
   expect(tutors.map((t) => t.id)).toEqual(['rejects', 'cancels', 'one', 'clean']);
-  expect(tutors[0]).toMatchObject({ rejected: 5, reasons: ['rejected'], suspended: true, noShows: null });
+  expect(tutors[0]).toMatchObject({ rejected: 5, reasons: ['rejected'], suspended: true, noShows: 0 });
   expect(tutors[1]).toMatchObject({ cancelled: 3, reasons: ['cancelledOrNoShow'], suspended: false });
   expect(tutors[2].reasons).toEqual([]);
   expect(tutors[3]).toMatchObject({ held: 9, reasons: [], incidents: [] });
+});
+
+it('adds confirmed no-shows to the cancellations for the rule', async () => {
+  repo.countTutorIncidents.mockResolvedValue([row({ id: 'mixed', cancelled: 1, noShows: 2 }), row({ id: 'few', noShows: 2 })]);
+
+  const { tutors } = await getTutorFollowUp({ now: NOW });
+
+  expect(tutors[0]).toMatchObject({ id: 'mixed', noShows: 2, reasons: ['cancelledOrNoShow'] });
+  expect(tutors[1]).toMatchObject({ id: 'few', noShows: 2, reasons: [] });
 });
 
 it('orders tutors with the same incidents by name', async () => {

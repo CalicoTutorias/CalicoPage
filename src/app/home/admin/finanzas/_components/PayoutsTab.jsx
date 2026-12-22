@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import { CALICO_COMMISSION_PCT } from '@/shared/payments/fees';
+import { NO_SHOW_COMMISSION_PCT } from '@/shared/sessions/no-show';
 import { CHIP, ERROR_BOX, TONE } from '../../eventos/_components/ui';
 import PayoutPaymentsTable from './PayoutPaymentsTable';
 import AdminTabs from '../../_components/AdminTabs';
@@ -22,13 +23,36 @@ import { errorKey } from '../../tutorias/_components/errors';
 const TABS = ['byTutor', 'events', 'flat'];
 const TYPE_TONE = { wompi: TONE.info, manual: TONE.warning, courtesy: TONE.neutral };
 
+// ─── Tutors who did not show up ─────────────────────────────────────────
+
+/** Whose next session will pay the no-show commission. It is charged on its own. */
+function PendingPenaltiesCard({ items = [] }) {
+  const { t, formatDate } = useI18n();
+  if (items.length === 0) return null;
+  return (
+    <section className="rounded-xl border border-gray-200 bg-white p-4 flex flex-col gap-2">
+      <h3 className="text-sm font-semibold text-gray-900">{t('admin.payouts.noShowPenalty.title')}</h3>
+      <p className="text-xs text-gray-600">{t('admin.payouts.noShowPenalty.hint', { rate: NO_SHOW_COMMISSION_PCT })}</p>
+      <ul className="flex flex-col gap-1">
+        {items.map((item) => (
+          <li key={item.id} className="text-xs text-gray-700">
+            <span className="font-semibold">{item.tutor?.name || item.tutor?.email}</span>
+            {' · '}
+            {t('admin.payouts.noShowPenalty.missed', { date: formatDate(item.sessionStart), course: item.course?.code || '' })}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 // ─── Tutoring dates of one tutor ────────────────────────────────────────
 
 const VISIBLE_SESSIONS = 5;
 
 /** What a tutor's transfer pays for, oldest first; long lists fold to keep rows short. */
 function TutorSessionDates({ sessions = [] }) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, formatCurrency } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const hidden = sessions.length - VISIBLE_SESSIONS;
   const visible = expanded ? sessions : sessions.slice(0, VISIBLE_SESSIONS);
@@ -40,6 +64,12 @@ function TutorSessionDates({ sessions = [] }) {
           <li key={session.paymentId} className="text-xs text-gray-700 whitespace-nowrap">
             {formatDate(session.startTimestamp)}
             {session.course?.code && <span className="font-mono text-gray-500"> · {session.course.code}</span>}
+            {session.penaltyAmount > 0 && (
+              // Wraps under the date without widening the column.
+              <span className="block w-0 min-w-full whitespace-normal text-[var(--calico-warning-text)]">
+                {t('admin.payouts.noShowPenalty.chip', { rate: NO_SHOW_COMMISSION_PCT, amount: formatCurrency(session.penaltyAmount, 'COP') })}
+              </span>
+            )}
           </li>
         ))}
       </ul>
@@ -277,7 +307,7 @@ export default function PayoutsTab() {
         AdminService.listEventPayouts(),
       ]);
       if (!res.success) throw new Error(res.error || t('admin.payouts.loadError'));
-      setData({ groups: res.groups || [], awaitingProof: res.awaitingProof || [], totals: res.totals || {} });
+      setData({ groups: res.groups || [], awaitingProof: res.awaitingProof || [], pendingPenalties: res.pendingPenalties || [], totals: res.totals || {} });
       setEventPayouts(events.success ? { events: events.events || [], totalOwed: events.totalOwed || 0 } : { events: [], totalOwed: 0 });
     } catch (e) {
       setError(e.message);
@@ -405,6 +435,7 @@ export default function PayoutsTab() {
       )}
 
       {!loading && !error && <AwaitingProofCard items={data?.awaitingProof} onUploaded={load} />}
+      {!loading && !error && <PendingPenaltiesCard items={data?.pendingPenalties} />}
 
       <AdminTabs
         mode="filter"

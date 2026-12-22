@@ -8,11 +8,16 @@
  * rate them (completeSession).
  *
  * Left out (session.repository.findSessionsToAutoComplete): manual sessions
- * whose student has not paid yet, which the proof upload completes.
+ * whose student has not paid yet, which the proof upload completes, and those
+ * with an open no-show report, which an admin decides.
+ *
+ * It also charges the penalties of tutors who did not show up
+ * (no-show-penalty.service).
  */
 
 import * as sessionRepo from '../repositories/session.repository';
 import { completeSession } from './session.service';
+import { settlePenalties } from './no-show-penalty.service';
 
 /** Wait this long after the end, so a session that runs over is not cut short. */
 export const AUTO_COMPLETE_GRACE_MINUTES = 60;
@@ -58,6 +63,8 @@ export async function autoCompleteEndedSessions({ now = new Date() } = {}) {
       }
     }
   }
+
+  await settlePenalties({ now });
 
   return { found: sessions.length, completed, skipped, failed };
 }
