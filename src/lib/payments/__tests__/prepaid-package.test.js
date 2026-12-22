@@ -156,8 +156,16 @@ describe('canceling and refunding', () => {
     expect(prepaidBalance(pkg, late)).toMatchObject({ remainingMinutes: 420, remainingAmount: 267_750 });
   });
 
-  it('nothing used → everything goes back', () => {
-    expect(prepaidRefund(pkg, [], STUDENT)).toBe(306_000);
+  it('nothing used → 95 % if the student regrets it, everything if the tutor cannot go on', () => {
+    expect(prepaidRefund(pkg, [], STUDENT)).toBe(290_700);
+    expect(prepaidRefund(pkg, [], PROVIDER)).toBe(306_000);
+  });
+
+  it('the 5 % Calico keeps covers what Wompi charged, from the smallest package up', () => {
+    for (const hours of [3, 6, 12, 40]) {
+      const bought = prepaidPurchase({ pricePerHour: PRICE, hours });
+      expect(bought.amount - prepaidRefund(bought, [], STUDENT)).toBeGreaterThan(wompiFee(bought.amount));
+    }
   });
 
   it('one hour used → the student gets nothing back, and the unused hours if the tutor cannot go on', () => {

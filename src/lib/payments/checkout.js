@@ -1,6 +1,6 @@
 /**
  * Shared checkout contract for every purchasable kind (tutoring session,
- * event registration). An approved Wompi transaction is reconciled against
+ * event registration, prepaid hours package). An approved Wompi transaction is reconciled against
  * the amount FROZEN in the PaymentIntent at checkout time — the widget's
  * integrity signature already prevents paying any other amount — and then
  * dispatched to the fulfiller for its kind.
@@ -13,12 +13,15 @@ import { resolveSessionAmount } from './pricing';
 import { readCouponSnapshot } from '@/shared/payments/coupon-math';
 import * as WompiService from '../services/wompi.service';
 import { fulfilPaidRegistration } from '../services/event-checkout.service';
+import { fulfilPaidPackage } from '../services/package-checkout.service';
 
-export const INTENT_KIND = Object.freeze({ SESSION: 'session', EVENT: 'event' });
+export const INTENT_KIND = Object.freeze({ SESSION: 'session', EVENT: 'event', PACKAGE: 'package' });
+
+const KINDS = Object.values(INTENT_KIND);
 
 export function intentKind(stored) {
   const kind = stored?.kind ?? stored?.metadata?.kind;
-  return kind === INTENT_KIND.EVENT ? INTENT_KIND.EVENT : INTENT_KIND.SESSION;
+  return KINDS.includes(kind) ? kind : INTENT_KIND.SESSION;
 }
 
 function toInt(value) {
@@ -52,7 +55,8 @@ export function frozenAmountCop(stored) {
 export async function expectedAmountCents({ stored, metadata }) {
   const frozen = frozenAmountCop(stored);
   if (frozen !== null) return frozen * 100;
-  if (intentKind(stored) === INTENT_KIND.EVENT) return null;
+  // Only session intents ever existed without a snapshot.
+  if (intentKind(stored) !== INTENT_KIND.SESSION) return null;
 
   const { courseId, startTimestamp, endTimestamp } = metadata ?? {};
   if (!courseId || !startTimestamp || !endTimestamp) return null;
@@ -76,6 +80,8 @@ export function amountMatches(paidCents, expectedCents) {
 
 /** Hand an approved, reconciled transaction to the fulfiller of its kind. */
 export async function fulfilApproved(transaction, stored) {
-  if (intentKind(stored) === INTENT_KIND.EVENT) return fulfilPaidRegistration(transaction, stored);
+  const kind = intentKind(stored);
+  if (kind === INTENT_KIND.EVENT) return fulfilPaidRegistration(transaction, stored);
+  if (kind === INTENT_KIND.PACKAGE) return fulfilPaidPackage(transaction, stored);
   return WompiService.processSuccessfulPayment(transaction);
 }

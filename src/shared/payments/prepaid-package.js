@@ -15,8 +15,9 @@
  *   - Cancelar a tiempo (o que falle el tutor) devuelve las horas al saldo. Si
  *     el estudiante cancela en la última hora o no llega, la tutoría se da por
  *     usada: no hay devolución y el tutor la cobra completa.
- *   - Devolución: todo si no usó ninguna hora. Si ya usó, nada, salvo que falle
- *     el tutor o Calico: entonces, lo que valen las horas sin usar.
+ *   - Devolución: el 95 % si no usó ninguna hora (lo mismo que al cancelar una
+ *     tutoría a tiempo: el resto cubre a Wompi). Si ya usó, nada. Si falla el
+ *     tutor o Calico, el 100 % de lo que valen las horas sin usar.
  *   - Lo que se vence sin usar queda para Calico; el tutor no lo cobra.
  *
  * En estas funciones `payments` son los pagos de las tutorías del paquete:
@@ -25,7 +26,7 @@
 
 import { tutorPayoutAmount, wompiFee } from './fees';
 import { MINUTES_PER_HOUR, isValidPackageHours, packagePricing, tierForHours } from './package-math';
-import { CANCELLATION_RULES } from '../sessions/cancellation';
+import { CANCELLATION_RULES, cancellationSplit } from '../sessions/cancellation';
 import { SESSION_DURATIONS, minutesBetween } from '../sessions/session-duration';
 import { semesterOf, semesterRange } from '../tutors/follow-up';
 
@@ -145,5 +146,5 @@ export function prepaidWompiShare(amount, packageAmount) {
 export function prepaidRefund(pkg, payments, cause) {
   const { usedMinutes, remainingAmount } = prepaidBalance(pkg, payments);
   if (cause === PREPAID_REFUND_CAUSES.PROVIDER) return remainingAmount;
-  return usedMinutes === 0 ? remainingAmount : 0;
+  return usedMinutes === 0 ? cancellationSplit(CANCELLATION_RULES.EARLY, { amount: remainingAmount }).refund : 0;
 }

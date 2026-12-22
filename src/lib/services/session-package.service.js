@@ -10,6 +10,10 @@
  * Al cerrarlo se calcula cuánto debe devolver el estudiante si tomó menos horas
  * de las que le daban derecho a su nivel. Ese cobro entra a Finanzas como
  * "Otro ingreso"; el pago al tutor no cambia.
+ *
+ * Los paquetes prepagados (package-checkout.service) usan la misma tabla pero
+ * no pasan por aquí: ya están pagados, así que ni se cobran por tutoría ni se
+ * liquidan al cerrarlos.
  */
 
 import * as packageRepository from '../repositories/session-package.repository';
@@ -22,6 +26,7 @@ import {
   packageSettlement,
   tierForHours,
 } from '@/shared/payments/package-math';
+import { isPrepaid } from '@/shared/payments/prepaid-package';
 
 const { ADMIN_ACTIONS } = auditService;
 const { DROPPED_SESSION_STATUSES } = packageRepository;
@@ -95,7 +100,7 @@ export function serializePackage(pkg) {
 }
 
 export async function listPackages() {
-  const rows = await packageRepository.findAll();
+  const rows = await packageRepository.findAllManual();
   return rows.map(serializePackage);
 }
 
@@ -114,7 +119,7 @@ export function pricingFor(pkg, originalAmount) {
  */
 export async function resolveForBooking({ packageId, studentId, tutorId, courseId, durationMinutes }) {
   const pkg = await packageRepository.findById(packageId);
-  if (!pkg) throw packageError('PACKAGE_NOT_FOUND');
+  if (!pkg || isPrepaid(pkg)) throw packageError('PACKAGE_NOT_FOUND');
   if (pkg.status !== 'ACTIVE') throw packageError('PACKAGE_CLOSED');
   if (pkg.student.id !== studentId || pkg.tutor.id !== tutorId || pkg.course.id !== courseId) {
     throw packageError('PACKAGE_MISMATCH');
@@ -151,7 +156,7 @@ export async function discardUnused(packageId) {
  */
 export async function closePackage({ adminId, id, request }) {
   const pkg = await packageRepository.findById(id);
-  if (!pkg) throw packageError('PACKAGE_NOT_FOUND');
+  if (!pkg || isPrepaid(pkg)) throw packageError('PACKAGE_NOT_FOUND');
   if (pkg.status !== 'ACTIVE') throw packageError('PACKAGE_CLOSED');
 
   const { usedMinutes, actualTier, settlementAmount } = settlementOf(pkg);

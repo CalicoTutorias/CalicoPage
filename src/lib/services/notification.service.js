@@ -439,6 +439,25 @@ export async function notifyPaymentConfirmed(studentId, session) {
   });
 }
 
+/** Student and tutor receive: a prepaid hours package was bought */
+export async function notifyPackagePurchased({ packageId, student, tutor, course, hours }) {
+  const metadata = { packageId, hours, courseName: course.name, studentName: student.name, tutorName: tutor.name };
+  return Promise.all([
+    notify({
+      userId: student.id,
+      type: 'package_purchased',
+      message: `Tu pago fue confirmado. Tienes ${hours} horas de ${course.name} con ${tutor.name} para agendar.`,
+      metadata,
+    }),
+    notify({
+      userId: tutor.id,
+      type: 'package_purchased',
+      message: `${student.name} compró un paquete de ${hours} horas de ${course.name} contigo.`,
+      metadata,
+    }),
+  ]);
+}
+
 /** Student receives: payment failed */
 export async function notifyPaymentFailed(studentId, reference) {
   return notify({

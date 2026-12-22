@@ -4667,7 +4667,8 @@
         },
         "kind": {
           "session": "Tutoría",
-          "event": "Repaso"
+          "event": "Repaso",
+          "package": "Paquete de horas"
         },
         "createdAt": "Iniciado {date}",
         "notSwept": "Sin revisar",
@@ -4695,7 +4696,7 @@
         },
         "help": {
           "title": "¿Qué significa cada resultado?",
-          "FULFILLED": "Agendado: se creó la tutoría (o la inscripción al repaso) con su pago. No hay nada más que hacer.",
+          "FULFILLED": "Agendado: se creó la tutoría (o la inscripción al repaso, o el paquete de horas) con su pago. No hay nada más que hacer.",
           "ALREADY_PROCESSED": "Ya estaba procesado: esa transacción ya tenía su tutoría o inscripción; no se creó nada nuevo.",
           "NOT_APPROVED": "No aprobado: Wompi no aprobó la transacción, así que no hubo cobro. No hay que agendar ni reembolsar.",
           "NEEDS_ATTENTION": "Requiere atención: el pago está aprobado pero no se pudo agendar, y la revisión automática no lo vuelve a intentar. Las únicas salidas son \"Reintentar\" o reembolsar al estudiante.",

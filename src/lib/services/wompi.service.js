@@ -62,6 +62,11 @@ export function generateEventReference() {
   return `EVT-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
+/** Reference for a prepaid package purchase: PKG-<ts>-<rand>. */
+export function generatePackageReference() {
+  return `PKG-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
+
 /** Widget integrity signature (Wompi spec): sha256(reference + cents + 'COP' + secret). */
 function integritySignature(reference, amountInCents, integritySecret) {
   return crypto.createHash('sha256').update(`${reference}${amountInCents}COP${integritySecret}`).digest('hex');

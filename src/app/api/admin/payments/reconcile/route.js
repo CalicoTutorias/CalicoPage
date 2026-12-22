@@ -75,6 +75,7 @@ export async function POST(request) {
         sessionId: result.sessionId ?? null,
         paymentId: result.paymentId ?? null,
         registrationId: result.registrationId ?? null,
+        packageId: result.packageId ?? null,
       },
       request,
     });

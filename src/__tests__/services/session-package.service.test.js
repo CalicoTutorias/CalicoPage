@@ -2,7 +2,7 @@ jest.mock('@/lib/repositories/session-package.repository', () => ({
   DROPPED_SESSION_STATUSES: ['Canceled', 'Rejected'],
   create: jest.fn(),
   findById: jest.fn(),
-  findAll: jest.fn(),
+  findAllManual: jest.fn(),
   closeIfActive: jest.fn(),
   deleteIfUnused: jest.fn(),
 }));

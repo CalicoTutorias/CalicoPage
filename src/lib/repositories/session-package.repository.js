@@ -1,8 +1,9 @@
 /**
  * Session Package Repository
- * Prisma wrappers for SessionPackage (paquetes de horas de tutorías manuales).
- * Reglas de negocio en src/lib/services/session-package.service.js; matemática
- * en src/shared/payments/package-math.js.
+ * Prisma wrappers for SessionPackage: los paquetes manuales (session-package.service,
+ * `paidAt` NULL) y los prepagados que se compran en la página
+ * (package-checkout.service). Matemática en src/shared/payments/package-math.js
+ * y prepaid-package.js.
  *
  * Models: SessionPackage, Payment (packageId)
  */
@@ -23,6 +24,10 @@ const PACKAGE_SELECT = {
   closedAt: true,
   usedMinutes: true,
   settlementAmount: true,
+  pricePerHour: true,
+  amount: true,
+  paidAt: true,
+  expiresAt: true,
   student: { select: { id: true, name: true, email: true, kind: true } },
   tutor: { select: { id: true, name: true } },
   course: { select: { id: true, code: true, name: true } },
@@ -50,12 +55,30 @@ export async function findById(id) {
   return prisma.sessionPackage.findUnique({ where: { id }, select: PACKAGE_SELECT });
 }
 
-/** Every package, active ones first, newest first. */
-export async function findAll() {
+/** Every manual package, active ones first, newest first. */
+export async function findAllManual() {
   return prisma.sessionPackage.findMany({
+    where: { paidAt: null },
     orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
     select: PACKAGE_SELECT,
   });
+}
+
+export async function findByWompiId(wompiId) {
+  return prisma.sessionPackage.findUnique({ where: { wompiId }, select: PACKAGE_SELECT });
+}
+
+/**
+ * A prepaid package and its consumed payment intent, both or neither.
+ * `wompi_id` and `intent_reference` are unique: when two requests confirm the
+ * same charge at once, the second one waits for the first and fails with P2002.
+ */
+export async function createPrepaid(data) {
+  const [pkg] = await prisma.$transaction([
+    prisma.sessionPackage.create({ data, select: PACKAGE_SELECT }),
+    prisma.paymentIntent.update({ where: { reference: data.intentReference }, data: { consumedAt: data.paidAt } }),
+  ]);
+  return pkg;
 }
 
 /**

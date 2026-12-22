@@ -152,7 +152,7 @@ export async function POST(request) {
     try {
       const result = await fulfilApproved(transaction, stored);
       console.log(
-        `[Wompi Webhook] ✓ Payment approved: wompi_id=${webhookTransactionId}, session=${result.session?.id ?? result.registration?.id}`,
+        `[Wompi Webhook] ✓ Payment approved: wompi_id=${webhookTransactionId}, booked=${result.session?.id ?? result.registration?.id ?? result.package?.id}`,
       );
       return Response.json({ success: true, message: 'Payment processed successfully' }, { status: 200 });
     } catch (err) {

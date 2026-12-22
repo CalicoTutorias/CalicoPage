@@ -62,7 +62,7 @@ async function resolveTransactionId({ transactionId, reference }) {
  * @param {{ transactionId?: string, reference?: string }} input
  * @returns {Promise<{ outcome: string, transactionId: string, reference: string|null,
  *   status: string, amountInCents: number|null, sessionId?: string|null,
- *   paymentId?: string|null, registrationId?: string|null }>}
+ *   paymentId?: string|null, registrationId?: string|null, packageId?: string|null }>}
  * @throws Error with `code`: INVALID_INPUT, INTENT_NOT_FOUND,
  *   NO_PENDING_TRANSACTION, TRANSACTION_NOT_FOUND, PROVIDER_UNAVAILABLE,
  *   AMOUNT_MISMATCH, or any fulfilment business code (SESSION_CONFLICT,
@@ -112,9 +112,10 @@ export async function reconcileTransaction({ transactionId, reference } = {}) {
   const result = await fulfilApproved(transaction, stored);
   const session = result?.session ?? null;
   const registration = result?.registration ?? null;
-  // Both fulfillers flag a transaction that already had its payment
-  // (`alreadyProcessed`); the session one still returns the booked session.
-  const fulfilled = Boolean(session || registration) && !result?.alreadyProcessed;
+  const pkg = result?.package ?? null;
+  // Every fulfiller flags a transaction that already had its payment
+  // (`alreadyProcessed`); the session and package ones still return what it bought.
+  const fulfilled = Boolean(session || registration || pkg) && !result?.alreadyProcessed;
 
   return {
     outcome: fulfilled ? RECONCILE_OUTCOME.FULFILLED : RECONCILE_OUTCOME.ALREADY_PROCESSED,
@@ -122,5 +123,6 @@ export async function reconcileTransaction({ transactionId, reference } = {}) {
     sessionId: session?.id ?? null,
     paymentId: result?.payment?.id ?? null,
     registrationId: registration?.id ?? null,
+    packageId: pkg?.id ?? null,
   };
 }

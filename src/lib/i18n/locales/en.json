@@ -4667,7 +4667,8 @@
         },
         "kind": {
           "session": "Session",
-          "event": "Review session"
+          "event": "Review session",
+          "package": "Hours package"
         },
         "createdAt": "Started {date}",
         "notSwept": "Not checked yet",
@@ -4695,7 +4696,7 @@
         },
         "help": {
           "title": "What does each result mean?",
-          "FULFILLED": "Booked: the session (or the review session registration) and its payment were created. Nothing else to do.",
+          "FULFILLED": "Booked: the session (or the review session registration, or the hours package) and its payment were created. Nothing else to do.",
           "ALREADY_PROCESSED": "Already processed: that transaction already had its session or registration; nothing new was created.",
           "NOT_APPROVED": "Not approved: Wompi did not approve the transaction, so nothing was charged. No booking or refund needed.",
           "NEEDS_ATTENTION": "Needs attention: the payment is approved but could not be booked, and the automatic check will not try it again. The only ways out are \"Retry\" or refunding the student.",

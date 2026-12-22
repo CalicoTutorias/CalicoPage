@@ -2,10 +2,12 @@
 jest.mock('@/lib/payments/pricing', () => ({ resolveSessionAmount: jest.fn() }));
 jest.mock('@/lib/services/wompi.service', () => ({ processSuccessfulPayment: jest.fn() }));
 jest.mock('@/lib/services/event-checkout.service', () => ({ fulfilPaidRegistration: jest.fn() }));
+jest.mock('@/lib/services/package-checkout.service', () => ({ fulfilPaidPackage: jest.fn() }));
 
 const { resolveSessionAmount } = require('@/lib/payments/pricing');
 const WompiService = require('@/lib/services/wompi.service');
 const { fulfilPaidRegistration } = require('@/lib/services/event-checkout.service');
+const { fulfilPaidPackage } = require('@/lib/services/package-checkout.service');
 const checkout = require('@/lib/payments/checkout');
 
 const SESSION_META = {
@@ -23,6 +25,8 @@ describe('intentKind', () => {
   it('reads the column first, then metadata.kind', () => {
     expect(checkout.intentKind({ kind: 'event', metadata: {} })).toBe('event');
     expect(checkout.intentKind({ metadata: { kind: 'event' } })).toBe('event');
+    expect(checkout.intentKind({ kind: 'package', metadata: {} })).toBe('package');
+    expect(checkout.intentKind({ kind: 'other' })).toBe('session');
   });
 });
 
@@ -82,5 +86,16 @@ describe('fulfilApproved', () => {
     await expect(checkout.fulfilApproved(tx, stored)).resolves.toEqual({ newlyConfirmed: true });
     expect(fulfilPaidRegistration).toHaveBeenCalledWith(tx, stored);
     expect(WompiService.processSuccessfulPayment).not.toHaveBeenCalled();
+  });
+  it('routes package intents to fulfilPaidPackage, and never reprices them', async () => {
+    const stored = { reference: 'PKG-1', kind: 'package', metadata: { kind: 'package', originalAmount: '360000', discountAmount: '54000' } };
+    const tx = { id: 'tx-2', reference: 'PKG-1', amount_in_cents: 30600000 };
+    fulfilPaidPackage.mockResolvedValue({ package: { id: 'p1' } });
+    await expect(checkout.expectedAmountCents({ stored, metadata: stored.metadata })).resolves.toBe(30600000);
+    await expect(checkout.expectedAmountCents({ stored: { kind: 'package', metadata: SESSION_META }, metadata: SESSION_META })).resolves.toBeNull();
+    await expect(checkout.fulfilApproved(tx, stored)).resolves.toEqual({ package: { id: 'p1' } });
+    expect(fulfilPaidPackage).toHaveBeenCalledWith(tx, stored);
+    expect(WompiService.processSuccessfulPayment).not.toHaveBeenCalled();
+    expect(resolveSessionAmount).not.toHaveBeenCalled();
   });
 });
