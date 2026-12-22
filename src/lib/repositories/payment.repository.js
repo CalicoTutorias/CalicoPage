@@ -56,10 +56,11 @@ function buildPaymentData({
 }
 
 /**
- * Create a new payment record
+ * Create a new payment record. Accepts a transaction client to write it
+ * together with its session.
  */
-export async function create(params) {
-  return prisma.payment.create({ data: buildPaymentData(params) });
+export async function create(params, client = prisma) {
+  return client.payment.create({ data: buildPaymentData(params) });
 }
 
 /**

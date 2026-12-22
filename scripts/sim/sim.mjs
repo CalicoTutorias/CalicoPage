@@ -20,6 +20,8 @@
  *   node scripts/sim/sim.mjs comprar [--horas=8] [--estudiante=1] [--tutor=1] [--materia=SIMU2001]
  *                            [--tarjeta=aprobada|rechazada] [--sin-confirmar]
  *                                                         compra un paquete prepagado (--sin-confirmar: solo cobra)
+ *   node scripts/sim/sim.mjs agendar [--estudiante=1] [--horas=1] [--veces=1]
+ *                                                         agenda con las horas de su último paquete prepagado
  *   node scripts/sim/sim.mjs pagar --tutor=N                le paga al tutor N lo pagable (como el admin) y muestra Dinero
  *   node scripts/sim/sim.mjs sql "<consulta>"              consulta contra calico_sim
  *   node scripts/sim/sim.mjs api <METODO> <ruta> [--como=sim-tutor1|anonimo] [--cuerpo='{"a":1}']
@@ -739,6 +741,34 @@ async function cmdComprar(flags) {
   });
 }
 
+// ─── agendar con un paquete ──────────────────────────────────────────────
+
+async function cmdAgendar(flags) {
+  if (!serverPid()) die('la página de simulación no está corriendo (`sim start`)');
+  const hours = Number(flags.horas ?? 1);
+  await withDb(async (client) => {
+    const { students } = await loadPeople(client);
+    const student = students[Number(flags.estudiante ?? 1) - 1];
+    if (!student) die('estudiante 1–4');
+    const { rows: [pkg] } = await client.query(
+      `SELECT id, tutor_id FROM session_packages
+        WHERE student_id = $1 AND paid_at IS NOT NULL AND status = 'ACTIVE' ORDER BY paid_at DESC LIMIT 1`,
+      [student.id],
+    );
+    if (!pkg) die(`${student.key} no tiene paquetes prepagados (usa \`comprar\`)`);
+    for (let i = 0; i < Number(flags.veces ?? 1); i += 1) {
+      const { start, end } = await freeSlot(client, { tutorId: pkg.tutor_id, studentId: student.id, hours });
+      const res = await api('POST', `/api/packages/${pkg.id}/sessions`, {
+        token: student.token,
+        body: { startTimestamp: start.toISOString(), endTimestamp: end.toISOString(), topicsToReview: '[sim] con el paquete' },
+      });
+      const { json } = res;
+      console.log(`[sim] ${student.key} agenda ${hours} h el ${start.toISOString()} -> ${res.status} ${json.success ? `pago ${json.payment.amount}, quedan ${json.package.remainingMinutes / 60} h` : json.error}`);
+      if (!json.success) return;
+    }
+  });
+}
+
 // ─── pagar a un tutor ────────────────────────────────────────────────────
 
 /**
@@ -858,6 +888,7 @@ const commands = {
   comparar: () => cmdComparar(rest, flags),
   reservar: () => cmdReservar(flags),
   comprar: () => cmdComprar(flags),
+  agendar: () => cmdAgendar(flags),
   pagar: () => cmdPagar(flags),
   sql: () => cmdSql(rest),
   api: () => cmdApi(rest, flags),

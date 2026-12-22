@@ -205,8 +205,11 @@ export async function sumTutorSessionMinutesOnDate(tutorId, dateStart, dateEnd) 
  * Create a session with its first participant in a single serializable transaction.
  * The overlap check is performed inside the transaction to prevent race conditions
  * when two payments are processed concurrently for the same time slot.
+ *
+ * `withinTransaction(tx, sessionId)` writes whatever must exist together with the
+ * session (the payment of a prepaid package): if it throws, nothing is created.
  */
-export async function createSessionWithParticipant(sessionData, studentId, bufferMinutes = 15) {
+export async function createSessionWithParticipant(sessionData, studentId, bufferMinutes = 15, { withinTransaction } = {}) {
   const bufferMs = bufferMinutes * 60_000;
   const bufferedStart = new Date(sessionData.startTimestamp.getTime() - bufferMs);
   const bufferedEnd = new Date(sessionData.endTimestamp.getTime() + bufferMs);
@@ -257,6 +260,7 @@ export async function createSessionWithParticipant(sessionData, studentId, buffe
         data: { numSessions: { increment: 1 } },
       });
 
+      await withinTransaction?.(tx, session.id);
       return session.id;
     },
     { isolationLevel: 'Serializable', timeout: 15000 },

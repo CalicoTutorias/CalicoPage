@@ -39,7 +39,7 @@ const PACKAGE_SELECT = {
       discountAmount: true,
       tutorPayoutBase: true,
       status: true,
-      session: { select: { id: true, status: true, startTimestamp: true, endTimestamp: true } },
+      session: { select: { id: true, status: true, cancellationRule: true, startTimestamp: true, endTimestamp: true } },
     },
     orderBy: { session: { startTimestamp: 'asc' } },
   },
@@ -62,6 +62,15 @@ export async function findAllManual() {
     orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
     select: PACKAGE_SELECT,
   });
+}
+
+/**
+ * The package as it is now, held until the transaction ends. Writing the row is
+ * what makes a concurrent booking of the same package fail with P2034 instead of
+ * reading the balance as it was before this one.
+ */
+export async function lockForBooking(tx, id) {
+  return tx.sessionPackage.update({ where: { id }, data: { updatedAt: new Date() }, select: PACKAGE_SELECT });
 }
 
 export async function findByWompiId(wompiId) {

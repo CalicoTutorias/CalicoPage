@@ -475,10 +475,11 @@ export async function assertSlotBookable(studentId, { tutorId, courseId, startTi
  *
  * `options.relaxSlotPolicy` (paid fulfilment only) turns the slot-policy
  * refusals into a Sentry warning; the overlap check is never relaxed.
+ * `options.withinTransaction`: see session.repository createSessionWithParticipant.
  */
 export async function createSession(studentId, data, options = {}) {
   const { courseId, tutorId, sessionType, startTimestamp, endTimestamp, locationType, notes, topicsToReview } = data;
-  const { forceAutoAccept = false, relaxSlotPolicy = false } = options;
+  const { forceAutoAccept = false, relaxSlotPolicy = false, withinTransaction } = options;
 
   // A group booking carries the seats that were paid for in `maxCapacity`.
   const isGroup = sessionType === 'Group';
@@ -532,6 +533,7 @@ export async function createSession(studentId, data, options = {}) {
     },
     studentId,
     bufferMinutes,
+    { withinTransaction },
   );
 
   // 9. Create pending review placeholder immediately (rating=null, status='pending')
@@ -578,6 +580,9 @@ export async function createSession(studentId, data, options = {}) {
  * (SELF_BOOKING, TUTOR_NOT_APPROVED, INVALID_TIMES, OUTSIDE_AVAILABILITY,
  *  MAX_SESSIONS_REACHED, SESSION_CONFLICT) so callers can react (e.g. the
  *  Wompi webhook flags business-logic conflicts for manual refund).
+ *
+ * A booking on prepaid package hours charges nothing now, so it passes
+ * `relaxSlotPolicy: false` and writes its payment in `withinTransaction`.
  */
 export async function bookPaidSession({
   studentId,
@@ -591,7 +596,7 @@ export async function bookPaidSession({
   notes = null,
   topicsToReview = null,
   attachments = [],
-}) {
+}, { relaxSlotPolicy = true, withinTransaction } = {}) {
   // 1. Create + auto-accept (reuses all validation, overlap/buffer checks,
   //    pending review and Google Calendar event creation from `createSession`)
   const created = await createSession(
@@ -607,9 +612,9 @@ export async function bookPaidSession({
       notes,
       topicsToReview,
     },
-    // Already charged: slot rules were enforced before charging and must not
-    // strand the payment now; only a real overlap still refuses.
-    { forceAutoAccept: true, relaxSlotPolicy: true },
+    // Relaxed by default: already charged, the slot rules were enforced before
+    // charging and must not strand the payment now; only a real overlap refuses.
+    { forceAutoAccept: true, relaxSlotPolicy, withinTransaction },
   );
 
   // 2. Register attachments server-side when they arrive via the Wompi webhook flow.

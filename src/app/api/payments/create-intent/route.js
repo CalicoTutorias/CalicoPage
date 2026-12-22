@@ -41,6 +41,7 @@ import * as sessionCheckout from '@/lib/services/session-checkout.service';
 import * as sessionService from '@/lib/services/session.service';
 import { BOOKING_REFUSAL_CODES, isBookingRefusal } from '@/lib/payments/booking-refusals';
 import { authenticateRequest } from '@/lib/auth/middleware';
+import { BOOKING_TOPICS_MAX, sanitizeBookingAttachments } from '@/lib/http/booking-input';
 import { resolveSessionAmount } from '@/lib/payments/pricing';
 import { noCouponPricing, withSurcharge, isFreePricing, COUPON_CODE_MAX_LENGTH } from '@/shared/payments/coupon-math';
 import { GROUP_MAX_SIZE, cleanInviteEmails } from '@/shared/sessions/group-session';
@@ -79,23 +80,7 @@ export async function POST(request) {
 
     // Keep only the fields the registration step needs, capped at 5 files,
     // so we don't bloat the Wompi metadata with arbitrary client input.
-    const sanitizedAttachments = Array.isArray(attachments)
-      ? attachments
-          .filter(
-            (a) =>
-              a &&
-              typeof a.s3Key === 'string' &&
-              typeof a.fileName === 'string' &&
-              typeof a.mimeType === 'string',
-          )
-          .slice(0, 5)
-          .map((a) => ({
-            s3Key: a.s3Key,
-            fileName: a.fileName,
-            fileSize: Number(a.fileSize) || 0,
-            mimeType: a.mimeType,
-          }))
-      : [];
+    const sanitizedAttachments = sanitizeBookingAttachments(attachments);
 
     // Always use the authenticated user's ID as studentId — never trust user input
     const studentId = authenticatedStudentId;
@@ -119,7 +104,7 @@ export async function POST(request) {
       );
     }
 
-    if (topicsToReview.length > 2000) {
+    if (topicsToReview.length > BOOKING_TOPICS_MAX) {
       return Response.json(
         { success: false, error: 'La descripción de temas no puede exceder 2000 caracteres' },
         { status: 400 },

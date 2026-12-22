@@ -293,6 +293,7 @@ describe('bookPaidSession — validation & error propagation', () => {
       expect.objectContaining({ status: 'Accepted', startTimestamp: offMarkStart }),
       42,
       15,
+      { withinTransaction: undefined },
     );
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('INVALID_TIMES, OUTSIDE_AVAILABILITY'));
     warn.mockRestore();
