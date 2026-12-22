@@ -134,7 +134,7 @@ export function sessionPaymentEntries(row, { cutoff, accounts }) {
   }
 
   if (row.tutorPayoutStatus === 'paid' && at(row.tutorPayoutAt)) {
-    // The share stored on the payment (85 % of the base for older rows).
+    // The share stored on the payment when it was created (fees.js tutorOwedFor).
     const owed = money(tutorOwedFor(row));
     if (owed > 0) {
       out.push(auto({

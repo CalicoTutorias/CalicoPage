@@ -18,8 +18,6 @@ import { Button } from '@/components/ui/button';
 import SessionMaterials from '@/app/components/SessionMaterials/SessionMaterials';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
-import { TUTOR_SHARE_PCT } from '@/shared/payments/fees';
-import { GROUP_SURCHARGE_PER_HOUR_COP } from '@/shared/sessions/group-session';
 import { ADMIN_CANCEL_REQUESTERS, DEFAULT_ADMIN_CANCEL_REQUESTER } from '@/shared/sessions/admin-cancel';
 import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/shared/utils/event-format';
 import { CARD, CHIP, ERROR_BOX, HINT, INFO_BOX, INK, INPUT, LABEL, MUTED, SUCCESS_BOX, TONE } from '../../eventos/_components/ui';
@@ -94,13 +92,16 @@ function PaymentBreakdown({ payment: p, hours, group }) {
   const cop = (n) => formatCurrency(n, 'COP');
   const extraPeople = group ? Math.max(0, group.size - 1) : 0;
   const hoursLabel = t(`${NS}.money.hours`, { hours: Number(hours.toFixed(2)) });
+  // Per person per hour, from what this payment stored: 10 000 before 2027-1,
+  // 10 % of the price per hour after.
+  const surchargePerHour = extraPeople > 0 && hours > 0 ? Math.round(p.groupSurcharge / (extraPeople * hours)) : 0;
   return (
     <div className="flex flex-col gap-1.5">
       <MoneyRow label={t(`${NS}.money.base`, { hours: hoursLabel })} value={cop(p.basePrice)} />
       {p.groupSurcharge > 0 && (
         <MoneyRow
           label={t(`${NS}.money.groupSurcharge`)}
-          hint={extraPeople > 0 ? t(`${NS}.money.groupSurchargeHint`, { perHour: cop(GROUP_SURCHARGE_PER_HOUR_COP), count: extraPeople, hours: hoursLabel }) : null}
+          hint={surchargePerHour > 0 ? t(`${NS}.money.groupSurchargeHint`, { perHour: cop(surchargePerHour), count: extraPeople, hours: hoursLabel }) : null}
           value={cop(p.groupSurcharge)}
         />
       )}
@@ -119,7 +120,7 @@ function PaymentBreakdown({ payment: p, hours, group }) {
       />
       <div className="border-t border-[var(--calico-slate-100)] my-1" />
       <MoneyRow
-        label={t(`${NS}.money.tutor`, { pct: TUTOR_SHARE_PCT })}
+        label={t(`${NS}.money.tutor`)}
         hint={t(`${NS}.money.tutorPayout.${p.tutorPayoutStatus}`)}
         value={cop(p.tutorOwed)}
       />

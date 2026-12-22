@@ -15,7 +15,7 @@ import {
   FIXED_MIN_COP,
   FIXED_MAX_COP,
 } from '@/shared/payments/coupon-math';
-import { tutorPayout } from '@/shared/payments/fees';
+import { tutorPayout, TUTOR_SHARE_PCT } from '@/shared/payments/fees';
 
 const STATUS_FILTERS = ['all', 'active', 'scheduled', 'inactive', 'expired', 'exhausted', 'deleted'];
 
@@ -582,7 +582,7 @@ function CouponEditor({ coupon, onClose, onSaved }) {
                 />
                 <span className="flex flex-col min-w-0">
                   <span className="text-sm font-semibold text-gray-800">{t(`admin.coupons.absorber.${key}`)}</span>
-                  <span className="text-[11px] text-gray-500 font-normal">{t(`admin.coupons.absorber.${key}_hint`)}</span>
+                  <span className="text-[11px] text-gray-500 font-normal">{t(`admin.coupons.absorber.${key}_hint`, { share: TUTOR_SHARE_PCT })}</span>
                 </span>
               </label>
             ))}

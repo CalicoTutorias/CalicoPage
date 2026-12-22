@@ -21,10 +21,12 @@ const accountsById = new Map([
   ['acc-cash', { id: 'acc-cash', gmfApplies: false }],
 ]);
 
+// A November 2026 payment: the tutor's 85 % was stored when it was created.
 const session = (over = {}) => ({
   id: 'p1',
   amount: 40000,
   tutorPayoutBase: 40000,
+  tutorPayoutAmount: 34000,
   viaWompi: true,
   chargedAt: new Date('2026-11-05T15:00:00Z'),
   excluded: false,
@@ -76,7 +78,7 @@ describe('sessionPaymentEntries', () => {
     expect(entries).toEqual([expect.objectContaining({ type: 'SESSION_CHARGE', accountId: 'acc-bank' })]);
   });
 
-  it('the transfer to the tutor is 85 % of the payout base, from the account used', () => {
+  it('the transfer to the tutor is the share stored on the payment, from the account used', () => {
     const entries = sessionPaymentEntries(session({
       chargedAt: new Date('2026-10-20T00:00:00Z'), // charged before the cutoff: not in the ledger
       tutorPayoutStatus: 'paid', tutorPayoutAt: new Date('2026-11-08T00:00:00Z'), tutorPayoutAccountId: 'acc-cash',
@@ -86,11 +88,18 @@ describe('sessionPaymentEntries', () => {
     })]);
   });
 
-  it('a coupon Calico absorbs still pays the tutor 85 % of the list price', () => {
+  it('a coupon Calico absorbs still pays the tutor the share of the list price', () => {
     const entries = sessionPaymentEntries(session({
       amount: 30000, tutorPayoutBase: 40000, tutorPayoutStatus: 'paid', tutorPayoutAt: new Date('2026-11-08T00:00:00Z'),
     }), ctx);
     expect(entries.find((e) => e.type === 'TUTOR_PAYOUT').amount).toBe(34000);
+  });
+
+  it('a payment from 2027-1 transfers the 80 % it stored', () => {
+    const entries = sessionPaymentEntries(session({
+      tutorPayoutAmount: '32000.00', tutorPayoutStatus: 'paid', tutorPayoutAt: new Date('2027-01-28T00:00:00Z'),
+    }), ctx);
+    expect(entries.find((e) => e.type === 'TUTOR_PAYOUT').amount).toBe(32000);
   });
 
   it('a refund leaves the refund account (all or the partial amount)', () => {

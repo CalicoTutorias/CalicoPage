@@ -7,15 +7,18 @@
  *  - Up to 6 people per session, counting the one who books. Each tutor can
  *    lower it with `schedules.max_group_size` (1 = no group sessions;
  *    default 6: everyone accepts groups).
- *  - Each extra person adds 10 000 COP per hour to the session price
- *    (1 h 30 with 3 people = 2 × 10 000 × 1.5 = 30 000). The surcharge is part
- *    of the list price, so the 85/15 split applies to it like to the rest.
+ *  - Each extra person adds 10 % of the course's price per hour, per hour
+ *    (45 000/h, 1 h 30 with 3 people = 2 × 4 500 × 1.5 = 13 500). The
+ *    surcharge is part of the list price; half goes to the tutor and half to
+ *    Calico (fees.js GROUP_SURCHARGE_TUTOR_SHARE). Payments from before 2027-1
+ *    keep what they stored: 10 000 per person per hour with the 85/15 split.
  *  - Coupons only discount the base price, never the surcharge
  *    (`withSurcharge` in src/shared/payments/coupon-math.js).
  */
 
 export const GROUP_MAX_SIZE = 6;
-export const GROUP_SURCHARGE_PER_HOUR_COP = 10_000;
+/** Share of the price per hour that each extra person adds, per hour. */
+export const GROUP_SURCHARGE_RATE = 0.1;
 
 /** How many times an invitation email can be sent to the same address. */
 export const INVITATION_MAX_SENDS = 3;
@@ -45,14 +48,30 @@ export function isAllowedGroupSize(groupSize, maxGroupSize = GROUP_MAX_SIZE) {
 }
 
 /**
- * Surcharge (integer COP) for a booking of `groupSize` people lasting `hours`.
- * 0 for an individual session.
+ * What one extra person adds per hour (integer COP) to a course priced at
+ * `pricePerHour`. Null when the price is not a positive number (not loaded).
  */
-export function groupSurcharge({ groupSize, hours }) {
+export function groupSurchargePerHour(pricePerHour) {
+  const price = Number(pricePerHour);
+  if (!Number.isFinite(price) || price <= 0) return null;
+  return Math.round(price * GROUP_SURCHARGE_RATE);
+}
+
+/**
+ * Surcharge (integer COP) for a booking of `groupSize` people lasting `hours`
+ * of a course priced at `pricePerHour`: extra people × the per-hour surcharge
+ * × hours, so it always matches the per-hour figure shown to the student.
+ * 0 for an individual session.
+ *
+ * @throws {TypeError} a group without a valid price: never charge it as free
+ */
+export function groupSurcharge({ groupSize, hours, pricePerHour }) {
   const extra = normalizeGroupSize(groupSize) - 1;
   const h = Number(hours);
   if (extra <= 0 || !Number.isFinite(h) || h <= 0) return 0;
-  return Math.round(extra * GROUP_SURCHARGE_PER_HOUR_COP * h);
+  const perHour = groupSurchargePerHour(pricePerHour);
+  if (perHour == null) throw new TypeError('groupSurcharge needs the price per hour');
+  return Math.round(extra * perHour * h);
 }
 
 /** Trim + lowercase. Does NOT validate. */

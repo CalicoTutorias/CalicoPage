@@ -9,7 +9,7 @@
  * Reassignment: when the tutor cannot give a session, an admin hands it to
  * another tutor who offers the course. The session keeps its id, payment,
  * files and Google Calendar event (so the Meet link does not change); only the
- * tutor moves, on the session and on its payments, so the 85 % is paid to
+ * tutor moves, on the session and on its payments, so the tutor's share is paid to
  * whoever gives it. Afterwards the calendar invite moves to the new tutor and
  * everyone is told. Allowed only while nothing tied to the old tutor exists
  * yet: no payout made, no reviews, no hours package (bound to one tutor).

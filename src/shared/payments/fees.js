@@ -1,12 +1,15 @@
 /**
  * Fee math for Calico payments.
  *
- * Pricing model:
- *   - Calico's commission: 15% of the gross amount.
+ * Pricing model (since 2027-1; payments written before keep their stored
+ * 85 / 15 split, see `tutorPayoutAmount`):
+ *   - Calico's commission: 20% of the gross amount.
  *   - Wompi (payment gateway) charges 2.65% + $700 + IVA per transaction.
  *     IVA in Colombia = 19% on the fee subtotal.
- *   - The tutor receives 85% of the gross amount, regardless of the Wompi fee.
- *   - Calico's NET earning = 15% × gross − wompiFee.
+ *   - The tutor receives 80% of the gross amount, regardless of the Wompi fee.
+ *   - Group surcharge (src/shared/sessions/group-session.js): half for the
+ *     tutor, half for Calico.
+ *   - Calico's NET earning = gross − what the tutor is owed − wompiFee.
  *   - Manual payments (sessions an admin recorded, settled outside the
  *     platform: `payments.wompi_id IS NULL`) went through no gateway, so they
  *     carry no Wompi fee. Rows say so with `viaWompi: false`.
@@ -18,14 +21,16 @@
  *
  * Single source of truth: any code that needs to compute the tutor's
  * share or Calico's net MUST import the helpers below — never re-implement
- * `* 0.15` or `* 0.85` inline.
+ * `* 0.20` or `* 0.80` inline.
  *
  * All inputs/outputs are JS Numbers in COP (centavos NOT used). Inputs may
  * arrive as strings or Decimals from Prisma — `toNumber()` normalises.
  */
 
-export const CALICO_COMMISSION_RATE = 0.15;     // 15%
-export const TUTOR_SHARE_RATE       = 0.85;     // 1 - CALICO_COMMISSION_RATE
+export const CALICO_COMMISSION_RATE = 0.20;     // 20% (15% before 2027-1)
+export const TUTOR_SHARE_RATE       = 0.80;     // 1 - CALICO_COMMISSION_RATE
+/** The tutor's part of a group surcharge; Calico keeps the rest (5 % / 5 % of the price per hour). */
+export const GROUP_SURCHARGE_TUTOR_SHARE = 0.5;
 export const WOMPI_PERCENT          = 0.0265;   // 2.65%
 export const WOMPI_FIXED_COP        = 700;      // $700 fixed component
 export const IVA_RATE               = 0.19;     // 19% Colombia IVA
@@ -49,7 +54,7 @@ export const MIN_CHARGE_COP         = 1500;
  */
 
 /**
- * Pretty-printed commission percentage for UI copy (e.g. "15%").
+ * Pretty-printed commission percentage for UI copy (e.g. "20%").
  * Reading from this avoids stale strings drifting away from the constant
  * if the rate ever changes again.
  */
@@ -85,9 +90,9 @@ export function calicoNet(amount) {
 }
 
 /**
- * What the tutor is owed for one transaction (85% of gross). Independent
+ * The tutor's share of a gross amount at today's rate (80%). Independent
  * of the Wompi fee — Calico absorbs the gateway cost out of its own
- * commission.
+ * commission. For a payment's stored share use `tutorOwedFor`.
  */
 export function tutorPayout(amount) {
   return toNumber(amount) * TUTOR_SHARE_RATE;
@@ -98,9 +103,31 @@ export function tutorPayout(amount) {
  * cent: the value written ONCE into `payments.tutor_payout_amount` when the
  * payment is created. Rows already written keep their amount when the rate
  * changes, so read it back with `tutorOwedFor`, never recompute it.
+ *
+ * The base includes the group surcharge (coupons never discount it), and the
+ * tutor gets half of the surcharge instead of the commission share:
+ *   (base − groupSurcharge) × 80 % + groupSurcharge × 50 %
  */
-export function tutorPayoutAmount(tutorPayoutBase) {
-  return Math.round(toNumber(tutorPayoutBase) * TUTOR_SHARE_RATE * 100) / 100;
+export function tutorPayoutAmount(tutorPayoutBase, { groupSurcharge = 0 } = {}) {
+  const base = Math.max(0, toNumber(tutorPayoutBase));
+  const surcharge = Math.min(base, Math.max(0, toNumber(groupSurcharge)));
+  const owed = (base - surcharge) * TUTOR_SHARE_RATE + surcharge * GROUP_SURCHARGE_TUTOR_SHARE;
+  return Math.round(owed * 100) / 100;
+}
+
+/**
+ * Calico's share of ONE payment as a label ("15%", "20%"), read from what was
+ * stored on it: 1 − tutorOwed / tutorPayoutBase. Payments from before 2027-1
+ * keep their 15 %; a group payment shows its blend (20 % of the base, 50 % of
+ * the surcharge). Without a base (free booking) it is today's rate.
+ *
+ * @param {{ tutorPayoutBase: number|string, tutorOwed: number|string }} row
+ */
+export function commissionPctOf({ tutorPayoutBase, tutorOwed } = {}) {
+  const base = toNumber(tutorPayoutBase);
+  if (!(base > 0) || tutorOwed == null) return CALICO_COMMISSION_PCT;
+  const share = 1 - toNumber(tutorOwed) / base;
+  return `${Math.round(Math.min(1, Math.max(0, share)) * 100)}%`;
 }
 
 /**
@@ -134,8 +161,9 @@ function normalizeRow(row) {
 
 /**
  * What the tutor is owed for ONE payment row (`{ tutorPayoutAmount,
- * tutorPayoutBase, amount }`): the stored amount, or the share of its base
- * for rows from before `payments.tutor_payout_amount` existed.
+ * tutorPayoutBase, amount }`): the stored amount (mandatory since migration
+ * 20261222120000). A row without it falls back to the share of its base at
+ * today's rate.
  */
 export function tutorOwedFor(row) {
   return normalizeRow(row).tutorOwed;
@@ -290,7 +318,7 @@ export function aggregateFinancialsFromTotals({
  *
  *   0 = CALICO_COMMISSION_RATE·p − (WOMPI_PERCENT·p + WOMPI_FIXED_COP)·(1 + IVA_RATE)
  *
- * @returns {number} break-even price in COP (≈ 7 032 at current rates)
+ * @returns {number} break-even price in COP (≈ 4 945 at current rates; 7 032 at 15 %)
  */
 export function breakEvenPrice() {
   const fixed = WOMPI_FIXED_COP * (1 + IVA_RATE);
@@ -299,9 +327,9 @@ export function breakEvenPrice() {
 }
 
 /**
- * Calico's net for an EVENT charge. Event tutors are paid outside the 85/15
- * split (recorded as EventTutorPayout), so the whole gross minus the gateway
- * fee stays with Calico.
+ * Calico's net for an EVENT charge. Event tutors are paid outside the
+ * tutor/Calico split (recorded as EventTutorPayout), so the whole gross minus
+ * the gateway fee stays with Calico.
  */
 export function eventCalicoNet(amount) {
   const gross = toNumber(amount);

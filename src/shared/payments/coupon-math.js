@@ -12,7 +12,7 @@
  *     finalAmount     = originalAmount − discountAmount → what Wompi charges;
  *                       0 means a free (courtesy) booking that never goes
  *                       through Wompi at all
- *     tutorPayoutBase = the amount the tutor's 85 % is computed on:
+ *     tutorPayoutBase = the amount the tutor's share is computed on (fees.js):
  *                         CALICO absorbs the discount → originalAmount
  *                         SHARED with the tutor      → finalAmount
  *

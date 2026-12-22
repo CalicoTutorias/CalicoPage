@@ -173,7 +173,8 @@
       "studentFallback": "Student",
       "methodDefault": "transfer",
       "sharedCoupon": "{rate} · shared coupon",
-      "packageDiscount": "{rate} · package discount shared with Calico"
+      "packageDiscount": "{rate} · package discount shared with Calico",
+      "groupSession": "{rate} · group session"
     },
     "loading": "Loading statistics..."
   },
@@ -1888,7 +1889,7 @@
   },
   "termsOfUse": {
     "title": "Terms and Conditions of Use",
-    "lastUpdated": "Last updated: January 12, 2026",
+    "lastUpdated": "Last updated: December 22, 2026",
     "intro": "Please read these Terms and Conditions carefully before using the Calico platform. By accessing or using our services, you agree to be bound by these terms. If you do not agree with any part of them, you must not use the platform.",
     "nav": {
       "back": "← Back to home"
@@ -1935,9 +1936,9 @@
       "title": "5. Payment Policy",
       "body": "Payments for tutoring sessions are handled through the Platform. When booking a session:",
       "items": [
-        "The price of each session is calculated and set by Calico based on the subject and duration. The amount is final, is shown before confirming the booking, and cannot be modified by the student or the tutor.",
+        "The price of each session is calculated and set by Calico based on the subject, the duration and, in group sessions, the number of people. The amount is final, is shown before confirming the booking, and cannot be modified by the student or the tutor.",
         "Payment is processed primarily through the Wompi payment gateway. Alternatively, in certain cases, the student may upload a payment receipt for verification.",
-        "Calico retains a 15% commission on the value of each session, and the remaining 85% is payable to the tutor. Additional fees charged by the payment gateway may apply.",
+        "Calico retains a 20% commission on the value of each session, and the remaining 80% is payable to the tutor. In group sessions, the surcharge for each additional person is split equally between Calico and the tutor. Additional fees charged by the payment gateway may apply.",
         "The tutor receives their share once the session is marked as completed."
       ]
     },
@@ -2053,7 +2054,7 @@
     },
     "group": {
       "title": "Bringing more people?",
-      "hint": "You can take the session with friends. Each extra person adds {surcharge} per hour. You pay the total and they accept the invitation for free.",
+      "hint": "You can take the session with friends. Each extra person adds {pct} of the price per hour ({surcharge} per hour for this course). You pay the total and they accept the invitation for free.",
       "onlyMe": "Just me",
       "people": "{count} people",
       "fewer": "Remove a person",
@@ -2070,7 +2071,8 @@
         "INVITE_DUPLICATE": "You typed the same email twice.",
         "INVITE_SELF": "You cannot invite yourself or the tutor.",
         "INVITE_TOO_MANY": "There are more emails than seats in the group."
-      }
+      },
+      "hintNoPrice": "You can take the session with friends. Each extra person adds {pct} of the price per hour. You pay the total and they accept the invitation for free."
     }
   },
   "privacyPolicy": {
@@ -3070,7 +3072,7 @@
     },
     "payouts": {
       "title": "Tutor payouts",
-      "subtitle": "What we owe each tutor: sessions that already ended and the student already paid. Calico's earnings = {rate} of gross − Wompi fee (2.65% + $700 + VAT per transaction), which only applies to Wompi charges.",
+      "subtitle": "What we owe each tutor: sessions that already ended and the student already paid. Calico’s earnings = what is left of each payment after the tutor’s share (today {rate} of gross; 15% on payments from before 2027-1) − Wompi fee (2.65% + $700 + VAT per transaction), which only applies to Wompi charges.",
       "tabs": {
         "byTutor": "By tutor",
         "flat": "Payment detail",
@@ -3356,7 +3358,7 @@
         "calicoNet": {
           "title": "Calico net",
           "what": "What Calico actually keeps on that course, after the gateway fee.",
-          "calc": "Charged − tutor payouts (85% of the base) − Wompi fee (2.65% + $700 + VAT per transaction). A coupon absorbed by Calico subtracts the whole discount; a shared one only 15%.",
+          "calc": "Charged − tutor payouts (what each payment stored: today {tutorShare} of the base and half of the group surcharge; payments from before 2027-1 keep their 85%) − Wompi fee (2.65% + $700 + VAT per transaction). A coupon absorbed by Calico subtracts the whole discount; a shared one only Calico’s part ({rate} today).",
           "read": "Negative (red row) = Calico loses money: raise the price or stop promoting it. Wompi's fixed $700 dominates at low prices."
         },
         "margin": {
@@ -3380,7 +3382,7 @@
         "breakEven": {
           "title": "Min. profitable price",
           "what": "The lowest price at which Calico still doesn't lose on that course.",
-          "calc": "Price where 15% of gross equals the Wompi fee (≈ $7,032 today).",
+          "calc": "Price where Calico’s commission ({rate} of gross) equals the Wompi fee (≈ {price} today).",
           "read": "Never charge below this. Ideally set the price well above it to leave healthy margin after the fee."
         },
         "activeTutors": {
@@ -3535,7 +3537,7 @@
           "distinctStudents": "Distinct students",
           "distinctCourses": "Distinct courses",
           "spent": "Total spent",
-          "earned": "Total earned (85%)",
+          "earned": "Total earned",
           "earnedPending": "Pending payout",
           "paidOut": "Already paid out",
           "studentRating": "Rating from tutors",
@@ -3669,8 +3671,8 @@
       "absorber": {
         "CALICO": "Calico",
         "SHARED": "Shared with the tutor",
-        "CALICO_hint": "The tutor keeps their 85% of the list price; the whole discount comes out of Calico’s commission.",
-        "SHARED_hint": "The tutor agreed to take part: they receive their 85% on the discounted amount."
+        "CALICO_hint": "The tutor keeps their {share} of the list price; the whole discount comes out of Calico’s commission.",
+        "SHARED_hint": "The tutor agreed to take part: they receive their {share} on the discounted amount."
       },
       "validity": {
         "always": "No expiry",
@@ -4570,7 +4572,7 @@
           },
           "chargedWompi": "Total charged through Wompi",
           "chargedManual": "Total charged (paid outside the platform)",
-          "tutor": "To the tutor ({pct})",
+          "tutor": "To the tutor",
           "tutorPayout": {
             "pending": "Transfer pending",
             "paid": "Already transferred"
@@ -4597,7 +4599,7 @@
           "tutorHint": "Only active tutors with this course approved are listed.",
           "reasonLabel": "Reason (optional)",
           "reasonPlaceholder": "E.g. the tutor had an emergency",
-          "whatHappens": "On confirm: the payment (and its 85 %) moves to the new tutor, Google Calendar sends the invite to the new tutor and a cancellation to the previous one, and the new tutor and the student get the session-confirmed email.",
+          "whatHappens": "On confirm: the payment (and the tutor’s share) moves to the new tutor, Google Calendar sends the invite to the new tutor and a cancellation to the previous one, and the new tutor and the student get the session-confirmed email.",
           "submit": "Confirm reassignment",
           "submitting": "Reassigning…",
           "confirm": "Move this session from {from} to {to}? Both and the student will be notified.",
@@ -5512,7 +5514,7 @@
       "label": "Group sessions",
       "individualOnly": "Individual only",
       "upTo": "Up to {count} people",
-      "hint": "A student can book with friends and pays for everyone. Each extra person adds {surcharge} per hour to the session; you receive {share} of each."
+      "hint": "A student can book with friends and pays for everyone. Each extra person adds {surcharge} of the price per hour to the session; you receive half of it ({share} of the price per hour per person)."
     }
   },
   "invitation": {

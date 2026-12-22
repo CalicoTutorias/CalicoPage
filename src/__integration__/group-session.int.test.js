@@ -206,23 +206,24 @@ afterAll(async () => {
 // ─── Booking & price ──────────────────────────────────────────────────
 
 describe('booking a group session', () => {
-  it('charges base + 10 000 per extra person per hour and books one Group session', async () => {
+  it('charges base + 10 % of the price per hour per extra person and books one Group session', async () => {
     const world = await scenario();
     const { session, tx, intent } = await bookGroup(world, { groupSize: 3 });
 
-    // 1 h at 40 000 + 2 extra people × 10 000
-    expect(intent.amountInCents).toBe(6_000_000);
+    // 1 h at 40 000 + 2 extra people × 4 000 (10 % of 40 000)
+    expect(intent.amountInCents).toBe(4_800_000);
     expect(session).toMatchObject({ sessionType: 'Group', maxCapacity: 3, status: 'Accepted' });
     expect(await participantIds(session.id)).toEqual([world.organizer.id]);
 
     const payments = await prisma.payment.findMany({ where: { sessionId: session.id } });
     expect(payments).toHaveLength(1);
     expect(payments[0]).toMatchObject({ studentId: world.organizer.id, status: 'paid', wompiId: tx.id });
-    expect(Number(payments[0].amount)).toBe(60000);
-    expect(Number(payments[0].originalAmount)).toBe(60000);
-    expect(Number(payments[0].groupSurcharge)).toBe(20000);
-    // The surcharge is revenue like the rest: the tutor's 85 % is on the total.
-    expect(Number(payments[0].tutorPayoutBase)).toBe(60000);
+    expect(Number(payments[0].amount)).toBe(48000);
+    expect(Number(payments[0].originalAmount)).toBe(48000);
+    expect(Number(payments[0].groupSurcharge)).toBe(8000);
+    expect(Number(payments[0].tutorPayoutBase)).toBe(48000);
+    // Stored once: 80 % of the base price + half of the surcharge (2 × 2 000).
+    expect(Number(payments[0].tutorPayoutAmount)).toBe(36000);
   });
 
   it('prices the surcharge by the hour (1 h 30 with 2 people)', async () => {
@@ -232,8 +233,8 @@ describe('booking a group session', () => {
 
     const res = await api.createIntent(world.organizer, world.booking({ ...slot, endTimestamp, groupSize: 2 }));
 
-    // 60 000 base + 1 × 10 000 × 1.5 h
-    expect(res.body.intent.amountInCents).toBe(7_500_000);
+    // 60 000 base + 1 × 4 000 × 1.5 h
+    expect(res.body.intent.amountInCents).toBe(6_600_000);
   });
 
   it('refuses, before charging, more people than the tutor accepts', async () => {
@@ -265,8 +266,8 @@ describe('booking a group session', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.free).toBeUndefined();
-    expect(res.body.intent.amountInCents).toBe(2_000_000);
-    expect(res.body.pricing).toMatchObject({ originalAmount: 60000, discountAmount: 40000, amount: 20000 });
+    expect(res.body.intent.amountInCents).toBe(800_000);
+    expect(res.body.pricing).toMatchObject({ originalAmount: 48000, discountAmount: 40000, amount: 8000 });
     expect(await prisma.session.count()).toBe(0); // nothing booked until Wompi approves
   });
 });
@@ -316,9 +317,10 @@ describe('invitations', () => {
     const text = JSON.stringify(res.body);
     expect(text).not.toContain(world.organizer.email);
     expect(text).not.toContain(MEET_LINK);
-    // The price as a number of its own: the random course code (`I${tag}0001`)
-    // or a UUID can carry "60000" inside other digits.
-    expect(text).not.toMatch(/\b60000\b/);
+    // The price (40 000 + 4 000) as a number of its own: the random course
+    // code (`I${tag}0001`) or a UUID can carry those digits inside others.
+    expect(text).not.toMatch(/\b44000\b/);
+    expect(text).not.toMatch(/\b40000\b/);
   });
 
   it('adds the guest to the session, its calendar event and emails the Meet when they accept', async () => {
@@ -536,7 +538,7 @@ describe('guests inside the session', () => {
 
     const asOrganizer = (await api.session(organizer, session.id)).body.session;
     expect(asOrganizer.isOrganizer).toBe(true);
-    expect(Number(asOrganizer.payments[0].amount)).toBe(50000);
+    expect(Number(asOrganizer.payments[0].amount)).toBe(44000); // 40 000 + 10 % for the guest
     expect(JSON.stringify(asOrganizer.participants)).not.toContain(friend.email);
 
     // The tutor sees every student, with their email, organiser first.

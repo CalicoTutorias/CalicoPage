@@ -134,7 +134,7 @@ export async function findPayments({ payout = 'pending', type = 'all', limit = 2
  * `totalGross` sums `payments.amount` (charged); `totalTutorBase` sums
  * `tutor_payout_base`; `totalTutorOwed` sums what each payment owes the
  * tutor (`tutorOwedFor` in `src/shared/payments/fees.js`: the share stored on
- * the row, or 85 % of its base for rows from before it). `wompiGross` /
+ * the row; mandatory since migration 20261222120000). `wompiGross` /
  * `wompiCount` cover only real Wompi charges: nothing else pays the gateway fee.
  * `sessions` lists what is being paid for, oldest tutoring session first.
  */

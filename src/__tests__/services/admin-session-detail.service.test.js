@@ -149,7 +149,7 @@ describe('getSessionDetail', () => {
       payments: [{
         id: 'pay-1', status: 'paid', studentId: STUDENT.id,
         amount: '110000', originalAmount: '110000', discountAmount: '0',
-        groupSurcharge: '40000', tutorPayoutBase: '110000',
+        groupSurcharge: '40000', tutorPayoutBase: '110000', tutorPayoutAmount: '93500.00',
         tutorPayoutStatus: 'pending', packageId: null, couponId: null, wompiId: 'w-1',
       }],
     }));
@@ -162,7 +162,7 @@ describe('getSessionDetail', () => {
       basePrice: 70000,
       groupSurcharge: 40000,
       discountAmount: 0,
-      tutorOwed: 93500,                 // 85 % of the whole list price, surcharge included
+      tutorOwed: 93500,                 // stored when paid (before 2027-1): 85 % of the whole list price
       wompiFee: 4301.85,                // (2.65 % × 110 000 + 700) × 1.19
       calicoNet: 12198.15,
     }));

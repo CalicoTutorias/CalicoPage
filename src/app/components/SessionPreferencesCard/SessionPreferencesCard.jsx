@@ -20,13 +20,13 @@ import {
   maxHoursPerDayOf,
   maxSessionMinutesOf,
 } from '@/shared/sessions/session-duration';
-import { GROUP_MAX_SIZE, GROUP_SURCHARGE_PER_HOUR_COP, maxGroupSizeOf } from '@/shared/sessions/group-session';
-import { TUTOR_SHARE_RATE } from '@/shared/payments/fees';
+import { GROUP_MAX_SIZE, GROUP_SURCHARGE_RATE, maxGroupSizeOf } from '@/shared/sessions/group-session';
+import { GROUP_SURCHARGE_TUTOR_SHARE } from '@/shared/payments/fees';
 
 const GROUP_SIZES = Array.from({ length: GROUP_MAX_SIZE }, (_, i) => i + 1);
 
 export default function SessionPreferencesCard({ className = '' }) {
-  const { t, formatCurrency } = useI18n();
+  const { t } = useI18n();
   const uid = useId();
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState(null); // { maxSessionMinutes, maxHoursPerDay, maxGroupSize } as stored
@@ -152,8 +152,8 @@ export default function SessionPreferencesCard({ className = '' }) {
             </div>
             <p className="text-xs text-gray-500">
               {t('sessionPreferences.group.hint', {
-                surcharge: formatCurrency(GROUP_SURCHARGE_PER_HOUR_COP),
-                share: formatCurrency(Math.round(GROUP_SURCHARGE_PER_HOUR_COP * TUTOR_SHARE_RATE)),
+                surcharge: `${Math.round(GROUP_SURCHARGE_RATE * 100)}%`,
+                share: `${Math.round(GROUP_SURCHARGE_RATE * GROUP_SURCHARGE_TUTOR_SHARE * 100)}%`,
               })}
             </p>
           </fieldset>

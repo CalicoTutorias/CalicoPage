@@ -78,7 +78,7 @@ Payment flow (Wompi):
 A student can take a session with friends (since 2026-11-26). Rules in `src/shared/sessions/group-session.js`; invitations in `src/lib/services/session-invitation.service.js`.
 
 - **Size:** up to **6 people, counting the student who books**. Each tutor can lower it on `/tutor/disponibilidad` ("Tutorías grupales": 1 = individual only, default 6, so every tutor accepts groups unless they turn it down). The server refuses a bigger group before charging (`GROUP_SIZE_NOT_ALLOWED`).
-- **Price:** course price per hour × hours **+ 10 000 COP per extra person per hour** (3 people for 1 h 30 = 2 × 10 000 × 1.5 = 30 000 on top). The surcharge is part of the list price: the 85/15 split applies to it like to the rest.
+- **Price:** course price per hour × hours **+ 10 % of the price per hour per extra person per hour** (45 000/h, 3 people for 1 h 30 = 2 × 4 500 × 1.5 = 13 500 on top; the per-hour figure is rounded to the peso and shown in the booking form). The surcharge is part of the list price; the tutor gets half of it and Calico the other half (`fees.js` `GROUP_SURCHARGE_TUTOR_SHARE`), while the rest of the price keeps the 80/20 split. Group payments from before 2027-1 keep what they stored: 10 000 COP per person per hour, split 85/15.
 - **Who pays:** the student who books pays for every seat in one Wompi charge. Guests pay nothing and never see what was paid.
 - **Coupons** discount the base price only, never the surcharge. A 100 % courtesy coupon on a group still charges the surcharge through Wompi (a group booking is never free).
 - **Invitations:** the booking form asks how many people and, optionally, the guests' emails. Once the payment is confirmed each guest gets an email with a link (and an in-app notification if that address already has an account). Emails left empty can be added later from the session detail.
@@ -153,11 +153,12 @@ On the booking page the student can enter a coupon code before paying (card "Pag
 
 Rules (enforced server-side, see `src/lib/services/coupon.service.js`):
 - Code: 3–24 chars, letters/digits/`-`/`_`, case-insensitive (stored uppercase).
-- Type: `PERCENT` (1–100 %) or `FIXED` (1 000–1 000 000 COP). The discount is capped so the charge never drops below **1 500 COP** (Wompi minimum) — except a **100 % coupon** ("cortesía"): the booking is free, `create-intent` books the session itself without opening Wompi (it cannot charge 0) and answers `{ free: true, session }`; the payment row is `paid` with `amount = 0`, `discountAmount = originalAmount`. A 100 % coupon is always `CALICO` (the admin form and the server refuse `SHARED`), so the tutor is still owed 85 % of the list price. Decided 2026-10-11 to re-book a student whose approved payment was lost without charging her twice.
+- Type: `PERCENT` (1–100 %) or `FIXED` (1 000–1 000 000 COP). The discount is capped so the charge never drops below **1 500 COP** (Wompi minimum) — except a **100 % coupon** ("cortesía"): the booking is free, `create-intent` books the session itself without opening Wompi (it cannot charge 0) and answers `{ free: true, session }`; the payment row is `paid` with `amount = 0`, `discountAmount = originalAmount`. A 100 % coupon is always `CALICO` (the admin form and the server refuse `SHARED`), so the tutor is still owed their share (80 %) of the list price. Decided 2026-10-11 to re-book a student whose approved payment was lost without charging her twice.
 - Limits: optional validity window (`validFrom` / `validUntil`), optional total uses (`maxRedemptions`, counting approved uses + active holds), uses per user (default 1), optional "first session only" (no prior paid/pending payment).
 - Who absorbs the discount — **two coupon types**:
-  - `CALICO`: the tutor still receives 85 % of the **list price**; the whole discount comes out of Calico's commission.
-  - `SHARED`: the tutor agreed to take part and receives 85 % of the **discounted amount**.
+  - `CALICO`: the tutor still receives 80 % of the **list price**; the whole discount comes out of Calico's commission.
+  - `SHARED`: the tutor agreed to take part and receives 80 % of the **discounted amount**.
+  - The admin list says who paid for each coupon so far. A `SHARED` use costs the tutor the share that payment stored (85 % for uses before 2027-1, 80 % after), so the commission change does not rewrite old coupons.
 - Unknown, deleted and inactive codes all answer "no válido" (the checkout cannot probe disabled codes). Expired / exhausted / already used are distinguished because those codes are shared publicly.
 - A cancelled session does not release the use in this version (see backlog).
 
@@ -287,7 +288,7 @@ Pending requests appear in the availability page sidebar.
 - **Next payout:** what Calico owes the tutor today, the same figure the admin sees in "Pagos a tutores": the student paid, the session happened and it was not transferred yet.
 - **Total earnings:** that plus what was already received, shown underneath. Sessions still to come or canceled count for neither.
 - Transaction history filterable by subject and date range. Each row says where the tutor's payment stands: **Pagado** (with the transfer date), **Por pagar**, **Por dictar**, **Sin cobrar** (a manual session the student has not paid), **Cancelada** or **Fallido**.
-- Earnings = 85% of the tutor payout base (the list price, or the discounted amount when the student used a coupon the tutor agreed to share; Wompi fees deducted from Calico's share). Payments with a shared coupon are flagged in the transaction history
+- Earnings = the tutor's share stored on each payment: 80 % of the tutor payout base since 2027-1 (85 % before), plus half of a group surcharge (the base is the list price, or the discounted amount when the student used a coupon the tutor agreed to share; Wompi fees deducted from Calico's share). The transaction history shows the commission each payment had (15 %, 20 %, or the blend of a group session, marked as such) and flags shared coupons
 - Payout to Bre-B key on withdrawal request
 
 ---
@@ -372,7 +373,7 @@ Rankings (7d / 30d / 90d selector):
 
 **Course profitability** (segmentable by department):
 - Gross revenue, Calico net, net per session, margin
-- Red flag: courses where price < break-even (~$7,032 COP)
+- Red flag: courses where price < break-even (~$4,945 COP at 20 %)
 
 **Active users by last-seen** (7-day window):
 - Active tutors count
@@ -438,7 +439,7 @@ Registering creates the session as accepted with its Meet link and emails the li
 | 6–10 | 15 % | 7.5 % tutor, 7.5 % Calico |
 | 11 or more | 20 % | 10 % tutor, 10 % Calico |
 
-Calico's 15 % commission applies afterwards on the tutor's base (list − the tutor's part of the discount). Wompi, 4x1000 and IVA do not change. A session cannot exceed the hours left, and a package cannot be combined with a coupon. Sessions are added as they get a schedule; canceled ones do not use hours. **Closing** a package records the hours taken: if they fall into a lower tier (e.g. 8 agreed, 4 taken → 10 %), the student owes back the difference in discount, recorded in Finanzas as other income once paid; the tutor payout does not change. 8 agreed and 6 taken stays in the 15 % tier and owes nothing.
+Calico's commission (20 % since 2027-1) applies afterwards on the tutor's base (list − the tutor's part of the discount). Wompi, 4x1000 and IVA do not change. A session cannot exceed the hours left, and a package cannot be combined with a coupon. Sessions are added as they get a schedule; canceled ones do not use hours. **Closing** a package records the hours taken: if they fall into a lower tier (e.g. 8 agreed, 4 taken → 10 %), the student owes back the difference in discount, recorded in Finanzas as other income once paid; the tutor payout does not change. 8 agreed and 6 taken stays in the 15 % tier and owes nothing.
 
 The student pays outside the platform once the session is over, so the payment starts **pending**. The list below the form shows every manual session; uploading the screenshot of the payment (PNG, JPG or WebP, up to 10 MB) moves it to **paid** and a session that already ended to **Completed**, and only then does it count as revenue and credit the tutor. There is no other way to mark it paid. A paid session offers "Ver comprobante"; a canceled one does not take a proof. Each row also opens the session's study material (see 2.3.1).
 
@@ -514,10 +515,10 @@ Duplicate payments, payments for a cancelled event or a cancelled registration a
 | Schedule reminder | Admins can email hidden tutors (Brevo template 16 + in-app notification); bulk sends skip anyone reminded in the last 3 days, single sends don't; every send is audited as `TUTOR_AVAILABILITY_REMINDER` |
 | Pricing authority | Calico sets all prices; tutors cannot override |
 | Server-authoritative amount | Client-submitted `amount` is always ignored on payment creation |
-| Group sessions | Up to 6 people counting who books (tutor can lower it); +10 000 COP per extra person per hour; one student pays every seat and invites the rest by email; guests join free, can leave but not cancel; coupons never discount the surcharge |
+| Group sessions | Up to 6 people counting who books (tutor can lower it); +10 % of the price per hour per extra person per hour, half to the tutor and half to Calico (+10 000 COP split 85/15 before 2027-1); one student pays every seat and invites the rest by email; guests join free, can leave but not cancel; coupons never discount the surcharge |
 | Coupons are server-side only | The client sends a code; discount, final amount and tutor payout base are computed, reserved and signed on the server, then reconciled against the stored intent snapshot on confirmation |
 | Minimum charge | A coupon never drops the charge below 1 500 COP (Wompi minimum), except a 100 % courtesy coupon, which makes the booking free and skips Wompi entirely (always absorbed by Calico) |
-| Who absorbs a discount | `CALICO` coupons keep the tutor at 85 % of the list price; `SHARED` coupons pay the tutor 85 % of the discounted amount |
+| Who absorbs a discount | `CALICO` coupons keep the tutor at 80 % of the list price; `SHARED` coupons pay the tutor 80 % of the discounted amount |
 | Payment status | Wompi payments are `paid` from creation (transaction verified APPROVED with the private key); `pending` only for manual sessions awaiting payment, until an admin uploads the payment proof |
 | Cancellation window | 6 hours before session start |
 | Auto-calendar on accept | Google Calendar event + Meet link created on session accept, deleted on cancel |

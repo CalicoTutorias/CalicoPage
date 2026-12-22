@@ -886,10 +886,10 @@ The charge amount is always computed server-side. Any `amount` in the request bo
 ```
 src/shared/payments/session-amount.js  — pure helpers: pricePerHour(), sessionDurationHours(), computeSessionAmount()
 src/lib/payments/pricing.js         — resolveSessionAmount({ courseId, start, end }): loads course from DB, computes amount
-src/shared/payments/fees.js            — commission split (Calico 15% / tutor 85%) + Wompi fee math + breakEvenPrice()
+src/shared/payments/fees.js            — commission split (Calico 20% / tutor 80% since 2027-1, half of a group surcharge each) + Wompi fee math + breakEvenPrice()
 ```
 
-Never re-implement `× 0.15` / `× 0.85` inline — always use `fees.js`.
+Never re-implement `× 0.20` / `× 0.80` inline — always use `fees.js`.
 
 ### Mandatory payment rules
 

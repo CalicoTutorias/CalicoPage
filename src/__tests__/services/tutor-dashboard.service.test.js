@@ -29,12 +29,15 @@ function session({ start, hours = 1, status = 'Accepted', students = ['ana'] }) 
   };
 }
 
-function payment({ start, amount = 40000, status = 'paid', sessionStatus = 'Accepted', payout = 'pending', code = 'ISIS1221' }) {
+// `owed`: the tutor's share stored on the payment; November 2026 payments
+// were written at 85 % (the 2027-1 rule is 80 %).
+function payment({ start, amount = 40000, owed = amount * 0.85, status = 'paid', sessionStatus = 'Accepted', payout = 'pending', code = 'ISIS1221' }) {
   const startTimestamp = new Date(start);
   return {
     id: `p${++seq}`,
     amount: String(amount),
     tutorPayoutBase: String(amount),
+    tutorPayoutAmount: String(owed),
     status,
     tutorPayoutStatus: payout,
     session: {
@@ -101,7 +104,7 @@ describe('getTutorDashboardStats', () => {
     expect(stats.weeklySessions).toBe(2);
   });
 
-  it('earns 85 % of what the students paid for sessions that happened', async () => {
+  it('earns the share each payment stored for sessions that happened', async () => {
     repo.findTutorPayments.mockResolvedValue([
       payment({ start: '2026-11-11T16:00:00Z', amount: 35000 }),                      // this week, owed
       payment({ start: '2026-11-07T16:00:00Z', amount: 40000, payout: 'paid' }),      // last week, transferred
@@ -111,6 +114,18 @@ describe('getTutorDashboardStats', () => {
 
     expect(stats.weeklyEarnings).toBe(29750);
     expect(stats.totalEarnings).toBe(29750 + 34000);
+  });
+
+  it('a payment from 2027-1 earns the 80 % it stored, next to an old one at 85 %', async () => {
+    repo.findTutorPayments.mockResolvedValue([
+      payment({ start: '2026-11-11T16:00:00Z', amount: 35000, owed: 28000 }), // this week, new rule
+      payment({ start: '2026-11-07T16:00:00Z', amount: 40000, payout: 'paid' }), // old, 85 %
+    ]);
+
+    const stats = await service.getTutorDashboardStats('t1', { now: NOW });
+
+    expect(stats.weeklyEarnings).toBe(28000);
+    expect(stats.totalEarnings).toBe(28000 + 34000);
   });
 
   it('does not count money the student has not paid, a session to come, a canceled one or a test course', async () => {

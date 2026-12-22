@@ -9,7 +9,7 @@
  * verification / reset tokens) — each Prisma `select` is an explicit
  * allow-list, mirroring user.repository's SENSITIVE_FIELDS policy.
  *
- * Money math (tutor's 85% share) goes through src/shared/payments/fees.js.
+ * Money math (the tutor's share) goes through src/shared/payments/fees.js.
  */
 
 import prisma from '../prisma';

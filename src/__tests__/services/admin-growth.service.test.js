@@ -198,7 +198,7 @@ describe('getCourseProfitability', () => {
     expect(row.netPerSession).toBeCloseTo(5506.75, 2); // 11013.5 / 2 sessions
     expect(row.unprofitable).toBe(false);
     expect(row.listPrice).toBe(50000);                 // falls back to basePrice
-    expect(row.breakEvenPrice).toBe(7032);             // ceil(breakEvenPrice())
+    expect(row.breakEvenPrice).toBe(4945);             // ceil(breakEvenPrice()) at 20 %
   });
 
   it('flags a course as unprofitable when net is <= 0', async () => {

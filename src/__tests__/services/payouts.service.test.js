@@ -52,6 +52,7 @@ describe('listPendingPayoutsByTutor: manual sessions without a proof', () => {
     id: 'pm1',
     amount: '35000',
     tutorPayoutBase: '35000',
+    tutorPayoutAmount: '29750', // stored at 85 % (2026)
     tutor: { id: 'tC', name: 'Felipe', email: 'f@calico.co' },
     session: { id: 's1', startTimestamp: new Date('2026-11-11T16:00:00Z'), course: { id: 'c1', code: 'ISIS1221', name: 'IP' } },
   };
@@ -232,6 +233,7 @@ describe('listPayoutPayments', () => {
   const row = (overrides = {}) => ({
     id: 'p1',
     amount: 100000,
+    tutorPayoutAmount: 85000, // stored at 85 % when it was created (2026)
     wompiId: 'tx-1',
     createdAt: new Date('2026-05-01'),
     tutorPayoutStatus: 'pending',
@@ -294,7 +296,7 @@ describe('listPayoutPayments', () => {
 
   it('test_should_label_a_courtesy_booking_and_still_owe_the_tutor', async () => {
     repo.findPayments.mockResolvedValue({
-      items: [row({ amount: 0, originalAmount: 50000, discountAmount: 50000, tutorPayoutBase: 50000, wompiId: null })],
+      items: [row({ amount: 0, originalAmount: 50000, discountAmount: 50000, tutorPayoutBase: 50000, tutorPayoutAmount: 42500, wompiId: null })],
       total: 1,
     });
 

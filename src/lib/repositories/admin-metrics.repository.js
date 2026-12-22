@@ -59,7 +59,7 @@ export async function revenueThisMonth() {
  * Every paid payment of the current month with its money breakdown, so the
  * service can apply the fee math from `src/shared/payments/fees.js`:
  * `amount` (charged, what Wompi's fee applies to), `originalAmount` (list
- * price), `discountAmount`, `tutorPayoutBase` (what the tutor's 85 % is
+ * price), `discountAmount`, `tutorPayoutBase` (what the tutor's share is
  * computed on — the list price when Calico absorbed a coupon),
  * `tutorPayoutAmount` (the tutor's share stored on the payment; null on rows
  * from before it existed) and `viaWompi` (false for manual sessions: no
@@ -144,7 +144,7 @@ export async function sessionsByWeek({ weeks = 12 } = {}) {
  *   gross          Σ amount            — charged (Wompi's fee applies here)
  *   listGross      Σ original_amount   — list price before coupons
  *   discount       Σ discount_amount
- *   tutorBase      Σ tutor_payout_base — base of the tutor's 85 %
+ *   tutorBase      Σ tutor_payout_base — base of the tutor's share
  *   tutorOwedStored   Σ tutor_payout_amount — the tutor's share stored on the rows
  *   tutorBaseUnstored Σ tutor_payout_base of rows without it (before 2026-12-21)
  *   discountCalico Σ (tutor_payout_base − amount) — discount Calico absorbed

@@ -9,13 +9,14 @@ import { useI18n } from '../../../../lib/i18n';
  * measures, how it's computed, and how to read it (with action thresholds).
  *
  * Content is read from i18n under `${baseKey}.{title,what,calc,read}`, with
- * the section labels under `admin.growth.info.labels.*`.
+ * the section labels under `admin.growth.info.labels.*`. `vars` fills the
+ * placeholders of those texts (e.g. today's commission rate).
  *
  * The tooltip is rendered with `position: fixed` (coords from the trigger's
  * bounding rect) so it escapes the `overflow-x-auto` of the metric tables
  * without being clipped — a plain absolutely-positioned tooltip would be.
  */
-export default function MetricInfo({ baseKey, className = '' }) {
+export default function MetricInfo({ baseKey, vars = undefined, className = '' }) {
   const { t } = useI18n();
   const ref = useRef(null);
   const [pos, setPos] = useState(null);
@@ -44,7 +45,7 @@ export default function MetricInfo({ baseKey, className = '' }) {
       <button
         ref={ref}
         type="button"
-        aria-label={t(`${baseKey}.title`)}
+        aria-label={t(`${baseKey}.title`, vars)}
         className="text-gray-300 hover:text-orange-500 focus-visible:text-orange-500 focus:outline-none transition"
         onMouseEnter={show}
         onMouseLeave={hide}
@@ -63,18 +64,18 @@ export default function MetricInfo({ baseKey, className = '' }) {
           style={{ position: 'fixed', left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width, zIndex: 70 }}
           className="block bg-gray-900 text-white text-[11px] leading-relaxed rounded-xl p-3 shadow-xl pointer-events-none normal-case font-normal tracking-normal text-left whitespace-normal"
         >
-          <span className="block font-semibold text-sm mb-1.5">{t(`${baseKey}.title`)}</span>
+          <span className="block font-semibold text-sm mb-1.5">{t(`${baseKey}.title`, vars)}</span>
           <span className="block mb-1.5">
             <span className="text-orange-300 font-medium">{t('admin.growth.info.labels.what')}: </span>
-            <span className="text-gray-200">{t(`${baseKey}.what`)}</span>
+            <span className="text-gray-200">{t(`${baseKey}.what`, vars)}</span>
           </span>
           <span className="block mb-1.5">
             <span className="text-orange-300 font-medium">{t('admin.growth.info.labels.calc')}: </span>
-            <span className="text-gray-200">{t(`${baseKey}.calc`)}</span>
+            <span className="text-gray-200">{t(`${baseKey}.calc`, vars)}</span>
           </span>
           <span className="block">
             <span className="text-orange-300 font-medium">{t('admin.growth.info.labels.read')}: </span>
-            <span className="text-gray-200">{t(`${baseKey}.read`)}</span>
+            <span className="text-gray-200">{t(`${baseKey}.read`, vars)}</span>
           </span>
         </span>
       )}

@@ -143,9 +143,9 @@ y añadir los hosts `*.ingest.*.sentry.io` a `connect-src`.
 
 ### Tutor balances are gross and `totalEarning` can double count
 
-**What:** `TutorProfile.nextPayment` / `totalEarning` accumulate 100 % of the payout base (not the 85 % share), while `admin-users` / payouts / tutor statistics show 85 %. `totalEarning` is incremented both by `completeSession` and by `PUT /api/payments/[id]` → double count when an admin marks a completed session's payment paid. Since the coupons feature both fields are fed with `tutor_payout_base` (consistent base), but the 85 % semantics and the double count remain.
+**What:** `TutorProfile.nextPayment` / `totalEarning` accumulate 100 % of the payout base (not the tutor's share), while `admin-users` / payouts / tutor statistics show the share stored on each payment. `totalEarning` is incremented both by `completeSession` and by `PUT /api/payments/[id]` → double count when an admin marks a completed session's payment paid. Since the coupons feature both fields are fed with `tutor_payout_base` (consistent base), but the 85 % semantics and the double count remain.
 
-**Fix:** decide one definition (store the 85 % share, or keep the base and always apply `tutorPayout()` when displaying) and remove one of the two increment paths.
+**Fix:** decide one definition (store the tutor's share, or keep the base and always read `tutorOwedFor()` when displaying) and remove one of the two increment paths.
 
 ### Two cancellation implementations with different money semantics
 

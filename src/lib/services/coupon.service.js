@@ -15,7 +15,6 @@
 
 import * as couponRepo from '../repositories/coupon.repository';
 import * as auditService from './admin-audit.service';
-import { CALICO_COMMISSION_RATE, TUTOR_SHARE_RATE } from '@/shared/payments/fees';
 import {
   applyCoupon,
   normalizeCouponCode,
@@ -278,19 +277,23 @@ export function computeCouponStatus(coupon, stats = {}, now = new Date()) {
 const EMPTY_STATS = Object.freeze({
   approvedCount: 0, activeHolds: 0, uniqueUsers: 0,
   discountTotal: 0, discountCalico: 0, chargedTotal: 0, listTotal: 0, tutorBaseTotal: 0,
+  tutorCostShared: 0,
 });
 
 /**
  * Who paid for the coupon so far. Calico eats the CALICO-absorbed part in
  * full plus its commission share of the SHARED part; tutors eat their share
- * of the SHARED part. Wompi's (small) fee reduction is deliberately ignored.
+ * of the SHARED part, at the rate each payment stored (`tutorCostShared`,
+ * coupon.repository usageStatsByCoupon). Wompi's (small) fee reduction is
+ * deliberately ignored.
  */
 function costSplit(stats) {
   const discountShared = Math.max(0, stats.discountTotal - stats.discountCalico);
+  const tutorCost = Math.min(discountShared, Math.max(0, Number(stats.tutorCostShared) || 0));
   return {
     discountShared: Number(discountShared.toFixed(2)),
-    calicoCost: Number((stats.discountCalico + CALICO_COMMISSION_RATE * discountShared).toFixed(2)),
-    tutorCost:  Number((TUTOR_SHARE_RATE * discountShared).toFixed(2)),
+    calicoCost: Number((stats.discountCalico + discountShared - tutorCost).toFixed(2)),
+    tutorCost:  Number(tutorCost.toFixed(2)),
   };
 }
 

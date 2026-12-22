@@ -24,7 +24,7 @@ import { API_URL } from "@/config/api";
 import { statisticsCache } from "../../services/utils/StatisticsCache";
 import {
   tutorPayout,
-  CALICO_COMMISSION_PCT,
+  commissionPctOf,
 } from "@/shared/payments/fees";
 
 
@@ -536,6 +536,12 @@ export default function TutorStatistics() {
             t("tutorStats.transactions.courseFallback", { defaultValue: "General" });
           const studentDisplay = p.studentEmail || p.studentName || "";
           const amount = owedOf(p);
+          // Each payment's own commission, from what it stored: 15 % before
+          // 2027-1, 20 % after, a blend for a group (half of the surcharge).
+          const rate = commissionPctOf({ tutorPayoutBase: p.tutorPayoutBase ?? p.amount, tutorOwed: amount });
+          const rateLabel = Number(p.groupSurcharge) > 0
+            ? t("tutorStats.transactions.groupSession", { rate })
+            : rate;
           return {
             id: `${p.wompiTransactionId || ""}-${date?.toISOString?.() || ""}`,
             date,
@@ -546,10 +552,10 @@ export default function TutorStatistics() {
             // discounted amount — flag it so the smaller payout is explained.
             commission:
               p.discountAbsorber === "SHARED"
-                ? t("tutorStats.transactions.sharedCoupon", { rate: CALICO_COMMISSION_PCT })
+                ? t("tutorStats.transactions.sharedCoupon", { rate: rateLabel })
                 : p.discountAbsorber === "MIXED"
-                  ? t("tutorStats.transactions.packageDiscount", { rate: CALICO_COMMISSION_PCT })
-                  : CALICO_COMMISSION_PCT,
+                  ? t("tutorStats.transactions.packageDiscount", { rate: rateLabel })
+                  : rateLabel,
             statusCode: PAYOUT_BADGE[p.tutorPayoutState] ?? "default",
             status: t(`tutorStats.transactions.payoutState.${p.tutorPayoutState}`),
             statusHint: t(`tutorStats.transactions.payoutHint.${p.tutorPayoutState}`),

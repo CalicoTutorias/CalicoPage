@@ -74,7 +74,11 @@ const eventRow = (over = {}) => ({
 describe('getOverview', () => {
   it('splits the paid volume into Calico net / tutor payout / Wompi fee', async () => {
     repo.sessionsThisWeek.mockResolvedValue(7);
-    repo.paidPaymentsThisMonth.mockResolvedValue([100000, 100000]);
+    repo.paidPaymentsThisMonth.mockResolvedValue([
+      // One paid before 2027-1 (stored 85 %), one after (stored 80 %).
+      { amount: 100000, tutorPayoutBase: 100000, tutorPayoutAmount: 85000, viaWompi: true },
+      { amount: 100000, tutorPayoutBase: 100000, tutorPayoutAmount: 80000, viaWompi: true },
+    ]);
     growthService.getActiveUsers.mockResolvedValue({ activeTutors: 12, activeStudents: 40, windowDays: 7 });
     repo.pendingApplicationsCount.mockResolvedValue(3);
 
@@ -82,8 +86,8 @@ describe('getOverview', () => {
 
     expect(out.sessionsThisWeek).toBe(7);
     expect(out.grossVolumeThisMonth).toBe(200000);
-    expect(out.revenueThisMonth).toBeCloseTo(22027, 2);   // Calico net (2 × 11013.5)
-    expect(out.tutorPayoutThisMonth).toBeCloseTo(170000, 2);
+    expect(out.revenueThisMonth).toBeCloseTo(27027, 2);   // Calico net (11013.5 + 16013.5)
+    expect(out.tutorPayoutThisMonth).toBeCloseTo(165000, 2);
     expect(out.wompiFeeThisMonth).toBeCloseTo(7973, 2);   // gross − net − payout
     expect(out.activeTutors).toBe(12);
     expect(out.activeTutorsWindowDays).toBe(7);
@@ -169,12 +173,13 @@ describe('getRevenueSeries', () => {
 
   it('adds payments without a stored share at the current rate', async () => {
     repo.revenueByMonth.mockResolvedValue([
-      // 50000 stored + 50000 of base from rows written before the column.
+      // 50000 stored + 50000 of base from rows written before the column
+      // (today's 80 % of it = 40 000).
       { monthStart: new Date('2026-01-01T00:00:00Z'), gross: 100000, paymentsCount: 1, tutorOwedStored: 42500, tutorBaseUnstored: 50000 },
     ]);
     const [row] = await service.getRevenueSeries({ months: 12 });
-    expect(row.tutorPayout).toBeCloseTo(85000, 2);
-    expect(row.calicoNet).toBeCloseTo(11013.5, 2);
+    expect(row.tutorPayout).toBeCloseTo(82500, 2);
+    expect(row.calicoNet).toBeCloseTo(13513.5, 2);
   });
 
   it('clamps months into the 1..36 range', async () => {
@@ -234,7 +239,8 @@ describe('repasos in getOverview', () => {
 
   it('adds the repasos of this month that already ended to the headline net and breaks it down', async () => {
     jest.useFakeTimers({ now: new Date('2026-10-20T12:00:00Z') });
-    mockSessionKpis([{ amount: 40000, viaWompi: false }]); // manual session: 15 % = 6 000, no fee
+    // Manual session of October 2026 (stored 85 %): Calico 15 % = 6 000, no fee.
+    mockSessionKpis([{ amount: 40000, tutorPayoutBase: 40000, tutorPayoutAmount: 34000, viaWompi: false }]);
     repo.eventEarningsRows.mockResolvedValue([eventRow()]);
 
     const out = await service.getOverview();
@@ -463,9 +469,10 @@ describe('getEventEarnings — repaso split over several days', () => {
 
 describe('getPeriodMetrics', () => {
   const day = (s) => new Date(`${s}T00:00:00.000Z`);
-  // `owed` = tutor share stored on the payments; without it the rows behave
-  // like payments written before tutor_payout_amount (share of the base).
-  const money = (gross, { wompi = true, tutorBase = gross, list = gross, discount = 0, owed = null } = {}) => ({
+  // `owed` = tutor share stored on the payments: by default the 85 % these
+  // November 2026 payments were written with. `owed: null` behaves like rows
+  // written before tutor_payout_amount (today's share of the base).
+  const money = (gross, { wompi = true, tutorBase = gross, list = gross, discount = 0, owed = Math.round(tutorBase * 85) / 100 } = {}) => ({
     gross, listGross: list, discount, tutorBase, discountCalico: Math.max(0, tutorBase - gross),
     tutorOwedStored: owed ?? 0, tutorBaseUnstored: owed == null ? tutorBase : 0,
     paymentsCount: gross > 0 ? 1 : 0, wompiGross: wompi ? gross : 0, wompiCount: wompi && gross > 0 ? 1 : 0,

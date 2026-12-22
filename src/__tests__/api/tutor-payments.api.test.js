@@ -25,6 +25,8 @@ function stored(overrides = {}) {
     originalAmount: 100000,
     discountAmount: 0,
     tutorPayoutBase: 100000,
+    tutorPayoutAmount: 85000, // stored at 85 % (October 2026)
+    groupSurcharge: 0,
     status: 'paid',
     tutorPayoutStatus: 'pending',
     tutorPayoutAt: null,
@@ -76,6 +78,17 @@ describe('GET /api/payments/tutor/[tutorId]', () => {
     expect(row.tutorPayoutState).toBe('owed');
     expect(row.tutorPayoutAt).toBeNull();
     expect(row.tutorOwed).toBe(85000);
+    expect(row.groupSurcharge).toBe(0);
+  });
+
+  it('test_should_send_the_group_surcharge_so_the_tutor_sees_why_the_commission_differs', async () => {
+    prisma.payment.findMany.mockResolvedValue([stored({
+      amount: 54000, originalAmount: 54000, tutorPayoutBase: 54000, tutorPayoutAmount: '40500.00', groupSurcharge: '9000.00',
+    })]);
+
+    const [row] = await (await GET(request())).json();
+
+    expect(row).toMatchObject({ tutorOwed: 40500, groupSurcharge: 9000 });
   });
 
   it('test_should_say_when_it_was_transferred', async () => {

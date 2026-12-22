@@ -146,7 +146,8 @@ describe('what a tutor is owed', () => {
     const stats = await financialStats(ctx.tutor.id);
 
     expect(digest.totalTutorBase).toBe(100000);
-    expect(stats.earnedPending).toEqual({ stored: 85000, unstoredBase: 0 });
+    // Payments created today store the 2027-1 share: 80 % of the base.
+    expect(stats.earnedPending).toEqual({ stored: 80000, unstoredBase: 0 });
   });
 });
 
@@ -370,7 +371,7 @@ describe('what the admin and the tutor see', () => {
 
     const stats = await financialStats(ctx.tutor.id);
 
-    expect(stats.earnedPaidOut).toEqual({ stored: 42500, unstoredBase: 0 });
-    expect(stats.earnedPending).toEqual({ stored: 42500, unstoredBase: 0 });
+    expect(stats.earnedPaidOut).toEqual({ stored: 40000, unstoredBase: 0 });
+    expect(stats.earnedPending).toEqual({ stored: 40000, unstoredBase: 0 });
   });
 });

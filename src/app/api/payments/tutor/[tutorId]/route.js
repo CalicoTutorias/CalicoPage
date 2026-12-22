@@ -44,8 +44,9 @@ export async function GET(request) {
     });
 
     // `amount` is what the student was charged; `tutorOwed` is the tutor's
-    // share stored on the payment (fees.js tutorOwedFor: 85 % of the base,
-    // the list price when Calico absorbed a coupon, for older rows).
+    // share stored on the payment when it was created (fees.js tutorOwedFor:
+    // 80 % of the base and half of the group surcharge since 2027-1, 85 % of
+    // the base before). `groupSurcharge` explains a group payment's blend.
     // `tutorPayoutState` says where the tutor's money stands; the admin's note
     // on the transfer stays out, as in GET /api/payments/[id].
     const now = new Date();
@@ -62,6 +63,7 @@ export async function GET(request) {
         discountAmount: breakdown.discountAmount,
         tutorPayoutBase: breakdown.tutorPayoutBase,
         tutorOwed: breakdown.tutorOwed,
+        groupSurcharge: Number(p.groupSurcharge ?? 0) || 0,
         couponCode: p.coupon?.code ?? null,
         discountAbsorber: breakdown.discountAbsorber,
         status: p.status ?? 'pending',

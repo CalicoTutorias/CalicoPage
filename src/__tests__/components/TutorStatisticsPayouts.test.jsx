@@ -34,7 +34,10 @@ jest.mock('@/app/services/utils/StatisticsCache', () => ({
 
 const today = new Date().toISOString();
 
+// `tutorOwed` is what the server sends: the share stored on the payment. By
+// default these are 2026 payments, stored at 85 % of their base.
 function payment(id, state, overrides = {}) {
+  const base = overrides.tutorPayoutBase ?? 100000;
   return {
     id,
     course: 'Estructuras de Datos',
@@ -42,6 +45,8 @@ function payment(id, state, overrides = {}) {
     studentName: 'Ana',
     amount: 100000,
     tutorPayoutBase: 100000,
+    tutorOwed: base * 0.85,
+    groupSurcharge: 0,
     status: state === 'awaiting_student' ? 'pending' : 'paid',
     tutorPayoutState: state,
     tutorPayoutAt: null,
@@ -122,6 +127,18 @@ it.each([
   const badge = await screen.findByText(label);
   expect(badge).toHaveClass(badgeClass);
   expect(document.querySelector('.status-date')).toBeNull();
+});
+
+it('test_should_show_each_payment_with_the_commission_it_had', async () => {
+  await renderWith([
+    payment('old', 'paid', { tutorPayoutAt: '2026-11-01T15:00:00.000Z' }),          // 85 % stored → 15 %
+    payment('new', 'owed', { tutorOwed: 80000 }),                                      // 2027-1 → 20 %
+    payment('group', 'owed', { amount: 54000, tutorPayoutBase: 54000, tutorOwed: 40500, groupSurcharge: 9000 }),
+  ]);
+
+  const cells = await screen.findAllByText(/^\d+%/);
+  const texts = cells.map((c) => c.textContent);
+  expect(texts).toEqual(expect.arrayContaining(['15%', '20%', '25% · group session']));
 });
 
 it('test_should_show_zero_owed_once_everything_was_transferred', async () => {

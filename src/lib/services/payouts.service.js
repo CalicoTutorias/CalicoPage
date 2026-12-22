@@ -27,8 +27,8 @@ class DomainError extends Error {
 /**
  * Aggregated weekly digest. For each tutor with pending payouts:
  *   - sum of what we owe: the tutor's share stored on each payment
- *     (`tutorOwedFor()`; 85 % of the payout BASE for rows from before it was
- *     stored), never of the charged amount, so a coupon Calico absorbed never
+ *     (`tutorOwedFor()`, fixed on the payment when it was created from the
+ *     payout BASE), never of the charged amount, so a coupon Calico absorbed never
  *     shrinks the tutor's transfer
  *   - count of payments / sessions
  *   - their llave (or null if missing — UI flags this)

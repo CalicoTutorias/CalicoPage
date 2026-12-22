@@ -452,6 +452,7 @@ export default function BookingForm({
             {maxGroupSize > 1 && (
                 <GroupBookingSection
                     maxGroupSize={maxGroupSize}
+                    surchargePerHour={session.groupSurchargePerHour ?? null}
                     groupSize={groupSize}
                     onGroupSizeChange={changeGroupSize}
                     emails={inviteEmails}

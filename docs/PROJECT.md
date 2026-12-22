@@ -5,7 +5,7 @@
 
 ## What is Calico?
 
-Calico is a peer-tutoring marketplace for Colombian university students. Students find approved peer tutors by course, book sessions, and pay through the platform. Tutors manage their availability via Google Calendar, accept session requests, and receive 85% of each session's price. Calico handles moderation, pricing, and payments.
+Calico is a peer-tutoring marketplace for Colombian university students. Students find approved peer tutors by course, book sessions, and pay through the platform. Tutors manage their availability via Google Calendar, accept session requests, and receive 80% of each session's price (85% before 2027-1). Calico handles moderation, pricing, and payments.
 
 ## Users
 
@@ -31,7 +31,7 @@ Calico is a peer-tutoring marketplace for Colombian university students. Student
 3. Set weekly availability blocks (or sync Google Calendar `disponibilidad` calendar). **Tutors are only shown to students once they have ≥ 3 free hours in the next 7 days**; until then a red alert in their zone and profile tells them they are hidden
 4. Receive session requests → accept or cancel (must cancel ≥6h before session)
 5. Mark session complete → student and tutor rate each other
-6. Receive 85% of session price to Bre-B key
+6. Receive 80% of session price to Bre-B key
 
 ### Admin
 1. Review pending tutor applications → approve/reject individual subjects
@@ -48,12 +48,12 @@ Calico sets all prices — tutors cannot set their own rates.
 
 - Each course has a **base price per hour** stored in `CoursePrice` (or falls back to `Course.basePrice`)
 - Session price = `price/hour × session duration in hours`
-- **Group sessions:** up to 6 people counting who books (each tutor can lower it). Each extra person adds **10 000 COP per hour**. One student pays every seat and invites the rest by email; guests join for free. The surcharge is part of the session price, so the split below applies to it. Details in `docs/specs/functional.md` §2.2.1
-- **Split:** 85% to tutor, 15% to Calico (Wompi fees deducted from the Calico share)
-- Break-even price where Calico covers Wompi fees: ~$7,032 COP
-- **Discount coupons** (admin-managed, `/home/admin/coupons`): percentage or fixed COP, with validity, usage and per-user limits. Two types by who absorbs the discount — `CALICO` (tutor keeps 85% of the list price, Calico pays the discount) or `SHARED` (tutor agreed to take 85% of the discounted amount). The charge never drops below 1,500 COP (Wompi minimum), except 100 % courtesy coupons, which book the session for free without Wompi (always absorbed by Calico). Details in `docs/specs/functional.md` §2.7
+- **Group sessions:** up to 6 people counting who books (each tutor can lower it). Each extra person adds **10 % of the course's price per hour**, per hour (45 000/h, 3 people, 1 h → 2 × 4 500). One student pays every seat and invites the rest by email; guests join for free. The surcharge is part of the session price; half of it goes to the tutor and half to Calico (5 % / 5 % of the price per hour). Group payments from before 2027-1 keep what they stored: 10 000 COP per person per hour, split 85/15. Details in `docs/specs/functional.md` §2.2.1
+- **Split:** 80% to tutor, 20% to Calico since 2027-1 (85/15 before; Wompi fees deducted from the Calico share). Each payment stores the tutor's share when it is created (`payments.tutor_payout_amount`), so a change of rate never moves old payments
+- Break-even price where Calico covers Wompi fees: ~$4,945 COP (~$7,032 at 15 %)
+- **Discount coupons** (admin-managed, `/home/admin/coupons`): percentage or fixed COP, with validity, usage and per-user limits. Two types by who absorbs the discount — `CALICO` (tutor keeps 80% of the list price, Calico pays the discount) or `SHARED` (tutor agreed to take 80% of the discounted amount). The charge never drops below 1,500 COP (Wompi minimum), except 100 % courtesy coupons, which book the session for free without Wompi (always absorbed by Calico). Details in `docs/specs/functional.md` §2.7
 
-Single source of truth for the math: `src/shared/payments/fees.js`. Never re-implement `× 0.15` / `× 0.85` inline.
+Single source of truth for the math: `src/shared/payments/fees.js`. Never re-implement `× 0.20` / `× 0.80` inline.
 
 ## Tutor Subject Approval
 

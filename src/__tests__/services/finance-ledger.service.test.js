@@ -139,7 +139,8 @@ describe('syncLedger', () => {
 
   it('projects only the entries that are missing, with their 4x1000', async () => {
     repo.sessionPaymentSources.mockResolvedValue([{
-      id: 'p1', amount: 40000, tutorPayoutBase: 40000, viaWompi: true, chargedAt: new Date('2026-11-05T00:00:00Z'),
+      // November 2026: the tutor's 85 % was stored on the payment.
+      id: 'p1', amount: 40000, tutorPayoutBase: 40000, tutorPayoutAmount: 34000, viaWompi: true, chargedAt: new Date('2026-11-05T00:00:00Z'),
       excluded: false, tutorId: 't1', tutorPayoutStatus: 'paid', tutorPayoutAt: new Date('2026-11-10T00:00:00Z'),
       tutorPayoutAccountId: 'acc-bank', refundStatus: 'None',
     }]);
@@ -313,15 +314,15 @@ describe('getSummary', () => {
       { accountId: 'acc-wompi', direction: 'OUT', _sum: { amount: '2094.40' } },
     ]);
     repo.pendingTutorShares.mockResolvedValue([
-      { tutorPayoutBase: 40000, happened: true },
-      { tutorPayoutBase: 20000, happened: false },
+      { tutorPayoutBase: 40000, tutorPayoutAmount: 34000, happened: true },
+      { tutorPayoutBase: 20000, tutorPayoutAmount: 17000, happened: false },
     ]);
     // "Por pagar" = what the payouts page says is left to transfer.
     payouts.listPendingPayoutsByTutor.mockResolvedValue({ totals: { tutorOwed: 34000 } });
     payouts.listEventPayouts.mockResolvedValue({ totalOwed: 240000, events: [] });
     repo.pendingEventRefunds.mockResolvedValue(36000);
     repo.heldSessionPayments.mockResolvedValue([
-      { amount: 40000, tutorPayoutBase: 40000, viaWompi: true, refunded: 0 },
+      { amount: 40000, tutorPayoutBase: 40000, tutorPayoutAmount: 34000, viaWompi: true, refunded: 0 },
     ]);
     repo.profitEntries.mockResolvedValue([
       { type: 'EXPENSE', direction: 'OUT', amount: '100000', category: { name: 'Pauta' } },

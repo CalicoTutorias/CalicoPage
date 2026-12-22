@@ -4,7 +4,7 @@ import React, { useId } from 'react';
 import { Minus, Plus, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '../../../lib/i18n';
-import { GROUP_SURCHARGE_PER_HOUR_COP } from '@/shared/sessions/group-session';
+import { GROUP_SURCHARGE_RATE } from '@/shared/sessions/group-session';
 
 /**
  * "¿Van más personas?" block of the booking form: how many people take the
@@ -14,9 +14,12 @@ import { GROUP_SURCHARGE_PER_HOUR_COP } from '@/shared/sessions/group-session';
  * pays for every seat; guests are invited by email once the payment is
  * confirmed, and can also be invited later from the session, so the emails
  * are optional here. Rules: src/shared/sessions/group-session.js.
+ * `surchargePerHour`: what each extra person adds per hour (null until the
+ * course price loads).
  */
 export default function GroupBookingSection({
     maxGroupSize,
+    surchargePerHour = null,
     groupSize,
     onGroupSizeChange,
     emails,
@@ -41,7 +44,12 @@ export default function GroupBookingSection({
                 {t('booking.group.title')}
             </h3>
             <p className="text-xs text-gray-500 mb-3">
-                {t('booking.group.hint', { surcharge: formatCurrency(GROUP_SURCHARGE_PER_HOUR_COP) })}
+                {surchargePerHour
+                    ? t('booking.group.hint', {
+                        pct: `${Math.round(GROUP_SURCHARGE_RATE * 100)}%`,
+                        surcharge: formatCurrency(surchargePerHour),
+                    })
+                    : t('booking.group.hintNoPrice', { pct: `${Math.round(GROUP_SURCHARGE_RATE * 100)}%` })}
             </p>
 
             <div className="flex items-center gap-3" role="group" aria-label={t('booking.group.title')}>

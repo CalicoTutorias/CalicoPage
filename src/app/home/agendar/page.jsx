@@ -19,8 +19,8 @@ import {
 import { Button } from '../../../components/ui/button';
 import BookingSummary from './BookingSummary';
 import BookingForm from './BookingForm';
-import { computeSessionAmount, sessionDurationHours } from '@/shared/payments/session-amount';
-import { GROUP_MAX_SIZE, groupSurcharge } from '@/shared/sessions/group-session';
+import { computeSessionAmount, pricePerHour, sessionDurationHours } from '@/shared/payments/session-amount';
+import { GROUP_MAX_SIZE, groupSurcharge, groupSurchargePerHour } from '@/shared/sessions/group-session';
 
 /** Spinner used by the suspense boundary and the in-page slot check. */
 function PageSpinner() {
@@ -48,6 +48,8 @@ function AgendarContent() {
     // shows a placeholder rather than the old hardcoded 50 000 fallback. The
     // actual charge is computed independently server-side (see create-intent).
     const [sessionPrice, setSessionPrice] = useState(null);
+    // The course's price per hour: the group surcharge is 10 % of it.
+    const [coursePerHour, setCoursePerHour] = useState(null);
     // Coupon applied in the form ({ code, pricing }) — lifted here so the
     // summary card can show "Antes · Ahora · Ahorras" next to the form.
     const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -116,6 +118,7 @@ function AgendarContent() {
     useEffect(() => {
         if (!sessionFromUrl?.courseId) {
             setSessionPrice(null);
+            setCoursePerHour(null);
             return;
         }
         let cancelled = false;
@@ -128,6 +131,7 @@ function AgendarContent() {
                 const course = data?.course;
                 if (!course) {
                     setSessionPrice(null);
+                    setCoursePerHour(null);
                     return;
                 }
                 try {
@@ -138,14 +142,17 @@ function AgendarContent() {
                             endTimestamp: endDateTime,
                         }),
                     );
+                    setCoursePerHour(pricePerHour(course));
                 } catch {
                     setSessionPrice(null); // no valid price / bad interval
+                    setCoursePerHour(null);
                 }
             })
             .catch((err) => {
                 if (cancelled) return;
                 console.error('[AgendarPage] Failed to load course price:', err);
                 setSessionPrice(null);
+                setCoursePerHour(null);
             });
 
         return () => {
@@ -261,16 +268,17 @@ function AgendarContent() {
 
     // Augment the URL snapshot with student info from the auth context.
     // Keeping student data out of the URL avoids leaking PII into history/logs.
-    // What the extra people add (10 000 COP per person per hour — same helper
-    // the server charges with).
+    // What the extra people add (10 % of the price per hour, per person per
+    // hour — same helper the server charges with).
     let surcharge = 0;
     try {
         surcharge = groupSurcharge({
             groupSize,
             hours: sessionDurationHours(sessionFromUrl.scheduledDateTime, sessionFromUrl.endDateTime),
+            pricePerHour: coursePerHour,
         });
     } catch {
-        surcharge = 0; // bad interval: the price itself is unresolved too
+        surcharge = 0; // bad interval or price not loaded: the price itself is unresolved too
     }
 
     const fullSession = {
@@ -280,6 +288,7 @@ function AgendarContent() {
         price: sessionPrice,
         groupSize,
         groupSurcharge: surcharge,
+        groupSurchargePerHour: groupSurchargePerHour(coursePerHour),
         totalPrice: sessionPrice ? sessionPrice + surcharge : null,
         studentId: user?.uid || user?.id || null,
         studentName: user?.name || 'Estudiante',

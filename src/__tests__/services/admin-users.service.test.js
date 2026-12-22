@@ -54,8 +54,9 @@ function primeStats(overrides = {}) {
   statsRepo.financialStats.mockResolvedValue({
     spentGross: 100000, spentPayments: 2,
     earnedPayments: 5,
-    earnedPending: { stored: 0, unstoredBase: 50000 },
-    earnedPaidOut: { stored: 0, unstoredBase: 150000 },
+    // 2026 payments: the tutor's 85 % was stored on each one.
+    earnedPending: { stored: 42500, unstoredBase: 0 },
+    earnedPaidOut: { stored: 127500, unstoredBase: 0 },
     ...overrides,
   });
   statsRepo.monthlyActivity.mockResolvedValue({ tutor: [], student: [] });
@@ -79,7 +80,7 @@ describe('admin-users.service', () => {
       expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
 
-    it('applies the 85% tutor share to earned / earnedPending', async () => {
+    it('adds the tutor share stored on the payments into earned / earnedPending', async () => {
       prisma.user.findUnique.mockResolvedValue({
         id: 'u1', name: 'Ana', email: 'ana@x.com', isTutorApproved: true,
         tutorProfile: { review: 4.5, numReview: 3 },
@@ -89,15 +90,15 @@ describe('admin-users.service', () => {
 
       const p = await service.getUserProfile('u1');
 
-      expect(p.stats.asTutor.earned).toBeCloseTo(170000, 2);        // 85% of 50000 owed + 150000 paid out
-      expect(p.stats.asTutor.earnedPending).toBeCloseTo(42500, 2);  // 85% of 50000
-      expect(p.stats.asTutor.paidOut).toBeCloseTo(127500, 2);       // 85% of 150000
+      expect(p.stats.asTutor.earned).toBeCloseTo(170000, 2);        // 42 500 owed + 127 500 paid out
+      expect(p.stats.asTutor.earnedPending).toBeCloseTo(42500, 2);  // stored 85% of 50000
+      expect(p.stats.asTutor.paidOut).toBeCloseTo(127500, 2);       // stored 85% of 150000
       expect(p.stats.asStudent.spent).toBe(100000);
       expect(p.stats.asTutor.reviewsReceived).toBe(3);
       expect(p.stats.asStudent.reviewsWritten).toBe(1);
     });
 
-    it('uses the share stored on the payments as is, plus 85% of the bases without one', async () => {
+    it('uses the share stored on the payments as is, plus today\'s 80% of the bases without one', async () => {
       prisma.user.findUnique.mockResolvedValue({
         id: 'u1', name: 'Ana', isTutorApproved: true, tutorProfile: {}, _count: {},
       });
@@ -108,9 +109,9 @@ describe('admin-users.service', () => {
 
       const p = await service.getUserProfile('u1');
 
-      expect(p.stats.asTutor.earnedPending).toBeCloseTo(48500, 2); // 40000 stored + 85% of 10000
+      expect(p.stats.asTutor.earnedPending).toBeCloseTo(48000, 2); // 40000 stored + 80% of 10000
       expect(p.stats.asTutor.paidOut).toBeCloseTo(80000, 2);
-      expect(p.stats.asTutor.earned).toBeCloseTo(128500, 2);
+      expect(p.stats.asTutor.earned).toBeCloseTo(128000, 2);
     });
 
     it('builds a continuous 12-month activity axis and maps the current month', async () => {

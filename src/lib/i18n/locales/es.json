@@ -173,7 +173,8 @@
       "studentFallback": "Estudiante",
       "methodDefault": "transferencia",
       "sharedCoupon": "{rate} · cupón compartido",
-      "packageDiscount": "{rate} · descuento de paquete compartido con Calico"
+      "packageDiscount": "{rate} · descuento de paquete compartido con Calico",
+      "groupSession": "{rate} · tutoría grupal"
     },
     "loading": "Cargando estadísticas..."
   },
@@ -1886,7 +1887,7 @@
     },
     "group": {
       "title": "¿Van más personas?",
-      "hint": "Puedes tomar la tutoría con amigos. Cada persona extra suma {surcharge} por hora. Tú pagas el total y ellos aceptan la invitación gratis.",
+      "hint": "Puedes tomar la tutoría con amigos. Cada persona extra suma el {pct} del precio por hora ({surcharge} por hora en esta materia). Tú pagas el total y ellos aceptan la invitación gratis.",
       "onlyMe": "Solo yo",
       "people": "{count} personas",
       "fewer": "Quitar una persona",
@@ -1903,7 +1904,8 @@
         "INVITE_DUPLICATE": "Escribiste el mismo correo dos veces.",
         "INVITE_SELF": "No puedes invitarte a ti mismo ni al tutor.",
         "INVITE_TOO_MANY": "Hay más correos que cupos en el grupo."
-      }
+      },
+      "hintNoPrice": "Puedes tomar la tutoría con amigos. Cada persona extra suma el {pct} del precio por hora. Tú pagas el total y ellos aceptan la invitación gratis."
     }
   },
   "privacyPolicy": {
@@ -2070,7 +2072,7 @@
   },
   "termsOfUse": {
     "title": "Términos y Condiciones de Uso",
-    "lastUpdated": "Última actualización: Enero 12, 2026",
+    "lastUpdated": "Última actualización: Diciembre 22, 2026",
     "intro": "Por favor, lee detenidamente estos Términos y Condiciones antes de utilizar la plataforma Calico. Al acceder o usar nuestros servicios, aceptas quedar vinculado por estos términos. Si no estás de acuerdo con alguna parte de los mismos, no utilices la plataforma.",
     "nav": {
       "back": "← Volver al inicio"
@@ -2117,9 +2119,9 @@
       "title": "5. Política de Pagos",
       "body": "Los pagos por sesiones de tutoría se gestionan a través de la Plataforma. Al reservar una sesión:",
       "items": [
-        "El precio de cada sesión es calculado y establecido por Calico con base en la materia y la duración. El monto es definitivo, se muestra antes de confirmar la reserva y no puede ser modificado por el estudiante ni por el tutor.",
+        "El precio de cada sesión es calculado y establecido por Calico con base en la materia, la duración y, en las tutorías grupales, el número de personas. El monto es definitivo, se muestra antes de confirmar la reserva y no puede ser modificado por el estudiante ni por el tutor.",
         "El pago se procesa principalmente a través de la pasarela de pagos Wompi. De forma alterna, en ciertos casos, el estudiante puede cargar un comprobante de pago para su verificación.",
-        "Calico retiene una comisión del 15% sobre el valor de cada sesión, y el 85% restante corresponde al tutor. Pueden aplicar comisiones adicionales cobradas por la pasarela de pagos.",
+        "Calico retiene una comisión del 20% sobre el valor de cada sesión, y el 80% restante corresponde al tutor. En las tutorías grupales, el recargo por cada persona adicional se reparte por partes iguales entre Calico y el tutor. Pueden aplicar comisiones adicionales cobradas por la pasarela de pagos.",
         "El tutor recibe la parte que le corresponde una vez que la sesión es marcada como completada."
       ]
     },
@@ -3070,7 +3072,7 @@
     },
     "payouts": {
       "title": "Pagos a tutores",
-      "subtitle": "Lo que debemos transferir a cada tutor: tutorías que ya terminaron y que el estudiante ya pagó. Las ganancias de Calico = {rate} del bruto − comisión Wompi (2.65% + $700 + IVA por transacción), que solo aplica a los cobros por Wompi.",
+      "subtitle": "Lo que debemos transferir a cada tutor: tutorías que ya terminaron y que el estudiante ya pagó. Las ganancias de Calico = lo que queda de cada pago después de lo del tutor (hoy {rate} del bruto; 15% en los pagos de antes de 2027-1) − comisión Wompi (2.65% + $700 + IVA por transacción), que solo aplica a los cobros por Wompi.",
       "tabs": {
         "byTutor": "Por tutor",
         "flat": "Detalle por pago",
@@ -3356,7 +3358,7 @@
         "calicoNet": {
           "title": "Neto Calico",
           "what": "Lo que realmente le queda a Calico en esa materia, ya descontada la pasarela.",
-          "calc": "Cobrado − pago a tutores (85 % de la base) − comisión Wompi (2.65% + $700 + IVA por transacción). Un cupón asumido por Calico resta el descuento completo; uno compartido, solo el 15 %.",
+          "calc": "Cobrado − pago a tutores (lo guardado en cada pago: hoy el {tutorShare} de la base y la mitad del recargo grupal; los pagos de antes de 2027-1 quedan con su 85 %) − comisión Wompi (2.65% + $700 + IVA por transacción). Un cupón asumido por Calico resta el descuento completo; uno compartido, solo la parte de Calico ({rate} hoy).",
           "read": "Negativo (fila roja) = Calico pierde plata: sube el precio o no la promuevas. El $700 fijo de Wompi pesa mucho en precios bajos."
         },
         "margin": {
@@ -3380,7 +3382,7 @@
         "breakEven": {
           "title": "Precio mín. rentable",
           "what": "El precio más bajo al que Calico todavía no pierde en esa materia.",
-          "calc": "Precio donde 15% del bruto iguala la comisión Wompi (≈ $7.032 hoy).",
+          "calc": "Precio donde la comisión de Calico ({rate} del bruto) iguala la comisión Wompi (≈ {price} hoy).",
           "read": "Nunca cobres por debajo de esto. Idealmente fija el precio bien por encima para dejar margen tras la comisión."
         },
         "activeTutors": {
@@ -3535,7 +3537,7 @@
           "distinctStudents": "Estudiantes distintos",
           "distinctCourses": "Materias distintas",
           "spent": "Total gastado",
-          "earned": "Total ganado (85%)",
+          "earned": "Total ganado",
           "earnedPending": "Por transferir",
           "paidOut": "Ya transferido",
           "studentRating": "Calificación de tutores",
@@ -3669,8 +3671,8 @@
       "absorber": {
         "CALICO": "Calico",
         "SHARED": "Compartido con el tutor",
-        "CALICO_hint": "El tutor cobra su 85 % del precio de lista; el descuento completo sale de la comisión de Calico.",
-        "SHARED_hint": "El tutor acordó participar: recibe su 85 % sobre el monto ya descontado."
+        "CALICO_hint": "El tutor cobra su {share} del precio de lista; el descuento completo sale de la comisión de Calico.",
+        "SHARED_hint": "El tutor acordó participar: recibe su {share} sobre el monto ya descontado."
       },
       "validity": {
         "always": "Sin vencimiento",
@@ -4570,7 +4572,7 @@
           },
           "chargedWompi": "Total cobrado por Wompi",
           "chargedManual": "Total cobrado (pago por fuera)",
-          "tutor": "Al tutor ({pct})",
+          "tutor": "Al tutor",
           "tutorPayout": {
             "pending": "Transferencia pendiente",
             "paid": "Ya transferido"
@@ -4597,7 +4599,7 @@
           "tutorHint": "Solo aparecen tutores activos con esta materia aprobada.",
           "reasonLabel": "Motivo (opcional)",
           "reasonPlaceholder": "Ej.: el tutor tuvo un imprevisto",
-          "whatHappens": "Al confirmar: el pago (y su 85 %) pasa al nuevo tutor, Google Calendar le envía la invitación al nuevo tutor y la cancelación al anterior, y el nuevo tutor y el estudiante reciben el correo de tutoría confirmada.",
+          "whatHappens": "Al confirmar: el pago (y lo que le toca al tutor) pasa al nuevo tutor, Google Calendar le envía la invitación al nuevo tutor y la cancelación al anterior, y el nuevo tutor y el estudiante reciben el correo de tutoría confirmada.",
           "submit": "Confirmar reasignación",
           "submitting": "Reasignando…",
           "confirm": "¿Pasar esta tutoría de {from} a {to}? Se les avisará a ambos y al estudiante.",
@@ -5512,7 +5514,7 @@
       "label": "Tutorías grupales",
       "individualOnly": "Solo individuales",
       "upTo": "Hasta {count} personas",
-      "hint": "Un estudiante puede agendar con amigos y paga por todos. Cada persona extra suma {surcharge} por hora a la tutoría; a ti te llegan {share} de cada una."
+      "hint": "Un estudiante puede agendar con amigos y paga por todos. Cada persona extra suma el {surcharge} del precio por hora a la tutoría; a ti te llega la mitad ({share} del precio por hora por cada persona)."
     }
   },
   "invitation": {

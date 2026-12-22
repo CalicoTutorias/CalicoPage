@@ -25,9 +25,9 @@ export { PricingError, pricePerHour, sessionDurationHours, computeSessionAmount 
  * length. Never consults any client-supplied amount.
  *
  * `amount` is always the BASE price (price/hour × hours): it is what a coupon
- * discounts. A group booking adds `groupSurcharge` on top (10 000 COP per
- * extra person per hour — src/shared/sessions/group-session.js); `totalAmount`
- * is the list price of the whole booking.
+ * discounts. A group booking adds `groupSurcharge` on top (10 % of the price
+ * per hour per extra person per hour — src/shared/sessions/group-session.js);
+ * `totalAmount` is the list price of the whole booking.
  *
  * @param {{ courseId: string, startTimestamp: Date|string, endTimestamp: Date|string, groupSize?: number }} args
  * @returns {Promise<{ amount: number, pricePerHour: number, hours: number,
@@ -44,7 +44,7 @@ export async function resolveSessionAmount({ courseId, startTimestamp, endTimest
   const hours = sessionDurationHours(startTimestamp, endTimestamp);
   const amount = Math.round(perHour * hours);
   const size = normalizeGroupSize(groupSize);
-  const surcharge = groupSurcharge({ groupSize: size, hours });
+  const surcharge = groupSurcharge({ groupSize: size, hours, pricePerHour: perHour });
   return {
     amount,
     pricePerHour: perHour,

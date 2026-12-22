@@ -70,7 +70,7 @@ Guards return a `NextResponse` on failure → early-return when `result instance
 
 ## Non-obvious constraints (read before editing)
 
-- **Server-authoritative pricing** — the Wompi charge is computed server-side (course price/hour × duration) via `src/lib/payments/pricing.js`; any `amount` in the request body is ignored. The fee/commission split (Calico 15% / tutor 85%, Wompi fees) has a single source of truth in `src/shared/payments/fees.js` — never re-implement `× 0.15`/`× 0.85` inline.
+- **Server-authoritative pricing** — the Wompi charge is computed server-side (course price/hour × duration) via `src/lib/payments/pricing.js`; any `amount` in the request body is ignored. The fee/commission split (Calico 20% / tutor 80% since 2027-1, half of a group surcharge to each; Wompi fees) has a single source of truth in `src/shared/payments/fees.js` — never re-implement `× 0.20`/`× 0.80` inline. Each payment stores the tutor's share when it is created (`payments.tutor_payout_amount`): read it back with `tutorOwedFor`, so old payments keep their 85%.
 - **Identity from the JWT, never the body/URL** — take `auth.sub` after authenticating; trusting an ID from the request enables IDOR.
 - **Never expose** `passwordHash`, `verificationToken`, `resetToken`, `otpCode`, `studentRating` (private) in API responses — repositories sanitize these.
 - **Await `params`** in dynamic routes (Next 15+): `const { id } = await params;`.

@@ -269,7 +269,8 @@ describe('listCoupons', () => {
     ]);
     repo.usageStatsByCoupon.mockResolvedValue(new Map([
       ['a', { approvedCount: 2, activeHolds: 1, uniqueUsers: 2, discountTotal: 12000, discountCalico: 12000, chargedTotal: 108000, listTotal: 120000, tutorBaseTotal: 120000 }],
-      ['c', { approvedCount: 1, activeHolds: 0, uniqueUsers: 1, discountTotal: 6000, discountCalico: 0, chargedTotal: 54000, listTotal: 60000, tutorBaseTotal: 54000 }],
+      // One use from before 2027-1: its payment stored 85 % for the tutor.
+      ['c', { approvedCount: 1, activeHolds: 0, uniqueUsers: 1, discountTotal: 6000, discountCalico: 0, chargedTotal: 54000, listTotal: 60000, tutorBaseTotal: 54000, tutorCostShared: 5100 }],
     ]));
   });
 
@@ -282,13 +283,33 @@ describe('listCoupons', () => {
     expect(a.discountValue).toBe(10);
     expect(a.stats).toMatchObject({ approvedCount: 2, activeHolds: 1, discountTotal: 12000, discountCalico: 12000, discountShared: 0, calicoCost: 12000, tutorCost: 0 });
 
-    // SHARED: Calico eats 15 % of the discount, tutors 85 %.
+    // SHARED: tutors eat the share each payment stored (85 % on this old
+    // use), Calico the rest — the 2027-1 commission does not rewrite it.
     const c = items.find((x) => x.id === 'c');
     expect(c.stats).toMatchObject({ discountShared: 6000, calicoCost: 900, tutorCost: 5100 });
 
     const b = items.find((x) => x.id === 'b');
     expect(b.status).toBe('expired');
     expect(b.stats.approvedCount).toBe(0);
+  });
+
+  it('splits a SHARED coupon with the share of each payment: old uses 85 %, new ones 80 %', async () => {
+    repo.usageStatsByCoupon.mockResolvedValue(new Map([
+      // 2 uses of 6 000: 0.85 × 6 000 + 0.80 × 6 000 = 5 100 + 4 800
+      ['c', { approvedCount: 2, discountTotal: 12000, discountCalico: 0, tutorCostShared: 9900 }],
+    ]));
+    const { items } = await service.listCoupons({ now: NOW });
+    expect(items.find((x) => x.id === 'c').stats).toMatchObject({ discountShared: 12000, calicoCost: 2100, tutorCost: 9900 });
+  });
+
+  it('never lets the tutor cost leave [0, shared discount]', async () => {
+    repo.usageStatsByCoupon.mockResolvedValue(new Map([
+      ['a', { approvedCount: 1, discountTotal: 6000, discountCalico: 0, tutorCostShared: 99999 }],
+      ['c', { approvedCount: 1, discountTotal: 6000, discountCalico: 0, tutorCostShared: -5 }],
+    ]));
+    const { items } = await service.listCoupons({ now: NOW });
+    expect(items.find((x) => x.id === 'a').stats).toMatchObject({ calicoCost: 0, tutorCost: 6000 });
+    expect(items.find((x) => x.id === 'c').stats).toMatchObject({ calicoCost: 6000, tutorCost: 0 });
   });
 
   it('filters by computed status and by code fragment', async () => {

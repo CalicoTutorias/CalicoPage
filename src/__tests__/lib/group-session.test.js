@@ -6,7 +6,9 @@ import {
   GROUP_MAX_SIZE,
   buildGroupSnapshot,
   cleanInviteEmails,
+  GROUP_SURCHARGE_RATE,
   groupSurcharge,
+  groupSurchargePerHour,
   isAllowedGroupSize,
   maxGroupSizeOf,
   normalizeGroupSize,
@@ -15,22 +17,52 @@ import {
 } from '@/shared/sessions/group-session';
 import { applyCoupon, isFreePricing, noCouponPricing, withSurcharge } from '@/shared/payments/coupon-math';
 
+// Plan 2027-1, F4: 10 % of the price per hour per extra person per hour
+// (it was a flat 10 000 before; old payments keep what they stored).
 describe('groupSurcharge', () => {
   it('is 0 for an individual session', () => {
-    expect(groupSurcharge({ groupSize: 1, hours: 2 })).toBe(0);
+    expect(groupSurcharge({ groupSize: 1, hours: 2, pricePerHour: 45000 })).toBe(0);
   });
 
-  it('charges 10 000 per extra person per hour', () => {
-    expect(groupSurcharge({ groupSize: 2, hours: 1 })).toBe(10000);
-    expect(groupSurcharge({ groupSize: 3, hours: 1.5 })).toBe(30000);
-    expect(groupSurcharge({ groupSize: 6, hours: 2 })).toBe(100000);
+  it('charges 10 % of the price per hour per extra person per hour', () => {
+    expect(GROUP_SURCHARGE_RATE).toBe(0.1);
+    // 45 000/h, 3 people, 1 h → 2 × 4 500
+    expect(groupSurcharge({ groupSize: 3, hours: 1, pricePerHour: 45000 })).toBe(9000);
+    expect(groupSurcharge({ groupSize: 2, hours: 1, pricePerHour: 50000 })).toBe(5000);
+    expect(groupSurcharge({ groupSize: 3, hours: 1.5, pricePerHour: 45000 })).toBe(13500);
+    expect(groupSurcharge({ groupSize: 6, hours: 2, pricePerHour: '55000' })).toBe(55000);
+  });
+
+  it('rounds the per-hour figure first, so it matches what the student is shown', () => {
+    // 41 234/h → 4 123 per person per hour → 2 × 4 123 × 1.5 = 12 369
+    expect(groupSurchargePerHour(41234)).toBe(4123);
+    expect(groupSurcharge({ groupSize: 3, hours: 1.5, pricePerHour: 41234 })).toBe(12369);
   });
 
   it('reads garbage as an individual session', () => {
-    expect(groupSurcharge({ groupSize: 'abc', hours: 1 })).toBe(0);
-    expect(groupSurcharge({ groupSize: 2.5, hours: 1 })).toBe(0);
-    expect(groupSurcharge({ groupSize: 3, hours: 0 })).toBe(0);
+    expect(groupSurcharge({ groupSize: 'abc', hours: 1, pricePerHour: 45000 })).toBe(0);
+    expect(groupSurcharge({ groupSize: 2.5, hours: 1, pricePerHour: 45000 })).toBe(0);
+    expect(groupSurcharge({ groupSize: 3, hours: 0, pricePerHour: 45000 })).toBe(0);
     expect(normalizeGroupSize(-4)).toBe(1);
+  });
+
+  it('never prices a group as free when the price per hour is missing', () => {
+    expect(() => groupSurcharge({ groupSize: 3, hours: 1 })).toThrow(TypeError);
+    expect(() => groupSurcharge({ groupSize: 3, hours: 1, pricePerHour: 0 })).toThrow(TypeError);
+    expect(groupSurcharge({ groupSize: 1, hours: 1 })).toBe(0); // individual: no price needed
+  });
+});
+
+describe('groupSurchargePerHour', () => {
+  it('is 10 % of the price per hour, rounded to the peso', () => {
+    expect(groupSurchargePerHour(45000)).toBe(4500);
+    expect(groupSurchargePerHour('60000.00')).toBe(6000);
+  });
+
+  it('is null while the price is unknown', () => {
+    expect(groupSurchargePerHour(null)).toBeNull();
+    expect(groupSurchargePerHour(0)).toBeNull();
+    expect(groupSurchargePerHour('abc')).toBeNull();
   });
 });
 

@@ -44,7 +44,7 @@ describe('packagePricing', () => {
   it('3–5 h: 10 % off, all of it from the tutor', () => {
     const p = packagePricing({ originalAmount: LIST, ...tierForHours(4) });
     expect(p).toMatchObject({ finalAmount: 99_000, discountAmount: 11_000, tutorPayoutBase: 99_000 });
-    expect(tutorPayout(p.tutorPayoutBase)).toBeCloseTo(84_150);
+    expect(tutorPayout(p.tutorPayoutBase)).toBeCloseTo(79_200); // 80 % since 2027-1
   });
 
   it('6–10 h: 15 % off, 7.5 % tutor and 7.5 % Calico, then the commission', () => {
@@ -53,8 +53,8 @@ describe('packagePricing', () => {
       finalAmount: 93_500, discountAmount: 16_500, tutorPayoutBase: 101_750, tutorDiscount: 8_250, calicoDiscount: 8_250,
     });
     const b = paymentBreakdown({ ...p, amount: p.finalAmount, viaWompi: false });
-    expect(b.tutorOwed).toBeCloseTo(86_487.5);
-    expect(b.calicoNet).toBeCloseTo(7_012.5);
+    expect(b.tutorOwed).toBeCloseTo(81_400); // 80 % of 101 750
+    expect(b.calicoNet).toBeCloseTo(12_100); // 93 500 − 81 400, no Wompi
     expect(b.discountAbsorber).toBe('MIXED');
   });
 
@@ -62,7 +62,7 @@ describe('packagePricing', () => {
     const p = packagePricing({ originalAmount: LIST, ...tierForHours(12) });
     expect(p).toMatchObject({ finalAmount: 88_000, tutorPayoutBase: 99_000 });
     const agg = aggregateFinancials([{ ...p, amount: p.finalAmount, viaWompi: false }]);
-    expect(agg.calicoNet).toBeCloseTo(3_850);
+    expect(agg.calicoNet).toBeCloseTo(8_800); // 88 000 − 80 % of 99 000
     expect(agg.discountCalico).toBeCloseTo(11_000);
   });
 

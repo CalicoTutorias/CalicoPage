@@ -12,6 +12,7 @@
 
 import prisma from '../prisma';
 import { COUPON_HOLD_MINUTES } from '@/shared/payments/coupon-math';
+import { GROUP_SURCHARGE_TUTOR_SHARE, TUTOR_SHARE_RATE } from '@/shared/payments/fees';
 
 const COUPON_SELECT = {
   id: true,
@@ -147,22 +148,36 @@ export async function lockCoupon(couponId, client = prisma) {
  * Per-coupon totals for the admin list, keyed by coupon id.
  * `discount_calico` = Σ (tutor_payout_base − final_amount): the part of the
  * discount Calico absorbed by keeping the tutor whole.
+ * `tutor_cost_shared` = what tutors gave up of the shared part: each payment's
+ * shared discount × the share the tutor had on that payment's base (stored
+ * tutor amount without its half of the group surcharge, over the base without
+ * the surcharge), so a commission change does not rewrite old coupons. A use
+ * without its payment counts at today's rate. Group payments from before
+ * 2027-1 split the surcharge 85/15; none of them carries a coupon.
  */
 export async function usageStatsByCoupon() {
   const rows = await prisma.$queryRaw`
     SELECT
-      coupon_id,
-      COUNT(*) FILTER (WHERE status = 'APPROVED')::int                               AS approved_count,
-      COUNT(*) FILTER (WHERE status = 'RESERVED'
-        AND reserved_at > NOW() - (${COUPON_HOLD_MINUTES}::int * INTERVAL '1 minute'))::int AS active_holds,
-      COUNT(DISTINCT user_id) FILTER (WHERE status = 'APPROVED')::int                AS unique_users,
-      COALESCE(SUM(discount_amount)                    FILTER (WHERE status = 'APPROVED'), 0)::float8 AS discount_total,
-      COALESCE(SUM(tutor_payout_base - final_amount)   FILTER (WHERE status = 'APPROVED'), 0)::float8 AS discount_calico,
-      COALESCE(SUM(final_amount)                       FILTER (WHERE status = 'APPROVED'), 0)::float8 AS charged_total,
-      COALESCE(SUM(original_amount)                    FILTER (WHERE status = 'APPROVED'), 0)::float8 AS list_total,
-      COALESCE(SUM(tutor_payout_base)                  FILTER (WHERE status = 'APPROVED'), 0)::float8 AS tutor_base_total
-    FROM coupon_redemptions
-    GROUP BY coupon_id;
+      cr.coupon_id,
+      COUNT(*) FILTER (WHERE cr.status = 'APPROVED')::int                                  AS approved_count,
+      COUNT(*) FILTER (WHERE cr.status = 'RESERVED'
+        AND cr.reserved_at > NOW() - (${COUPON_HOLD_MINUTES}::int * INTERVAL '1 minute'))::int AS active_holds,
+      COUNT(DISTINCT cr.user_id) FILTER (WHERE cr.status = 'APPROVED')::int                AS unique_users,
+      COALESCE(SUM(cr.discount_amount)                    FILTER (WHERE cr.status = 'APPROVED'), 0)::float8 AS discount_total,
+      COALESCE(SUM(cr.tutor_payout_base - cr.final_amount) FILTER (WHERE cr.status = 'APPROVED'), 0)::float8 AS discount_calico,
+      COALESCE(SUM(cr.final_amount)                       FILTER (WHERE cr.status = 'APPROVED'), 0)::float8 AS charged_total,
+      COALESCE(SUM(cr.original_amount)                    FILTER (WHERE cr.status = 'APPROVED'), 0)::float8 AS list_total,
+      COALESCE(SUM(cr.tutor_payout_base)                  FILTER (WHERE cr.status = 'APPROVED'), 0)::float8 AS tutor_base_total,
+      COALESCE(SUM(
+        (cr.discount_amount - (cr.tutor_payout_base - cr.final_amount))
+        * COALESCE(
+            (p.tutor_payout_amount - p.group_surcharge * ${GROUP_SURCHARGE_TUTOR_SHARE}::numeric)
+              / NULLIF(p.tutor_payout_base - p.group_surcharge, 0),
+            ${TUTOR_SHARE_RATE}::numeric)
+      ) FILTER (WHERE cr.status = 'APPROVED'), 0)::float8 AS tutor_cost_shared
+    FROM coupon_redemptions cr
+    LEFT JOIN payments p ON p.id = cr.payment_id
+    GROUP BY cr.coupon_id;
   `;
   const map = new Map();
   for (const r of rows) {
@@ -175,6 +190,7 @@ export async function usageStatsByCoupon() {
       chargedTotal:   toNumber(r.charged_total),
       listTotal:      toNumber(r.list_total),
       tutorBaseTotal: toNumber(r.tutor_base_total),
+      tutorCostShared: toNumber(r.tutor_cost_shared),
     });
   }
   return map;

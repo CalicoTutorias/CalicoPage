@@ -104,7 +104,7 @@ describe('resolveSessionAmount', () => {
     });
   });
 
-  it('adds 10 000 per extra person per hour on top of the base price', async () => {
+  it('adds 10 % of the price per hour per extra person per hour on top of the base price', async () => {
     findCourseById.mockResolvedValue({ id: 'c1', basePrice: 40000 });
 
     const result = await resolveSessionAmount({
@@ -114,8 +114,8 @@ describe('resolveSessionAmount', () => {
       groupSize: 3,
     });
 
-    // base 40 000 × 1.5 h = 60 000 · surcharge 2 people × 10 000 × 1.5 h = 30 000
-    expect(result).toMatchObject({ amount: 60000, groupSize: 3, groupSurcharge: 30000, totalAmount: 90000 });
+    // base 40 000 × 1.5 h = 60 000 · surcharge 2 people × 4 000 × 1.5 h = 12 000
+    expect(result).toMatchObject({ amount: 60000, groupSize: 3, groupSurcharge: 12000, totalAmount: 72000 });
   });
 
   it('throws MISSING_COURSE when no courseId is given', async () => {

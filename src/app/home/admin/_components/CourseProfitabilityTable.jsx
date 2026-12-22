@@ -4,6 +4,7 @@ import { AlertTriangle } from 'lucide-react';
 import { useI18n } from '../../../../lib/i18n';
 import MetricInfo from './MetricInfo';
 import { useMoney } from './metrics/MoneyPrivacy';
+import { CALICO_COMMISSION_PCT, TUTOR_SHARE_PCT, breakEvenPrice } from '@/shared/payments/fees';
 
 /**
  * Per-course profitability table. Rows where Calico's net is ≤ 0 at the
@@ -18,8 +19,11 @@ import { useMoney } from './metrics/MoneyPrivacy';
  *  - days: range label
  */
 export default function CourseProfitabilityTable({ items = [], loading = false, days = 90 }) {
-  const { t } = useI18n();
+  const { t, formatCurrency } = useI18n();
   const { money } = useMoney();
+  // The tooltips quote today's rule (fees.js); stored payments keep theirs.
+  const rateVars = { rate: CALICO_COMMISSION_PCT, tutorShare: TUTOR_SHARE_PCT };
+  const breakEvenVars = { rate: CALICO_COMMISSION_PCT, price: formatCurrency(Math.round(breakEvenPrice()), 'COP') };
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-4">
@@ -56,7 +60,7 @@ export default function CourseProfitabilityTable({ items = [], loading = false, 
                 </th>
                 <th className="px-3 py-2 font-semibold">
                   <span className="flex items-center justify-end gap-1">
-                    {t('admin.growth.profitability.table.calicoNet')}<MetricInfo baseKey="admin.growth.info.calicoNet" />
+                    {t('admin.growth.profitability.table.calicoNet')}<MetricInfo baseKey="admin.growth.info.calicoNet" vars={rateVars} />
                   </span>
                 </th>
                 <th className="px-3 py-2 font-semibold">
@@ -76,7 +80,7 @@ export default function CourseProfitabilityTable({ items = [], loading = false, 
                 </th>
                 <th className="px-3 py-2 font-semibold">
                   <span className="flex items-center justify-end gap-1">
-                    {t('admin.growth.profitability.table.breakEven')}<MetricInfo baseKey="admin.growth.info.breakEven" />
+                    {t('admin.growth.profitability.table.breakEven')}<MetricInfo baseKey="admin.growth.info.breakEven" vars={breakEvenVars} />
                   </span>
                 </th>
               </tr>

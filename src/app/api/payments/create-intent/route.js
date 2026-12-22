@@ -21,8 +21,9 @@
  *     `{ free: true, session }` instead of a widget payload.
  *
  *   groupSize: number (optional, 1–6, default 1) — people in the session,
- *     counting the student who books. Each extra person adds 10 000 COP per
- *     hour (group-session.js); the tutor's cap is enforced before charging.
+ *     counting the student who books. Each extra person adds 10 % of the price
+ *     per hour, per hour (group-session.js); the tutor's cap is enforced before
+ *     charging.
  *   inviteEmails: string[] (optional) — guests to invite once the booking is
  *     paid, at most groupSize − 1. They can also be added later from the session.
  *

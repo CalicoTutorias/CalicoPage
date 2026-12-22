@@ -19,7 +19,8 @@ const OMIT_PROOF = { proofS3Key: true, proofUploadedAt: true };
  * Build the row for a payment. The money breakdown (see the Payment model)
  * defaults to the no-coupon case: originalAmount = tutorPayoutBase = amount,
  * discountAmount = 0. Callers that applied a coupon pass all four fields.
- * The tutor's share is fixed here, once, from the base (fees.js).
+ * The tutor's share is fixed here, once, from the base and the group
+ * surcharge (fees.js tutorPayoutAmount).
  */
 function buildPaymentData({
   sessionId,
@@ -36,6 +37,7 @@ function buildPaymentData({
   wompiId = null,
 }) {
   const base = tutorPayoutBase ?? amount;
+  const surcharge = groupSurcharge ?? 0;
   return {
     sessionId,
     studentId,
@@ -44,8 +46,8 @@ function buildPaymentData({
     originalAmount:    originalAmount  ?? amount,
     discountAmount:    discountAmount  ?? 0,
     tutorPayoutBase:   base,
-    tutorPayoutAmount: tutorPayoutAmount(base),
-    groupSurcharge:    groupSurcharge  ?? 0,
+    tutorPayoutAmount: tutorPayoutAmount(base, { groupSurcharge: surcharge }),
+    groupSurcharge:    surcharge,
     couponId,
     packageId,
     status,
@@ -316,8 +318,9 @@ export async function moveTutorPaymentToEarning(tutorId, amount) {
  *   amount = tutorPayoutBase = originalAmount, discountAmount 0, couponId
  *   null, wompiId linked; the coupon redemption is RELEASED and detached so
  *   the coupon no longer counts as a discount Calico absorbed. The base can
- *   change (a shared 100 % coupon left it at 0), so the tutor's share is
- *   fixed again from the list price.
+ *   change (a shared 100 % coupon left it at 0): then the tutor's share is
+ *   fixed again from the list price with today's rule; otherwise it keeps the
+ *   share stored when the payment was created.
  * The caller has already verified the transaction with Wompi.
  *
  * @returns {Promise<{ payment: object, releasedRedemptions: number }>}
@@ -331,13 +334,16 @@ export async function recordExternalCharge({ paymentId, wompiId }) {
       throw err;
     }
     const listPrice = current.originalAmount;
+    const baseChanged = Number(current.tutorPayoutBase) !== Number(listPrice);
     const payment = await tx.payment.update({
       where: { id: paymentId },
       data: {
         amount: listPrice,
         discountAmount: 0,
         tutorPayoutBase: listPrice,
-        tutorPayoutAmount: tutorPayoutAmount(listPrice),
+        tutorPayoutAmount: baseChanged
+          ? tutorPayoutAmount(listPrice, { groupSurcharge: current.groupSurcharge })
+          : current.tutorPayoutAmount,
         couponId: null,
         wompiId,
       },

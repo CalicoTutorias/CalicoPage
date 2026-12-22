@@ -400,8 +400,8 @@ describe('TutorMaterias Component', () => {
     expect(within(row).getByText('TRIG101')).toBeInTheDocument();
     expect(within(row).getAllByText(/Matemáticas/).length).toBeGreaterThan(0);
     expect(within(row).getAllByText('$50.000').length).toBeGreaterThan(0);
-    // 85 % of 50.000 COP.
-    expect(within(row).getByText('$42.500')).toBeInTheDocument();
+    // Today's 80 % of 50.000 COP (fees.js).
+    expect(within(row).getByText('$40.000')).toBeInTheDocument();
     // Tutor counts never reach the tutor view.
     expect(within(row).queryByText('3')).toBeNull();
     expect(within(row).queryByText('2')).toBeNull();
