@@ -1,7 +1,8 @@
 import { createHash } from 'crypto';
 import { NextResponse } from 'next/server';
 import { authenticateRequest, authenticateAdminSession } from './middleware';
-import { rateLimit } from './rateLimit';
+import { rateLimit, getClientIp } from './rateLimit';
+import { INTEGRATION_KEY_PREFIX } from '@/shared/integrations/scopes';
 import prisma from '../prisma';
 
 /**
@@ -191,6 +192,55 @@ export async function requireContentCreator(request) {
 
   const { id, email, name, role } = row.user;
   return { sub: id, email, name, role, tokenId: row.id };
+}
+
+/** SHA-256 of an integration key: the only thing stored in `integration_keys`. */
+export function hashIntegrationKey(key) {
+  return createHash('sha256').update(key).digest('hex');
+}
+
+/**
+ * Authenticate another application by its integration key
+ * (`Authorization: Bearer cik_…`, created in the admin panel).
+ *
+ * Only /api/integrations/* uses this, through `integrationRoute`, which also
+ * checks the key's scope. The key opens nothing else: every other guard reads
+ * it as an invalid session. It is looked up on every call, so revoking it takes
+ * effect on the next request.
+ *
+ * @param {Request} request
+ * @returns {Promise<{ keyId: string, name: string, scopes: string[] } | NextResponse>}
+ */
+export async function requireIntegrationKey(request) {
+  const header = request.headers.get('authorization') || '';
+  const key = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (!key.startsWith(INTEGRATION_KEY_PREFIX)) {
+    return NextResponse.json({ success: false, error: 'KEY_REQUIRED' }, { status: 401 });
+  }
+
+  // Per IP and before the lookup, so guessing keys cannot flood the database.
+  const flooded = rateLimit(`integration-ip:${getClientIp(request)}`, { max: 120, windowMs: 60_000 });
+  if (flooded) return flooded;
+
+  const row = await prisma.integrationKey.findUnique({
+    where: { keyHash: hashIntegrationKey(key) },
+    select: { id: true, name: true, scopes: true, revokedAt: true, lastUsedAt: true },
+  });
+  if (!row || row.revokedAt) {
+    return NextResponse.json({ success: false, error: 'INVALID_KEY' }, { status: 401 });
+  }
+
+  const limited = rateLimit(`integration:${row.id}`, { max: 60, windowMs: 60_000 });
+  if (limited) return limited;
+
+  if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > TOKEN_TOUCH_MS) {
+    // Best effort: a failed touch must never block the request.
+    prisma.integrationKey
+      .update({ where: { id: row.id }, data: { lastUsedAt: new Date() } })
+      .catch((err) => console.warn('[requireIntegrationKey] lastUsedAt:', err.message));
+  }
+
+  return { keyId: row.id, name: row.name, scopes: row.scopes };
 }
 
 /**

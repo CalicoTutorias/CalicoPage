@@ -283,8 +283,11 @@ describe('invitations', () => {
     const tx = wompiCharges(res.body.intent);
 
     const [hook, confirm] = await Promise.all([api.webhook(wompiEvent(tx)), api.confirm(world.organizer, tx)]);
-    expect(hook.status).toBe(200);
+    // Whoever loses the race is told to retry: the webhook with a 503 (Wompi
+    // re-sends the event, as here), confirm-payment with a 202.
+    expect([200, 503]).toContain(hook.status);
     expect([200, 202]).toContain(confirm.status);
+    if (hook.status === 503) expect((await api.webhook(wompiEvent(tx))).status).toBe(200);
     await flushBackgroundWork();
 
     const session = await prisma.session.findFirst({ where: { tutorId: world.tutor.id } });

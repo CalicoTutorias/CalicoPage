@@ -6,7 +6,7 @@
  */
 import prisma from '@/lib/prisma';
 import {
-  sessionHistory, sessionsByWeek, sessionsThisWeek, topCourses, topTutors,
+  operationsSessions, sessionsByWeek, sessionsThisWeek, topCourses, topTutors,
 } from '@/lib/repositories/admin-metrics.repository';
 import { createCourse, createUser } from './helpers/factory';
 
@@ -84,7 +84,7 @@ describe('sessions the dashboard counts as held', () => {
   });
 });
 
-describe('sessionHistory', () => {
+describe('operationsSessions', () => {
   it('says how many materials each session has', async () => {
     const tutor = await createUser({ isTutorApproved: true });
     const course = await createCourse();
@@ -93,7 +93,7 @@ describe('sessionHistory', () => {
       data: { sessionId: session.id, s3Key: `session-materials/${session.id}/a.pdf`, fileName: 'a.pdf', mimeType: 'application/pdf', fileSize: 10 },
     });
 
-    const { rows } = await sessionHistory({ limit: 1, offset: 0 });
+    const { rows } = await operationsSessions({ limit: 1, offset: 0 });
 
     expect(rows[0].id).toBe(session.id);
     expect(rows[0].materialsCount).toBe(1);

@@ -355,6 +355,7 @@ Effective access levels in this codebase:
 | `requireTutor(request)` | Authenticated AND `isTutorApproved === true` AND `isActive === true`, both re-checked against the DB on every call | Bearer JWT |
 | `requireAdminUser(request)` | Human admin — reads `role` **fresh from DB** on every request (never from the JWT) + `isActive` check + 30 req/min rate limit. **Use this for any human-admin action.** | Bearer JWT |
 | `requireAdminSecret(request)` | Service-to-service / cron jobs only — no user identity, so it carries no audit trail. Never use for a human-triggered action. | `x-admin-secret` header |
+| `requireIntegrationKey(request)` | Another application reading `/api/integrations/v1`, always through `integrationRoute`, which checks the scope and logs the request. Read-only; never use it on any other route. | `Bearer cik_…` key |
 | `requireAdmin` | **@deprecated** alias of `requireAdminSecret` | `x-admin-secret` header |
 | `isAdmin(userId)` | Plain boolean check, for routes that are owner-scoped but should *also* allow an admin through (does not short-circuit with a `NextResponse`) | DB read |
 
