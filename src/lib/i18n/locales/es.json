@@ -2440,6 +2440,59 @@
           "errorCovered": "Esta materia ya tiene un tutor visible. Actualizamos el tablero.",
           "errorRateLimit": "Demasiadas acciones seguidas. Espera un minuto e intenta de nuevo."
         }
+      },
+      "followUp": {
+        "title": "Seguimiento de tutores",
+        "subtitle": "Rechazos y cancelaciones de cada tutor en el periodo. La regla del equipo: con {rejected} rechazos, o {cancelled} entre cancelaciones e inasistencias, se habla con el tutor. Nada aquí es automático.",
+        "periodLabel": "Periodo",
+        "periods": {
+          "current": "Este semestre ({label})",
+          "previous": "Semestre anterior ({label})",
+          "all": "Todo"
+        },
+        "refresh": "Actualizar",
+        "error": "No se pudo cargar el seguimiento de tutores.",
+        "empty": "Ningún tutor tiene rechazos ni cancelaciones en este periodo.",
+        "summary_one": "{count} tutor con rechazos o cancelaciones.",
+        "summary_other": "{count} tutores con rechazos o cancelaciones.",
+        "flagged_one": "{count} llegó a la regla.",
+        "flagged_other": "{count} llegaron a la regla.",
+        "flaggedNone": "Ninguno llegó a la regla.",
+        "clean_one": "{count} tutor más sin rechazos ni cancelaciones en este periodo.",
+        "clean_other": "{count} tutores más sin rechazos ni cancelaciones en este periodo.",
+        "columns": {
+          "tutor": "Tutor",
+          "held": "Dictadas",
+          "rejected": "Rechazadas",
+          "cancelled": "Canceladas",
+          "noShows": "Inasistencias",
+          "status": "Estado",
+          "detail": "Detalle"
+        },
+        "suspended": "Suspendido",
+        "noShowsPending": "Las inasistencias aún no se registran",
+        "noShowsNote": "Cuentan las tutorías que el tutor rechazó y las que canceló él mismo o un admin a su pedido (Tutorías → Cancelar → «El tutor»). Lo que cancela Calico por su cuenta no cuenta. Las inasistencias se sumarán cuando la página las registre.",
+        "status": {
+          "talk": "Hablar con el tutor",
+          "belowLimit": "Por debajo de la regla"
+        },
+        "reasons": {
+          "rejected": "Rechazos: {count} de {limit}",
+          "cancelledOrNoShow": "Cancelaciones e inasistencias: {count} de {limit}"
+        },
+        "detail": {
+          "show": "Ver detalle",
+          "hide": "Ocultar",
+          "none": "No hay tutorías para mostrar."
+        },
+        "incident": {
+          "rejected": "Rechazada",
+          "cancelled": "La canceló el tutor",
+          "viaCalico": "La canceló Calico a pedido del tutor",
+          "session": "tutoría del {date}",
+          "reason": "Motivo: {reason}",
+          "noReason": "Sin motivo registrado"
+        }
       }
     },
     "tutorDetail": {
@@ -3517,7 +3570,8 @@
         "directory": "Directorio",
         "tutors": "Tutores",
         "requests": "Solicitudes",
-        "recruitment": "Reclutamiento"
+        "recruitment": "Reclutamiento",
+        "followup": "Seguimiento"
       },
       "requests": {
         "applicationsTitle": "Postulaciones de tutor",
@@ -4632,7 +4686,17 @@
             "SESSION_CHANGED": "La tutoría cambió mientras tanto. Recarga y vuelve a intentar.",
             "INVALID_REASON": "Escribe un motivo de al menos 5 caracteres.",
             "RATE_LIMITED": "Demasiadas acciones seguidas. Espera un minuto e inténtalo de nuevo.",
-            "generic": "No se pudo cancelar la tutoría."
+            "generic": "No se pudo cancelar la tutoría.",
+            "INVALID_REQUESTER": "Elige quién pidió cancelar."
+          },
+          "requestedBy": {
+            "label": "¿Quién pidió cancelar?",
+            "calico": "Calico",
+            "tutor": "El tutor ({tutor})",
+            "hint": {
+              "calico": "Calico decidió cancelarla: no cuenta en el seguimiento de nadie.",
+              "tutor": "El tutor pidió cancelarla: cuenta en Personas → Seguimiento y el estudiante ve que la canceló el tutor."
+            }
           }
         }
       }

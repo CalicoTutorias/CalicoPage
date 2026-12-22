@@ -40,6 +40,16 @@ class AdminServiceClass {
   }
 
   /**
+   * Personas → Seguimiento (plan F9.1): rechazos y cancelaciones de cada tutor
+   * en el periodo ('current' | 'previous' | 'all').
+   */
+  async getTutorFollowUp(period) {
+    const qs = period ? `?period=${encodeURIComponent(period)}` : '';
+    const { ok, status, data } = await authFetch(`${BASE}/tutors/follow-up${qs}`);
+    return { ok, status, ...(data || {}) };
+  }
+
+  /**
    * Aviso "pide esta materia" a los tutores de la carrera (plan F9.2).
    * Devuelve { course, waiting, sent, failed, skipped }.
    */
@@ -279,10 +289,10 @@ class AdminServiceClass {
   }
 
   /** Cancel the session on behalf of Calico (deletes the Meet, tells tutor and students). */
-  async cancelSession(sessionId, { reason }) {
+  async cancelSession(sessionId, { reason, requestedBy }) {
     const { ok, status, data } = await authFetch(`${BASE}/sessions/${encodeURIComponent(sessionId)}/cancel`, {
       method: 'POST',
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify(requestedBy ? { reason, requestedBy } : { reason }),
     });
     return { ok, status, ...(data || {}) };
   }

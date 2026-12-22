@@ -2440,6 +2440,59 @@
           "errorCovered": "This course already has a visible tutor. The board was refreshed.",
           "errorRateLimit": "Too many actions in a row. Wait a minute and try again."
         }
+      },
+      "followUp": {
+        "title": "Tutor follow-up",
+        "subtitle": "Each tutor's rejections and cancellations in the period. The team's rule: at {rejected} rejections, or {cancelled} between cancellations and no-shows, someone talks with the tutor. Nothing here is automatic.",
+        "periodLabel": "Period",
+        "periods": {
+          "current": "This semester ({label})",
+          "previous": "Previous semester ({label})",
+          "all": "All time"
+        },
+        "refresh": "Refresh",
+        "error": "Could not load the tutor follow-up.",
+        "empty": "No tutor has rejections or cancellations in this period.",
+        "summary_one": "{count} tutor with rejections or cancellations.",
+        "summary_other": "{count} tutors with rejections or cancellations.",
+        "flagged_one": "{count} reached the rule.",
+        "flagged_other": "{count} reached the rule.",
+        "flaggedNone": "None reached the rule.",
+        "clean_one": "{count} more tutor with no rejections or cancellations in this period.",
+        "clean_other": "{count} more tutors with no rejections or cancellations in this period.",
+        "columns": {
+          "tutor": "Tutor",
+          "held": "Given",
+          "rejected": "Rejected",
+          "cancelled": "Canceled",
+          "noShows": "No-shows",
+          "status": "Status",
+          "detail": "Detail"
+        },
+        "suspended": "Suspended",
+        "noShowsPending": "No-shows are not recorded yet",
+        "noShowsNote": "Counts the sessions the tutor rejected and the ones canceled by the tutor or by an admin at their request (Sessions → Cancel → \"The tutor\"). What Calico cancels on its own does not count. No-shows will be added once the site records them.",
+        "status": {
+          "talk": "Talk with the tutor",
+          "belowLimit": "Below the rule"
+        },
+        "reasons": {
+          "rejected": "Rejections: {count} of {limit}",
+          "cancelledOrNoShow": "Cancellations and no-shows: {count} of {limit}"
+        },
+        "detail": {
+          "show": "Show detail",
+          "hide": "Hide",
+          "none": "No sessions to show."
+        },
+        "incident": {
+          "rejected": "Rejected",
+          "cancelled": "Canceled by the tutor",
+          "viaCalico": "Canceled by Calico at the tutor's request",
+          "session": "session on {date}",
+          "reason": "Reason: {reason}",
+          "noReason": "No reason recorded"
+        }
       }
     },
     "tutorDetail": {
@@ -3517,7 +3570,8 @@
         "directory": "Directory",
         "tutors": "Tutors",
         "requests": "Requests",
-        "recruitment": "Recruitment"
+        "recruitment": "Recruitment",
+        "followup": "Follow-up"
       },
       "requests": {
         "applicationsTitle": "Tutor applications",
@@ -4632,7 +4686,17 @@
             "SESSION_CHANGED": "The session changed in the meantime. Reload and try again.",
             "INVALID_REASON": "Write a reason of at least 5 characters.",
             "RATE_LIMITED": "Too many actions in a row. Wait a minute and try again.",
-            "generic": "The session could not be canceled."
+            "generic": "The session could not be canceled.",
+            "INVALID_REQUESTER": "Choose who asked to cancel."
+          },
+          "requestedBy": {
+            "label": "Who asked to cancel?",
+            "calico": "Calico",
+            "tutor": "The tutor ({tutor})",
+            "hint": {
+              "calico": "Calico decided to cancel it: it counts in nobody's follow-up.",
+              "tutor": "The tutor asked to cancel it: it counts in People → Follow-up and the student sees the tutor canceled it."
+            }
           }
         }
       }

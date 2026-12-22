@@ -25,6 +25,7 @@ const STATUS_BY_CODE = {
   SAME_TIME: 400,
   MEET_NOT_SHAREABLE: 400,
   MEET_NOT_ADJACENT: 400,
+  INVALID_REQUESTER: 422,
 };
 
 export const uuidSchema = z.string().uuid();

@@ -8,19 +8,22 @@ import UsersDirectory from './_components/UsersDirectory';
 import TutorsList from './_components/TutorsList';
 import CourseRequestsPanel from './_components/CourseRequestsPanel';
 import RecruitmentPanel from './_components/RecruitmentPanel';
+import TutorFollowUpPanel from './_components/TutorFollowUpPanel';
 import { INK, MUTED } from '../eventos/_components/ui';
 
-const PEOPLE_TABS = ['directory', 'tutors', 'requests', 'recruitment'];
+const PEOPLE_TABS = ['directory', 'tutors', 'requests', 'recruitment', 'followup'];
 const TUTOR_STATUSES = ['active', 'suspended'];
 
 /**
- * /home/admin/users — Personas (antes Usuarios y Tutores), en cuatro
+ * /home/admin/users — Personas (antes Usuarios y Tutores), en cinco
  * sub-pestañas:
  *   - directory:   todas las cuentas; cada una abre su ficha
  *   - tutors:      tutores activos o suspendidos, con su disponibilidad
  *   - requests:    lo que espera decisión: postulaciones de tutor y materias
  *                  que un tutor ya aprobado pide dictar
  *   - recruitment: materias con estudiantes esperando tutor («Avísame»)
+ *   - followup:    rechazos y cancelaciones de cada tutor en el semestre,
+ *                  para hablar con él (plan F9.1; solo lectura)
  * Las rutas viejas /home/admin/tutors redirigen aquí (next.config.mjs).
  */
 function AdminPeopleView() {
@@ -78,6 +81,8 @@ function AdminPeopleView() {
       )}
 
       {tab === 'recruitment' && <RecruitmentPanel />}
+
+      {tab === 'followup' && <TutorFollowUpPanel />}
     </div>
   );
 }

@@ -12,7 +12,7 @@
  * let the table update the row in place.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { CalendarClock, CalendarX2, ExternalLink, FileText, Loader2, UserRoundCog } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SessionMaterials from '@/app/components/SessionMaterials/SessionMaterials';
@@ -20,6 +20,7 @@ import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import { TUTOR_SHARE_PCT } from '@/shared/payments/fees';
 import { GROUP_SURCHARGE_PER_HOUR_COP } from '@/shared/sessions/group-session';
+import { ADMIN_CANCEL_REQUESTERS, DEFAULT_ADMIN_CANCEL_REQUESTER } from '@/shared/sessions/admin-cancel';
 import { bogotaLocalToUtc, utcToBogotaLocalInput } from '@/shared/utils/event-format';
 import { CARD, CHIP, ERROR_BOX, HINT, INFO_BOX, INK, INPUT, LABEL, MUTED, SUCCESS_BOX, TONE } from '../../eventos/_components/ui';
 
@@ -31,7 +32,7 @@ const REASSIGN_ERRORS = new Set([
   'TUTOR_ALREADY_PAID', 'PACKAGE_SESSION', 'SESSION_HAS_REVIEWS', 'SESSION_CONFLICT', 'SESSION_CHANGED',
 ]);
 
-const CANCEL_ERRORS = new Set(['SESSION_NOT_CANCELABLE', 'TUTOR_ALREADY_PAID', 'SESSION_CHANGED', 'INVALID_REASON']);
+const CANCEL_ERRORS = new Set(['SESSION_NOT_CANCELABLE', 'TUTOR_ALREADY_PAID', 'SESSION_CHANGED', 'INVALID_REASON', 'INVALID_REQUESTER']);
 const MIN_CANCEL_REASON = 5;
 const RESCHEDULE_ERRORS = new Set([
   'SESSION_NOT_RESCHEDULABLE', 'TUTOR_ALREADY_PAID', 'START_IN_PAST', 'SAME_TIME', 'SESSION_CONFLICT',
@@ -296,7 +297,10 @@ function RescheduleForm({ session, onDone }) {
 
 function CancelForm({ session, onDone }) {
   const { t } = useI18n();
+  const uid = useId();
   const [reason, setReason] = useState('');
+  // Quién la pidió (plan F9.1): si fue el tutor, cuenta en Personas → Seguimiento.
+  const [requestedBy, setRequestedBy] = useState(DEFAULT_ADMIN_CANCEL_REQUESTER);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const trimmed = reason.trim();
@@ -308,7 +312,7 @@ function CancelForm({ session, onDone }) {
     if (!window.confirm(t(`${NS}.cancel.confirm`, { course: session.course?.name || '—' }))) return;
     setSubmitting(true);
     setError('');
-    const res = await AdminService.cancelSession(session.id, { reason: trimmed });
+    const res = await AdminService.cancelSession(session.id, { reason: trimmed, requestedBy });
     setSubmitting(false);
     if (!res.success) {
       if (res.status === 429) setError(t(`${NS}.cancel.errors.RATE_LIMITED`));
@@ -333,6 +337,26 @@ function CancelForm({ session, onDone }) {
         />
         <span className={HINT}>{t(`${NS}.cancel.reasonHint`, { min: MIN_CANCEL_REASON })}</span>
       </label>
+      <fieldset className="flex flex-col gap-1 min-w-0">
+        <legend className={`${LABEL} mb-1`}>{t(`${NS}.cancel.requestedBy.label`)}</legend>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-[var(--calico-ink)]">
+          {ADMIN_CANCEL_REQUESTERS.map((who) => (
+            <label key={who} htmlFor={`${uid}-${who}`} className="flex items-center gap-2">
+              <input
+                id={`${uid}-${who}`}
+                type="radio"
+                name={`${uid}-requestedBy`}
+                value={who}
+                checked={requestedBy === who}
+                onChange={() => setRequestedBy(who)}
+                className="accent-[var(--calico-orange)]"
+              />
+              {t(`${NS}.cancel.requestedBy.${who}`, { tutor: session.tutor?.name || '—' })}
+            </label>
+          ))}
+        </div>
+        <span className={HINT}>{t(`${NS}.cancel.requestedBy.hint.${requestedBy}`)}</span>
+      </fieldset>
       <p className={HINT}>{t(`${NS}.cancel.whatHappens`)}</p>
       {error && <p role="alert" className={ERROR_BOX}>{error}</p>}
       <div>

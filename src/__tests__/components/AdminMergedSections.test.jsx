@@ -36,6 +36,7 @@ jest.mock('@/app/home/admin/users/_components/TutorsList', () => {
 });
 jest.mock('@/app/home/admin/users/_components/CourseRequestsPanel', () => mockStub('course-requests'));
 jest.mock('@/app/home/admin/users/_components/RecruitmentPanel', () => mockStub('recruitment'));
+jest.mock('@/app/home/admin/users/_components/TutorFollowUpPanel', () => mockStub('follow-up'));
 jest.mock('@/app/home/admin/users/_components/TutorManagement', () => mockStub('tutor-management'));
 jest.mock('@/app/home/admin/_components/UserActivityChart', () => mockStub('activity-chart'));
 jest.mock('@/app/services/core/AdminService', () => {
@@ -103,6 +104,13 @@ describe('Personas', () => {
     search = 'tab=recruitment';
     render(<PeoplePage />);
     expect(screen.getByTestId('recruitment')).toBeInTheDocument();
+  });
+
+  it('has the tutor follow-up as its own tab (plan F9.1)', () => {
+    render(<PeoplePage />);
+    fireEvent.click(screen.getByRole('tab', { name: en.admin.people.tabs.followup }));
+    expect(screen.getByTestId('follow-up')).toBeInTheDocument();
+    expect(replace).toHaveBeenCalledWith('/home/admin/x?tab=followup', { scroll: false });
   });
 });
 

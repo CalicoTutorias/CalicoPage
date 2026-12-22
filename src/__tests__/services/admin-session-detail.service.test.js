@@ -309,6 +309,35 @@ describe('cancelSession', () => {
     }));
   });
 
+  it('charges it to the tutor when the tutor asked for it (plan F9.1), and audits who did it', async () => {
+    await cancel({ requestedBy: 'tutor' });
+
+    expect(sessionRepo.cancelByAdmin).toHaveBeenCalledWith({
+      sessionId: 'session-1', adminId: 'admin-1', cancelledBy: OLD.id, reason: 'El tutor no llegó', now: NOW,
+    });
+    expect(auditService.logAction).toHaveBeenCalledWith(expect.objectContaining({
+      adminId: 'admin-1',
+      action: 'SESSION_CANCEL',
+      payload: expect.objectContaining({ requestedBy: 'tutor' }),
+    }));
+    expect(notificationService.notifySessionCancelledByCalico).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'session-1' }), { includeTutor: true, requestedBy: 'tutor' },
+    );
+  });
+
+  it('records Calico as the requester by default', async () => {
+    await cancel();
+
+    expect(auditService.logAction).toHaveBeenCalledWith(expect.objectContaining({
+      payload: expect.objectContaining({ requestedBy: 'calico' }),
+    }));
+  });
+
+  it('refuses an unknown requester without writing', async () => {
+    await expect(cancel({ requestedBy: 'student' })).rejects.toMatchObject({ code: 'INVALID_REQUESTER' });
+    expect(sessionRepo.cancelByAdmin).not.toHaveBeenCalled();
+  });
+
   it('does not flag a refund for an unpaid session', async () => {
     sessionRepo.findAdminDetailById.mockResolvedValue(makeSession({
       status: 'Pending',

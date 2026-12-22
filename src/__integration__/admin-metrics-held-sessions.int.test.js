@@ -93,7 +93,8 @@ describe('operationsSessions', () => {
       data: { sessionId: session.id, s3Key: `session-materials/${session.id}/a.pdf`, fileName: 'a.pdf', mimeType: 'application/pdf', fileSize: 10 },
     });
 
-    const { rows } = await operationsSessions({ limit: 1, offset: 0 });
+    // Search by its own course: other suites leave later sessions (2030) in the database.
+    const { rows } = await operationsSessions({ filters: { search: course.code }, limit: 1, offset: 0 });
 
     expect(rows[0].id).toBe(session.id);
     expect(rows[0].materialsCount).toBe(1);

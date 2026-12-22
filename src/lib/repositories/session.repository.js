@@ -468,9 +468,12 @@ export async function findUpcomingActiveIdsByTutor(tutorId, now = new Date()) {
 /**
  * Admin cancellation: Pending/Accepted → Canceled, guarded so it only happens
  * while the session is still in that state and no tutor payout has been made.
+ * `cancelledBy` is who the cancellation is charged to: the admin by default,
+ * or the tutor when they asked Calico to cancel (plan F9.1); the audit row
+ * keeps which admin did it.
  * @returns {Promise<boolean>} false when the session changed meanwhile.
  */
-export async function cancelByAdmin({ sessionId, adminId, reason, now = new Date() }) {
+export async function cancelByAdmin({ sessionId, adminId, cancelledBy = adminId, reason, now = new Date() }) {
   return prisma.$transaction(async (tx) => {
     const paidOut = await tx.payment.count({
       where: { sessionId, tutorPayoutStatus: { not: 'pending' } },
@@ -482,7 +485,7 @@ export async function cancelByAdmin({ sessionId, adminId, reason, now = new Date
       data: {
         status: 'Canceled',
         cancelledAt: now,
-        cancelledBy: adminId,
+        cancelledBy,
         cancellationReason: reason,
       },
     });

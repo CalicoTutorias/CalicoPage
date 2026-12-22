@@ -163,18 +163,24 @@ export async function notifySessionCancelled(session, cancelledByUserId) {
 /**
  * Calico (an admin) canceled the session: every student is told, and the tutor
  * too unless `includeTutor` is false (they were suspended and hear it that way).
+ * With `requestedBy: 'tutor'` the tutor asked for it (plan F9.1): the students
+ * hear that the tutor canceled, the tutor that Calico did it as they asked.
  */
-export async function notifySessionCancelledByCalico(session, { includeTutor = true } = {}) {
+export async function notifySessionCancelledByCalico(session, { includeTutor = true, requestedBy = 'calico' } = {}) {
   const courseName = session.course?.name || 'Tutoría';
+  const byTutor = requestedBy === 'tutor';
+  const tutorName = session.tutor?.name || 'Tu tutor';
   const metadata = { cancelledBy: 'calico', courseName };
   const promises = [];
   if (includeTutor) {
     promises.push(notify({
       userId: session.tutorId ?? session.tutor?.id,
       type: 'session_cancelled',
-      message: `Calico canceló la tutoría de ${courseName}. Ya no está en tu agenda.`,
+      message: byTutor
+        ? `Calico canceló la tutoría de ${courseName}, como lo pediste. Ya no está en tu agenda.`
+        : `Calico canceló la tutoría de ${courseName}. Ya no está en tu agenda.`,
       sessionId: session.id,
-      metadata,
+      metadata: byTutor ? { ...metadata, requestedBy: 'tutor' } : metadata,
     }));
   }
   for (const p of session.participants || []) {
@@ -182,9 +188,11 @@ export async function notifySessionCancelledByCalico(session, { includeTutor = t
       notify({
         userId: p.student?.id ?? p.studentId,
         type: 'session_cancelled',
-        message: `Calico canceló tu tutoría de ${courseName}.`,
+        message: byTutor
+          ? `${tutorName} canceló tu tutoría de ${courseName}.`
+          : `Calico canceló tu tutoría de ${courseName}.`,
         sessionId: session.id,
-        metadata,
+        metadata: byTutor ? { cancelledBy: 'tutor', tutorName, courseName } : metadata,
       }),
     );
   }

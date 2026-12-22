@@ -253,6 +253,56 @@ describe('notifySessionCancelled', () => {
   });
 });
 
+describe('notifySessionCancelledByCalico', () => {
+  const session = {
+    id: 'sess1',
+    tutorId: 10,
+    tutor: { id: 10, name: 'Prof. García' },
+    course: { name: 'Física' },
+    participants: [{ studentId: 1, student: { id: 1 } }, { studentId: 2, student: { id: 2 } }],
+  };
+
+  beforeEach(() => notificationRepo.create.mockResolvedValue({ id: 'new' }));
+
+  it('says Calico canceled, to the tutor and every student', async () => {
+    await notificationService.notifySessionCancelledByCalico(session);
+
+    expect(notificationRepo.create).toHaveBeenCalledTimes(3);
+    expect(notificationRepo.create).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 10,
+      message: 'Calico canceló la tutoría de Física. Ya no está en tu agenda.',
+      metadata: { cancelledBy: 'calico', courseName: 'Física' },
+    }));
+    expect(notificationRepo.create).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 1,
+      message: 'Calico canceló tu tutoría de Física.',
+      metadata: { cancelledBy: 'calico', courseName: 'Física' },
+    }));
+  });
+
+  it('tells the students the tutor canceled when the tutor asked for it (plan F9.1)', async () => {
+    await notificationService.notifySessionCancelledByCalico(session, { requestedBy: 'tutor' });
+
+    expect(notificationRepo.create).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 10,
+      message: 'Calico canceló la tutoría de Física, como lo pediste. Ya no está en tu agenda.',
+      metadata: { cancelledBy: 'calico', requestedBy: 'tutor', courseName: 'Física' },
+    }));
+    expect(notificationRepo.create).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 2,
+      message: 'Prof. García canceló tu tutoría de Física.',
+      metadata: { cancelledBy: 'tutor', tutorName: 'Prof. García', courseName: 'Física' },
+    }));
+  });
+
+  it('leaves the tutor out when asked to', async () => {
+    await notificationService.notifySessionCancelledByCalico(session, { includeTutor: false, requestedBy: 'tutor' });
+
+    expect(notificationRepo.create).toHaveBeenCalledTimes(2);
+    expect(notificationRepo.create).not.toHaveBeenCalledWith(expect.objectContaining({ userId: 10 }));
+  });
+});
+
 describe('notifyReviewReceived', () => {
   it('creates a review_received notification for the tutor', async () => {
     notificationRepo.create.mockResolvedValue({ id: 'new' });

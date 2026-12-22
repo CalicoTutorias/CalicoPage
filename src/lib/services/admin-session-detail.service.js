@@ -41,6 +41,7 @@ import * as auditService from './admin-audit.service';
 import { sessionConfirmedEmailParams } from './session.service';
 import { paymentBreakdown } from '@/shared/payments/fees';
 import { isGroupSession, organizerIdOf } from '@/shared/sessions/group-session';
+import { ADMIN_CANCEL_REQUESTERS, DEFAULT_ADMIN_CANCEL_REQUESTER } from '@/shared/sessions/admin-cancel';
 
 const { ADMIN_ACTIONS } = auditService;
 
@@ -331,6 +332,10 @@ export async function reassignTutor({ sessionId, newTutorId, reason = null, admi
  *   another way (their suspension): only the students get email + notification.
  * @param {string|null} [args.trigger] why it happened when it is not a one-off
  *   cancellation (e.g. 'TUTOR_SUSPENDED'), recorded in the audit payload.
+ * @param {'calico'|'tutor'} [args.requestedBy] who asked for it
+ *   (shared/sessions/admin-cancel.js): 'tutor' charges it to the tutor
+ *   (cancelled_by = tutor, Personas → Seguimiento) and tells the students the
+ *   tutor canceled; the audit row keeps the admin.
  * @param {boolean} [args.withDetail] false to skip rebuilding the detail
  *   (bulk callers do not show it; it presigns every attachment link).
  * @returns {Promise<{ session: object|null, calendar: 'deleted'|'failed'|'none', emailsSent: number, emailsFailed: number, refundPending: boolean }>}
@@ -338,12 +343,21 @@ export async function reassignTutor({ sessionId, newTutorId, reason = null, admi
 export async function cancelSession({
   sessionId, reason, adminId, request = null, now = new Date(),
   notifyTutor = true, trigger = null, withDetail = true,
+  requestedBy = DEFAULT_ADMIN_CANCEL_REQUESTER,
 }) {
+  if (!ADMIN_CANCEL_REQUESTERS.includes(requestedBy)) throw detailError('INVALID_REQUESTER');
   const session = await loadSession(sessionId);
   const blocker = cancelBlocker(session);
   if (blocker) throw detailError(blocker);
 
-  const canceled = await sessionRepo.cancelByAdmin({ sessionId, adminId, reason, now });
+  const byTutor = requestedBy === 'tutor';
+  const canceled = await sessionRepo.cancelByAdmin({
+    sessionId,
+    adminId,
+    ...(byTutor ? { cancelledBy: session.tutorId } : {}),
+    reason,
+    now,
+  });
   if (!canceled) throw detailError('SESSION_CHANGED');
 
   const paidPayments = session.payments.filter((p) => p.status === 'paid' && Number(p.amount) > 0);
@@ -357,6 +371,7 @@ export async function cancelSession({
       tutor: { id: session.tutor.id, name: session.tutor.name },
       paymentIds: session.payments.map((p) => p.id),
       reason,
+      requestedBy,
       ...(trigger ? { trigger } : {}),
     },
     request,
@@ -386,7 +401,10 @@ export async function cancelSession({
   if (emailsFailed) console.error(`[admin-session-detail] ${emailsFailed} cancellation email(s) failed`, { sessionId });
 
   try {
-    await notificationService.notifySessionCancelledByCalico(session, { includeTutor: notifyTutor });
+    await notificationService.notifySessionCancelledByCalico(session, {
+      includeTutor: notifyTutor,
+      ...(byTutor ? { requestedBy } : {}),
+    });
   } catch (err) {
     console.error('[admin-session-detail] Cancellation notifications failed', { sessionId, err: err?.message });
   }
