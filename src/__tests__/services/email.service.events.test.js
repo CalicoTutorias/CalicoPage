@@ -63,3 +63,27 @@ describe('existing senders', () => {
     expect('attachment' in JSON.parse(global.fetch.mock.calls[0][1].body)).toBe(false);
   });
 });
+
+describe('sendPackageExpiring', () => {
+  const notice = {
+    hoursLeft: 4.5, courseName: 'Cálculo', tutorName: 'Tomás', lastDay: new Date('2027-07-01T04:59:59.999Z'), bookLink: 'https://calico.test/x',
+  };
+
+  it('sends every param of the template, with the last day in Bogotá time', async () => {
+    const svc = await import('@/lib/services/email.service');
+    await svc.sendPackageExpiring(user, notice);
+    const body = JSON.parse(global.fetch.mock.calls[0][1].body);
+    expect(body.templateId).toBe(24);
+    const html = require('node:fs').readFileSync('docs/emails/package-expiring.html', 'utf8').replace(/^\s*<!--[\s\S]*?-->/, '');
+    const used = [...new Set([...html.matchAll(/params\.([A-Z_]+)/g)].map((m) => m[1]))].sort();
+    expect(Object.keys(body.params).sort()).toEqual(used);
+    expect(body.params).toMatchObject({ STUDENT_NAME: 'Ana Perez', HOURS_LEFT: '4.5', LAST_DAY: '30 de junio de 2027', BOOK_LINK: 'https://calico.test/x' });
+  });
+
+  it('sends nothing without its template', async () => {
+    const svc = await import('@/lib/services/email.service');
+    svc.__setTemplateIdForTests('PACKAGE_EXPIRING', null);
+    expect(await svc.sendPackageExpiring(user, notice)).toBeNull();
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+});

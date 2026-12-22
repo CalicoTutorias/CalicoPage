@@ -2,10 +2,12 @@
   Plantilla Brevo — Aviso "se vencen las horas de tu paquete" (plan F5-B, B5)
   ===========================================================================
 
-  PROPUESTA: todavía no existe en Brevo. Mientras TEMPLATE_IDS.PACKAGE_EXPIRING
-  sea null solo sale el aviso en la campana.
+  ID de plantilla en Brevo: 24 (TEMPLATE_IDS.PACKAGE_EXPIRING), creada por la API
+  el 2026-12-22 con el mismo remitente que la #16. Si el id vuelve a null, solo
+  sale el aviso en la campana. Este archivo es la copia de referencia del HTML
+  (sin este comentario): si se edita aquí, hay que volver a subirlo a Brevo.
   Uso en código: src/lib/services/email.service.js → sendPackageExpiring()
-  Nombre sugerido: "Package Expiring - Student : PACKAGE_EXPIRING"
+  Nombre: "Package Expiring - Student : PACKAGE_EXPIRING"
   Asunto: Te quedan {{ params.HOURS_LEFT }} h de {{ params.COURSE_NAME }}
 
   Parámetros (todos strings): STUDENT_NAME, HOURS_LEFT, COURSE_NAME, TUTOR_NAME,
