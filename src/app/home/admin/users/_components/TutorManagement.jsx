@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, X, AlertOctagon, RotateCcw, Mail, Plus, Search, EyeOff, ImageOff } from 'lucide-react';
+import { Check, X, AlertOctagon, RotateCcw, Mail, Plus, Search, EyeOff, ImageOff, ExternalLink, FileText } from 'lucide-react';
 import { AdminService } from '@/app/services/core/AdminService';
+import { Button } from '@/components/ui/button';
+import { needsVideo } from '@/shared/tutors/interview';
 import { useI18n } from '@/lib/i18n';
 import AvailabilityDot from '@/app/components/AvailabilityStatus/AvailabilityStatus';
 import {
@@ -305,6 +307,20 @@ export default function TutorManagement({ userId, onChanged = null }) {
 
   useEffect(() => { if (userId) load(); }, [userId, load]);
 
+  /** The tab opens with the click: after the request the browser would block it. */
+  const openGrades = async () => {
+    const tab = window.open('', '_blank');
+    setError('');
+    const res = await AdminService.getTutorGradesUrl(userId);
+    if (res.success && tab) {
+      tab.opener = null;
+      tab.location = res.url;
+      return;
+    }
+    tab?.close();
+    setError(t('admin.tutorDetail.applicationSection.gradesError'));
+  };
+
   const toggleCourse = (id) => {
     setSelectedCourseIds((prev) => {
       const next = new Set(prev);
@@ -591,12 +607,31 @@ export default function TutorManagement({ userId, onChanged = null }) {
           </div>
 
           <div className="mb-4">
+            <p className="text-xs text-gray-500 mb-1">{t('admin.tutorDetail.applicationSection.grades')}</p>
+            {application.hasGrades ? (
+              <Button type="button" variant="outline" size="sm" onClick={openGrades}>
+                <FileText /> {t('admin.tutorDetail.applicationSection.seeGrades')}
+              </Button>
+            ) : (
+              <p className="text-sm text-gray-700">{t('admin.tutorDetail.applicationSection.noGrades')}</p>
+            )}
+          </div>
+
+          <div className="mb-4">
+            <p className="text-xs text-gray-500 mb-1">{t('admin.tutorDetail.applicationSection.monitoring')}</p>
+            <p className="text-sm text-gray-700 whitespace-pre-line">
+              {application.monitoringExperience || t('admin.tutorDetail.applicationSection.noMonitoring')}
+            </p>
+          </div>
+
+          <div className="mb-4">
             <p className="text-xs text-gray-500 mb-2">
               {t('admin.tutorDetail.applicationSection.subjectsLabel')}
             </p>
             <div className="flex flex-col gap-2">
               {(application.subjectsResolved || []).map((c) => {
                 const checked = selectedCourseIds.has(c.id);
+                const asked = detail.tutorCourses.find((tc) => tc.courseId === c.id);
                 return (
                   <label
                     key={c.id}
@@ -615,6 +650,19 @@ export default function TutorManagement({ userId, onChanged = null }) {
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-800">{c.name}</p>
                       {c.code && <p className="text-[11px] text-gray-500">{c.code}</p>}
+                      {asked?.experience && <p className="text-xs text-gray-700 mt-1 whitespace-pre-line">{asked.experience}</p>}
+                      {asked?.workSampleUrl ? (
+                        <a
+                          href={asked.workSampleUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[var(--calico-orange-text)] hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3" /> {t('admin.tutorDetail.applicationSection.video')}
+                        </a>
+                      ) : needsVideo(asked?.course) && (
+                        <p className="text-xs text-gray-500 mt-1">{t('admin.tutorDetail.applicationSection.noVideo')}</p>
+                      )}
                     </div>
                   </label>
                 );

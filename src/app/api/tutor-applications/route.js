@@ -1,12 +1,18 @@
 /**
  * POST /api/tutor-applications
- * Submit a new tutor application (authenticated students only).
+ * Submit a new tutor application (authenticated students only). Needs the
+ * grades uploaded first (./grades/presigned-url) and a video link for each
+ * course of the hardest level: src/shared/tutors/interview.js.
  */
 
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import { submitApplication } from '@/lib/services/tutor-application.service';
+import { isVideoLink } from '@/shared/tutors/interview';
+
+/** Codes the form explains next to the field. */
+const FIELD_ERRORS = ['GRADES_REQUIRED', 'GRADES_INVALID_TYPE', 'GRADES_TOO_LARGE', 'VIDEO_REQUIRED', 'COURSE_NOT_FOUND', 'PHONE_IN_USE'];
 
 const applicationSchema = z.object({
   reasonsToTeach: z.string().min(20, 'Describe tu motivación con al menos 20 caracteres.'),
@@ -15,9 +21,12 @@ const applicationSchema = z.object({
       z.object({
         courseId: z.string().uuid('ID de materia inválido.'),
         experience: z.string().optional().default(''),
+        workSampleUrl: z.string().trim().max(500).refine((v) => !v || isVideoLink(v), 'Pega un enlace que empiece por https://.').optional(),
       }),
     )
     .min(1, 'Selecciona al menos una materia.'),
+  monitoringExperience: z.string().trim().max(2000).optional(),
+  gradesS3Key: z.string().max(300).optional(),
   contactInfo: z.object({
     // Stored as "<dialCode> <local>": only +, spaces and digits, 7–18 digits.
     phone: z
@@ -60,6 +69,9 @@ export async function POST(request) {
   } catch (err) {
     if (err.code === 'ALREADY_PENDING') {
       return NextResponse.json({ success: false, error: err.message }, { status: 409 });
+    }
+    if (FIELD_ERRORS.includes(err.code)) {
+      return NextResponse.json({ success: false, error: err.code, code: err.code, courseIds: err.courseIds }, { status: 422 });
     }
     console.error('[POST /api/tutor-applications] Error:', {
       message: err?.message,

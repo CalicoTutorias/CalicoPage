@@ -193,7 +193,10 @@ Pre-application screen shows commitments (response time < 24h, subject mastery, 
 
 Form fields:
 - Motivation (free text)
-- Subjects to teach (grid selector, minimum 1)
+- Subjects to teach (grid selector, minimum 1), with the experience in each one (optional; shown on the public profile)
+- **Video link** (plan F9.5), required only for each course of the hardest level (`Challenging`): the applicant explaining a topic, on YouTube, Drive or any https link. Only the tutor and the admins see it
+- **University grades** (plan F9.5), required: a PDF or a photo, 10 MB at most. Private file that only an admin opens
+- Teaching assistant work (optional)
 - WhatsApp number (with country code)
 - Bre-B key (for receiving payments)
 
@@ -293,7 +296,7 @@ Tutors who do not connect their calendar add blocks manually via "Agregar horari
 ### 3.5 Managing Subjects
 
 From `/tutor/materias`:
-- Request new subjects (same review process as initial application, labeled "Tutor Existente")
+- Request new subjects (same review process as initial application, labeled "Tutor Existente"). The video link is required for a course of the hardest level, as in the application (plan F9.5); courses they already have do not change
 - **Request from a notice** (plan F9.2): the "students are waiting for this course" email and bell notice open `/tutor/materias?pedir=<course>`, with the request window already open on that course (checked and searched). If the tutor already has it, nothing opens. The bell notice is shown in the tutor's language
 - Tabs: **Todas**, **Aprobadas**, **En revisión**, **Pausadas** (only with paused subjects), **Rechazadas**
 - Each approved subject card shows base price and Calico commission
@@ -354,7 +357,7 @@ The sections below describe each flow; where a heading still names an old route,
 ### 4.1 Tutor Moderation
 
 **Pending applications** (`/home/admin/tutors` → Pendientes tab):
-- View applicant profile: motivation, requested subjects, contact info
+- View applicant profile: motivation, grades ("Ver notas"), teaching assistant work, requested subjects with their experience and video. Applications older than the grades and video rule say so
 - Checkboxes to select which subjects to approve (all pre-selected by default)
 - Approve: selected subjects → `Approved`, rest → `Rejected` automatically
 - Reject: requires written reason
@@ -480,7 +483,7 @@ These are the 2027-1 tiers. Each package stores its own when it is created, so e
 
 **What the student sees:** the tutor's profile, a course's joint availability and the booking page show the three tiers with the price per hour of that course and a button that opens WhatsApp to ask for one (`PackageOffer`). It does not appear with a tutor who does not agree.
 
-**Prepaid packages** (bought on the page; the purchase is still off in production). A session booked on one moves hours, not money: canceled 1 h or more before, or by the tutor or Calico, its hours return to the package; canceled in the last hour, or when the student does not come, they are spent and the tutor is paid in full. When the tutor does not come the hours return and there is no 30 % commission, because no money is refunded. A session can only be moved to a time before the package expires (Calico can move it later). 30 days before the expiry the student is told; 3 days after it the package is closed and what was not used stays with Calico. Unused, the student can give it back for 95 %; when the tutor cannot go on, an admin refunds 100 % of the hours left or gives them to another tutor, both from Tutorías → Paquetes once the booked sessions are canceled. In Dinero the purchase enters cash once, the day it is paid; it becomes profit hour by hour, and what nobody used counts the day the package closes. Its refunds are recorded in Dinero → Devoluciones (see [finance-ledger.md](finance-ledger.md)).
+**Prepaid packages** (bought on the page; the purchase is still off in production). A session booked on one moves hours, not money: canceled 1 h or more before, or by the tutor or Calico, its hours return to the package; canceled in the last hour, or when the student does not come, they are spent and the tutor is paid in full. When the tutor does not come the hours return and there is no 30 % commission, because no money is refunded. A session can only be moved to a time before the package expires (Calico can move it later). 30 days before the expiry the student is told; 3 days after it the package is closed and what was not used stays with Calico. Unused, the student can give it back: 100 % in the first 5 business days after the purchase (right of withdrawal, art. 47 of Ley 1480 de 2011; Colombian holidays do not count), 95 % later; when the tutor cannot go on, an admin refunds 100 % of the hours left or gives them to another tutor, both from Tutorías → Paquetes once the booked sessions are canceled. In Dinero the purchase enters cash once, the day it is paid; it becomes profit hour by hour, and what nobody used counts the day the package closes. Its refunds are recorded in Dinero → Devoluciones (see [finance-ledger.md](finance-ledger.md)).
 
 **Packages on the page:** the landing and the student's home show the discounts (`PackageHighlight`); `/home/paquetes` explains the rules and lists "Mis paquetes" (hours left, last day, book, give back). `/home/paquetes/comprar` takes a tutor, a course or both, asks for what is missing, shows the total and pays with Wompi. On the booking page, a student with hours for that tutor, course and length books on them by default and can choose to pay the session apart. While purchases are closed, every "Comprar" is a WhatsApp button. The same rules are section 7 of the terms (`termsOfUse.s7`), which the purchase checkbox links to (`/terms-and-conditions#paquetes`): change `packages.rules.*` and that section together.
 

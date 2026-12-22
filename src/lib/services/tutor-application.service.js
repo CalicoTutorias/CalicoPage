@@ -7,17 +7,20 @@ import * as tutorApplicationRepository from '../repositories/tutor-application.r
 import * as userRepository from '../repositories/user.repository';
 import { sendTutorApplicationNotification } from './email.service';
 import prisma from '../prisma';
+import { applicationError, confirmGrades } from './tutor-grades.service';
+import { coursesMissingVideo } from '@/shared/tutors/interview';
 
 const PREFERRED_METHOD_LABELS = { WA: 'WhatsApp', call: 'Llamada', email: 'Email' };
 
 /**
  * Submit a new tutor application for a user.
- * - Rejects if the user already has a Pending application.
+ * - Rejects if the user already has a Pending application, if the grades were
+ *   not uploaded or if a course of the hardest level has no video link.
  * - Persists the application and creates tutor_courses records with experience.
  * - Fires an admin email notification (email failure does NOT rollback the DB insert).
  *
  * @param {number} userId
- * @param {{ reasonsToTeach: string, courses: {courseId: string, experience?: string}[], contactInfo: object }} data
+ * @param {{ reasonsToTeach: string, courses: {courseId: string, experience?: string, workSampleUrl?: string}[], contactInfo: object, gradesS3Key: string, monitoringExperience?: string }} data
  * @returns {Promise<Object>} The created application
  * @throws {Error} If a pending application already exists
  */
@@ -31,6 +34,17 @@ export async function submitApplication(userId, data) {
     throw err;
   }
 
+  const courseIds = data.courses.map((c) => c.courseId);
+  const courses = await prisma.course.findMany({
+    where: { id: { in: courseIds } },
+    select: { id: true, name: true, complexity: true },
+  });
+  if (courses.length !== new Set(courseIds).size) throw applicationError('COURSE_NOT_FOUND');
+  const videoOf = new Map(data.courses.map((c) => [c.courseId, c.workSampleUrl]));
+  const withoutVideo = coursesMissingVideo(courses, (id) => videoOf.get(id));
+  if (withoutVideo.length > 0) throw applicationError('VIDEO_REQUIRED', { courseIds: withoutVideo });
+  const gradesS3Key = await confirmGrades(userId, data.gradesS3Key);
+
   // Overwrite the user's stored phone with the one provided in the
   // application, so we keep a single source of truth on `users.phone_number`
   // (no separate WA column on the application form).
@@ -39,13 +53,12 @@ export async function submitApplication(userId, data) {
     try {
       await userRepository.update(userId, { phoneNumber: data.contactInfo.phone });
     } catch (err) {
+      if (err.code === 'P2002') throw applicationError('PHONE_IN_USE'); // someone else's account has it
       console.error('[submitApplication] Error updating user phone:', err.message);
       throw new Error(`Error actualizando teléfono del usuario: ${err.message}`);
     }
   }
 
-  // Extract course IDs for the application record
-  const courseIds = data.courses.map((c) => c.courseId);
   console.log('[submitApplication] Creating application with courses:', courseIds);
 
   // Use transaction to ensure atomicity: create application, delete old tutor_courses, insert new ones
@@ -81,6 +94,8 @@ export async function submitApplication(userId, data) {
           reasonsToTeach: data.reasonsToTeach,
           subjects: courseIds, // Store course IDs in subjects for compatibility
           contactInfo: data.contactInfo, // Store contact info as JSON
+          gradesS3Key,
+          monitoringExperience: data.monitoringExperience || null,
           status: 'Pending',
         },
       });
@@ -99,6 +114,7 @@ export async function submitApplication(userId, data) {
         tutorId: userId,
         courseId: course.courseId,
         experience: course.experience?.trim() || null,
+        workSampleUrl: course.workSampleUrl || null,
         status: 'Pending',
       }));
       
@@ -120,14 +136,8 @@ export async function submitApplication(userId, data) {
   }
 
   // Fire-and-forget: log on failure but do NOT rollback the saved application
-  console.log('[submitApplication] Fetching user and course data for email...');
-  const [user, courses] = await Promise.all([
-    userRepository.findById(userId),
-    prisma.course.findMany({
-      where: { id: { in: courseIds } },
-      select: { name: true },
-    }),
-  ]);
+  console.log('[submitApplication] Fetching user for email...');
+  const user = await userRepository.findById(userId);
 
   console.log('[submitApplication] Sending email notification...');
   const subjectNames = courses.map((c) => c.name).join(', ') || courseIds.join(', ');

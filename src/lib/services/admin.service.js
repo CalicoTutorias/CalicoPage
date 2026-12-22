@@ -237,7 +237,7 @@ export async function getTutorDetail(userId) {
   const [tutorCourses, latestApplication, calendarAvailability, lastReminderByTutor] = await Promise.all([
     prisma.tutorCourse.findMany({
       where: { tutorId: userId },
-      include: { course: { select: { id: true, code: true, name: true } } },
+      include: { course: { select: { id: true, code: true, name: true, complexity: true } } },
     }),
     prisma.tutorApplication.findFirst({
       where: { userId },
@@ -264,13 +264,16 @@ export async function getTutorDetail(userId) {
     );
   }
 
+  // The key stays here: GET /api/admin/tutors/[userId]/grades signs a URL.
+  const { gradesS3Key, ...application } = latestApplication ?? {};
+
   return {
     user,
     tutorCourses,
     calendarAvailability,
     availabilityReminderSentAt: lastReminderByTutor.get(userId) ?? null,
     latestApplication: latestApplication
-      ? { ...latestApplication, subjectsResolved: applicationSubjects }
+      ? { ...application, hasGrades: Boolean(gradesS3Key), subjectsResolved: applicationSubjects }
       : null,
   };
 }

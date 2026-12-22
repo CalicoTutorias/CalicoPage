@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, GraduationCap, Clock, Users, BookOpen, ChevronRight, ArrowLeft } from "lucide-react";
+import { CheckCircle, FileText, GraduationCap, Clock, Users, BookOpen, ChevronRight, ArrowLeft } from "lucide-react";
 import { useAuth } from "../../context/SecureAuthContext";
 import { TutorApplicationService } from "../../services/core/TutorApplicationService";
 import { useI18n } from "../../../lib/i18n";
@@ -18,15 +18,21 @@ import {
   isValidPhoneLocal,
   PHONE_MAX_DIGITS,
 } from "@/shared/utils/validation";
+import { GRADES_ACCEPT, coursesMissingVideo, gradesFileError, needsVideo } from "@/shared/tutors/interview";
 import "./ApplyTutor.css";
+
+const NS = "profile.applyTutor";
 
 // ─── Custom hook: form logic + API call ──────────────────────────────────────
 
-function useTutorApplicationForm({ initialPhone, onSuccess }) {
+function useTutorApplicationForm({ initialPhone, availableCourses, onSuccess }) {
+  const { t } = useI18n();
   const initialSplit = splitPhone(initialPhone);
   const [form, setForm] = useState({
     reasonsToTeach: "",
-    courses: {}, // Now: { [courseId]: { experience: string } }
+    monitoringExperience: "",
+    grades: null, // File
+    courses: {}, // { [courseId]: { experience: string, workSampleUrl: string } }
     phoneCountryCode: initialSplit.code,
     phoneLocal: initialSplit.local,
     llave: "",
@@ -34,6 +40,7 @@ function useTutorApplicationForm({ initialPhone, onSuccess }) {
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [serverError, setServerError] = useState(null);
+  const uploaded = useRef(null); // { file, s3Key }: a retry does not upload the grades again
 
   // If the user object resolves after the form mounted, hydrate the phone
   // fields once with the saved value (don't override later edits).
@@ -57,21 +64,22 @@ function useTutorApplicationForm({ initialPhone, onSuccess }) {
       if (courseId in newCourses) {
         delete newCourses[courseId];
       } else {
-        newCourses[courseId] = { experience: "" };
+        newCourses[courseId] = { experience: "", workSampleUrl: "" };
       }
       return { ...prev, courses: newCourses };
     });
     setErrors((prev) => ({ ...prev, courses: null }));
   }, []);
 
-  const setExperience = useCallback((courseId, experience) => {
+  const setCourseField = useCallback((courseId, field, value) => {
     setForm((prev) => ({
       ...prev,
       courses: {
         ...prev.courses,
-        [courseId]: { experience },
+        [courseId]: { ...prev.courses[courseId], [field]: value },
       },
     }));
+    if (field === "workSampleUrl") setErrors((prev) => ({ ...prev, videos: null }));
   }, []);
 
   const validate = () => {
@@ -82,6 +90,15 @@ function useTutorApplicationForm({ initialPhone, onSuccess }) {
     if (Object.keys(form.courses).length === 0) {
       next.courses = "Selecciona al menos una materia.";
     }
+    const missing = coursesMissingVideo(
+      availableCourses.filter((c) => c.id in form.courses),
+      (id) => form.courses[id].workSampleUrl,
+    );
+    if (missing.length > 0) next.videos = missing;
+    const gradesError = form.grades
+      ? gradesFileError({ mimeType: form.grades.type, fileSize: form.grades.size })
+      : "GRADES_REQUIRED";
+    if (gradesError) next.grades = t(`${NS}.errors.${gradesError}`);
     if (!isValidPhoneLocal(form.phoneLocal)) {
       next.phone = "Ingresa un número de WhatsApp válido (7 a 15 dígitos).";
     }
@@ -100,11 +117,23 @@ function useTutorApplicationForm({ initialPhone, onSuccess }) {
       const coursesArray = Object.entries(form.courses).map(([courseId, data]) => ({
         courseId,
         experience: data.experience.trim(),
+        ...(data.workSampleUrl.trim() ? { workSampleUrl: data.workSampleUrl.trim() } : {}),
       }));
+
+      if (uploaded.current?.file !== form.grades) {
+        const upload = await TutorApplicationService.uploadGrades(form.grades);
+        if (!upload.success) {
+          setErrors({ grades: t(`${NS}.errors.${upload.code}`) });
+          return;
+        }
+        uploaded.current = { file: form.grades, s3Key: upload.s3Key };
+      }
 
       const result = await TutorApplicationService.submit({
         reasonsToTeach: form.reasonsToTeach.trim(),
         courses: coursesArray,
+        gradesS3Key: uploaded.current.s3Key,
+        monitoringExperience: form.monitoringExperience.trim(),
         contactInfo: {
           phone: joinPhone(form.phoneCountryCode, form.phoneLocal),
           preferredMethod: "WA",
@@ -116,6 +145,9 @@ function useTutorApplicationForm({ initialPhone, onSuccess }) {
       } else if (result.ok === false && result.status === 0) {
         // authFetch couldn't reach the server (offline / CORS / timeout).
         setServerError("No pudimos conectarnos al servidor. Revisa tu conexión y vuelve a intentarlo.");
+      } else if (result.code) {
+        if (result.code.startsWith("GRADES_")) uploaded.current = null;
+        setServerError(t(`${NS}.errors.${result.code}`));
       } else {
         setServerError(result.error || "Ocurrió un error. Intenta de nuevo.");
       }
@@ -127,7 +159,7 @@ function useTutorApplicationForm({ initialPhone, onSuccess }) {
     }
   };
 
-  return { form, errors, isLoading, serverError, setField, toggleCourse, setExperience, submit };
+  return { form, errors, isLoading, serverError, setField, toggleCourse, setCourseField, submit };
 }
 
 // ─── Intro screen ────────────────────────────────────────────────────────────
@@ -156,6 +188,7 @@ const RESPONSIBILITIES = [
 ];
 
 function TutorIntroScreen({ onProceed }) {
+  const { t } = useI18n();
   const router = useRouter();
 
   return (
@@ -179,6 +212,15 @@ function TutorIntroScreen({ onProceed }) {
                 </div>
               </div>
             ))}
+            <div className="intro-responsibility-item">
+              <div className="intro-responsibility-icon">
+                <FileText size={20} />
+              </div>
+              <div>
+                <p className="intro-responsibility-title">{t(`${NS}.need.title`)}</p>
+                <p className="intro-responsibility-desc">{t(`${NS}.need.text`)}</p>
+              </div>
+            </div>
           </div>
 
           <div className="intro-note">
@@ -212,16 +254,17 @@ export default function ApplyTutorPage() {
   const [step, setStep] = useState("intro"); // 'intro' | 'form' | 'success'
   const [courses, setCourses] = useState([]);
 
-  // Guard: redirect if already a tutor or already pending
+  // Guard: redirect if already a tutor or already pending. Not right after
+  // sending: the confirmation must stay on screen.
   useEffect(() => {
-    if (!user.isLoggedIn) return;
+    if (!user.isLoggedIn || step === "success") return;
     if (user.isTutorApproved) {
       router.replace(routes.TUTOR_INICIO);
     }
     if (user.tutorApplicationStatus === "Pending") {
       router.replace(routes.HOME);
     }
-  }, [user, router]);
+  }, [user, router, step]);
 
   // Load courses for the subject selector
   useEffect(() => {
@@ -239,8 +282,8 @@ export default function ApplyTutorPage() {
     await refreshUserData();
   }, [refreshUserData]);
 
-  const { form, errors, isLoading, serverError, setField, toggleCourse, setExperience, submit } =
-    useTutorApplicationForm({ initialPhone: user?.phone || "", onSuccess: handleSuccess });
+  const { form, errors, isLoading, serverError, setField, toggleCourse, setCourseField, submit } =
+    useTutorApplicationForm({ initialPhone: user?.phone || "", availableCourses: courses, onSuccess: handleSuccess });
 
   if (step === "intro") {
     return <TutorIntroScreen onProceed={() => setStep("form")} />;
@@ -321,8 +364,29 @@ export default function ApplyTutorPage() {
                                 rows={3}
                                 placeholder={t("profile.applyTutor.experiencePlaceholder")}
                                 value={form.courses[course.id]?.experience || ""}
-                                onChange={(e) => setExperience(course.id, e.target.value)}
+                                onChange={(e) => setCourseField(course.id, "experience", e.target.value)}
                               />
+                              {needsVideo(course) && (
+                                <>
+                                  <label htmlFor={`video-${course.id}`}>
+                                    {t(`${NS}.video.label`, { course: course.name })}
+                                  </label>
+                                  <input
+                                    id={`video-${course.id}`}
+                                    type="url"
+                                    placeholder="https://"
+                                    maxLength={500}
+                                    value={form.courses[course.id]?.workSampleUrl || ""}
+                                    onChange={(e) => setCourseField(course.id, "workSampleUrl", e.target.value)}
+                                    aria-describedby={`video-hint-${course.id}`}
+                                    aria-invalid={Boolean(errors.videos?.includes(course.id))}
+                                  />
+                                  <span id={`video-hint-${course.id}`} className="field-hint">{t(`${NS}.video.hint`)}</span>
+                                  {errors.videos?.includes(course.id) && (
+                                    <span className="field-error">{t(`${NS}.errors.VIDEO_REQUIRED`)}</span>
+                                  )}
+                                </>
+                              )}
                             </div>
                           ))}
                       </div>
@@ -334,6 +398,32 @@ export default function ApplyTutorPage() {
                 {errors.courses && (
                   <span className="field-error">{errors.courses}</span>
                 )}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="grades">{t(`${NS}.grades.label`)}</label>
+                <input
+                  id="grades"
+                  type="file"
+                  accept={GRADES_ACCEPT}
+                  onChange={(e) => setField("grades", e.target.files?.[0] ?? null)}
+                  aria-describedby="grades-hint"
+                  aria-invalid={Boolean(errors.grades)}
+                />
+                <span id="grades-hint" className="field-hint">{t(`${NS}.grades.hint`)}</span>
+                {errors.grades && <span className="field-error">{errors.grades}</span>}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="monitoring">{t(`${NS}.monitoring.label`)}</label>
+                <textarea
+                  id="monitoring"
+                  rows={3}
+                  maxLength={2000}
+                  placeholder={t(`${NS}.monitoring.placeholder`)}
+                  value={form.monitoringExperience}
+                  onChange={(e) => setField("monitoringExperience", e.target.value)}
+                />
               </div>
 
               {/* WhatsApp — prellena con el teléfono ya registrado del usuario.
@@ -398,7 +488,7 @@ export default function ApplyTutorPage() {
               {/* If validation fails after a click, surface a single line
                   pointing the user to the inline errors above — easy to miss
                   on a long form. */}
-              {!serverError && Object.keys(errors).length > 0 && (
+              {!serverError && Object.values(errors).some(Boolean) && (
                 <span className="field-error" style={{ textAlign: "center" }}>
                   Revisa los campos marcados arriba antes de enviar.
                 </span>

@@ -1,6 +1,7 @@
 /**
  * POST /api/packages/[id]/refund — the student gives a prepaid package back
- * (95 %, only when no hour was used or is booked), or says how they want the
+ * (100 % in the first 5 business days, 95 % later; only when no hour was used
+ * or is booked), or says how they want the
  * refund of one Calico closed.
  *
  * Body: { refundMethod: 'llave'|'nequi', refundMethodDetails }

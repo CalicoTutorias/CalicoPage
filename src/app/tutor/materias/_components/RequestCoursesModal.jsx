@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { authFetch } from "@/app/services/authFetch";
 import { tutorPayout, TUTOR_SHARE_PCT } from "@/shared/payments/fees";
+import { coursesMissingVideo, needsVideo } from "@/shared/tutors/interview";
 
 const NS = "tutorCourses.request";
 
@@ -31,8 +32,8 @@ const INPUT =
  *      nombre, carrera, nivel, precio por hora y lo que recibe el tutor por
  *      hora. Búsqueda, filtro por carrera y orden por precio. El tutor no ve
  *      cuántos tutores dictan cada materia.
- *   2. Para cada materia elegida, experiencia y evidencia (opcionales), y
- *      enviar. Calico aprueba cada una por separado.
+ *   2. Para cada materia elegida, experiencia y evidencia (opcionales; en las
+ *      de nivel Avanzado, un video explicando un tema, obligatorio) y enviar. Calico aprueba cada una por separado.
  *
  * `initialCourseId` (enlace del aviso "pide esta materia", plan F9.2) abre
  * el catálogo con esa materia ya marcada y buscada.
@@ -80,6 +81,10 @@ export default function RequestCoursesModal({ availableCourses, initialCourseId 
       setSubmitError(t(`${NS}.errorSelectCourse`));
       return;
     }
+    if (coursesMissingVideo(selected.map((id) => byId.get(id)), (id) => details[id]?.workSampleUrl).length > 0) {
+      setSubmitError(t(`${NS}.videoRequired`));
+      return;
+    }
     setSubmitError("");
     setSubmitting(true);
     const { ok, data } = await authFetch("/api/tutor/courses", {
@@ -107,7 +112,7 @@ export default function RequestCoursesModal({ availableCourses, initialCourseId 
     setSubmitError(
       data?.error === "COURSE_ALREADY_ADDED"
         ? t(`${NS}.alreadyAdded`)
-        : data?.error || t(`${NS}.errorGeneric`),
+        : data?.error === "VIDEO_REQUIRED" ? t(`${NS}.videoRequired`) : data?.error || t(`${NS}.errorGeneric`),
     );
   }
 
@@ -288,14 +293,16 @@ export default function RequestCoursesModal({ availableCourses, initialCourseId 
                       />
                     </label>
                     <label className="block text-xs text-[var(--calico-slate-700)] mt-2">
-                      {t(`${NS}.workSample`)}
+                      {t(needsVideo(c) ? `${NS}.video` : `${NS}.workSample`)}
                       <input
                         type="url"
                         value={details[id]?.workSampleUrl ?? ""}
                         onChange={(e) => updateDetail(id, "workSampleUrl", e.target.value)}
-                        placeholder={t(`${NS}.workSamplePlaceholder`)}
+                        placeholder={needsVideo(c) ? "https://" : t(`${NS}.workSamplePlaceholder`)}
+                        required={needsVideo(c)}
                         className={`${INPUT} mt-1`}
                       />
+                      {needsVideo(c) && <span className="mt-1 block text-[var(--calico-body-muted)]">{t(`${NS}.videoHint`)}</span>}
                     </label>
                   </div>
                 );

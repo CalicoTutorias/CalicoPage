@@ -75,6 +75,13 @@ export async function GET(request, { params }) {
       overallCount = fallback.count;
     }
 
+    // Determine whether the caller can see sensitive financial/contact data
+    const auth = await tryAuthenticateRequest(request);
+    const callerId = auth ? String(auth.sub ?? '') : null;
+    const isAdmin = auth?.role === 'ADMIN';
+    const isOwner = callerId && callerId === tutorUserId;
+    const showSensitive = isOwner || isAdmin;
+
     const subjects = tutorProfile.tutorCourses.map((tc) => {
       const agg = ratingByCourse.get(tc.course.id) ?? { average: 0, count: 0 };
       const price = tc.course.basePrice;
@@ -84,18 +91,12 @@ export async function GET(request, { params }) {
         courseCode: tc.course.code,
         price: price ? Number(price) : null,
         experience: tc.experience || null,
-        workSampleUrl: tc.workSampleUrl || null,
+        // Their video for Calico (plan F9.5): only for them and the admins.
+        ...(showSensitive && { workSampleUrl: tc.workSampleUrl || null }),
         rating: Number(agg.average.toFixed(2)),
         reviewCount: agg.count,
       };
     });
-
-    // Determine whether the caller can see sensitive financial/contact data
-    const auth = await tryAuthenticateRequest(request);
-    const callerId = auth ? String(auth.sub ?? '') : null;
-    const isAdmin = auth?.role === 'ADMIN';
-    const isOwner = callerId && callerId === tutorUserId;
-    const showSensitive = isOwner || isAdmin;
 
     const publicTutor = {
       id: tutorProfile.userId,

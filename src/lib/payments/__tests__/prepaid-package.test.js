@@ -159,12 +159,23 @@ describe('canceling and refunding', () => {
     expect(prepaidBalance(pkg, late)).toMatchObject({ remainingMinutes: 420, remainingAmount: 267_750 });
   });
 
-  it('nothing used → 95 % if the student regrets it, everything if the tutor cannot go on', () => {
+  it('nothing used → 95 % if the student gives it back later, everything if the tutor cannot go on', () => {
     expect(prepaidRefund(pkg, [], STUDENT)).toBe(290_700);
     expect(prepaidRefund(pkg, [], PROVIDER)).toBe(306_000);
   });
 
-  it('the 5 % Calico keeps covers what Wompi charged, from the smallest package up', () => {
+  it('the first 5 business days the student gets everything back, unless an hour was used', () => {
+    const bought = { ...pkg, paidAt: new Date('2027-02-01T15:00:00Z') }; // a Monday
+    const last = new Date('2027-02-09T04:59:59Z');
+    const later = new Date('2027-02-09T05:00:00Z');
+    expect(prepaidRefund(bought, [], STUDENT, last)).toBe(306_000);
+    expect(prepaidRefund(bought, [], STUDENT, later)).toBe(290_700);
+    expect(prepaidRefund(bought, bookAll(pkg, [60]), STUDENT, last)).toBe(0);
+    // An hour booked and canceled on time is back in the package: nothing was used.
+    expect(prepaidRefund(bought, [book(pkg, [], 60, { status: 'Canceled', cancellationRule: 'Early' })], STUDENT, last)).toBe(306_000);
+  });
+
+  it('later, the 5 % Calico keeps covers what Wompi charged, from the smallest package up', () => {
     for (const hours of [3, 6, 12, 40]) {
       const bought = prepaidPurchase({ pricePerHour: PRICE, hours });
       expect(bought.amount - prepaidRefund(bought, [], STUDENT)).toBeGreaterThan(wompiFee(bought.amount));

@@ -46,6 +46,9 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
+/** Past the days in which everything is refunded. */
+const boughtLongAgo = (pkg) => prisma.sessionPackage.update({ where: { id: pkg.id }, data: { paidAt: new Date(Date.now() - 20 * DAY) } });
+
 /** 3 h paid at 45,000 (121,500), nothing booked. */
 async function setup(hours = 3) {
   const [tutor, student, course] = await Promise.all([createTutorWithAvailability(), createUser(), createCourse({ basePrice: 45000 })]);
@@ -209,8 +212,14 @@ describe('expiry', () => {
 describe('refund', () => {
   const llave = { refundMethod: 'llave', refundMethodDetails: '@int' };
 
-  it('95 % with no hour used, once', async () => {
+  it('everything in the first 5 business days', async () => {
     const ctx = await setup();
+    expect(await post(refundRoute, ctx.pkg.id, ctx.student, llave)).toMatchObject({ status: 200, package: { closeReason: 'Refunded', refund: { status: 'Pending', amount: 121_500 } } });
+  });
+
+  it('later, 95 % with no hour used, once', async () => {
+    const ctx = await setup();
+    await boughtLongAgo(ctx.pkg);
     const ask = (user = ctx.student, body = llave) => post(refundRoute, ctx.pkg.id, user, body);
     expect(await ask(await createUser())).toMatchObject({ status: 404 });
     expect(await ask(ctx.student, { refundMethod: 'llave' })).toMatchObject({ status: 400, error: 'REFUND_DETAILS_REQUIRED' });
@@ -264,9 +273,11 @@ it('GET /api/packages: each student sees only their packages, with what they can
   const mine = await setup(3);
   const list = async (user) => (await (await listRoute(new Request('http://t/api/packages', { headers: authHeaders(user) }))).json()).packages;
   expect(await list(mine.student)).toEqual([expect.objectContaining({
-    status: 'ACTIVE', hours: 3, remainingMinutes: 180, amount: 121500, durations: [60, 90, 120], refundable: 115425, refund: null,
+    status: 'ACTIVE', hours: 3, remainingMinutes: 180, amount: 121500, durations: [60, 90, 120], refundable: 121500, refund: null,
     tutor: expect.objectContaining({ id: mine.tutor.id }), course: expect.objectContaining({ id: mine.course.id }),
   })]);
+  await boughtLongAgo(mine.pkg);
+  expect(await list(mine.student)).toEqual([expect.objectContaining({ amount: 121500, refundable: 115425 })]);
   expect(await list(mine.tutor)).toEqual([]);
   await prisma.sessionPackage.updateMany({ where: { studentId: mine.student.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
   expect(await list(mine.student)).toEqual([expect.objectContaining({ durations: [], refundable: 0 })]);

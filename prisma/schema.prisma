@@ -1245,6 +1245,10 @@ model TutorApplication {
   reasonsToTeach  String                     @map("reasons_to_teach")
   subjects        String[]
   contactInfo     Json                       @map("contact_info")
+  // Notas de la universidad: clave S3 privada (src/shared/tutors/interview.js),
+  // solo la ve un admin con URL firmada. NULL en las solicitudes anteriores a F9.5.
+  gradesS3Key     String?                    @map("grades_s3_key")
+  monitoringExperience String?               @map("monitoring_experience")
   status          TutorApplicationStatusEnum @default(Pending)
   createdAt       DateTime                   @default(now()) @map("created_at")
   updatedAt       DateTime                   @updatedAt @map("updated_at")

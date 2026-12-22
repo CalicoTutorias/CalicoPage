@@ -761,7 +761,32 @@
     "applyTutor": {
       "selectCourses": "Materias que puedes enseñar",
       "experience": "Experiencia con esta materia (opcional)",
-      "experiencePlaceholder": "Cuéntales brevemente a los estudiantes tu experiencia con esta materia y cómo puedes ayudarles. Recuerda que este mensaje será visible para los estudiantes cuando busquen tutores para esta materia."
+      "experiencePlaceholder": "Cuéntales brevemente a los estudiantes tu experiencia con esta materia y cómo puedes ayudarles. Recuerda que este mensaje será visible para los estudiantes cuando busquen tutores para esta materia.",
+      "need": {
+        "title": "Ten a la mano",
+        "text": "Tus notas de la universidad en PDF o foto. Si vas a enseñar una materia de nivel Avanzado, también un video corto explicando un tema."
+      },
+      "grades": {
+        "label": "Tus notas de la universidad",
+        "hint": "Sube el PDF o una foto (máximo 10 MB). Solo las ve el equipo de Calico."
+      },
+      "monitoring": {
+        "label": "Monitorías que has hecho (opcional)",
+        "placeholder": "Materia, profesor y semestre de cada una."
+      },
+      "video": {
+        "label": "{course}: video explicando un tema",
+        "hint": "Es una materia de nivel Avanzado. Grábate explicando un tema, como en una tutoría, y pega el enlace de YouTube o Drive. Revisa que se pueda abrir con el enlace. Solo lo ve el equipo de Calico."
+      },
+      "errors": {
+        "GRADES_REQUIRED": "Sube tus notas para enviar la solicitud.",
+        "GRADES_INVALID_TYPE": "El archivo debe ser PDF, JPG o PNG.",
+        "GRADES_TOO_LARGE": "El archivo debe pesar menos de 10 MB.",
+        "GRADES_UPLOAD_FAILED": "No pudimos subir tus notas. Intenta de nuevo.",
+        "VIDEO_REQUIRED": "Pega el enlace del video. Debe empezar por https://.",
+        "COURSE_NOT_FOUND": "Una de las materias ya no existe. Recarga la página y elige de nuevo.",
+        "PHONE_IN_USE": "Ese número de WhatsApp ya está en otra cuenta de Calico. Escribe otro."
+      }
     },
     "close": "Cerrar",
     "loadingProfile": "Cargando perfil...",
@@ -1776,7 +1801,10 @@
         "selectedCount": "{count} seleccionadas",
         "continue": "Continuar ({count})",
         "back": "Volver al catálogo"
-      }
+      },
+      "video": "Video explicando un tema (obligatorio)",
+      "videoHint": "Es una materia de nivel Avanzado. Pega el enlace de YouTube o Drive y revisa que se pueda abrir. Solo lo ve el equipo de Calico.",
+      "videoRequired": "Las materias de nivel Avanzado necesitan el enlace de un video. Debe empezar por https://."
     },
     "enroll": {
       "button": "+ Inscribirse en Materia",
@@ -2078,7 +2106,7 @@
   },
   "privacyPolicy": {
     "title": "Política de Privacidad",
-    "lastUpdated": "Última actualización: Abril 11, 2026",
+    "lastUpdated": "Última actualización: Diciembre 22, 2026",
     "footerCopyright": "© 2026 Calico Tutorías. Todos los derechos reservados.",
     "nav": {
       "back": "← Volver al inicio"
@@ -2094,6 +2122,7 @@
       "sub1Items": [
         "Datos de registro: nombre, correo electrónico, contraseña, rol (estudiante o tutor)",
         "Información de perfil: foto de perfil, biografía, materias de interés, nivel académico",
+        "Solicitud para ser tutor: notas de la universidad, monitorías, experiencia y enlaces a videos. Solo los ve el equipo de Calico, salvo la experiencia por materia, que aparece en el perfil del tutor",
         "Información de pago: datos necesarios para procesar transacciones (procesados de forma segura por terceros)",
         "Comunicaciones: mensajes enviados a través de la plataforma, calificaciones y reseñas"
       ],
@@ -2318,7 +2347,7 @@
         "Las horas que no se usen antes de esa fecha se vencen y no se reembolsan. Calico le avisa al estudiante 30 días antes si le quedan horas.",
         "Si el estudiante cancela una sesión con 1 hora o más de anticipación, sus horas vuelven al paquete. Si cancela con menos de 1 hora o no llega, esas horas se gastan y el tutor recibe su pago completo.",
         "Si el tutor o Calico cancelan la sesión, o si el tutor no llega, las horas vuelven al paquete. En ese caso no aplica la comisión del 30 % de la sección 6, porque no se reembolsa dinero.",
-        "Mientras no tenga horas usadas ni agendadas, el estudiante puede devolver el paquete antes de que venza y se le reembolsa el 95 % de lo que pagó; el 5 % restante cubre los costos de la transacción. Después de usar alguna hora no hay reembolso, pero puede seguir agendando las que le queden.",
+        "Mientras no tenga horas usadas ni agendadas, el estudiante puede devolver el paquete antes de que venza. En los primeros 5 días hábiles después de la compra se le reembolsa el 100 % de lo que pagó, en un máximo de 15 días calendario. Después se le reembolsa el 95 %; el 5 % restante cubre los costos de la transacción. Después de usar alguna hora no hay reembolso, pero puede seguir agendando las que le queden.",
         "Si el tutor no puede continuar, Calico pasa las horas que queden a otro tutor de la misma materia, al mismo precio, o le reembolsa al estudiante el 100 % de lo que pagó por ellas."
       ],
       "after": "Los paquetes que Calico acuerda directamente con el estudiante, sin la compra en la Plataforma, se pagan sesión por sesión y siguen las secciones 5 y 6. Nada de lo anterior limita los derechos que la ley colombiana les da a los consumidores, incluido el derecho de retracto cuando aplique."
@@ -2700,7 +2729,15 @@
         "subjectsLabel": "Materias solicitadas — selecciona las que apruebas",
         "subjectsHelp": "Las materias no seleccionadas se registran como Rejected automáticamente.",
         "approveSelected": "Aprobar materias seleccionadas",
-        "reject": "Rechazar solicitud"
+        "reject": "Rechazar solicitud",
+        "grades": "Notas de la universidad",
+        "seeGrades": "Ver notas",
+        "noGrades": "Sin notas: la solicitud es anterior a este requisito.",
+        "gradesError": "No pudimos abrir las notas. Intenta de nuevo.",
+        "monitoring": "Monitorías",
+        "noMonitoring": "No escribió ninguna.",
+        "video": "Ver video",
+        "noVideo": "Sin video: la solicitud es anterior a este requisito."
       },
       "coursesSection": {
         "title": "Materias del tutor",
@@ -6217,7 +6254,7 @@
       "expiresOn": "Puedes usarlas hasta el {date}. Las que no uses se vencen y no se devuelven.",
       "expires": "Puedes usarlas hasta que termine el semestre. Las que no uses se vencen y no se devuelven.",
       "cancel": "Si cancelas con 1 hora o más de anticipación, las horas vuelven a tu paquete. Con menos tiempo, o si no llegas, se gastan.",
-      "refund": "Si cambias de idea antes de agendar la primera tutoría, te devolvemos el 95 %. El otro 5 % cubre el costo del pago.",
+      "refund": "Si cambias de idea y no tienes horas usadas ni agendadas, te devolvemos el 100 % en los primeros 5 días hábiles después de la compra. Después, el 95 %: el otro 5 % cubre el costo del pago.",
       "tutor": "Si tu tutor no puede seguir, te buscamos otro o te devolvemos completas las horas que te queden."
     },
     "mine": {
@@ -6245,6 +6282,7 @@
     "refund": {
       "title": "Devolver el paquete",
       "body": "Te devolvemos {amount}, el 95 % de los {paid} que pagaste. El paquete se cierra y ya no podrás agendar con él.",
+      "bodyFull": "Te devolvemos {amount}, todo lo que pagaste. El paquete se cierra y ya no podrás agendar con él.",
       "method": "¿Cómo quieres recibir la plata?",
       "llave": "Llave (Bre-B)",
       "nequi": "Nequi",

@@ -2,7 +2,8 @@
  * GET  /api/tutor/courses — List tutor's courses with status and centralized price.
  *      `?withTutorCount=1` adds course.availableTutorCount: how many tutors
  *      students can see for each course.
- * POST /api/tutor/courses — Request approval for one or more new courses (status: Pending)
+ * POST /api/tutor/courses — Request approval for one or more new courses (status: Pending).
+ *      The hardest level needs a video link (src/shared/tutors/interview.js).
  */
 
 export const dynamic = 'force-dynamic';
@@ -12,11 +13,12 @@ import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { requireTutor } from '@/lib/auth/guards';
 import { addAvailableTutorCounts, requestCourses } from '@/lib/services/academic.service';
+import { coursesMissingVideo, isVideoLink } from '@/shared/tutors/interview';
 
 const courseEntrySchema = z.object({
   courseId: z.string().uuid('Invalid course ID'),
   experience: z.string().optional(),
-  workSampleUrl: z.string().url('Invalid URL').optional().or(z.literal('')),
+  workSampleUrl: z.string().trim().max(500).refine((v) => !v || isVideoLink(v), 'Invalid URL').optional(),
 });
 
 const requestCoursesSchema = z.object({
@@ -70,10 +72,16 @@ export async function POST(request) {
   // Verify all requested courses exist
   const existing = await prisma.course.findMany({
     where: { id: { in: courseIds } },
-    select: { id: true },
+    select: { id: true, complexity: true },
   });
   if (existing.length !== courseIds.length) {
     return NextResponse.json({ success: false, error: 'One or more courses not found' }, { status: 404 });
+  }
+
+  const linkOf = new Map(courses.map((c) => [c.courseId, c.workSampleUrl]));
+  const withoutVideo = coursesMissingVideo(existing, (id) => linkOf.get(id));
+  if (withoutVideo.length > 0) {
+    return NextResponse.json({ success: false, error: 'VIDEO_REQUIRED', courseIds: withoutVideo }, { status: 422 });
   }
 
   // Reject if any course is already in the tutor's catalog (any status)

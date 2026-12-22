@@ -58,7 +58,7 @@ Single source of truth for the math: `src/shared/payments/fees.js`. Never re-imp
 ## Tutor Subject Approval
 
 Approval is **granular per subject**, not all-or-nothing:
-- Applicant selects subjects + uploads evidence per subject (grades, certificates, portfolio links)
+- Every applicant uploads their university grades and selects subjects; the hardest ones also need a video link explaining a topic
 - Admin approves or rejects each subject independently from the admin panel
 - Approved subjects appear in `tutor_courses` with `status = Approved`
 - Rejected subjects are communicated by Calico directly — no in-app rejection notification

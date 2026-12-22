@@ -4,7 +4,8 @@
  *
  *   Expiry (daily cron): the student is told 30 days before; 3 days after the
  *     expiry it is closed and what was not used stays with Calico.
- *   Student refund: only when no hour was used, 95 %.
+ *   Student refund: only when no hour was used. 100 % in the first 5 business
+ *     days after the purchase, 95 % later.
  *   Calico refund (an admin, when the tutor cannot go on): 100 % of the hours
  *     left. The student then says how they want it.
  *   Another tutor (an admin): the hours left are booked with them from now on;
@@ -131,7 +132,7 @@ export async function listForStudent(studentId, now = new Date()) {
       expiresAt: pkg.expiresAt,
       lastDay: lastDayOf(pkg),
       durations: open ? prepaidDurations(remainingMinutes, maxSessionMinutesOf(scheduleOf.get(pkg.tutor.id))) : [],
-      refundable: open ? prepaidRefund(pkg, pkg.payments, PREPAID_REFUND_CAUSES.STUDENT) : 0,
+      refundable: open ? prepaidRefund(pkg, pkg.payments, PREPAID_REFUND_CAUSES.STUDENT, now) : 0,
     };
   });
 }
@@ -274,7 +275,7 @@ export async function refundByStudent({ packageId, studentId, refundMethod, refu
   const pkg = await packageRepo.updateLocked(packageId, (locked) => {
     assertOpen(locked);
     if (now >= locked.expiresAt) throw packageError('PACKAGE_EXPIRED');
-    const refundAmount = prepaidRefund(locked, locked.payments, PREPAID_REFUND_CAUSES.STUDENT);
+    const refundAmount = prepaidRefund(locked, locked.payments, PREPAID_REFUND_CAUSES.STUDENT, now);
     if (refundAmount <= 0) throw packageError('PACKAGE_STARTED'); // used or booked an hour
     return { ...closing(locked, 'Refunded', now), closedById: studentId, refundStatus: 'Pending', refundAmount, ...method };
   });

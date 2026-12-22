@@ -14,7 +14,7 @@ Schema source: `prisma/schema.prisma`. Generated client: `src/generated/prisma/`
 |---|---|---|
 | `users` | UUID | Core user — auth, profile, role |
 | `tutor_profiles` | UUID (userId) | Tutor-specific data (1:1 with user) |
-| `tutor_applications` | UUID | Application to become a tutor |
+| `tutor_applications` | UUID | Application to become a tutor. `grades_s3_key` (private file) and `monitoring_experience`; both NULL before 2026-12-22 |
 | `tutor_courses` | composite (tutorId, courseId) | Many-to-many tutor ↔ course with per-course status and custom price |
 | `departments` | UUID | Academic departments |
 | `careers` | UUID | Academic careers (FK to department) |
@@ -229,7 +229,7 @@ own view (`/api/availabilities/me`) still returns every row so the base can be e
 |---|---|---|---|
 | `/api/tutor/profile` | GET/PUT | ✓ tutor | Tutor profile CRUD |
 | `/api/tutor/onboarding` | GET | ✓ tutor | First steps on the tutor home: `{ onboarding: { steps: [{ id, done }], calendarNeedsReconnect } }`, ids `courses`, `calendar`, `availability`, `photo`, `bio`, `payoutKey` (`calendar` is left out when the schedule was published by hand). Reads only our tables (never calls Google) |
-| `/api/tutor/courses` | GET/POST | ✓ tutor | Manage courses offered. GET `?withTutorCount=1` adds `course.availableTutorCount`: tutors students can see for that course, the same number as the course cards, the tutor included when listed |
+| `/api/tutor/courses` | GET/POST | ✓ tutor | Manage courses offered. POST answers `422 VIDEO_REQUIRED` + `courseIds` when a `Challenging` course has no https link in `workSampleUrl`. GET `?withTutorCount=1` adds `course.availableTutorCount`: tutors students can see for that course, the same number as the course cards, the tutor included when listed |
 | `/api/tutor/courses/[courseId]` | PUT/DELETE | ✓ tutor | Update/remove a course |
 | `/api/tutor/courses/[courseId]/pause` | POST/DELETE | ✓ tutor | POST pauses an `Approved` course, DELETE resumes a `Paused` one (and evaluates Avísame). Repeating is harmless. `{ tutorCourse }`; not in the catalog → 404; any other status → 409 `INVALID_STATE`, so a tutor can never approve themselves |
 
@@ -237,7 +237,8 @@ own view (`/api/availabilities/me`) still returns every row so the base can be e
 
 | Route | Method | Auth | Description |
 |---|---|---|---|
-| `/api/tutor-applications` | POST | ✓ | Submit application (motivation, subjects, contact info, Bre-B key) |
+| `/api/tutor-applications` | POST | ✓ | Submit application: motivation, subjects (`{ courseId, experience?, workSampleUrl? }`), `gradesS3Key`, `monitoringExperience?`, contact info, Bre-B key. `422` with `code` `GRADES_REQUIRED \| GRADES_INVALID_TYPE \| GRADES_TOO_LARGE \| COURSE_NOT_FOUND \| PHONE_IN_USE`, or `VIDEO_REQUIRED` + `courseIds` when a `Challenging` course has no https link. Rules: `src/shared/tutors/interview.js` |
+| `/api/tutor-applications/grades/presigned-url` | POST | ✓, 10/hour | Presigned PUT for the grades, in the caller's own folder. Body `{ mimeType, fileSize }` |
 
 ### Notifications (`/api/notifications/`)
 
@@ -283,7 +284,8 @@ Which cookie identifies the caller: a request carrying `x-calico-app: admin` (se
 |---|---|---|
 | `/api/admin/tutors/pending` | GET | Pending applications + user + requested subjects |
 | `/api/admin/tutors` | GET | Approved tutors (`?status=active\|suspended`, `?search=`, `?courseId=` — only tutors approved for that course) |
-| `/api/admin/tutors/[userId]` | GET | Tutor detail (profile, per-course status, latest application) |
+| `/api/admin/tutors/[userId]` | GET | Tutor detail (profile, per-course status, latest application with `hasGrades`, never the key) |
+| `/api/admin/tutors/[userId]/grades` | GET | Signed URL (5 min) of the grades in the latest application; `404 GRADES_NOT_FOUND` |
 | `/api/admin/tutors/[userId]/approve` | POST | Approve a subset of courseIds (rest → Rejected) |
 | `/api/admin/tutors/[userId]/reject` | POST | Reject application (reason required) |
 | `/api/admin/tutors/[userId]/suspend` | POST | `{ reason }` → suspends, then cancels each `Pending`/`Accepted` session of the tutor that has not started through the admin cancellation (`cancelFutureSessionsOfTutor`, see `/api/admin/sessions/:id/cancel`): Calendar event cancelled, students emailed + notified with a fixed student-facing reason (not the admin's), paid ones in Finanzas → Devoluciones, one `SESSION_CANCEL` audit row each with `trigger: 'TUTOR_SUSPENDED'`. The tutor gets only the suspension email. Sessions already paid out to the tutor are skipped. Best-effort: the suspension stands if a cancellation fails. Answers `user` (no secrets) with `cancelledSessionsCount` and `sessionCancellation { canceled, skipped, failed, calendarFailed, emailsFailed, refundsPending, incomplete? }` |
@@ -403,7 +405,7 @@ Spec: [`../superpowers/specs/2026-10-03-eventos-design.md`](../superpowers/specs
 | `/api/packages` | GET | `authenticateRequest`, always `auth.sub` | The student's prepaid packages: `{ id, status, closeReason, course, tutor, hours, remainingMinutes, amount, paidAt, expiresAt, lastDay, durations (lengths they can still book), refundable (COP they would get back today), refund }` |
 | `/api/packages/checkout` | POST | `authenticateRequest`, 10/min | Buy a prepaid hours package. Body `{ tutorId, courseId, hours (3–100), acceptTerms: true }`; the price is computed on the server. `{ success, checkout }` = Wompi widget params + `purchase` (amount, discount, `expiresAt`) + customer. `400 TERMS_NOT_ACCEPTED \| PACKAGE_INVALID_HOURS \| NO_PRICE`, `404 COURSE_NOT_FOUND`, `409 SELF_BOOKING \| TUTOR_NOT_APPROVED \| COURSE_NOT_OFFERED \| PACKAGE_TUTOR_DECLINED`. Answers `404 PURCHASE_CLOSED` unless `NEXT_PUBLIC_PREPAID_PACKAGES=true` (only the simulation, until Dinero counts the purchase: plan F5-B, B6). It is a build-time variable: the browser reads the same switch (`isPurchaseOpen` in `src/shared/payments/prepaid-package.js`) to show "Comprar" or the WhatsApp button |
 | `/api/packages/[id]/sessions` | POST | `authenticateRequest`, only the buyer, 20/min | Book a session on the hours of a prepaid package; nothing is charged. Body `{ startTimestamp, endTimestamp, topicsToReview, attachments? }`; tutor and course are the package's. Same slot rules as any booking (strict: `409` with a booking refusal code). `package-booking.service` writes the session and its payment (`package_id`, no `wompi_id`, status `paid`) in one serializable transaction that updates the package row, so concurrent bookings cannot spend the same hour (`P2034` is retried). `{ success, session, payment: { id, amount }, package: { id, remainingMinutes } }`. `404 PACKAGE_NOT_FOUND`, `409 PACKAGE_CLOSED \| PACKAGE_EXPIRED \| PACKAGE_HOURS_EXCEEDED \| PACKAGE_DURATION_NOT_ALLOWED` (would strand 30 minutes) |
-| `/api/packages/[id]/refund` | POST | `authenticateRequest`, only the buyer, 10/min | Give a prepaid package back: 95 %, only with no hour used or booked and before it expires. Or, once Calico closed it, say how to receive the refund. Body `{ refundMethod: 'llave' \| 'nequi', refundMethodDetails }`. `404 PACKAGE_NOT_FOUND`, `409 PACKAGE_STARTED \| PACKAGE_EXPIRED \| PACKAGE_CLOSED` |
+| `/api/packages/[id]/refund` | POST | `authenticateRequest`, only the buyer, 10/min | Give a prepaid package back: 100 % in the first 5 business days (`src/shared/utils/business-days.js`), 95 % later, only with no hour used or booked and before it expires. Or, once Calico closed it, say how to receive the refund. Body `{ refundMethod: 'llave' \| 'nequi', refundMethodDetails }`. `404 PACKAGE_NOT_FOUND`, `409 PACKAGE_STARTED \| PACKAGE_EXPIRED \| PACKAGE_CLOSED` |
 | `/api/admin/packages?status=&search=&limit=&offset=` | GET | `requireAdminUser` | Every prepaid package (Tutorías → Paquetes): `{ items, total, limit, offset }`, active first. `status` `ACTIVE \| CLOSED`, `search` on student, tutor or course. Item: hours, money, `lastDay`, `refund`, `forfeitedAmount`, `refundable` (100 % of the hours left), `openSessions` and `blocked { refund, tutor }` (the error code that action would answer, or null) |
 | `/api/admin/packages/[id]/refund` | POST | `requireAdminUser` | The tutor cannot go on: close the package and give back 100 % of the hours left. Body `{ reason }`. `409 PACKAGE_HAS_SESSIONS` while a session is booked or a "No llegó" is open. Audited |
 | `/api/admin/packages/[id]/tutor` | GET | `requireAdminUser` | `{ candidates: [{ id, name, email, acceptsPackages }] }`: the other tutors offering the course |
@@ -1000,6 +1002,11 @@ Service: `src/lib/s3.js`. Presigned URLs for direct browser → S3 uploads.
 - Same bucket (`AWS_S3_BUCKET`), **private** prefix: do not add `manual-payment-proofs/*` to the public-read bucket policy. They are viewed with a presigned GET, admin only.
 - Key layout (`src/shared/payments/manual-payment-proof.js`): `manual-payment-proofs/{sessionId}/{12 hex}.{png|jpg|webp}`, generated by the server.
 - Upload: presign (tag `status=unconfirmed`) → browser PUT → register (tag → `confirmed`, awaited, because the lifecycle rule would delete an object left unconfirmed).
+
+**University grades of tutor applications (`tutor_applications.grades_s3_key`):**
+- Same bucket (`AWS_S3_BUCKET`), **private** prefix: do not add `tutor-grades/*` to the public-read bucket policy. Personal data: only an admin opens them, with a presigned GET.
+- Key layout (`src/shared/tutors/interview.js`): `tutor-grades/{userId}/{24 hex}.{pdf|jpg|png}`, generated by the server.
+- Upload: presign (tag `status=unconfirmed`) → browser PUT → the application names the key, which must be the caller's own (tag → `confirmed`).
 
 **Session attachments flow:**
 - S3 key layout: `session-attachments/{subject-slug}/{YYYY-MM}/{batchId}/{filename}`

@@ -98,6 +98,12 @@ class AdminServiceClass {
     return { ok, status, ...(data || {}) };
   }
 
+  /** Signed URL (5 min) of the grades in the person's last tutor application. */
+  async getTutorGradesUrl(userId) {
+    const { ok, status, data } = await authFetch(`${BASE}/tutors/${userId}/grades`);
+    return { ok, status, ...(data || {}) };
+  }
+
   // ─── Users directory ──────────────────────────────────────────────────
 
   async listUsers({ role = 'all', search, sort = 'recent', limit = 50, offset = 0 } = {}) {

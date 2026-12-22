@@ -15,9 +15,11 @@
  *   - Cancelar a tiempo (o que falle el tutor) devuelve las horas al saldo. Si
  *     el estudiante cancela en la última hora o no llega, la tutoría se da por
  *     usada: no hay devolución y el tutor la cobra completa.
- *   - Devolución: el 95 % si no usó ninguna hora (lo mismo que al cancelar una
- *     tutoría a tiempo: el resto cubre a Wompi). Si ya usó, nada. Si falla el
- *     tutor o Calico, el 100 % de lo que valen las horas sin usar.
+ *   - Devolución: si no usó ninguna hora, el 100 % en los primeros 5 días
+ *     hábiles (derecho de retracto, art. 47 de la Ley 1480 de 2011: sin
+ *     descuentos, así Calico pierde lo de Wompi) y después el 95 %, como al
+ *     cancelar una tutoría a tiempo. Si ya usó, nada. Si falla el tutor o
+ *     Calico, el 100 % de lo que valen las horas sin usar.
  *   - Lo que se vence sin usar queda para Calico; el tutor no lo cobra.
  *
  * En estas funciones `payments` son los pagos de las tutorías del paquete:
@@ -29,12 +31,16 @@ import { MINUTES_PER_HOUR, isValidPackageHours, packagePricing, tierForHours } f
 import { CANCELLATION_RULES, cancellationSplit, paidFromPackage } from '../sessions/cancellation';
 import { SESSION_DURATIONS, minutesBetween } from '../sessions/session-duration';
 import { semesterOf, semesterRange } from '../tutors/follow-up';
+import { businessDaysEnd } from '../utils/business-days';
 
 /** Quién pide la devolución: el estudiante, o Calico porque el tutor no puede seguir. */
 export const PREPAID_REFUND_CAUSES = Object.freeze({ STUDENT: 'student', PROVIDER: 'provider' });
 
 /** Comprado con menos días que estos antes del fin del semestre, vence al final del siguiente. */
 export const PREPAID_MIN_VALID_DAYS = 45;
+
+/** Días hábiles después de la compra en que se devuelve todo (retracto). */
+export const PREPAID_REGRET_BUSINESS_DAYS = 5;
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -204,12 +210,17 @@ export function prepaidClosing({ amount, refundAmount }, payments = []) {
   return { unused, kept: unused - Number(refundAmount ?? 0), wompiFee: prepaidWompiShare(unused, amount) };
 }
 
+/** Hasta cuándo (sin incluirlo) se devuelve todo lo de un paquete sin usar comprado en `paidAt`. */
+export const prepaidRegretEndsAt = (paidAt) => businessDaysEnd(paidAt, PREPAID_REGRET_BUSINESS_DAYS);
+
 /**
- * Pesos que se devuelven al cerrar el paquete hoy. Las tutorías agendadas
+ * Pesos que se devuelven al cerrar el paquete en `now`. Las tutorías agendadas
  * cuentan como usadas: primero se cancelan.
  */
-export function prepaidRefund(pkg, payments, cause) {
+export function prepaidRefund(pkg, payments, cause, now = new Date()) {
   const { usedMinutes, remainingAmount } = prepaidBalance(pkg, payments);
   if (cause === PREPAID_REFUND_CAUSES.PROVIDER) return remainingAmount;
-  return usedMinutes === 0 ? cancellationSplit(CANCELLATION_RULES.EARLY, { amount: remainingAmount }).refund : 0;
+  if (usedMinutes > 0) return 0;
+  if (isPrepaid(pkg) && now < prepaidRegretEndsAt(pkg.paidAt)) return remainingAmount;
+  return cancellationSplit(CANCELLATION_RULES.EARLY, { amount: remainingAmount }).refund;
 }

@@ -761,7 +761,32 @@
     "applyTutor": {
       "selectCourses": "Courses you can teach",
       "experience": "Experience with this course (optional)",
-      "experiencePlaceholder": "Tell students briefly about your experience with this course and how you can help them. Remember that this message will be visible to students when they search for tutors for this course."
+      "experiencePlaceholder": "Tell students briefly about your experience with this course and how you can help them. Remember that this message will be visible to students when they search for tutors for this course.",
+      "need": {
+        "title": "Have these ready",
+        "text": "Your university grades as a PDF or a photo. If you will teach a Challenging course, also a short video explaining a topic."
+      },
+      "grades": {
+        "label": "Your university grades",
+        "hint": "Upload the PDF or a photo (10 MB at most). Only the Calico team sees them."
+      },
+      "monitoring": {
+        "label": "Teaching assistant work (optional)",
+        "placeholder": "Course, professor and semester of each one."
+      },
+      "video": {
+        "label": "{course}: video explaining a topic",
+        "hint": "This is a Challenging course. Record yourself explaining a topic, as in a session, and paste the YouTube or Drive link. Check that the link opens for anyone. Only the Calico team sees it."
+      },
+      "errors": {
+        "GRADES_REQUIRED": "Upload your grades to send the application.",
+        "GRADES_INVALID_TYPE": "The file must be a PDF, JPG or PNG.",
+        "GRADES_TOO_LARGE": "The file must be under 10 MB.",
+        "GRADES_UPLOAD_FAILED": "We could not upload your grades. Try again.",
+        "VIDEO_REQUIRED": "Paste the video link. It must start with https://.",
+        "COURSE_NOT_FOUND": "One of the courses no longer exists. Reload the page and choose again.",
+        "PHONE_IN_USE": "That WhatsApp number is already on another Calico account. Enter a different one."
+      }
     },
     "close": "Close",
     "loadingProfile": "Loading profile...",
@@ -1776,7 +1801,10 @@
         "selectedCount": "{count} selected",
         "continue": "Continue ({count})",
         "back": "Back to catalog"
-      }
+      },
+      "video": "Video explaining a topic (required)",
+      "videoHint": "This is a Challenging course. Paste the YouTube or Drive link and check that it opens. Only the Calico team sees it.",
+      "videoRequired": "Challenging courses need a video link. It must start with https://."
     },
     "enroll": {
       "button": "+ Enroll in Course",
@@ -2135,7 +2163,7 @@
         "Hours not used before that date expire and are not refunded. Calico lets the student know 30 days before if they have hours left.",
         "If the student cancels a session 1 hour or more in advance, its hours return to the package. If they cancel less than 1 hour in advance or do not come, those hours are spent and the tutor is paid in full.",
         "If the tutor or Calico cancels the session, or if the tutor does not come, the hours return to the package. The 30% fee of section 6 does not apply in that case, because no money is refunded.",
-        "As long as no hours have been used or booked, the student can give the package back before it expires and 95% of what they paid is refunded; the remaining 5% covers the transaction costs. Once any hour has been used there is no refund, but the student can keep booking the ones they have left.",
+        "As long as no hours have been used or booked, the student can give the package back before it expires. In the first 5 business days after the purchase, 100% of what they paid is refunded, within 15 calendar days at most. After that, 95% is refunded; the remaining 5% covers the transaction costs. Once any hour has been used there is no refund, but the student can keep booking the ones they have left.",
         "If the tutor cannot continue, Calico moves the hours left to another tutor of the same subject, at the same price, or refunds the student 100% of what they paid for them."
       ],
       "after": "Packages that Calico agrees directly with the student, without the purchase on the Platform, are paid session by session and follow sections 5 and 6. Nothing above limits the rights that Colombian law gives consumers, including the right of withdrawal where it applies."
@@ -2264,7 +2292,7 @@
   },
   "privacyPolicy": {
     "title": "Privacy Policy",
-    "lastUpdated": "Last updated: April 11, 2026",
+    "lastUpdated": "Last updated: December 22, 2026",
     "footerCopyright": " 2026 Calico Tutorías. All rights reserved.",
     "nav": {
       "back": "<- Back to home"
@@ -2280,6 +2308,7 @@
       "sub1Items": [
         "Registration data: name, email address, password, role (student or tutor)",
         "Profile information: profile photo, biography, subjects of interest, academic level",
+        "Tutor application: university grades, teaching assistant work, experience and video links. Only the Calico team sees them, except the experience per course, which appears on the tutor's profile",
         "Payment information: data needed to process transactions (securely handled by third parties)",
         "Communications: messages sent through the platform, ratings, and reviews"
       ],
@@ -2700,7 +2729,15 @@
         "subjectsLabel": "Requested subjects — pick the ones you approve",
         "subjectsHelp": "Subjects you don't pick are automatically marked as Rejected.",
         "approveSelected": "Approve selected subjects",
-        "reject": "Reject application"
+        "reject": "Reject application",
+        "grades": "University grades",
+        "seeGrades": "See grades",
+        "noGrades": "No grades: the application is older than this requirement.",
+        "gradesError": "We could not open the grades. Try again.",
+        "monitoring": "Teaching assistant work",
+        "noMonitoring": "None written.",
+        "video": "Watch video",
+        "noVideo": "No video: the application is older than this requirement."
       },
       "coursesSection": {
         "title": "Tutor's subjects",
@@ -6217,7 +6254,7 @@
       "expiresOn": "You can use them until {date}. The ones you don't use expire and are not refunded.",
       "expires": "You can use them until the semester ends. The ones you don't use expire and are not refunded.",
       "cancel": "If you cancel at least 1 hour before, the hours go back to your package. Later than that, or if you don't show up, they are used.",
-      "refund": "If you change your mind before booking the first session, we refund 95%. The other 5% covers the cost of the payment.",
+      "refund": "If you change your mind and have no hours used or booked, we refund 100% in the first 5 business days after the purchase. After that, 95%: the other 5% covers the cost of the payment.",
       "tutor": "If your tutor can't go on, we find you another one or fully refund the hours you have left."
     },
     "mine": {
@@ -6245,6 +6282,7 @@
     "refund": {
       "title": "Return the package",
       "body": "We refund {amount}, 95% of the {paid} you paid. The package closes and you can no longer book with it.",
+      "bodyFull": "We refund {amount}, everything you paid. The package closes and you can no longer book with it.",
       "method": "How do you want to receive the money?",
       "llave": "Llave (Bre-B)",
       "nequi": "Nequi",

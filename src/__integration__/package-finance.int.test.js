@@ -142,8 +142,16 @@ it('the tutor is paid per hour, and Métricas and the student count the purchase
   expect(await financialStats(ctx.student.id)).toMatchObject({ spentGross: 306_000, spentDiscount: 54_000, spentPayments: 1 });
 });
 
-it('nobody used it: 95 % waits in Devoluciones and Calico keeps the rest the day it is closed', async () => {
+it('given back in the first days: all of it waits in Devoluciones and Calico pays the Wompi fee', async () => {
   const ctx = await setup();
+  await refundByStudent({ packageId: ctx.pkg.id, studentId: ctx.student.id, refundMethod: 'nequi', refundMethodDetails: '300 000 0000' });
+  expect(await finance.closedPackages(range())).toContainEqual({ unused: 306_000, kept: 0, wompiFee: expect.closeTo(wompiFee(306_000), 4) });
+  expect((await queueOf(ctx.pkg)).pending).toMatchObject({ refundDue: 306_000, refundMax: 306_000, refundPercent: 100 });
+});
+
+it('nobody used it: later, 95 % waits in Devoluciones and Calico keeps the rest the day it is closed', async () => {
+  const ctx = await setup();
+  await prisma.sessionPackage.update({ where: { id: ctx.pkg.id }, data: { paidAt: new Date(Date.now() - 20 * 86_400_000) } });
   const before = await finance.pendingPackageRefunds();
   await refundByStudent({ packageId: ctx.pkg.id, studentId: ctx.student.id, refundMethod: 'nequi', refundMethodDetails: '300 000 0000' });
 

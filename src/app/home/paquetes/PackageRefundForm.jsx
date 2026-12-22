@@ -10,7 +10,7 @@ import { packageErrorKey } from '../../components/PackageOffer/packageFormat';
 const METHODS = ['llave', 'nequi'];
 
 /**
- * Give an untouched package back (95 %) or, with `onlyMethod`, say where to
+ * Give an untouched package back (all of it at first, 95 % later) or, with `onlyMethod`, say where to
  * send the refund of a package Calico closed.
  */
 export default function PackageRefundForm({ pkg, onlyMethod, onCancel, onDone }) {
@@ -36,7 +36,7 @@ export default function PackageRefundForm({ pkg, onlyMethod, onCancel, onDone })
       <p className="text-[var(--calico-ink)]">
         {onlyMethod
           ? t('packages.mine.refundAsk', { amount: formatCurrency(pkg.refund.amount) })
-          : t('packages.refund.body', { amount: formatCurrency(pkg.refundable), paid: formatCurrency(pkg.amount) })}
+          : t(pkg.refundable === pkg.amount ? 'packages.refund.bodyFull' : 'packages.refund.body', { amount: formatCurrency(pkg.refundable), paid: formatCurrency(pkg.amount) })}
       </p>
       <fieldset className="flex flex-wrap gap-x-5 gap-y-2" disabled={sending}>
         <legend className="mb-1 font-semibold text-[var(--calico-ink)]">{t('packages.refund.method')}</legend>
