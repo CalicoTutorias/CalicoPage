@@ -146,7 +146,7 @@ it('test_should_never_return_contacts_links_free_text_or_session_money', async (
   const metrics = await read(getMetrics, `metrics?from=${day(-7)}&to=${day(7)}`);
 
   expect(sessions.sessions.map((s) => s.id)).toEqual([canceled.id, held.id]);
-  expect(sessions.sessions[1]).toMatchObject({ tutor: { id: tutor.id, name: 'Tutora Visible' }, studentsCount: 1, course: { code: course.code } });
+  expect(sessions.sessions[1]).toMatchObject({ tutor: { id: tutor.id, name: 'Tutora Visible' }, studentsCount: 1, course: { id: course.id, code: course.code } });
   expect(events.events[0]).toMatchObject({ id: event.id, status: 'published', tutors: [{ id: eventTutor.id, name: eventTutor.name }] });
   expect(courses.courses.find((c) => c.id === course.id)).toMatchObject({ basePrice: 40000 });
   expect(metrics.current).toMatchObject({ sessionsHeld: 1, sessionsCanceled: 1 });

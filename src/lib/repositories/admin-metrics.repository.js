@@ -440,6 +440,7 @@ async function sessionPage({ where, orderBy, select, limit, offset }) {
 
 const OPERATIONS_SELECT = {
   ...HISTORY_SELECT,
+  course:             { select: { id: true, code: true, name: true } },
   googleMeetLink:     true,
   cancellationReason: true,
   cancelledBy:        true,
