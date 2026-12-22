@@ -44,6 +44,8 @@ Schema source: `prisma/schema.prisma`. Generated client: `src/generated/prisma/`
 | `notifications` | UUID | In-app notifications |
 | `news_posts` | UUID | Admin-authored news/announcements (Markdown content, optional S3 image) shown on the public `/noticias` page and, as a compact carousel, on the student/tutor homes. Deliberately **not** on the landing — see "News surfaces" below |
 | `admin_audit_log` | UUID | Immutable log of all admin mutations |
+| `integration_keys` | UUID | Keys other applications use on `/api/integrations/v1`: `name`, `key_hash` (SHA-256, the key is never stored), `hint` (last 4 characters), `scopes`, `last_used_at`, `revoked_at` |
+| `integration_request_logs` | UUID | Every request made with a valid key: path, query, status, IP. Deleted after 90 days by the daily cron |
 
 ### Enums
 
@@ -502,6 +504,27 @@ Data:
 Uploads go straight to S3 with presigned URLs, so the Vercel body limit does not apply and the tool never holds AWS or DB credentials.
 
 **Local development:** `S3_ENDPOINT` (optional, dev only) points `src/lib/s3.js` at an S3-compatible server such as MinIO, with path-style addressing.
+
+### Integrations API (`requireIntegrationKey`, read-only)
+
+Read-only data for other applications. Guide for whoever connects one: [../api/integraciones.md](../api/integraciones.md).
+- Auth: `Authorization: Bearer cik_…`. The key opens only `/api/integrations/*`; every other guard rejects it, and this API rejects user sessions. It is read from the DB on every call, so a revoked key stops on its next request.
+- Scopes: `sessions:read`, `events:read`, `courses:read`, `metrics:read` (`src/shared/integrations/scopes.js`). There is no scope for contacts, payments, finances or writes.
+- Responses are built field by field in `integration-data.service.js`. **A new field is only exposed when it is listed there.** Never return emails, phones, `llave`, students' identities, Meet/WhatsApp links or free text.
+- Limits: 60 req/min per key and 120 req/min per IP (in memory, per instance). Wrapper: `src/lib/http/integration-route.js`.
+
+| Route | Method | Description |
+|---|---|---|
+| `/api/integrations/v1/me` | GET | Name and scopes of the key |
+| `/api/integrations/v1/sessions` | GET | Tutoring sessions; `status`, `from`, `to`, `upcoming`, `limit`, `offset` |
+| `/api/integrations/v1/events` | GET | Events with registration counts; `filter` |
+| `/api/integrations/v1/courses` | GET | Course catalogue; `search`, `limit`, `offset` |
+| `/api/integrations/v1/metrics` | GET | Activity of a period (no money); `from`, `to` (exclusive), `bucket` |
+| `/api/admin/integrations/keys` | GET/POST | (`requireAdminUser`) List keys / create one: the response carries `secret`, once. Audit-logged (`INTEGRATION_KEY_CREATE`) |
+| `/api/admin/integrations/keys/[id]/revoke` | POST | (`requireAdminUser`) Revoke for good. Audit-logged (`INTEGRATION_KEY_REVOKE`) |
+| `/api/admin/integrations/keys/[id]/requests` | GET | (`requireAdminUser`) Last 50 requests of a key |
+
+UI: `/home/admin/audit?tab=integrations`.
 
 ### Admin — Legacy (`requireAdmin` / `x-admin-secret`)
 

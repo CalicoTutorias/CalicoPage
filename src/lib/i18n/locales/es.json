@@ -3172,7 +3172,8 @@
         "money": "Dinero",
         "catalog": "Materias",
         "content": "Contenido",
-        "users": "Usuarios"
+        "users": "Usuarios",
+        "integrations": "Integraciones"
       },
       "actions": {
         "TUTOR_APPROVE": "Tutor aprobado",
@@ -3235,7 +3236,13 @@
         "NEWS_UPDATE": "Noticia editada",
         "NEWS_DELETE": "Noticia eliminada",
         "USER_DELETE": "Usuario eliminado",
-        "REVIEW_DELETE": "Reseña eliminada"
+        "REVIEW_DELETE": "Reseña eliminada",
+        "INTEGRATION_KEY_CREATE": "Llave de integración creada",
+        "INTEGRATION_KEY_REVOKE": "Llave de integración anulada"
+      },
+      "tabs": {
+        "log": "Auditoría",
+        "integrations": "Integraciones"
       }
     },
     "growth": {
@@ -4949,6 +4956,61 @@
         "categoriesHint": "Toca una categoría para activarla o desactivarla.",
         "categoryName": "Nueva categoría",
         "addCategory": "Agregar"
+      }
+    },
+    "integrations": {
+      "title": "Llaves para otras aplicaciones",
+      "subtitle": "Cada aplicación usa su propia llave para consultar datos de Calico. Solo puede leer: no ve correos, teléfonos, llaves de pago ni finanzas, y no puede cambiar nada.",
+      "name": "Nombre de la aplicación",
+      "namePlaceholder": "Ej. Panel central",
+      "scopesLabel": "Qué puede consultar",
+      "scopes": {
+        "sessions": "Tutorías",
+        "events": "Repasos",
+        "courses": "Materias",
+        "metrics": "Métricas"
+      },
+      "create": "Crear llave",
+      "creating": "Creando…",
+      "secretTitle": "Copia la llave ahora",
+      "secretHint": "No se vuelve a mostrar. Envíala por un medio seguro a quien configura la aplicación; si se pierde, anúlala y crea otra.",
+      "secretLabel": "Llave nueva",
+      "copy": "Copiar",
+      "copied": "Copiada",
+      "done": "Ya la guardé",
+      "empty": "Todavía no hay llaves.",
+      "table": {
+        "app": "Aplicación",
+        "access": "Consulta",
+        "created": "Creada",
+        "lastUsed": "Último uso",
+        "status": "Estado",
+        "actions": "Acciones"
+      },
+      "never": "Nunca",
+      "active": "Activa",
+      "revoked": "Anulada",
+      "by": "por {name}",
+      "usage": "Ver uso",
+      "hideUsage": "Ocultar uso",
+      "usageTitle": "Últimas consultas de {name}",
+      "usageEmpty": "Esta llave no se ha usado en los últimos 90 días.",
+      "usageTable": {
+        "date": "Fecha",
+        "request": "Consulta",
+        "result": "Resultado",
+        "ip": "IP"
+      },
+      "revoke": "Anular",
+      "revokeTitle": "¿Anular la llave de {name}?",
+      "revokeMessage": "La aplicación dejará de tener acceso de inmediato. No se puede deshacer: para volver a conectarla hay que crear otra llave.",
+      "errors": {
+        "load": "No se pudieron cargar las llaves.",
+        "create": "No se pudo crear la llave.",
+        "revoke": "No se pudo anular la llave.",
+        "usage": "No se pudo cargar el uso.",
+        "copy": "No se pudo copiar. Selecciona la llave y cópiala a mano.",
+        "rateLimited": "Demasiadas solicitudes. Espera un minuto e inténtalo de nuevo."
       }
     }
   },

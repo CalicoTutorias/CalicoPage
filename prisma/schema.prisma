@@ -311,6 +311,7 @@ model User {
   marketingPlanEntriesCreated MarketingPlanEntry[] @relation("MarketingPlanEntryCreator")
   marketingPlanEntriesUpdated MarketingPlanEntry[] @relation("MarketingPlanEntryUpdater")
   contentCreatorTokens     ContentCreatorToken[]
+  integrationKeysCreated   IntegrationKey[]
 
   @@map("users")
 }
@@ -1278,6 +1279,41 @@ model ContentCreatorToken {
 
   @@index([userId])
   @@map("content_creator_tokens")
+}
+
+// Llaves de otras aplicaciones para /api/integrations/v1 (solo consulta). Se
+// guarda el SHA-256, nunca la llave; `hint` son sus últimos 4 caracteres. La
+// llave es de la aplicación, no de quien la creó: sigue viva si esa persona sale.
+model IntegrationKey {
+  id          String                  @id @default(uuid())
+  name        String
+  keyHash     String                  @unique @map("key_hash")
+  hint        String
+  scopes      String[]
+  createdById String?                 @map("created_by_id")
+  lastUsedAt  DateTime?               @map("last_used_at")
+  revokedAt   DateTime?               @map("revoked_at")
+  createdAt   DateTime                @default(now()) @map("created_at")
+  createdBy   User?                   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  requests    IntegrationRequestLog[]
+
+  @@map("integration_keys")
+}
+
+// Qué consultó cada llave y cuándo. Se borra a los 90 días (cron diario).
+model IntegrationRequestLog {
+  id        String         @id @default(uuid())
+  keyId     String         @map("key_id")
+  path      String
+  query     String?
+  status    Int
+  ipAddress String?        @map("ip_address")
+  createdAt DateTime       @default(now()) @map("created_at")
+  key       IntegrationKey @relation(fields: [keyId], references: [id], onDelete: Cascade)
+
+  @@index([keyId, createdAt(sort: Desc)])
+  @@index([createdAt])
+  @@map("integration_request_logs")
 }
 
 enum EventEarningsRuleEnum {

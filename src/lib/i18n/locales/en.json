@@ -3172,7 +3172,8 @@
         "money": "Money",
         "catalog": "Courses",
         "content": "Content",
-        "users": "Users"
+        "users": "Users",
+        "integrations": "Integrations"
       },
       "actions": {
         "TUTOR_APPROVE": "Tutor approved",
@@ -3235,7 +3236,13 @@
         "NEWS_UPDATE": "News edited",
         "NEWS_DELETE": "News deleted",
         "USER_DELETE": "User deleted",
-        "REVIEW_DELETE": "Review deleted"
+        "REVIEW_DELETE": "Review deleted",
+        "INTEGRATION_KEY_CREATE": "Integration key created",
+        "INTEGRATION_KEY_REVOKE": "Integration key revoked"
+      },
+      "tabs": {
+        "log": "Audit",
+        "integrations": "Integrations"
       }
     },
     "growth": {
@@ -4949,6 +4956,61 @@
         "categoriesHint": "Tap a category to turn it on or off.",
         "categoryName": "New category",
         "addCategory": "Add"
+      }
+    },
+    "integrations": {
+      "title": "Keys for other applications",
+      "subtitle": "Each application uses its own key to read Calico data. It is read-only: it never sees emails, phones, payout keys or finances, and it cannot change anything.",
+      "name": "Application name",
+      "namePlaceholder": "E.g. Central dashboard",
+      "scopesLabel": "What it can read",
+      "scopes": {
+        "sessions": "Sessions",
+        "events": "Review sessions",
+        "courses": "Courses",
+        "metrics": "Metrics"
+      },
+      "create": "Create key",
+      "creating": "Creating…",
+      "secretTitle": "Copy the key now",
+      "secretHint": "It will not be shown again. Send it securely to whoever sets up the application; if it is lost, revoke it and create another.",
+      "secretLabel": "New key",
+      "copy": "Copy",
+      "copied": "Copied",
+      "done": "I saved it",
+      "empty": "There are no keys yet.",
+      "table": {
+        "app": "Application",
+        "access": "Reads",
+        "created": "Created",
+        "lastUsed": "Last used",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "never": "Never",
+      "active": "Active",
+      "revoked": "Revoked",
+      "by": "by {name}",
+      "usage": "View usage",
+      "hideUsage": "Hide usage",
+      "usageTitle": "Latest requests from {name}",
+      "usageEmpty": "This key has not been used in the last 90 days.",
+      "usageTable": {
+        "date": "Date",
+        "request": "Request",
+        "result": "Result",
+        "ip": "IP"
+      },
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke the key of {name}?",
+      "revokeMessage": "The application loses access immediately. This cannot be undone: to connect it again you have to create another key.",
+      "errors": {
+        "load": "The keys could not be loaded.",
+        "create": "The key could not be created.",
+        "revoke": "The key could not be revoked.",
+        "usage": "The usage could not be loaded.",
+        "copy": "Copy failed. Select the key and copy it by hand.",
+        "rateLimited": "Too many requests. Wait a minute and try again."
       }
     }
   },

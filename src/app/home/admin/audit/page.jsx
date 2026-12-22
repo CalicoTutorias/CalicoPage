@@ -1,9 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, FileClock, Filter } from 'lucide-react';
 import { AdminService } from '../../../services/core/AdminService';
 import { useI18n } from '../../../../lib/i18n';
+import AdminTabs, { AdminTabsFallback, useAdminTab } from '../_components/AdminTabs';
+import IntegrationsView from './_components/IntegrationsView';
 
 // Every action the admin logs (src/lib/services/admin-audit.service.js and the
 // finance / user services), grouped the way the menu is. Labels live in i18n
@@ -17,6 +19,7 @@ const ACTION_GROUPS = [
   { key: 'catalog', actions: ['COURSE_CREATE', 'COURSE_UPDATE', 'PRICE_UPDATE', 'COURSE_SUGGESTION_APPROVE', 'COURSE_SUGGESTION_REJECT'] },
   { key: 'content', actions: ['MARKETING_PIECE_CREATE', 'MARKETING_PIECE_DELETE', 'MARKETING_POST_PUBLISH', 'MARKETING_POST_AGENDA', 'MARKETING_POST_DELETE', 'MARKETING_PLAN_CREATE', 'MARKETING_PLAN_ENTRY_DELETE', 'NEWS_CREATE', 'NEWS_UPDATE', 'NEWS_DELETE'] },
   { key: 'users', actions: ['USER_DELETE', 'REVIEW_DELETE'] },
+  { key: 'integrations', actions: ['INTEGRATION_KEY_CREATE', 'INTEGRATION_KEY_REVOKE'] },
 ];
 const KNOWN_ACTIONS = new Set(ACTION_GROUPS.flatMap((g) => g.actions));
 
@@ -27,7 +30,7 @@ const TONE_NEUTRAL = 'bg-[var(--calico-slate-100)] text-[var(--calico-slate-700)
 /** Colour by what the action did: approvals green, rejections/removals red. */
 function actionTone(action) {
   if (/(APPROVE|REINSTATE|PUBLISH|CREATE|CONFIRM)$/.test(action)) return TONE_GOOD;
-  if (/(REJECT|SUSPEND|DELETE|CANCEL|REVERSE)$/.test(action)) return TONE_BAD;
+  if (/(REJECT|SUSPEND|DELETE|CANCEL|REVERSE|REVOKE)$/.test(action)) return TONE_BAD;
   return TONE_NEUTRAL;
 }
 
@@ -71,7 +74,7 @@ function PayloadPreview({ payload }) {
   );
 }
 
-export default function AdminAuditPage() {
+function AuditLogView() {
   const { t } = useI18n();
   const formatDate = useFormatDateTime();
   const [action,  setAction]  = useState('');
@@ -271,5 +274,37 @@ export default function AdminAuditPage() {
         )}
       </div>
     </div>
+  );
+}
+
+const AUDIT_TABS = ['log', 'integrations'];
+
+/**
+ * /home/admin/audit — the system section, in two sub-tabs:
+ *   - log:          what every admin did
+ *   - integrations: keys of the applications that read Calico's API
+ */
+function AdminAuditView() {
+  const { t } = useI18n();
+  const [tab, setTab] = useAdminTab(AUDIT_TABS, 'log');
+
+  return (
+    <div className="flex flex-col gap-4">
+      <AdminTabs
+        ariaLabel={t('admin.shell.nav.audit')}
+        active={tab}
+        onChange={setTab}
+        items={AUDIT_TABS.map((key) => ({ key, label: t(`admin.audit.tabs.${key}`) }))}
+      />
+      {tab === 'log' ? <AuditLogView /> : <IntegrationsView />}
+    </div>
+  );
+}
+
+export default function AdminAuditPage() {
+  return (
+    <Suspense fallback={<AdminTabsFallback />}>
+      <AdminAuditView />
+    </Suspense>
   );
 }
