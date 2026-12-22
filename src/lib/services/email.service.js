@@ -611,7 +611,7 @@ export async function sendCourseAvailableNotificationEmail(studentEmail, {
   courseId,
 }) {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || 'http://localhost:3000';
-  const courseLink = `${baseUrl}/home/buscar-tutores?tab=materias&courseId=${encodeURIComponent(courseId)}`;
+  const courseLink = `${baseUrl}/home/buscar-tutores?courseId=${encodeURIComponent(courseId)}`;
 
   return sendBrevoEmail({
     to: [{ email: studentEmail, name: studentName || studentEmail }],

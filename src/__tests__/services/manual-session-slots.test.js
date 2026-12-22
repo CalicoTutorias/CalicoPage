@@ -162,4 +162,28 @@ describe('buildManualSessionSlots', () => {
   it('test_should_return_no_days_when_the_tutor_has_no_blocks', () => {
     expect(build({ blocks: [] }).days).toEqual([]);
   });
+
+  // Student limits, used by a course's joint availability (plan F8.6).
+  describe('with a student\'s limits', () => {
+    it('test_should_offer_only_the_durations_up_to_the_tutors_maximum', () => {
+      const { days } = build({ maxSessionMinutes: 90 });
+
+      expect(days[0].slots.map((s) => [s.time, s.durations])).toEqual([
+        ['10:00', [60, 90]],
+        ['11:00', [60, 90]],
+        ['12:00', [60]],
+      ]);
+    });
+
+    it('test_should_hide_starts_inside_the_minimum_notice', () => {
+      // 08:00 in Bogotá + 3 h of notice: 10:00 is too soon, 11:00 is exactly on time.
+      const { days } = build({ minNoticeMinutes: 180 });
+
+      expect(days[0].slots.map((s) => s.time)).toEqual(['11:00', '12:00']);
+    });
+
+    it('test_should_keep_the_admins_result_without_the_options', () => {
+      expect(build({ maxSessionMinutes: undefined, minNoticeMinutes: undefined })).toEqual(build());
+    });
+  });
 });

@@ -78,13 +78,6 @@ como hace `admin-metrics.service`).
 
 **Fix:** un endpoint que devuelva el agregado, o incluir curso y estudiante en los pagos.
 
-### `/api/availability/joint/multiple` sin autenticación
-
-**What:** POST público que acepta hasta 50 `tutorIds`, expande 85 días de bloques y serializa
-~1.5 MB. Cualquiera puede invocarlo en bucle.
-
-**Fix:** exigir `authenticateRequest` y limitar el rango de días.
-
 ### Doble lectura de `users` por request autenticado
 
 **What:** `authenticateRequest` lee `isActive`/`tokenVersion` y luego `requireTutor` /
@@ -101,11 +94,6 @@ parseados en cada carga). Cambiar a `import()` dinámico por locale.
 **What:** cada evento del navegador pasa por una función propia. Se mantiene a propósito
 (evita bloqueadores y respeta el CSP). Si el CPU sigue alto, la alternativa es quitar el túnel
 y añadir los hosts `*.ingest.*.sentry.io` a `connect-src`.
-
-### Código muerto con fetch por tarjeta
-
-`TutorAvailabilityCard.jsx`, `FindTutorView.jsx` y `useTutorAvailability.js` no tienen
-importadores y hacen fetch por instancia. Borrar antes de que alguien los reutilice en un listado.
 
 ---
 

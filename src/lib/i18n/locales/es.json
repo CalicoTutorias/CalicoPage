@@ -74,7 +74,7 @@
     }
   },
   "courseCard": {
-    "findTutor": "Buscar Tutor",
+    "findTutor": "Ver horarios",
     "viewDetails": "Ver detalles",
     "defaultDescription": "Aprende {course} con tutores especializados.",
     "availableTutors_one": "{count} tutor disponible",
@@ -235,32 +235,16 @@
   },
   "search": {
     "header": {
-      "title": "Encuentra a tu tutor ideal",
-      "subtitle": "Busca por materia o nombre y agenda tu sesión"
-    },
-    "tabs": {
-      "tutors": "Tutores",
-      "courses": "Materias",
-      "both": "Ambos"
-    },
-    "cta": {
-      "viewJointAvailability": "Ver Disponibilidad Conjunta",
-      "seeCombinedSchedules": "Ver horarios combinados",
-      "availabilityOfAllTutors": "Disponibilidad de todos los tutores de {course}"
-    },
-    "courses": {
-      "tutorsFor": "Tutores para {course}",
-      "noTutors": "No hay tutores disponibles para este curso.",
-      "loadingTutors": "Cargando tutores...",
-      "noTutorsShort": "No hay tutores disponibles"
+      "title": "Agenda una tutoría",
+      "subtitle": "Elige tu materia y mira a qué horas te pueden ayudar."
     },
     "placeholders": {
-      "search": "Buscar tutores o materias"
+      "search": "Busca tu materia por nombre, código o sigla"
     },
     "states": {
       "searching": "Buscando...",
       "noResults": "No se encontraron resultados.",
-      "start": "Comienza buscando tutores o materias.",
+      "start": "Busca una materia para ver sus horarios.",
       "loading": "Cargando..."
     },
     "calendar": {
@@ -386,7 +370,6 @@
     },
     "calendar": {
       "header": {
-        "jointTitle": "Disponibilidad",
         "individualTitle": "Disponibilidad de {tutor}",
         "individualFallback": "Disponibilidad Individual"
       },
@@ -396,7 +379,6 @@
         "noneTitle": "No hay horarios disponibles",
         "noneHint": "Selecciona otro día en el calendario",
         "tutorAvailable": "Tutor disponible",
-        "viewOptions": "Ver opciones",
         "book": "Agendar"
       },
       "errors": {
@@ -422,15 +404,6 @@
         },
         "hint": "El precio se ajusta a la duración: 1 h 30 cuesta 1,5 veces la hora y 2 h, el doble."
       }
-    },
-    "joint": {
-      "errorTitle": "Error de Datos",
-      "errorText": "No se especificó la materia para buscar disponibilidad conjunta.",
-      "back": "Volver a Buscar",
-      "title": "Disponibilidad Conjunta",
-      "subtitleBelowTitle": "Horarios de todos los tutores habilitados para esta materia",
-      "allTutors": "Todos los tutores disponibles",
-      "loading": "Cargando disponibilidad conjunta..."
     },
     "courseSummary": {
       "sectionTitle": "Sobre la materia",
@@ -459,38 +432,6 @@
       "back": "Volver a Buscar",
       "backShort": "Regresar",
       "loading": "Cargando disponibilidad..."
-    },
-    "tutorCard": {
-      "bookWith": "Reservar con {name}",
-      "ratingWithReviews": "{rating} ⭐ ({count} reseñas)",
-      "reviewsCountOnly": "({count} reseñas)",
-      "tutorFallback": "Tutor",
-      "courses": "Materias:",
-      "more": "más",
-      "sessions": "sesiones",
-      "perHour": "COP/hora",
-      "availability": "Disponibilidad",
-      "retry": "Reintentar",
-      "noAvailability": "No hay disponibilidad próxima para esta materia",
-      "availableSlots": "horarios disponibles",
-      "nextSlot": "Próximo horario",
-      "at": "a las",
-      "viewAll": "Ver todos los horarios",
-      "bookNow": "Reservar ahora",
-      "noAvailabilityShort": "Sin disponibilidad",
-      "contact": "Contactar",
-      "reserve": "Reservar",
-      "viewReviews": "Ver reseñas",
-      "hideReviews": "Ocultar reseñas",
-      "ratingLabel": "Calificación",
-      "viewProfile": "Ver perfil",
-      "subjectReviewContext": "en esta materia ({count})",
-      "globalReviewContext": "general ({count} {word})",
-      "sessionsGiven_one": "{count} tutoría dada",
-      "sessionsGiven_other": "{count} tutorías dadas",
-      "errors": {
-        "load": "Error cargando disponibilidad del tutor"
-      }
     },
     "confirmationModal": {
       "title": "Confirmación de Sesión",
@@ -541,6 +482,23 @@
       "ok": "¡Perfecto!"
     }
   },
+  "courseAvailability": {
+    "title": "Elige tu horario",
+    "subtitle": "Toca un tutor para agendar con esa persona. Al lado de cada nombre está su puntuación en esta materia.",
+    "loading": "Buscando horarios…",
+    "error": "No pudimos cargar los horarios.",
+    "retry": "Reintentar",
+    "emptyTitle": "Por ahora nadie tiene horarios para esta materia",
+    "emptyHint": "Activa el aviso y te escribimos cuando un tutor publique horarios.",
+    "daysLabel": "Días con horarios",
+    "timeRange": "{start} – {end}",
+    "newTutor": "Nuevo",
+    "ratingOne": "{rating} de 5 en esta materia, {count} reseña",
+    "ratingMany": "{rating} de 5 en esta materia, {count} reseñas",
+    "bookWith": "Agendar {time} con {tutor} ({rating})",
+    "tutorsTitle": "Tutores de esta materia",
+    "viewProfile": "Ver perfil"
+  },
   "payments": {
     "loading": "Cargando pagos...",
     "error": "Error cargando pagos",
@@ -561,18 +519,6 @@
       "receivedTitle": "Recibimos tu pago",
       "receivedBody": "Lo estamos confirmando. Si fue aprobado, verás tu tutoría en Mis tutorías. Si no aparece en unos minutos, escríbenos.",
       "continue": "Continuar"
-    }
-  },
-  "findTutor": {
-    "title": "Buscar un tutor",
-    "autoAssign": "Auto-Asignar",
-    "searchPlaceholder": "Buscar tutores o materias",
-    "loading": "Cargando tutores...",
-    "emptyStates": {
-      "noTutorsFound": "No se encontraron tutores",
-      "noMatch": "Ningún tutor coincide con \"{term}\"",
-      "noCourse": "No hay tutores disponibles para {course}",
-      "noAvailable": "No hay tutores disponibles en este momento"
     }
   },
   "sessionDetails": {
@@ -700,6 +646,14 @@
     "about": "Acerca de",
     "aboutWrite": "Escribir mi descripción",
     "aboutEdit": "Editar",
+    "preferences": {
+      "title": "Cómo te pueden agendar",
+      "maxDuration": "Duración máxima",
+      "maxHours": "Horas por día",
+      "hoursValue": "Hasta {count} h",
+      "edit": "Cambiar en Disponibilidad",
+      "loadError": "No pudimos cargar tus preferencias."
+    },
     "courses": "Materias",
     "changeToTutorMode": "Cambiar a Modo Tutor",
     "changeToStudentMode": "Cambiar a Modo Estudiante",
@@ -803,9 +757,8 @@
   },
   "studentHome": {
     "needHelpTitle": "¿Necesitas ayuda académica? ",
-    "needHelpText": "Encuentra tutores expertos para mejorar en cualquier materia.",
-    "searchTutors": " Buscar Tutores",
-    "exploreCourses": " Explorar Materias",
+    "needHelpText": "Elige tu materia y agenda a la hora que te sirva.",
+    "bookSession": "Agendar una tutoría",
     "yourCourses": "Tus materias este semestre",
     "coursesDescription": "Materias en las que puedes recibir ayuda",
     "stats": {

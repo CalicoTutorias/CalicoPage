@@ -153,6 +153,28 @@ export async function findByTutorInRange(tutorId, startTimestamp, endTimestamp) 
 }
 
 /**
+ * Start and end of the active sessions of several tutors that overlap
+ * [startTimestamp, endTimestamp): the same status rule as `findByTutorInRange`
+ * and `sumTutorSessionMinutesOnDate`, so a course's joint availability hides
+ * exactly what booking would refuse.
+ *
+ * @param {string[]} tutorIds
+ * @returns {Promise<Array<{ tutorId: string, startTimestamp: Date, endTimestamp: Date }>>}
+ */
+export async function findActiveTimesByTutorsInRange(tutorIds, startTimestamp, endTimestamp) {
+  if (!tutorIds?.length) return [];
+  return prisma.session.findMany({
+    where: {
+      tutorId: { in: tutorIds },
+      status: { notIn: ['Rejected', 'Canceled'] },
+      startTimestamp: { lt: endTimestamp },
+      endTimestamp: { gt: startTimestamp },
+    },
+    select: { tutorId: true, startTimestamp: true, endTimestamp: true },
+  });
+}
+
+/**
  * Minutes of active sessions a tutor has starting in [dateStart, dateEnd)
  * (for the tutor's max hours per day).
  */

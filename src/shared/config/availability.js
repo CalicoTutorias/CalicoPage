@@ -61,6 +61,14 @@ export const MIN_LISTING_HOURS = readPositiveNumber('MIN_LISTING_HOURS', 3);
 export const DEFAULT_TIMEZONE = 'America/Bogota';
 
 /**
+ * Anticipación mínima, en minutos, con la que un estudiante ve un horario para
+ * agendarlo (6 h). La aplican el calendario de un tutor
+ * (AvailabilityService._filterSixHourRule) y la disponibilidad conjunta de una
+ * materia (course-availability.service). El cobro todavía no la exige (plan F7.3).
+ */
+export const STUDENT_BOOKING_NOTICE_MINUTES = 6 * 60;
+
+/**
  * Días que el envío MASIVO del recordatorio "pon tu horario" espera antes de
  * volver a escribir al mismo tutor. El envío individual desde el detalle del
  * tutor no respeta este margen: el admin lo pide a propósito.

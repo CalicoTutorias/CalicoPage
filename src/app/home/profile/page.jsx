@@ -21,6 +21,7 @@ import { useScrollReveal } from '../../hooks/useScrollReveal';
 import ProfilePictureViewer from '../../components/ProfilePictureViewer/ProfilePictureViewer';
 import { Button } from '@/components/ui/button';
 import UniversityEmailCard from './_components/UniversityEmailCard';
+import TutorPreferencesCard from './_components/TutorPreferencesCard';
 import './Profile.css';
 
 
@@ -888,6 +889,9 @@ const Profile = () => {
                 )}
               </div>
             )}
+
+            {/* How students can book this tutor: read-only, edited in Disponibilidad (plan F8.7) */}
+            {activeRole === 'tutor' && <TutorPreferencesCard delay="0.12s" />}
 
             {/* Student-only: stats row */}
             {activeRole === 'student' && (

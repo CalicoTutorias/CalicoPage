@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Calendar from 'react-calendar';
-import { Clock, User, Users, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Clock, User, ChevronLeft, ChevronRight } from 'lucide-react';
 import './AvailabilityCalendar.css';
 import { AvailabilityService } from '../../services/core/AvailabilityService';
 import { SlotService } from '../../services/utils/SlotService';
@@ -24,29 +24,24 @@ import {
 } from '../../services/utils/pendingBooking';
 
 /**
- * AvailabilityCalendar Component
- * 
- * Modes:
- * - 'individual': Shows availability for a specific tutor (requires tutorId)
- *   - When mode='individual' and tutorId is provided, shows ONLY that tutor's availability
- *   - course parameter is optional and only used for display/metadata
- * - 'joint': Shows combined availability for all tutors teaching a course (requires course)
- *   - When mode='joint' and course is provided, shows availability from ALL tutors for that course
- * 
- * @param {string} tutorId - Tutor ID/email (required for individual mode)
- * @param {string} tutorName - Tutor name (for display in individual mode)
- * @param {string} course - Course name (required for joint mode, optional for individual)
- * @param {string} mode - 'individual' or 'joint' (default: 'individual')
+ * AvailabilityCalendar: one tutor's bookable hours.
+ *
+ * A course's availability across all its tutors is a different view,
+ * CourseAvailability (plan F8.6), computed on the server.
+ *
+ * @param {string} tutorId - Tutor ID (required)
+ * @param {string} tutorName - Tutor name (for display)
+ * @param {string} course - Course name (display and booking metadata)
+ * @param {string} courseId - Course ID (for booking)
  */
-const AvailabilityCalendar = ({ 
-  tutorId = null,        // Para modo individual
-  tutorName = null,      // Para modo individual  
-  course = null,        // Para modo conjunto (Nombre)
-  courseId = null,      // ID del curso (opcional, para booking)
-  mode = 'individual',   // 'individual' o 'joint'
-  onDateSelect, 
-  selectedDate, 
-  loading = false 
+const AvailabilityCalendar = ({
+  tutorId = null,
+  tutorName = null,
+  course = null,
+  courseId = null,
+  onDateSelect,
+  selectedDate,
+  loading = false
 }) => {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -56,8 +51,8 @@ const AvailabilityCalendar = ({
   const [availabilityData, setAvailabilityData] = useState([]);
   const [bookedSessions, setBookedSessions] = useState([]);
   const [bufferMinutes, setBufferMinutes] = useState(15);
-  // Session length the student wants (1 h, 1 h 30, 2 h) and the longest any
-  // shown tutor accepts; slots are generated for that length.
+  // Session length the student wants (1 h, 1 h 30, 2 h) and the longest the
+  // tutor accepts; slots are generated for that length.
   const [durationMinutes, setDurationMinutes] = useState(DEFAULT_SESSION_MINUTES);
   const [maxSessionMinutes, setMaxSessionMinutes] = useState(DEFAULT_SESSION_MINUTES);
   const [loadingData, setLoadingData] = useState(false);
@@ -84,7 +79,7 @@ const AvailabilityCalendar = ({
 
   useEffect(() => {
     loadAvailabilityData();
-  }, [tutorId, course, courseId, mode]);
+  }, [tutorId]);
 
   useEffect(() => {
     setAvailabilityDataReady(Array.isArray(availabilityData) && availabilityData.length > 0);
@@ -96,102 +91,22 @@ const AvailabilityCalendar = ({
     }
   }, [availabilityDataReady, date, durationMinutes, bookedSessions]);
 
-  // A tutor (or set of tutors) with a lower cap than the chosen length.
+  // A tutor with a lower cap than the chosen length.
   const durationOptions = durationsUpTo(maxSessionMinutes);
   useEffect(() => {
     if (durationMinutes > maxSessionMinutes) setDurationMinutes(DEFAULT_SESSION_MINUTES);
   }, [durationMinutes, maxSessionMinutes]);
 
   const loadAvailabilityData = async () => {
-    if (mode === 'joint') {
-      if (!course && !courseId) return;
-    } else if (!tutorId) {
-      return;
-    }
+    if (!tutorId) return;
     try {
       setLoadingData(true);
       setError(null);
-
-      // Priority 1: Individual mode with tutorId - always use individual availability
-      if (mode === 'individual' && tutorId) {
-        try {
-          const { slots, bookedSessions: sessions, bufferMinutes: buffer, maxSessionMinutes: maxMinutes } = await AvailabilityService.getAvailabilitiesWithBookings(tutorId);
-          setAvailabilityData(Array.isArray(slots) ? slots : []);
-          setBookedSessions(Array.isArray(sessions) ? sessions : []);
-          setBufferMinutes(typeof buffer === 'number' ? buffer : 15);
-          setMaxSessionMinutes(typeof maxMinutes === 'number' ? maxMinutes : DEFAULT_SESSION_MINUTES);
-        } catch (err) {
-          console.error('Error loading individual tutor availability:', err);
-          throw err;
-        }
-      } else if (mode === 'joint' && (course || courseId)) {
-        const result = await AvailabilityService.getJointAvailabilityByCourse(course, courseId);
-        if (!result.success) {
-          console.warn('Failed to load joint availability', { course, courseId });
-          setAvailabilityData([]);
-          setBookedSessions([]);
-          setError(t('availability.calendar.errors.load'));
-          return;
-        }
-
-        // Backend returns tutorsAvailability array with structure:
-        // [{ tutorId, tutorEmail, tutorName, connected, availabilities: [...], totalSlots, ... }]
-        const tutorsAvailability = result.tutorsAvailability || [];
-        
-        // Flatten all availabilities from all tutors into a single array
-        // Each tutor's data contains an array of availabilities, not slots
-        const flattened = tutorsAvailability.flatMap(tutorData => {
-          const tutorId = tutorData.tutorId
-          const tutorName = tutorData.tutorName || tutorId;
-          const availabilities = tutorData.slots || [];
-          const tutorMaxMinutes = typeof tutorData.maxSessionMinutes === 'number'
-            ? tutorData.maxSessionMinutes
-            : DEFAULT_SESSION_MINUTES;
-          
-          // Each availability is an availability window that will be converted to slots later
-          return availabilities.map(availability => ({
-            id: availability.id || availability.availabilityId || `${tutorId}-${availability.startDateTime || Math.random()}`,
-            tutorId: tutorId,
-            tutorEmail: tutorId,
-            tutorName: tutorName,
-            title: availability.title || availability.summary || t('availability.calendar.slots.tutorAvailable'),
-            description: availability.description || '',
-            startDateTime: availability.startDateTime || availability.start,
-            endDateTime: availability.endDateTime || availability.end,
-            location: availability.location || 'Virtual',
-            course: availability.course || course,
-            color: '#2196F3',
-            googleEventId: availability.googleEventId || availability.eventId,
-            isBooked: availability.isBooked || false,
-            maxSessionMinutes: tutorMaxMinutes,
-          }));
-        });
-
-        // Each tutor's booked sessions, with that tutor's own buffer, so a
-        // slot is hidden only when it clashes with ITS tutor's agenda.
-        const jointBooked = tutorsAvailability.flatMap((tutorData) => (tutorData.bookedSessions || []).map((s) => ({
-          ...s,
-          tutorId: tutorData.tutorId,
-          bufferMinutes: typeof tutorData.bufferMinutes === 'number' ? tutorData.bufferMinutes : 15,
-        })));
-        const longest = Math.max(
-          DEFAULT_SESSION_MINUTES,
-          ...tutorsAvailability.map((d) => (typeof d.maxSessionMinutes === 'number' ? d.maxSessionMinutes : DEFAULT_SESSION_MINUTES)),
-        );
-
-        setAvailabilityData(flattened);
-        setBookedSessions(jointBooked);
-        setMaxSessionMinutes(longest);
-      } else {
-        // If mode is individual but no tutorId, or mode is joint but no course
-        console.warn('AvailabilityCalendar: Invalid configuration', {
-          mode,
-          tutorId: tutorId || 'missing',
-          course: course || 'missing'
-        });
-        setAvailabilityData([]);
-        setError(t('availability.calendar.errors.load'));
-      }
+      const { slots, bookedSessions: sessions, bufferMinutes: buffer, maxSessionMinutes: maxMinutes } = await AvailabilityService.getAvailabilitiesWithBookings(tutorId);
+      setAvailabilityData(Array.isArray(slots) ? slots : []);
+      setBookedSessions(Array.isArray(sessions) ? sessions : []);
+      setBufferMinutes(typeof buffer === 'number' ? buffer : 15);
+      setMaxSessionMinutes(typeof maxMinutes === 'number' ? maxMinutes : DEFAULT_SESSION_MINUTES);
     } catch (error) {
       console.error('Error loading availability data:', error);
       setError(t('availability.calendar.errors.load'));
@@ -212,8 +127,7 @@ const AvailabilityCalendar = ({
       const generatedSlots = SlotService.generateHourlySlotsFromAvailabilities(availabilityData, durationMinutes);
       // Mark slots as booked using sessions from the API response. Apply the
       // tutor's buffer time (same logic as the backend) so slots that fall
-      // within the buffer window of an existing session are also hidden. In
-      // joint mode each session only blocks its own tutor's slots.
+      // within the buffer window of an existing session are also hidden.
       const slotsWithBookings = generatedSlots.map(slot => {
         const slotStart = new Date(slot.startDateTime);
         const slotEnd = new Date(slot.endDateTime);
@@ -364,23 +278,14 @@ const AvailabilityCalendar = ({
   };
 
   return (
-    <div className={`availability-calendar-container mode-${mode}`}>
+    <div className="availability-calendar-container mode-individual">
       <div className="calendar-panel">
         <div className="calendar-header">
           <h3 className="calendar-title">
-            {mode === 'joint' ? (
-              <>
-                <Users size={24} />
-                {t('availability.calendar.header.jointTitle')}
-              </>
-            ) : (
-              <>
-                <User size={24} />
-                {tutorName 
-                  ? t('availability.calendar.header.individualTitle', { tutor: tutorName })
-                  : t('availability.calendar.header.individualFallback')}
-              </>
-            )}
+            <User size={24} />
+            {tutorName
+              ? t('availability.calendar.header.individualTitle', { tutor: tutorName })
+              : t('availability.calendar.header.individualFallback')}
           </h3>
         </div>
 
@@ -465,7 +370,7 @@ const AvailabilityCalendar = ({
                   <span>{slot.tutorName || t('availability.calendar.slots.tutorAvailable')}</span>
                 </div>
                 <button className="book-slot-btn">
-                  {mode === 'joint' ? t('availability.calendar.slots.viewOptions') : t('availability.calendar.slots.book')}
+                  {t('availability.calendar.slots.book')}
                 </button>
               </div>
             ))

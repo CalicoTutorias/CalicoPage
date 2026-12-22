@@ -1,0 +1,70 @@
+import { render, screen } from '@testing-library/react';
+import TutorPreferencesCard from '@/app/home/profile/_components/TutorPreferencesCard';
+import { AvailabilityService } from '@/app/services/core/AvailabilityService';
+
+// Real Spanish strings, with {var} interpolation.
+jest.mock('@/lib/i18n', () => {
+  const es = jest.requireActual('@/lib/i18n/locales/es.json');
+  const get = (key) => key.split('.').reduce((o, k) => o?.[k], es) ?? key;
+  return {
+    useI18n: () => ({
+      t: (key, vars = {}) => String(get(key)).replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? `{${v}}`),
+    }),
+  };
+});
+
+jest.mock('@/app/services/core/AvailabilityService', () => ({
+  AvailabilityService: { getMySchedule: jest.fn() },
+}));
+
+const valueOf = (label) => screen.getByText(label).nextElementSibling;
+
+it('shows the preferences the tutor saved in Disponibilidad', async () => {
+  AvailabilityService.getMySchedule.mockResolvedValue({
+    success: true,
+    schedule: { maxSessionMinutes: 90, maxHoursPerDay: 3, maxGroupSize: 4 },
+  });
+  render(<TutorPreferencesCard />);
+
+  expect(await screen.findByText('Hasta 1 h 30')).toBeInTheDocument();
+  expect(valueOf('Duración máxima')).toHaveTextContent('Hasta 1 h 30');
+  expect(valueOf('Horas por día')).toHaveTextContent('Hasta 3 h');
+  expect(valueOf('Tutorías grupales')).toHaveTextContent('Hasta 4 personas');
+});
+
+it('shows the booking defaults to a tutor who never saved preferences', async () => {
+  AvailabilityService.getMySchedule.mockResolvedValue({ success: true, schedule: null });
+  render(<TutorPreferencesCard />);
+
+  expect(await screen.findByText('Hasta 2 h')).toBeInTheDocument();
+  expect(valueOf('Horas por día')).toHaveTextContent('Hasta 5 h');
+  expect(valueOf('Tutorías grupales')).toHaveTextContent('Hasta 6 personas');
+});
+
+it('says "Solo individuales" when the tutor takes one person', async () => {
+  AvailabilityService.getMySchedule.mockResolvedValue({
+    success: true,
+    schedule: { maxSessionMinutes: 60, maxHoursPerDay: 2, maxGroupSize: 1 },
+  });
+  render(<TutorPreferencesCard />);
+
+  expect(await screen.findByText('Solo individuales')).toBeInTheDocument();
+  expect(valueOf('Duración máxima')).toHaveTextContent('Solo 1 h');
+});
+
+it('links to Disponibilidad, where the preferences are edited', async () => {
+  AvailabilityService.getMySchedule.mockResolvedValue({ success: true, schedule: null });
+  render(<TutorPreferencesCard />);
+
+  expect(screen.getByRole('region', { name: 'Cómo te pueden agendar' })).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /Cambiar en Disponibilidad/ })).toHaveAttribute('href', '/tutor/disponibilidad');
+  await screen.findByText('Hasta 2 h');
+});
+
+it('says so when the preferences cannot be loaded, instead of showing defaults', async () => {
+  AvailabilityService.getMySchedule.mockResolvedValue({ success: false, schedule: null });
+  render(<TutorPreferencesCard />);
+
+  expect(await screen.findByText('No pudimos cargar tus preferencias.')).toBeInTheDocument();
+  expect(screen.queryByText('Duración máxima')).not.toBeInTheDocument();
+});

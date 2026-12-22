@@ -40,20 +40,19 @@ Approved tutors can switch between student view and tutor view from their profil
 
 ## 2. Student Flows
 
-### 2.1 Tutor Discovery
+### 2.1 Finding a time (by subject)
 
-**By subject:**
-- Browse course cards (name, department, complexity, base price, number of tutors)
-- Click "Buscar Tutor" on a course → filtered tutor list for that course
-- Each tutor card shows: name, rating, price/hour, next available slot
+Since 2026-12 (team decisions F8.5–F8.6) the student starts from the subject, not the tutor: most want a session as soon as possible and care less about who gives it.
 
-**By name:**
-- Search bar across all tutors
+- "Agendar una tutoría" (student home) and the "Agendar" menu entry open the course search (`/home/buscar-tutores`): search by name, code or acronym, filter by complexity and career, sort. There is no tutor tab and no search by tutor name.
+- Course cards show name, department, complexity, base price and number of tutors; "Ver horarios" opens **the course's calendar**.
+- **Course calendar:** the student picks the length (1 h / 1 h 30 / 2 h) and a day, and sees each start time with the tutors who can give it: name and ★ rating **in that subject** (or "Nuevo"), best rated first. Clicking a tutor opens the booking page with that tutor and time. Below, "Tutores de esta materia" links to each tutor's profile. With no time at all, the "Avísame" button.
+- It is computed on the server with the rules of the charge: published blocks, the buffer around other bookings, the tutor's max hours per day and longest session, and **6 h notice**. A tutor browsing is never offered to themself.
+- `?courseId=` opens that course directly (the "Avísame" email links there).
+- Anonymous visitors can browse; picking a time opens the login modal and keeps the choice.
+- A tutor's profile still has that tutor's own calendar.
 
-**Joint availability view:**
-- "Ver Disponibilidad Conjunta" button — compare multiple tutors' free slots side by side
-
-**Who is listed (visibility rule):** every student-facing tutor list (by subject, by name, joint availability) and the "N tutores disponibles" counter on course cards only include tutors that are approved, active, **offer at least one subject (`Approved`: not under review, rejected or paused; by subject, that very one) and have at least 3 free hours in the next 7 days** (`MIN_LISTING_HOURS`; "free" = published blocks minus already-booked sessions). A tutor with no schedule, or with under the minimum, is hidden — there would be nothing to book. The same rule drives the "Avísame" flow (§2.1 course cards without visible tutors). Direct links to a tutor profile keep working.
+**Who is listed (visibility rule):** every student-facing tutor list (the course calendar and its tutor list, `GET /api/users/tutors`) and the "N tutores disponibles" counter on course cards only include tutors that are approved, active, **offer at least one subject (`Approved`: not under review, rejected or paused; by subject, that very one) and have at least 3 free hours in the next 7 days** (`MIN_LISTING_HOURS`; "free" = published blocks minus already-booked sessions). A tutor with no schedule, or with under the minimum, is hidden — there would be nothing to book. The same rule drives the "Avísame" flow (§2.1 course cards without visible tutors). Direct links to a tutor profile keep working.
 
 ### 2.2 Booking a Session
 
@@ -239,7 +238,7 @@ Tutors can optionally connect their personal Google account so Calico can read t
 **Sync modes (`schedules.calendarSyncMode`):**
 
 - **`available` — "Mis eventos = estoy disponible"** (default). Every event in the selected calendar is imported as an availability block (recurring event instances become one weekly block; single events become one-time blocks on their date). Manual blocks stay as they are and are published alongside.
-- **`busy` — "Mis eventos = estoy ocupado"**. The tutor's **manual blocks are the base** (working hours). The sync subtracts the Google events from that base for each of the next 60 days and stores the remaining free time as one-time `calendar_sync` blocks. **The base is not published on its own**: students, booking validation, joint availability and the admin availability status only see the computed blocks. Consequences:
+- **`busy` — "Mis eventos = estoy ocupado"**. The tutor's **manual blocks are the base** (working hours). The sync subtracts the Google events from that base for each of the next 60 days and stores the remaining free time as one-time `calendar_sync` blocks. **The base is not published on its own**: students, booking validation, the course calendar and the admin availability status only see the computed blocks. Consequences:
   - Without manual blocks the sync publishes nothing and the UI shows a warning ("agrega tus horas base").
   - Creating, editing or deleting a manual block re-runs the sync automatically so the published availability follows the new base.
   - Free remainders are snapped to the slot rules (start/end on an allowed minute mark, at least 1 h); shorter gaps are dropped.

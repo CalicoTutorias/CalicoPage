@@ -74,7 +74,7 @@
     }
   },
   "courseCard": {
-    "findTutor": "Find Tutor",
+    "findTutor": "See times",
     "viewDetails": "View details",
     "defaultDescription": "Learn {course} with specialized tutors.",
     "availableTutors_one": "{count} available tutor",
@@ -235,32 +235,16 @@
   },
   "search": {
     "header": {
-      "title": "Find your ideal tutor",
-      "subtitle": "Search by course or name and book your session"
-    },
-    "tabs": {
-      "tutors": "Tutors",
-      "courses": "Courses",
-      "both": "Both"
-    },
-    "cta": {
-      "viewJointAvailability": "View Joint Availability",
-      "seeCombinedSchedules": "See combined schedules",
-      "availabilityOfAllTutors": "Availability of all {course} tutors"
-    },
-    "courses": {
-      "tutorsFor": "Tutors for {course}",
-      "noTutors": "No tutors available for this course.",
-      "loadingTutors": "Loading tutors...",
-      "noTutorsShort": "No tutors available"
+      "title": "Book a session",
+      "subtitle": "Pick your course and see when someone can help you."
     },
     "placeholders": {
-      "search": "Search tutors or courses"
+      "search": "Search your course by name, code or acronym"
     },
     "states": {
       "searching": "Searching...",
       "noResults": "No results found.",
-      "start": "Start by searching tutors or courses.",
+      "start": "Search for a course to see its times.",
       "loading": "Loading..."
     },
     "calendar": {
@@ -386,7 +370,6 @@
     },
     "calendar": {
       "header": {
-        "jointTitle": "Availability",
         "individualTitle": "Availability of {tutor}",
         "individualFallback": "Individual Availability"
       },
@@ -396,7 +379,6 @@
         "noneTitle": "No slots available",
         "noneHint": "Select another day on the calendar",
         "tutorAvailable": "Tutor available",
-        "viewOptions": "View options",
         "book": "Book"
       },
       "errors": {
@@ -422,15 +404,6 @@
         },
         "hint": "The price follows the length: 1 h 30 costs 1.5 times the hourly price and 2 h, twice."
       }
-    },
-    "joint": {
-      "errorTitle": "Data Error",
-      "errorText": "No course specified to search joint availability.",
-      "back": "Back to Search",
-      "title": "Joint Availability",
-      "subtitleBelowTitle": "Schedules from all tutors offering this course",
-      "allTutors": "All available tutors",
-      "loading": "Loading joint availability..."
     },
     "courseSummary": {
       "sectionTitle": "About this course",
@@ -459,38 +432,6 @@
       "back": "Back to Search",
       "backShort": "Back",
       "loading": "Loading availability..."
-    },
-    "tutorCard": {
-      "bookWith": "Book with {name}",
-      "ratingWithReviews": "{rating} ⭐ ({count} reviews)",
-      "reviewsCountOnly": "({count} reviews)",
-      "tutorFallback": "Tutor",
-      "courses": "Courses:",
-      "more": "more",
-      "sessions": "sessions",
-      "perHour": "/hour",
-      "availability": "Availability",
-      "retry": "Retry",
-      "noAvailability": "No upcoming availability for this course",
-      "availableSlots": "available slots",
-      "nextSlot": "Next slot",
-      "at": "at",
-      "viewAll": "View all schedules",
-      "bookNow": "Book now",
-      "noAvailabilityShort": "No availability",
-      "contact": "Contact",
-      "reserve": "Book",
-      "viewReviews": "View reviews",
-      "hideReviews": "Hide reviews",
-      "ratingLabel": "Rating",
-      "viewProfile": "View profile",
-      "subjectReviewContext": "in this course ({count})",
-      "globalReviewContext": "overall ({count} {word})",
-      "sessionsGiven_one": "{count} session given",
-      "sessionsGiven_other": "{count} sessions given",
-      "errors": {
-        "load": "Error loading tutor availability"
-      }
     },
     "confirmationModal": {
       "title": "Session Confirmation",
@@ -541,6 +482,23 @@
       "ok": "Great!"
     }
   },
+  "courseAvailability": {
+    "title": "Pick a time",
+    "subtitle": "Tap a tutor to book with them. Next to each name is their rating in this course.",
+    "loading": "Looking for times…",
+    "error": "We couldn't load the times.",
+    "retry": "Try again",
+    "emptyTitle": "No one has times for this course yet",
+    "emptyHint": "Turn on the alert and we'll write to you when a tutor posts times.",
+    "daysLabel": "Days with times",
+    "timeRange": "{start} – {end}",
+    "newTutor": "New",
+    "ratingOne": "{rating} out of 5 in this course, {count} review",
+    "ratingMany": "{rating} out of 5 in this course, {count} reviews",
+    "bookWith": "Book {time} with {tutor} ({rating})",
+    "tutorsTitle": "Tutors for this course",
+    "viewProfile": "View profile"
+  },
   "payments": {
     "loading": "Loading payments...",
     "error": "Error loading payments",
@@ -561,18 +519,6 @@
       "receivedTitle": "We received your payment",
       "receivedBody": "We are confirming it. If it was approved, you will see your session in My tutoring sessions. If it does not show up in a few minutes, write to us.",
       "continue": "Continue"
-    }
-  },
-  "findTutor": {
-    "title": "Find a tutor",
-    "autoAssign": "Auto-Assign",
-    "searchPlaceholder": "Search for tutors or courses",
-    "loading": "Loading tutors...",
-    "emptyStates": {
-      "noTutorsFound": "No tutors found",
-      "noMatch": "No tutors match \"{term}\"",
-      "noCourse": "No tutors available for {course}",
-      "noAvailable": "No tutors available at the moment"
     }
   },
   "sessionDetails": {
@@ -700,6 +646,14 @@
     "about": "About",
     "aboutWrite": "Write my description",
     "aboutEdit": "Edit",
+    "preferences": {
+      "title": "How students can book you",
+      "maxDuration": "Longest session",
+      "maxHours": "Hours per day",
+      "hoursValue": "Up to {count} h",
+      "edit": "Change in Availability",
+      "loadError": "We couldn't load your preferences."
+    },
     "courses": "Courses",
     "changeToTutorMode": "Change to Tutor Mode",
     "changeToStudentMode": "Change to Student Mode",
@@ -803,9 +757,8 @@
   },
   "studentHome": {
     "needHelpTitle": "Need academic help? ",
-    "needHelpText": "Find expert tutors to improve in any course.",
-    "searchTutors": " Search Tutors",
-    "exploreCourses": " Explore Courses",
+    "needHelpText": "Pick your course and book at a time that works for you.",
+    "bookSession": "Book a session",
     "yourCourses": "Your courses this semester",
     "coursesDescription": "Courses where you can receive help",
     "stats": {

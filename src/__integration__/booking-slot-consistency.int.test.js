@@ -1,6 +1,9 @@
 /**
- * Property: every slot the individual booking calendar offers is accepted by
- * the server, and none collides with an existing booking (± buffer).
+ * Property: every slot the booking calendars offer is accepted by the server,
+ * and none collides with an existing booking (± buffer). Two calendars:
+ *  - one tutor's calendar (AvailabilityCalendar.jsx);
+ *  - a course's calendar (CourseAvailability.jsx, plan F8.6): every hour any
+ *    tutor of the course can teach, with who and for how long.
  *
  * Guards the "charged, no session" class of bug: the UI offered a slot, the
  * student paid, and the booking rules rejected it.
@@ -9,10 +12,11 @@
  *  - server: availability blocks written through POST /api/availabilities and
  *    POST /api/availabilities/sync-from-calendar (stored Google credential,
  *    real calendar-credential.service), the GET /api/availabilities route the
- *    calendar calls, assertSlotBookable (create-intent's pre-charge check) and
+ *    calendar calls, GET /api/courses/[id]/availability (the course's),
+ *    assertSlotBookable (create-intent's pre-charge check) and
  *    POST /api/payments/create-intent;
- *  - browser: AvailabilityService + SlotService turn the route's JSON into
- *    1-hour slots, routes.BOOK_SESSION carries them to the booking page.
+ *  - browser: AvailabilityService + SlotService turn the routes' JSON into
+ *    slots, routes.BOOK_SESSION carries them to the booking page.
  * Only Google Calendar's API (calendars + events feed) and the HTTP transport
  * are faked.
  *
@@ -26,8 +30,9 @@ import prisma from '@/lib/prisma';
 import * as calendarService from '@/lib/services/calendar.service';
 import { saveFromOAuth } from '@/lib/services/calendar-credential.service';
 import { assertSlotBookable } from '@/lib/services/session.service';
-import { JOINT_AVAILABILITY_ENABLED } from '@/shared/feature-flags';
+import { STUDENT_BOOKING_NOTICE_MINUTES } from '@/shared/config/availability';
 import { GET as getAvailabilities, POST as postAvailability } from '@/app/api/availabilities/route';
+import { GET as getCourseAvailability } from '@/app/api/courses/[id]/availability/route';
 import { POST as syncFromCalendar } from '@/app/api/availabilities/sync-from-calendar/route';
 import { POST as createIntent } from '@/app/api/payments/create-intent/route';
 import { AvailabilityService } from '@/app/services/core/AvailabilityService';
@@ -146,9 +151,8 @@ async function syncGoogleCalendar(tutor, events) {
 }
 
 /**
- * The slots the individual booking calendar (AvailabilityCalendar.jsx,
- * mode="individual") offers for `tutor`, each as the timestamps the booking
- * page sends to create-intent.
+ * The slots one tutor's booking calendar (AvailabilityCalendar.jsx) offers
+ * for `tutor`, each as the timestamps the booking page sends to create-intent.
  */
 async function offeredSlots(tutor, student, course) {
   // Server (Vercel, UTC): the route behind AvailabilityService.getAvailabilitiesWithBookings.
@@ -211,6 +215,67 @@ async function offeredSlots(tutor, student, course) {
   }
 }
 
+/**
+ * What a course's calendar (CourseAvailability.jsx) offers to `viewer`: every
+ * hour × tutor × length, each as the timestamps the booking page sends to
+ * create-intent. Also returns the tutors it lists.
+ */
+async function courseOffers(course, viewer) {
+  // Server (Vercel, UTC).
+  setTimeZone('UTC');
+  const res = await getCourseAvailability(
+    new Request(`http://localhost/api/courses/${course.id}/availability`, { headers: authHeaders(viewer) }),
+    { params: Promise.resolve({ id: course.id }) },
+  );
+  expect(res.status).toBe(200);
+  expect(res.headers.get('cache-control')).toBe('private, no-store');
+  const payload = await res.json();
+
+  // Browser (Colombian student); only the transport is replaced.
+  setTimeZone(BOGOTA);
+  const transport = jest
+    .spyOn(global, 'fetch')
+    .mockImplementation(async () => new Response(JSON.stringify(payload), { status: 200 }));
+  try {
+    const { success, tutors, slots } = await AvailabilityService.getCourseAvailability(course.id);
+    expect(success).toBe(true);
+    expect(transport).toHaveBeenCalledWith(`/api/courses/${course.id}/availability`, expect.any(Object));
+
+    // As CourseAvailability.jsx book(): end = start + the chosen length.
+    const offers = [];
+    for (const slot of slots) {
+      const start = new Date(slot.startTimestamp);
+      for (const { tutorId, durations } of slot.options) {
+        for (const minutes of durations) {
+          const url = new URL(
+            routes.BOOK_SESSION({
+              tutorId,
+              courseId: course.id,
+              start,
+              end: new Date(start.getTime() + minutes * 60_000),
+              location: 'Virtual',
+            }),
+            'http://localhost',
+          );
+          const startTimestamp = new Date(url.searchParams.get('start')).toISOString();
+          const endTimestamp = new Date(url.searchParams.get('end')).toISOString();
+          offers.push({
+            tutorId: url.searchParams.get('tutorId'),
+            minutes,
+            startTimestamp,
+            endTimestamp,
+            ...bogotaWallClock(startTimestamp),
+          });
+        }
+      }
+    }
+    return { tutors, offers };
+  } finally {
+    transport.mockRestore();
+    setTimeZone('UTC');
+  }
+}
+
 /** POST /api/payments/create-intent with the body BookingForm sends. */
 function postCreateIntent(student, tutor, course, slot) {
   return createIntent(
@@ -222,7 +287,7 @@ function postCreateIntent(student, tutor, course, slot) {
         studentId: student.id,
         courseId: course.id,
         amount: 5_000_000,
-        durationMinutes: 60,
+        durationMinutes: Math.round((Date.parse(slot.endTimestamp) - Date.parse(slot.startTimestamp)) / 60_000),
         startTimestamp: slot.startTimestamp,
         endTimestamp: slot.endTimestamp,
         topicsToReview: 'Integrales por partes',
@@ -369,9 +434,98 @@ describe('booking calendar ↔ server slot consistency (real Postgres)', () => {
     expect(await prisma.paymentIntent.findUnique({ where: { reference: intent.reference } })).not.toBeNull();
   });
 
-  it('test_should_keep_the_joint_availability_entry_disabled', () => {
-    // Joint availability shows other students' booked slots as free until it
-    // is computed server-side.
-    expect(JOINT_AVAILABILITY_ENABLED).toBe(false);
+  it('test_should_accept_every_tutor_and_length_the_course_calendar_offers_in_the_next_14_days', async () => {
+    const D = bogotaDate;
+    const course = await createCourse();
+    const student = await createUser();
+    const [otherA, otherB, otherC] = [await createUser(), await createUser(), await createUser()];
+    // Ana: at most 3 hours of tutoring a day.
+    const ana = await createTutor({ schedule: { timezone: BOGOTA, bufferTime: 15, maxHoursPerDay: 3 } });
+    // Beto: only 1-hour sessions; part of his week comes from Google.
+    const beto = await createTutor({ schedule: { timezone: BOGOTA, bufferTime: 10, maxSessionMinutes: 60 } });
+    // Caro: the defaults (up to 2 h, 5 h a day, 15 min buffer).
+    const caro = await createTutor({ schedule: { timezone: BOGOTA } });
+    for (const tutor of [ana, beto, caro]) await offerCourse(tutor, course);
+
+    for (const k of [2, 3]) {
+      await addBlock(ana, { dayOfWeek: weekdayOf(D(k)), startTime: '08:00', endTime: '12:00' });
+      await addBlock(ana, { dayOfWeek: weekdayOf(D(k)), startTime: '14:00', endTime: '17:30' });
+    }
+    await addBlock(ana, { recurring: false, specificDate: D(5), startTime: '18:00', endTime: '20:00' });
+    await addBlock(caro, { dayOfWeek: weekdayOf(D(2)), startTime: '10:00', endTime: '14:00' });
+    await addBlock(beto, { dayOfWeek: weekdayOf(D(4)), startTime: '07:00', endTime: '09:00' });
+    await syncGoogleCalendar(beto, [
+      googleEvent(D(2), '09:15', '11:15'), // → 09:20–11:10
+      googleEvent(D(4), '14:05', '16:00'), // → 14:10–16:00
+    ]);
+
+    // Ana: one booking on D(2); D(3) already holds her 3 hours.
+    await createSession({ tutor: ana, student: otherA, course, start: bogotaInstant(D(2), '09:00') });
+    await createSession({ tutor: ana, student: otherA, course, start: bogotaInstant(D(3), '08:00') });
+    await createSession({ tutor: ana, student: otherB, course, start: bogotaInstant(D(3), '10:30') });
+    await createSession({ tutor: ana, student: otherC, course, start: bogotaInstant(D(3), '15:00') });
+    // A cancelled booking hides nothing.
+    await createSession({ tutor: caro, student: otherC, course, start: bogotaInstant(D(2), '11:00'), status: 'Canceled' });
+
+    const { tutors, offers: all } = await courseOffers(course, student);
+    const offers = all.filter((o) => o.day <= D(13));
+    const at = (tutor, day) => offers.filter((o) => o.tutorId === tutor.id && o.day === day);
+
+    // (i) Not vacuous: all three tutors, several lengths, shared hours.
+    expect(tutors.map((t) => t.id).sort()).toEqual([ana.id, beto.id, caro.id].sort());
+    expect(offers.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(offers.map((o) => o.minutes))).toEqual(new Set([60, 90, 120]));
+    const at11 = offers.filter((o) => o.day === D(2) && o.time === '11:00' && o.minutes === 60);
+    expect(at11.map((o) => o.tutorId).sort()).toEqual([ana.id, caro.id].sort());
+
+    // (ii) The server (UTC) accepts every one with create-intent's pre-charge
+    // check (every booking rule, strict, plus the overlap check).
+    setTimeZone('UTC');
+    const rejected = [];
+    for (const offer of offers) {
+      try {
+        await assertSlotBookable(student.id, {
+          tutorId: offer.tutorId,
+          courseId: course.id,
+          startTimestamp: offer.startTimestamp,
+          endTimestamp: offer.endTimestamp,
+        });
+      } catch (err) {
+        rejected.push(`${offer.day} ${offer.time} ${offer.minutes} min (${offer.tutorId}): ${err.code}`);
+      }
+    }
+    expect(rejected).toEqual([]);
+
+    // (iii) What one tutor's calendar misses, this one respects: the daily cap
+    // (D(3) is full for Ana, a week later it is not), each tutor's longest
+    // session and the 6-hour notice.
+    expect(at(ana, D(3))).toEqual([]);
+    expect(at(ana, D(10)).length).toBeGreaterThan(0);
+    expect(offers.filter((o) => o.tutorId === beto.id && o.minutes > 60)).toEqual([]);
+    const earliest = Date.now() + STUDENT_BOOKING_NOTICE_MINUTES * 60_000;
+    expect(all.filter((o) => Date.parse(o.startTimestamp) < earliest)).toEqual([]);
+
+    // (iv) Beto's hours, Google's odd minutes included, on the allowed marks.
+    expect(offers.filter((o) => o.tutorId === beto.id).map((o) => `${o.day} ${o.time}`)).toEqual([
+      `${D(2)} 09:20`,
+      `${D(4)} 07:00`,
+      `${D(4)} 08:00`,
+      `${D(4)} 14:10`,
+      `${D(11)} 07:00`,
+      `${D(11)} 08:00`,
+    ]);
+    for (const offer of offers) expect(ALLOWED_SLOT_MINUTES.has(Number(offer.time.slice(3)))).toBe(true);
+
+    // (v) A tutor browsing the course is not offered to herself.
+    const asCaro = await courseOffers(course, caro);
+    expect(asCaro.tutors.map((t) => t.id)).not.toContain(caro.id);
+    expect(asCaro.offers.filter((o) => o.tutorId === caro.id)).toEqual([]);
+
+    // (vi) A 2-hour pick opens a checkout.
+    const twoHours = offers.find((o) => o.tutorId === caro.id && o.minutes === 120);
+    const res = await postCreateIntent(student, caro, course, twoHours);
+    expect(res.status).toBe(200);
+    const { intent } = await res.json();
+    expect(await prisma.paymentIntent.findUnique({ where: { reference: intent.reference } })).not.toBeNull();
   });
 });

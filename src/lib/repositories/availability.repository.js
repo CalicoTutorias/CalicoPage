@@ -33,6 +33,20 @@ export async function findAvailabilityByUserId(userId, limit) {
   });
 }
 
+/**
+ * Todos los bloques de varios tutores en una sola consulta (disponibilidad
+ * conjunta de una materia). Mismo criterio que `findAvailabilityByUserId`.
+ *
+ * @param {string[]} userIds
+ */
+export async function findAvailabilityByUserIds(userIds) {
+  if (!userIds?.length) return [];
+  return prisma.availability.findMany({
+    where: { userId: { in: userIds } },
+    orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }, { specificDate: 'asc' }],
+  });
+}
+
 export async function findAvailabilityByDay(userId, dayOfWeek) {
   return prisma.availability.findMany({
     where: { userId, dayOfWeek },
@@ -209,6 +223,12 @@ export async function replaceCalendarSyncedAvailability(userId, blocks) {
 
 export async function findScheduleByUserId(userId) {
   return prisma.schedule.findUnique({ where: { userId } });
+}
+
+/** Configuración de varios tutores; quien nunca la guardó no aparece. */
+export async function findSchedulesByUserIds(userIds) {
+  if (!userIds?.length) return [];
+  return prisma.schedule.findMany({ where: { userId: { in: userIds } } });
 }
 
 export async function upsertSchedule(userId, data) {

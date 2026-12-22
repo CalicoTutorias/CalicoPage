@@ -214,7 +214,7 @@ Max 5 files per session, ≤10 MB each, types: PDF/PNG/JPG/DOC/DOCX.
 are **not** published. `src/shared/availability/bookable-blocks.js` (`selectBookableBlocks`,
 `blockAppliesToDate`) is the single source of truth for both rules; it is used by booking
 validation (`session.service`), `GET /api/availabilities?userId`,
-`POST /api/availability/joint/multiple` and the availability status service. The tutor's
+`GET /api/courses/[id]/availability` and the availability status service. The tutor's
 own view (`/api/availabilities/me`) still returns every row so the base can be edited.
 
 ### Tutor (`/api/tutor/`)
@@ -550,6 +550,7 @@ UI: `/home/admin/audit?tab=integrations`.
 | `/api/schedules/me` | GET/PUT | My schedule preferences. `maxSessionMinutes` (60 / 90 / 120, default 120) = longest session the tutor accepts; `maxHoursPerDay` (1–12, column `max_sessions_per_day`) = max **hours** of tutoring per day; `maxGroupSize` (1–6, default 6) = people accepted per session, 1 = no group sessions (also exposed as `maxGroupSize` in the public `GET /api/tutors/[id]`) |
 | `/api/courses` | GET | All courses |
 | `/api/courses/[id]` | GET | Single course |
+| `/api/courses/[id]/availability` | GET | **Course calendar** (public; plan F8.6, `course-availability.service.js`): every start in the next 60 days at which some visible tutor of the course can teach it, with who and for how long — `{ tutors: [{ id, name, profilePictureUrl, rating, reviewCount }], slots: [{ startTimestamp, options: [{ tutorId, durations }] }] }`. `rating`/`reviewCount` are for that course; tutors best rated first, and each start's options follow that order. Same rules as create-intent's pre-charge check (`buildManualSessionSlots`: published blocks, buffer, `maxHoursPerDay`, plus each tutor's `maxSessionMinutes`), and the 6 h notice `STUDENT_BOOKING_NOTICE_MINUTES` (the charge itself does not enforce the notice yet). The logged-in caller is left out. A fixed number of queries whatever the number of tutors (max 50): the listing rule and ratings, then blocks, schedules and sessions in bulk. `Cache-Control: private, no-store` |
 | `/api/majors` | GET | All careers + their department |
 | `/api/majors/[id]` | GET | Single career |
 
@@ -770,7 +771,8 @@ recuento total por fuente / schedules / sessions / bloques futuros) sea cual sea
 el número de tutores, así que no hay N+1.
 
 **Visibilidad para estudiantes (`isListed`).** Un tutor solo aparece en
-`GET /api/users/tutors` (buscador, materias, disponibilidad conjunta) y cuenta
+`GET /api/users/tutors` y en la agenda de una materia
+(`GET /api/courses/[id]/availability`), y cuenta
 en `availableTutorCount` de las materias (tarjetas y flujo «Avísame») si está
 aprobado, activo y tiene **al menos `MIN_LISTING_HOURS` (3 por defecto, env)
 horas libres** en la ventana de `AVAILABILITY_WINDOW_DAYS` días. "Libres" son

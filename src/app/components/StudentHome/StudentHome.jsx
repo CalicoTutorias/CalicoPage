@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   BookOpen,
   Calendar,
+  CalendarPlus,
   Search,
   Star,
   TrendingUp,
@@ -30,8 +31,6 @@ import { useI18n } from "../../../lib/i18n";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
 import routes from "../../../routes";
 
-const SEARCH_TUTORS_URL = `${routes.SEARCH_TUTORS}?tab=tutores`;
-const EXPLORE_COURSES_URL = `${routes.SEARCH_TUTORS}?tab=materias`;
 
 function getAchievementMessage(totalCompleted) {
   if (totalCompleted === 0) {
@@ -173,20 +172,14 @@ export default function StudentHome({ userName }) {
                 {t('studentHome.needHelpText')}
               </p>
 
+              {/* One way in (plan F8.5): pick the course, then the time. */}
               <div className="flex flex-col sm:flex-row gap-3">
                 <Link
-                  href={SEARCH_TUTORS_URL}
+                  href={routes.SEARCH_TUTORS}
                   className="bg-white text-[#e8920a] hover:bg-orange-50 px-5 py-2.5 rounded-xl font-semibold transition-colors duration-200 flex items-center justify-center gap-2 text-sm shadow-md"
                 >
-                  <Search className="w-4 h-4" />
-                  {t('studentHome.searchTutors')}
-                </Link>
-                <Link
-                  href={EXPLORE_COURSES_URL}
-                  className="bg-white/20 hover:bg-white/30 text-white border border-white/30 px-5 py-2.5 rounded-xl font-semibold transition-colors duration-200 flex items-center justify-center gap-2 text-sm"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  {t('studentHome.exploreCourses')}
+                  <CalendarPlus className="w-4 h-4" />
+                  {t('studentHome.bookSession')}
                 </Link>
               </div>
             </div>

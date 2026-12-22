@@ -12,6 +12,7 @@ import {
   blockAppliesToDate,
   specificDateToIso,
 } from '@/shared/availability/bookable-blocks';
+import { STUDENT_BOOKING_NOTICE_MINUTES } from '@/shared/config/availability';
 
 class AvailabilityServiceClass {
   constructor() {
@@ -92,8 +93,8 @@ class AvailabilityServiceClass {
    */
   _filterSixHourRule(slots) {
     const now = new Date();
-    const sixHoursFromNow = new Date(now.getTime() + 6 * 60 * 60 * 1000);
-    
+    const sixHoursFromNow = new Date(now.getTime() + STUDENT_BOOKING_NOTICE_MINUTES * 60 * 1000);
+
     return slots.filter(slot => {
       const slotStart = new Date(slot.startDateTime);
       return slotStart >= sixHoursFromNow;
@@ -244,55 +245,24 @@ class AvailabilityServiceClass {
   }
 
   /**
-   * Get joint availability for all tutors teaching a specific course.
-   * Uses /api/users/tutors to list tutors, then /api/availabilities/me per tutor (or a bulk endpoint).
+   * A course's joint availability (plan F8.6): each bookable hour with the
+   * tutors who can teach it, computed on the server with the booking rules.
+   * @param {string} courseId
+   * @returns {Promise<{ success: boolean, tutors: Array, slots: Array }>}
    */
-  async getJointAvailabilityByCourse(courseName, courseId = null) {
-    try {
-      const params = new URLSearchParams({ limit: '200' });
-      if (courseId) {
-        params.set('courseId', courseId);
-      } else if (courseName) {
-        params.set('course', courseName);
-      }
-      const { ok: tutorsOk, data: tutorsData } = await authFetch(
-        `${this.apiBase}/users/tutors?${params.toString()}`
-      );
-      if (!tutorsOk || !tutorsData) {
-        return { success: false, tutorsAvailability: [], totalTutors: 0, connectedTutors: 0, totalSlots: 0 };
-      }
-      const tutors = tutorsData.tutors || [];
-      if (tutors.length === 0) {
-        return { success: true, tutorsAvailability: [], totalTutors: 0, connectedTutors: 0, totalSlots: 0 };
-      }
-      const tutorNameMap = {};
-      const tutorIds = tutors.map(t => {
-        const id = t.uid || t.id;
-        tutorNameMap[id] = t.name || id;
-        return id;
-      });
-      const { ok, data } = await authFetch(`${this.apiBase}/availability/joint/multiple`, {
-        method: 'POST',
-        body: JSON.stringify({ tutorIds }),
-      });
-      if (!ok || !data) {
-        return { success: false, tutorsAvailability: [], totalTutors: tutors.length, connectedTutors: 0, totalSlots: 0 };
-      }
-      const tutorsAvailability = (data.tutorsAvailability || []).map(entry => ({
-        ...entry,
-        tutorName: tutorNameMap[entry.tutorId] || entry.tutorId,
-      }));
+  async getCourseAvailability(courseId) {
+    if (!courseId) return { success: false, tutors: [], slots: [] };
+    const { ok, data } = await authFetch(
+      `${this.apiBase}/courses/${encodeURIComponent(courseId)}/availability`,
+    );
+    if (ok && data?.success) {
       return {
         success: true,
-        tutorsAvailability,
-        totalTutors: data.totalTutors,
-        connectedTutors: data.connectedTutors,
-        totalSlots: data.totalSlots,
+        tutors: Array.isArray(data.tutors) ? data.tutors : [],
+        slots: Array.isArray(data.slots) ? data.slots : [],
       };
-    } catch (error) {
-      console.error('Error in getJointAvailabilityByCourse:', error);
-      return { success: false, tutorsAvailability: [], totalTutors: 0, connectedTutors: 0, totalSlots: 0 };
     }
+    return { success: false, tutors: [], slots: [] };
   }
 
   /**

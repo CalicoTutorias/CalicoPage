@@ -12,6 +12,11 @@
  * las mismas que la reserva, src/shared/sessions/session-duration.js). El admin
  * no queda limitado por la duración máxima que fije el tutor.
  *
+ * La disponibilidad conjunta de una materia (course-availability.service) usa
+ * la misma función con dos límites más, los de un estudiante: la duración
+ * máxima del tutor (`maxSessionMinutes`) y la anticipación mínima
+ * (`minNoticeMinutes`). Sin ellos, el resultado es el del admin.
+ *
  * Módulo puro (sin Prisma ni fetch).
  */
 
@@ -43,6 +48,8 @@ function isoDay(date, timeZone) {
  *   sesiones activas del tutor en la ventana (sin Rejected ni Canceled)
  * @param {Date} [args.now]
  * @param {number} [args.daysAhead]
+ * @param {number} [args.maxSessionMinutes]  duración más larga ofrecida (sin límite si falta)
+ * @param {number} [args.minNoticeMinutes]   no ofrecer inicios antes de now + esto (0 si falta)
  * @returns {{ timeZone: string, bufferMinutes: number, days: Array<{
  *   date: string,
  *   slots: Array<{ startTimestamp: string, time: string, durations: number[] }>,
@@ -54,7 +61,10 @@ export function buildManualSessionSlots({
   sessions = [],
   now = new Date(),
   daysAhead = MANUAL_SLOT_DAYS_AHEAD,
+  maxSessionMinutes = Infinity,
+  minNoticeMinutes = 0,
 }) {
+  const durations = MANUAL_SESSION_DURATIONS.filter((minutes) => minutes <= maxSessionMinutes);
   const timeZone = schedule?.timezone || DEFAULT_TIMEZONE;
   const bufferMinutes = schedule?.bufferTime ?? 15;
   const maxDayMinutes = maxHoursPerDayOf(schedule) * 60;
@@ -81,6 +91,7 @@ export function buildManualSessionSlots({
     hourCycle: 'h23',
   });
   const nowMs = now.getTime();
+  const earliestMs = nowMs + Math.max(0, minNoticeMinutes) * MS_PER_MINUTE;
   const first = getZonedDateParts(now, timeZone);
 
   const days = [];
@@ -104,8 +115,8 @@ export function buildManualSessionSlots({
       const blockEnd = zonedWallTimeToTimestamp(year, month, day, timeToMinutes(block.endTime), timeZone);
 
       for (let start = blockStart; start + MIN_DURATION_MS <= blockEnd; start += SLOT_STEP_MS) {
-        if (start <= nowMs) continue;
-        const fits = MANUAL_SESSION_DURATIONS.filter((minutes) => {
+        if (start <= nowMs || start < earliestMs) continue;
+        const fits = durations.filter((minutes) => {
           if (minutes > minutesLeft) return false;
           const end = start + minutes * MS_PER_MINUTE;
           return end <= blockEnd && !busy.some((b) => b.start < end && b.end > start);
@@ -121,10 +132,10 @@ export function buildManualSessionSlots({
       date,
       slots: [...byStart.entries()]
         .sort(([a], [b]) => a - b)
-        .map(([start, durations]) => ({
+        .map(([start, fitting]) => ({
           startTimestamp: new Date(start).toISOString(),
           time: formatTime.format(start),
-          durations,
+          durations: fitting,
         })),
     });
   }

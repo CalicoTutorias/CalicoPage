@@ -67,9 +67,8 @@ const routes = {
         return `/home/agendar?${params.toString()}`;
     },
     
-    // Disponibilidad individual y conjunta
+    // Disponibilidad de un tutor (la de una materia vive en SEARCH_TUTORS, plan F8.6)
     INDIVIDUAL_AVAILABILITY: "/availability/individual",
-    JOINT_AVAILABILITY: "/availability/joint",
     
     // Rutas específicas para tutores
     TUTOR_INICIO: '/tutor/inicio',

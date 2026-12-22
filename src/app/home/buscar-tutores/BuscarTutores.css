@@ -862,40 +862,6 @@
   margin-bottom: 0;
 }
 
-.course-availability-shell__tutor-profile {
-  margin-top: var(--space-4);
-}
-
-.course-availability-shell__main-body--detail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.course-availability-shell__calendar-card {
-  min-width: 0;
-}
-
-.course-availability-shell__state {
-  display: flex;
-  min-height: 220px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-6);
-  text-align: center;
-  color: var(--calico-body-muted);
-  background: #fff;
-  border: 1px solid var(--page-section-border);
-  border-radius: var(--page-section-radius);
-}
-
-.course-availability-shell__state--error {
-  color: #b42318;
-  border-color: rgba(180, 35, 24, 0.18);
-}
-
 .course-availability-shell__panel {
   position: relative;
   min-width: 0;
@@ -963,10 +929,13 @@
     padding-inline: clamp(var(--space-2), 4vw, var(--space-4));
   }
 
+  /* Una sola columna: primero los horarios (con el botón de volver) y debajo
+     la ficha de la materia (plan F8.6). */
   .course-availability-shell__sidebar {
-    padding-bottom: var(--space-3);
-    margin-bottom: var(--space-2);
-    border-bottom: 1px solid var(--page-section-border);
+    order: 1;
+    padding-top: var(--space-3);
+    margin-top: var(--space-2);
+    border-top: 1px solid var(--page-section-border);
   }
 
   /* Una sola columna: usar scroll natural de página para evitar paneles anidados incómodos. */
@@ -975,125 +944,4 @@
     overflow: visible;
     padding-bottom: var(--space-6);
   }
-}
-
-/* --- Calendario dentro de disponibilidad por materia (tokens estudiante) --- */
-
-.course-availability-shell .availability-calendar-container {
-  min-height: min(520px, 55dvh);
-  gap: var(--space-4);
-  padding: var(--space-3);
-  background: transparent;
-}
-
-@media (min-width: 768px) {
-  .course-availability-shell .availability-calendar-container {
-    flex-direction: row;
-    align-items: stretch;
-    gap: var(--space-5);
-    padding: var(--space-4);
-    min-height: min(560px, 58dvh);
-  }
-}
-
-.course-availability-shell .calendar-panel,
-.course-availability-shell .slots-panel {
-  flex: 1 1 100%;
-  width: 100%;
-  background: var(--page-section-surface-bg);
-  border: 1px solid var(--page-section-border);
-  border-radius: var(--page-section-radius);
-  box-shadow: var(--page-section-shadow-a), var(--page-section-shadow-b);
-}
-
-@media (min-width: 768px) {
-  .course-availability-shell .calendar-panel {
-    flex: 1.15 1 58%;
-    min-width: 0;
-  }
-
-  .course-availability-shell .slots-panel {
-    flex: 1 1 42%;
-    min-width: 0;
-  }
-}
-
-.course-availability-shell .calendar-header,
-.course-availability-shell .slots-header {
-  border-bottom-color: var(--page-section-border);
-}
-
-.course-availability-shell .calendar-title {
-  color: var(--page-section-title-color);
-}
-
-.course-availability-shell .calendar-title svg {
-  color: var(--page-section-accent);
-}
-
-.course-availability-shell .react-calendar__navigation button {
-  border-color: var(--page-section-border);
-  color: var(--page-section-accent);
-  background: rgba(255, 255, 255, 0.85);
-}
-
-.course-availability-shell .react-calendar__navigation button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--student-app-bg) 85%, white);
-  border-color: color-mix(in srgb, var(--page-section-accent) 35%, var(--page-section-border));
-}
-
-.course-availability-shell .react-calendar__navigation__label {
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--calico-orange-strong) 92%, white),
-    color-mix(in srgb, var(--calico-orange) 95%, white)
-  );
-}
-
-.course-availability-shell .react-calendar__tile {
-  border-color: color-mix(in srgb, var(--page-section-border) 80%, transparent);
-}
-
-.course-availability-shell .react-calendar__tile:hover:not(.past-date) {
-  transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--page-section-accent) 45%, var(--page-section-border));
-}
-
-.course-availability-shell .loading-spinner {
-  border-color: color-mix(in srgb, var(--student-app-bg) 70%, white);
-  border-top-color: var(--page-section-accent);
-}
-
-/* Reserva directa: tutor + materia desde modal (pestaña tutores) */
-.course-availability-shell--direct-tutor {
-  --direct-tutor-accent: color-mix(in srgb, var(--calico-green) 18%, var(--student-app-bg));
-}
-
-.course-availability-shell__direct-badge {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  max-width: 100%;
-  font-size: var(--type-caption);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--calico-ink);
-  background: var(--direct-tutor-accent, var(--calico-green-muted));
-  border: 1px solid color-mix(in srgb, var(--calico-green) 28%, transparent);
-  border-radius: 999px;
-  padding: 0.35rem 0.75rem;
-  margin-bottom: var(--space-3);
-}
-
-.course-availability-shell__direct-hint {
-  margin: 0;
-  font-size: var(--type-body-sm);
-  line-height: var(--leading-normal);
-  color: var(--page-section-subtitle-color);
-  max-width: 48ch;
-}
-
-.course-availability-shell--direct-tutor .course-availability-shell__sidebar {
-  border-right-color: color-mix(in srgb, var(--calico-green) 22%, var(--page-section-border));
 }
