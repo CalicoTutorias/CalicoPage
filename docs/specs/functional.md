@@ -173,11 +173,13 @@ On the booking page the student can enter a coupon code before paying (card "Pag
 
 Rules (enforced server-side, see `src/lib/services/coupon.service.js`):
 - Code: 3–24 chars, letters/digits/`-`/`_`, case-insensitive (stored uppercase).
-- Type: `PERCENT` (1–100 %) or `FIXED` (1 000–1 000 000 COP). The discount is capped so the charge never drops below **1 500 COP** (Wompi minimum) — except a **100 % coupon** ("cortesía"): the booking is free, `create-intent` books the session itself without opening Wompi (it cannot charge 0) and answers `{ free: true, session }`; the payment row is `paid` with `amount = 0`, `discountAmount = originalAmount`. A 100 % coupon is always `CALICO` (the admin form and the server refuse `SHARED`), so the tutor is still owed their share (80 %) of the list price. Decided 2026-10-11 to re-book a student whose approved payment was lost without charging her twice.
+- Type: `PERCENT` (1–100 %) or `FIXED` (1 000–1 000 000 COP). The discount is capped so the charge never drops below **1 500 COP** (Wompi minimum) — except a **100 % coupon** ("cortesía"): the booking is free, `create-intent` books the session itself without opening Wompi (it cannot charge 0) and answers `{ free: true, session }`; the payment row is `paid` with `amount = 0`, `discountAmount = originalAmount`. A 100 % coupon is always `CALICO` (the admin form and the server refuse the others), so the tutor is still owed their share (80 %) of the list price. Decided 2026-10-11 to re-book a student whose approved payment was lost without charging her twice.
 - Limits: optional validity window (`validFrom` / `validUntil`), optional total uses (`maxRedemptions`, counting approved uses + active holds), uses per user (default 1), optional "first session only" (no prior paid/pending payment).
-- Who absorbs the discount — **two coupon types**:
+- Who absorbs the discount — **three coupon types**:
   - `CALICO`: the tutor still receives 80 % of the **list price**; the whole discount comes out of Calico's commission.
   - `SHARED`: the tutor agreed to take part and receives 80 % of the **discounted amount**.
+  - `SPLIT`: half each. The tutor receives 80 % of the list price **minus half the discount** (45 000 with 10 % → the student pays 40 500, the tutor gets 34 200 instead of 36 000).
+- **First session of a student** (since 2027-1): 10 % off, `SPLIT`, once. It is the coupon `PRIMERA10` (`WELCOME_COUPON_CODE`), a normal coupon with "first session only" that an admin creates in Marketing → Cupones. The booking page asks the server on opening whether this student can use it and, if so, offers it with a button; it is never applied on its own. If the coupon does not exist or is off, nothing is shown.
   - The admin list says who paid for each coupon so far. A `SHARED` use costs the tutor the share that payment stored (85 % for uses before 2027-1, 80 % after), so the commission change does not rewrite old coupons.
 - Unknown, deleted and inactive codes all answer "no válido" (the checkout cannot probe disabled codes). Expired / exhausted / already used are distinguished because those codes are shared publicly.
 - A cancelled session does not release the use in this version (see backlog).
@@ -190,7 +192,7 @@ Rules (enforced server-side, see `src/lib/services/coupon.service.js`):
 
 Triggered from student profile page ("¿Quieres ser tutor?") or directly via `/tutor-application`.
 
-Pre-application screen shows commitments (response time < 24h, subject mastery, professional conduct, approval process). User must confirm to proceed.
+Pre-application screen shows commitments (response time < 24h, subject mastery, professional conduct, approval process, camera on in every session). User must confirm to proceed.
 
 Form fields:
 - Motivation (free text)
@@ -212,6 +214,8 @@ For tutors already approved via direct interview: they can notify Calico and be 
 ### 3.2.1 First Steps
 
 Since 2026-12 (plan F9.4) the tutor home shows **"Tus primeros pasos"** until everything is done: request courses, connect Google Calendar, publish a schedule, upload a photo, write the description and add the Bre-B key. The calendar step is left out once the tutor published hours by hand (connecting it is only another way to publish them). Each step is checked off from the saved data (a rejected course request, a past one-off block or a calendar Google disconnected do not count) and the missing ones link to where they are fixed. The card can be folded into one line, remembered in that browser. When only the description is missing, the short "Escribe tu descripción" notice is shown instead. Nothing is blocked by it: what hides a tutor from students is still the photo and the free hours (§2.1).
+
+The card also states a rule, with nothing to check off: every session is given with the camera on, especially review sessions. The page does not verify it.
 
 The welcome videos (how to use the page, Calico's principles) go in `ONBOARDING_VIDEOS` (`src/shared/tutors/onboarding.js`); without a link they are not shown. The current links are provisional public videos, until the team records Calico's own.
 

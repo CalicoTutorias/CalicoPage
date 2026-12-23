@@ -7,6 +7,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
+  COUPON_ABSORBERS,
   COUPON_CODE_MAX_LENGTH,
   FIXED_MAX_COP,
 } from '@/shared/payments/coupon-math';
@@ -20,7 +21,7 @@ export const couponFieldSchemas = {
   description: z.string().trim().max(300).nullable().optional(),
   discountType: z.enum(['PERCENT', 'FIXED']),
   discountValue: z.coerce.number().int('El valor debe ser un entero').positive().max(FIXED_MAX_COP),
-  absorber: z.enum(['CALICO', 'SHARED']),
+  absorber: z.enum(Object.values(COUPON_ABSORBERS)),
   maxRedemptions: z
     .union([z.coerce.number().int().min(1).max(1_000_000), z.null(), z.literal('')])
     .transform((v) => (v === '' ? null : v)),

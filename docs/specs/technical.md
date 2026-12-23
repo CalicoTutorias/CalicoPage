@@ -65,7 +65,7 @@ PaymentStatusEnum:          pending | paid | failed
 TutorPayoutStatusEnum:      pending | paid
 ReviewStatusEnum:           pending | done
 CouponDiscountTypeEnum:     PERCENT | FIXED
-CouponAbsorberEnum:         CALICO | SHARED
+CouponAbsorberEnum:         CALICO | SHARED | SPLIT
 CouponRedemptionStatusEnum: RESERVED | APPROVED | RELEASED
 EventStatusEnum:            Draft | Published | Canceled
 EventModalityEnum:          Virtual | InPerson
@@ -101,7 +101,7 @@ PaymentIntentKindEnum:      session | event | package
 | `original_amount` / `discount_amount` / `tutor_payout_base` | `payments` | `amount = original_amount − discount_amount`. `tutor_payout_base` = `original_amount` when Calico absorbs the coupon (or no coupon), `amount` when the discount is shared with the tutor. Every payout/metric applies `fees.js` to these, never the rate inline. What the tutor is owed is read back from `tutor_payout_amount` (`fees.js` `tutorOwedFor` / `tutorOwedFromTotals`), written by `payment.repository` `buildPaymentData` with `tutorPayoutAmount(base, { groupSurcharge })`; `recordExternalCharge` keeps the stored share unless the base changes (a shared 100 % coupon), then fixes it again with today's rule |
 | `status` | `payments` | Wompi payments are created **`paid`** (transaction verified APPROVED via the private key). `pending` only for manual sessions awaiting payment |
 | `proof_s3_key` / `proof_uploaded_at` | `payments` | Screenshot of the student's payment on a manual session (private S3 object). Registering it is the only way a manual payment becomes `paid`. Admin-only: `findById`, `findByStudentId` and `findByTutorId` omit it because `/api/payments/*` reads reach students and tutors |
-| `absorber` | `coupons` | `CALICO`: tutor keeps 80 % of the list price, discount comes out of Calico's commission. `SHARED`: tutor takes 80 % of the discounted amount (85 % for payments before 2027-1, as stored) |
+| `absorber` | `coupons` | `CALICO`: tutor keeps 80 % of the list price, discount comes out of Calico's commission. `SHARED`: tutor takes 80 % of the discounted amount (85 % for payments before 2027-1, as stored). `SPLIT`: tutor takes 80 % of the list price minus half the discount (first-session coupon) |
 | `status` | `coupon_redemptions` | `RESERVED` counts against limits for 30 min (`COUPON_HOLD_MINUTES`), then expires on its own; `APPROVED` is a consumed use; `RELEASED` = payment failed / hold superseded. Approving anything but a fresh `RESERVED` hold re-validates the limits under the coupon row lock (`payment.repository.createWithCouponRedemption` + `coupon.service.prepareRedemptionApproval`); over-limit payments are refused with `COUPON_LIMIT_EXCEEDED` |
 | `deleted_at` | `coupons` | Soft delete when the coupon has redemptions (history kept); hard delete only when never used |
 

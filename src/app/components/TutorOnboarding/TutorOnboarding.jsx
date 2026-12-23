@@ -3,7 +3,7 @@
 /**
  * First steps of a tutor, on the tutor home (plan F9.4): courses, calendar,
  * schedule, photo, description and payout key, each one checked off as it is
- * done. It goes away once everything is done; until then it can be folded into
+ * done, and the camera rule. It goes away once everything is done; until then it can be folded into
  * one line, and this browser remembers it.
  *
  * When only the description is missing, the short notice of plan F8.4 is shown
@@ -12,7 +12,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, ChevronDown, ListChecks, PlayCircle } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ListChecks, PlayCircle, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -176,6 +176,14 @@ export default function TutorOnboarding({ className = '', videos = ONBOARDING_VI
             />
           ))}
         </ol>
+
+        <div className="mt-3 flex items-start gap-3 rounded-xl bg-[var(--calico-blue-tutor-soft)] px-4 py-3">
+          <Video className="w-5 h-5 mt-0.5 flex-shrink-0 text-[var(--calico-blue-tutor)]" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[var(--calico-slate-900)]">{t('tutorHome.onboarding.camera.title')}</p>
+            <p className="text-sm text-[var(--calico-slate-500)] leading-relaxed">{t('tutorHome.onboarding.camera.body')}</p>
+          </div>
+        </div>
 
         {videoLinks.length > 0 && (
           <div className="mt-3 pt-4 border-t border-[var(--calico-slate-100)]">

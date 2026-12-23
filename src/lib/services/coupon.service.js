@@ -449,7 +449,7 @@ function normalizeCouponInput(data, existing = null) {
   // 100 % = courtesy booking: free for the student, never through Wompi, and
   // the tutor is still owed their share of the list price → Calico absorbs.
   const absorber = out.absorber ?? existing?.absorber;
-  if (isFreeCoupon({ discountType: type, discountValue: value }) && absorber === COUPON_ABSORBERS.SHARED) {
+  if (isFreeCoupon({ discountType: type, discountValue: value }) && absorber != null && absorber !== COUPON_ABSORBERS.CALICO) {
     throw domainError(
       'Un cupón del 100 % es una cortesía de Calico: el tutor cobra sobre el precio de lista, elige "Calico asume"',
       'VALIDATION_ERROR',

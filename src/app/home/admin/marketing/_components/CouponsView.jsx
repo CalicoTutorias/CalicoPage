@@ -9,6 +9,7 @@ import { CouponService } from '@/app/services/core/CouponService';
 import { useI18n } from '@/lib/i18n';
 import {
   applyCoupon,
+  COUPON_ABSORBERS,
   COUPON_CODE_MAX_LENGTH,
   PERCENT_MIN,
   PERCENT_MAX,
@@ -95,7 +96,7 @@ function AbsorberChip({ absorber }) {
   const { t } = useI18n();
   return (
     <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-      absorber === 'SHARED' ? 'bg-sky-100 text-sky-700' : 'bg-orange-100 text-orange-700'
+      absorber === 'CALICO' ? 'bg-orange-100 text-orange-700' : 'bg-sky-100 text-sky-700'
     }`}>
       {t(`admin.coupons.absorber.${absorber}`)}
     </span>
@@ -432,7 +433,7 @@ function CouponEditor({ coupon, onClose, onSaved }) {
 
   // 100 % = courtesy booking (free, no Wompi): always on Calico so the tutor
   // still earns on the list price. Derived, not stored, so flipping the value
-  // back below 100 restores the admin's choice. The server refuses SHARED too.
+  // back below 100 restores the admin's choice. The server refuses the others too.
   const isFreeCoupon = form.discountType === 'PERCENT' && Number(form.discountValue) === PERCENT_MAX;
   const effectiveAbsorber = isFreeCoupon ? 'CALICO' : form.absorber;
 
@@ -564,8 +565,8 @@ function CouponEditor({ coupon, onClose, onSaved }) {
 
         <fieldset className="flex flex-col gap-1 text-xs font-medium text-gray-600 md:col-span-2 min-w-0">
           <legend className="mb-1">{t('admin.coupons.fields.absorber')}</legend>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {['CALICO', 'SHARED'].map((key) => (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+            {Object.values(COUPON_ABSORBERS).map((key) => (
               <label
                 key={key}
                 className={`flex items-start gap-2 rounded-xl border px-3 py-2 cursor-pointer ${
@@ -576,7 +577,7 @@ function CouponEditor({ coupon, onClose, onSaved }) {
                   type="radio"
                   name="absorber"
                   checked={effectiveAbsorber === key}
-                  disabled={isFreeCoupon && key === 'SHARED'}
+                  disabled={isFreeCoupon && key !== 'CALICO'}
                   onChange={() => set('absorber', key)}
                   className="mt-1 accent-[var(--calico-orange)] shrink-0"
                 />

@@ -51,8 +51,8 @@ export const MIN_CHARGE_COP         = 1500;
  * model): `amount` (charged), `originalAmount` (list price),
  * `discountAmount` and `tutorPayoutBase`. The Wompi fee is charged on
  * `amount`; the tutor's share is computed on `tutorPayoutBase`, which is
- * the list price when Calico absorbs the discount and the charged amount
- * when the discount is shared with the tutor. Every aggregate below accepts
+ * the list price when Calico absorbs the discount, the charged amount when
+ * the tutor does, and something in between when both put a part. Every aggregate below accepts
  * either plain amounts (legacy rows, no coupon) or those four fields.
  */
 
@@ -249,8 +249,8 @@ export function paymentBreakdown(payment) {
   const net  = p.amount - owed - fee;
   let discountAbsorber = null;
   if (p.discountAmount > 0) {
-    // CALICO: tutor kept whole · SHARED: tutor took it all · MIXED: split
-    // (hours packages, src/shared/payments/package-math.js).
+    // CALICO: tutor kept whole · SHARED: tutor took it all · MIXED: both put a
+    // part (hours packages, package-math.js; SPLIT coupons, coupon-math.js).
     if (p.tutorPayoutBase >= p.originalAmount) discountAbsorber = 'CALICO';
     else if (p.tutorPayoutBase <= p.amount) discountAbsorber = 'SHARED';
     else discountAbsorber = 'MIXED';

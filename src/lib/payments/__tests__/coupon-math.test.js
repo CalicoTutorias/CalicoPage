@@ -19,6 +19,7 @@ import {
   buildCouponSnapshot,
   readCouponSnapshot,
 } from '@/shared/payments/coupon-math';
+import { tutorPayoutAmount } from '@/shared/payments/fees';
 
 const { PERCENT, FIXED } = COUPON_DISCOUNT_TYPES;
 const { CALICO, SHARED } = COUPON_ABSORBERS;
@@ -121,6 +122,23 @@ describe('who absorbs the discount', () => {
 
   it('SHARED: the tutor takes their 85 % on the discounted amount', () => {
     expect(tutorPayoutBaseFor({ absorber: SHARED, originalAmount: 60000, finalAmount: 54000 })).toBe(54000);
+  });
+
+  it('SPLIT: each one puts half, so the base is the list price minus half the discount', () => {
+    const split = applyCoupon({ coupon: { discountType: PERCENT, discountValue: 10, absorber: 'SPLIT' }, originalAmount: 45000 });
+    expect(split).toMatchObject({
+      originalAmount: 45000, discountAmount: 4500, finalAmount: 40500, tutorPayoutBase: 42750, absorber: 'SPLIT',
+    });
+    expect(tutorPayoutAmount(split.tutorPayoutBase)).toBe(34200);
+    // An odd peso goes to the tutor's half; the figures stay whole COP.
+    expect(tutorPayoutBaseFor({ absorber: 'SPLIT', originalAmount: 45005, finalAmount: 40504 })).toBe(42754);
+    const snap = buildCouponSnapshot({ coupon: { id: 'c', code: 'PRIMERA10' }, pricing: split, redemptionId: 'r' });
+    expect(readCouponSnapshot(snap)).toMatchObject({ absorber: 'SPLIT', tutorPayoutBase: 42750 });
+  });
+
+  it('a 100 % coupon is always on Calico, whatever the coupon says', () => {
+    expect(applyCoupon({ coupon: { discountType: PERCENT, discountValue: 100, absorber: 'SPLIT' }, originalAmount: 45000 }))
+      .toMatchObject({ finalAmount: 0, tutorPayoutBase: 45000, absorber: CALICO });
   });
 
   it('applyCoupon returns the four money figures the payment row stores', () => {

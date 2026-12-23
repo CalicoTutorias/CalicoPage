@@ -59,12 +59,15 @@ enum CouponDiscountTypeEnum {
 }
 
 // Quién asume el descuento:
-//   CALICO → el tutor recibe su 85 % del precio de lista; el descuento sale
+//   CALICO → el tutor recibe su parte del precio de lista; el descuento sale
 //            de la comisión de Calico.
-//   SHARED → el tutor acordó participar: recibe su 85 % del monto cobrado.
+//   SHARED → el tutor acordó participar: recibe su parte del monto cobrado.
+//   SPLIT  → mitad y mitad (primera tutoría): el tutor recibe su parte del
+//            precio de lista menos la mitad del descuento.
 enum CouponAbsorberEnum {
   CALICO
   SHARED
+  SPLIT
 }
 
 // Ciclo de vida de una redención: se RESERVA al crear el intento de pago,

@@ -15,6 +15,7 @@
  *     tutorPayoutBase = the amount the tutor's share is computed on (fees.js):
  *                         CALICO absorbs the discount → originalAmount
  *                         SHARED with the tutor      → finalAmount
+ *                         SPLIT, half each           → originalAmount − half the discount
  *
  * Everything is integer COP. Never re-implement this rounding inline.
  */
@@ -24,7 +25,14 @@ import { MIN_CHARGE_COP } from '@/shared/payments/fees';
 export { MIN_CHARGE_COP };
 
 export const COUPON_DISCOUNT_TYPES = Object.freeze({ PERCENT: 'PERCENT', FIXED: 'FIXED' });
-export const COUPON_ABSORBERS = Object.freeze({ CALICO: 'CALICO', SHARED: 'SHARED' });
+export const COUPON_ABSORBERS = Object.freeze({ CALICO: 'CALICO', SHARED: 'SHARED', SPLIT: 'SPLIT' });
+
+/**
+ * Code of the first-session coupon (10 %, half Calico and half the tutor). An
+ * admin creates it like any other coupon; the checkout offers it to a student
+ * who can use it, so nobody has to know the code.
+ */
+export const WELCOME_COUPON_CODE = 'PRIMERA10';
 
 /** Code shape: 3–24 chars, uppercase letters, digits, `-` and `_`. */
 export const COUPON_CODE_PATTERN = /^[A-Z0-9][A-Z0-9_-]{2,23}$/;
@@ -130,9 +138,18 @@ export function computeCouponDiscount({ discountType, discountValue, originalAmo
   };
 }
 
+/** Unknown or missing absorbers count as Calico: the tutor is kept whole. */
+function knownAbsorber(absorber) {
+  return Object.hasOwn(COUPON_ABSORBERS, absorber ?? '') ? absorber : COUPON_ABSORBERS.CALICO;
+}
+
 /** Base for the tutor's share, by who absorbs the discount. */
 export function tutorPayoutBaseFor({ absorber, originalAmount, finalAmount }) {
-  return absorber === COUPON_ABSORBERS.SHARED ? toInt(finalAmount) : toInt(originalAmount);
+  const original = toInt(originalAmount);
+  const final = toInt(finalAmount);
+  if (absorber === COUPON_ABSORBERS.SHARED) return final;
+  if (absorber === COUPON_ABSORBERS.SPLIT) return original - Math.round((original - final) / 2);
+  return original;
 }
 
 /**
@@ -143,10 +160,8 @@ export function tutorPayoutBaseFor({ absorber, originalAmount, finalAmount }) {
  */
 export function applyCoupon({ coupon, originalAmount }) {
   // A free booking is always on Calico: the tutor still earns on the list
-  // price (the admin form refuses SHARED at 100 %; this is the backstop).
-  const absorber = coupon?.absorber === COUPON_ABSORBERS.SHARED && !isFreeCoupon(coupon)
-    ? COUPON_ABSORBERS.SHARED
-    : COUPON_ABSORBERS.CALICO;
+  // price (the admin form refuses anything else at 100 %; this is the backstop).
+  const absorber = isFreeCoupon(coupon) ? COUPON_ABSORBERS.CALICO : knownAbsorber(coupon?.absorber);
   const d = computeCouponDiscount({
     discountType: coupon?.discountType,
     discountValue: coupon?.discountValue,
@@ -225,9 +240,7 @@ export function readCouponSnapshot(metadata) {
   const snap = {
     couponId: String(metadata.couponId),
     couponCode: String(metadata.couponCode ?? ''),
-    absorber: metadata.couponAbsorber === COUPON_ABSORBERS.SHARED
-      ? COUPON_ABSORBERS.SHARED
-      : COUPON_ABSORBERS.CALICO,
+    absorber: knownAbsorber(metadata.couponAbsorber),
     redemptionId: metadata.couponRedemptionId ? String(metadata.couponRedemptionId) : null,
     originalAmount: toInt(metadata.originalAmount),
     discountAmount: toInt(metadata.discountAmount),

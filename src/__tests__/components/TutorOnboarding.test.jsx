@@ -44,6 +44,12 @@ it('checks off what is done and links each missing step to where it is fixed', a
   ]);
 });
 
+it('states the camera rule', async () => {
+  answer(['photo', 'bio']);
+  render(<TutorOnboarding videos={{}} />);
+  expect(within(await card()).getByText(/cámara prendida, de principio a fin. Es obligatorio, sobre todo en los repasos/)).toBeInTheDocument();
+});
+
 it('goes away once everything is done', async () => {
   answer([]);
   const { container } = render(<TutorOnboarding />);

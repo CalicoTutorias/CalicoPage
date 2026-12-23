@@ -352,6 +352,7 @@ describe('createCoupon', () => {
   it.each([
     ['a percent over 100', { ...base, discountValue: 150 }],
     ['a 100 % coupon shared with the tutor', { ...base, discountValue: 100, absorber: 'SHARED' }],
+    ['a 100 % coupon split with the tutor', { ...base, discountValue: 100, absorber: 'SPLIT' }],
     ['a fixed amount under 1 000', { ...base, discountType: 'FIXED', discountValue: 500 }],
     ['a bad code', { ...base, code: '!!' }],
     ['a bad absorber', { ...base, absorber: 'TUTOR' }],

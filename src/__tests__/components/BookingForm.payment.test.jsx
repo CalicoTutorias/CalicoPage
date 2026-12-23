@@ -69,6 +69,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(console, 'error').mockImplementation(() => {});
   PaymentService.createWompiPayment.mockResolvedValue(INTENT);
+  // The form asks for the first-session discount as soon as it opens.
+  CouponService.validateForBooking.mockResolvedValue({ ok: true, valid: false, reason: 'COUPON_FIRST_SESSION_ONLY' });
 });
 afterEach(() => console.error.mockRestore());
 
@@ -238,4 +240,40 @@ it('the tutor changed their price meanwhile: does not open the payment, says it 
   expect(openWompiCheckout).not.toHaveBeenCalled();
   expect(screen.getByText(/el tutor cambió su precio|the tutor changed their price/i)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /pagar con wompi/i })).toBeEnabled();
+});
+
+describe('first-session discount', () => {
+  const WELCOME = {
+    ok: true,
+    valid: true,
+    coupon: { code: 'PRIMERA10', discountType: 'PERCENT', discountValue: 10 },
+    pricing: { originalAmount: 45000, discountAmount: 4500, amount: 40500, capped: false },
+  };
+  const offer = () => screen.queryByRole('button', { name: /usar descuento|use discount/i });
+
+  it('offers it to a student who can use it and applies it in one tap', async () => {
+    CouponService.validateForBooking.mockResolvedValue(WELCOME);
+    const onCouponChange = jest.fn();
+    render(<BookingForm session={SESSION} onCouponChange={onCouponChange} />);
+
+    await waitFor(() => expect(offer()).toBeInTheDocument());
+    expect(screen.getByText(/10 % (de descuento|off)/)).toBeInTheDocument();
+    expect(onCouponChange).not.toHaveBeenCalled(); // offered, not applied
+
+    fireEvent.click(offer());
+    await waitFor(() => expect(onCouponChange).toHaveBeenCalledWith({ code: 'PRIMERA10', pricing: WELCOME.pricing }));
+    expect(offer()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['already had a session', () => CouponService.validateForBooking.mockResolvedValue({ ok: true, valid: false, reason: 'COUPON_FIRST_SESSION_ONLY' })],
+    ['cannot be checked', () => CouponService.validateForBooking.mockRejectedValue(new Error('red'))],
+  ])('says nothing when the student %s', async (_, arrange) => {
+    arrange();
+    render(<BookingForm session={SESSION} />);
+    await waitFor(() => expect(CouponService.validateForBooking).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(offer()).not.toBeInTheDocument();
+    expect(screen.queryByText(/primera sesión|first session/i)).not.toBeInTheDocument();
+  });
 });

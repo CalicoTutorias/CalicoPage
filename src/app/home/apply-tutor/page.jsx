@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, FileText, GraduationCap, Clock, Users, BookOpen, ChevronRight, ArrowLeft } from "lucide-react";
+import { CheckCircle, FileText, GraduationCap, Clock, Users, BookOpen, ChevronRight, ArrowLeft, Video } from "lucide-react";
 import { useAuth } from "../../context/SecureAuthContext";
 import { TutorApplicationService } from "../../services/core/TutorApplicationService";
 import { useI18n } from "../../../lib/i18n";
@@ -212,6 +212,15 @@ function TutorIntroScreen({ onProceed }) {
                 </div>
               </div>
             ))}
+            <div className="intro-responsibility-item">
+              <div className="intro-responsibility-icon">
+                <Video size={20} />
+              </div>
+              <div>
+                <p className="intro-responsibility-title">{t('tutorHome.onboarding.camera.title')}</p>
+                <p className="intro-responsibility-desc">{t('tutorHome.onboarding.camera.body')}</p>
+              </div>
+            </div>
             <div className="intro-responsibility-item">
               <div className="intro-responsibility-icon">
                 <FileText size={20} />

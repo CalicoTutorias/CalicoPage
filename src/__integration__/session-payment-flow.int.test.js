@@ -656,4 +656,24 @@ describe('session checkout: create-intent → Wompi → booking (real Postgres)'
     const profile = await prisma.tutorProfile.findUnique({ where: { userId: s.tutor.id } });
     expect(Number(profile.nextPayment)).toBe(PRICE);
   });
+
+  it('14. first-session coupon: half Calico, half the tutor, and refused on the second booking (guards: a permanent 10 % off)', async () => {
+    const s = await scenario();
+    const coupon = await createCoupon({ absorber: 'SPLIT', firstSessionOnly: true, maxRedemptions: null, perUserLimit: 5 });
+    const discount = PRICE / 10;
+
+    const res = await createIntent(s.student, s.booking({ couponCode: coupon.code }));
+    expect(res.body.pricing).toMatchObject({ discountAmount: discount, amount: PRICE - discount });
+    const tx = wompiCharges(res.body.intent);
+    expect(await deliverWebhook(wompiEvent(tx))).toMatchObject({ status: 200, body: { success: true } });
+
+    const { payment } = await expectBookedOnce({ ...s, tx });
+    expect(Number(payment.amount)).toBe(PRICE - discount);
+    expect(Number(payment.tutorPayoutBase)).toBe(PRICE - discount / 2);
+    expect(Number(payment.tutorPayoutAmount)).toBe((PRICE - discount / 2) * 0.8);
+
+    const again = await createIntent(s.student, s.booking({ slot: slotAt({ time: '16:00' }), couponCode: coupon.code }));
+    expect(again).toMatchObject({ status: 409, body: { error: 'COUPON_FIRST_SESSION_ONLY' } });
+    expect(await prisma.couponRedemption.count({ where: { couponId: coupon.id } })).toBe(1);
+  });
 });

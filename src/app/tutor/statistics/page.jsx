@@ -560,7 +560,7 @@ export default function TutorStatistics() {
                 : p.discountAbsorber === "SHARED"
                   ? t(`tutorStats.transactions.${p.fromPackage ? "packageDiscountTutor" : "sharedCoupon"}`, { rate: rateLabel })
                   : p.discountAbsorber === "MIXED"
-                    ? t("tutorStats.transactions.packageDiscount", { rate: rateLabel })
+                    ? t(`tutorStats.transactions.${p.fromPackage ? "packageDiscount" : "splitCoupon"}`, { rate: rateLabel })
                     : rateLabel,
             statusCode: PAYOUT_BADGE[p.tutorPayoutState] ?? "default",
             status: t(`tutorStats.transactions.payoutState.${p.tutorPayoutState}`),

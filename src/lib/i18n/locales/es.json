@@ -184,7 +184,8 @@
       "lateCancellation": "40 % · el estudiante canceló con menos de 1 hora",
       "packageDiscountTutor": "{rate} · descuento de paquete, lo pones tú",
       "lateCancellationPackage": "Pago completo · el estudiante canceló con menos de 1 hora",
-      "studentNoShowPackage": "Pago completo · no llegó el estudiante"
+      "studentNoShowPackage": "Pago completo · no llegó el estudiante",
+      "splitCoupon": "{rate} · descuento de primera tutoría, mitad Calico y mitad tú"
     },
     "loading": "Cargando estadísticas..."
   },
@@ -1686,6 +1687,10 @@
         "title": "Videos para empezar",
         "howToUse": "Cómo usar la página",
         "principles": "Los principios de Calico"
+      },
+      "camera": {
+        "title": "Regla: cámara prendida",
+        "body": "Da todas tus tutorías con la cámara prendida, de principio a fin. Es obligatorio, sobre todo en los repasos."
       }
     }
   },
@@ -2088,7 +2093,9 @@
         "COUPON_NOT_APPLICABLE": "Ese cupón no aplica para esta sesión.",
         "RATE_LIMITED": "Demasiados intentos. Espera un momento y vuelve a probar.",
         "GENERIC": "No pudimos validar el cupón. Intenta de nuevo."
-      }
+      },
+      "welcome": "Es tu primera tutoría: tienes {discount} de descuento.",
+      "welcomeApply": "Usar descuento"
     },
     "payment": {
       "unregisteredTitle": "Recibimos tu pago, pero la sesión no quedó registrada.",
@@ -2342,7 +2349,7 @@
       "items": [
         "El precio de cada sesión lo calcula Calico a partir del precio por hora del tutor en la materia, la duración y, en las tutorías grupales, el número de personas. Cada tutor fija su precio por hora dentro del rango que Calico define para la materia. El monto es definitivo, se muestra antes de confirmar la reserva y no cambia para una sesión ya pagada.",
         "El pago se procesa principalmente a través de la pasarela de pagos Wompi. De forma alterna, en ciertos casos, el estudiante puede cargar un comprobante de pago para su verificación.",
-        "Calico retiene una comisión del 20% sobre el valor de cada sesión, y el 80% restante corresponde al tutor. En las tutorías grupales, el recargo por cada persona adicional se reparte por partes iguales entre Calico y el tutor. Pueden aplicar comisiones adicionales cobradas por la pasarela de pagos.",
+        "Calico retiene una comisión del 20% sobre el valor de cada sesión, y el 80% restante corresponde al tutor. En las tutorías grupales, el recargo por cada persona adicional se reparte por partes iguales entre Calico y el tutor. El descuento de la primera tutoría de un estudiante lo asumen por mitades Calico y el tutor. Pueden aplicar comisiones adicionales cobradas por la pasarela de pagos.",
         "El tutor recibe la parte que le corresponde una vez que la sesión es marcada como completada."
       ]
     },
@@ -3946,9 +3953,11 @@
       },
       "absorber": {
         "CALICO": "Calico",
-        "SHARED": "Compartido con el tutor",
+        "SHARED": "Lo pone el tutor",
         "CALICO_hint": "El tutor cobra su {share} del precio de lista; el descuento completo sale de la comisión de Calico.",
-        "SHARED_hint": "El tutor acordó participar: recibe su {share} sobre el monto ya descontado."
+        "SHARED_hint": "El tutor acordó participar: recibe su {share} sobre el monto ya descontado.",
+        "SPLIT": "Mitad Calico, mitad tutor",
+        "SPLIT_hint": "Cada uno pone la mitad del descuento: el tutor recibe su {share} del precio menos esa mitad. Es el de la primera tutoría."
       },
       "validity": {
         "always": "Sin vencimiento",
@@ -3991,7 +4000,7 @@
       "example": {
         "title": "Ejemplo con una sesión de {price}",
         "body": "Descuento {discount}. El estudiante paga {final}. El tutor recibe {tutor} y a Calico le quedan {calico} antes de la comisión de Wompi.",
-        "negative": "Con este cupón Calico queda en negativo en sesiones de {price}. Revisa el valor o cámbialo a compartido."
+        "negative": "Con este cupón Calico queda en negativo en sesiones de {price}. Revisa el valor o elige que lo ponga el tutor."
       },
       "actions": {
         "save": "Guardar",

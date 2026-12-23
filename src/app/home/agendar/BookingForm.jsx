@@ -11,6 +11,7 @@ import FileUploader from '../../components/FileUploader/FileUploader';
 import { loadWompiScript, openWompiCheckout, createWompiWidget } from '../../services/utils/wompiCheckout';
 import { SUPPORT_CONFIG, buildWhatsAppLink } from '../../components/SupportFAB/supportConfig';
 import { Button } from '@/components/ui/button';
+import { WELCOME_COUPON_CODE } from '@/shared/payments/coupon-math';
 import { FaWhatsapp } from 'react-icons/fa';
 import routes from '../../../routes';
 import GroupBookingSection from './GroupBookingSection';
@@ -102,6 +103,8 @@ export default function BookingForm({
     // from the server and is re-validated + signed again at create-intent.
     const [couponInput, setCouponInput] = useState('');
     const [coupon, setCoupon] = useState(COUPON_IDLE);
+    // First-session coupon, only when the server says this student can use it.
+    const [welcomeCoupon, setWelcomeCoupon] = useState(null);
     // Guests of a group booking, one input per extra seat (may stay empty:
     // they can be invited later from the session).
     const [inviteEmails, setInviteEmails] = useState([]);
@@ -112,6 +115,17 @@ export default function BookingForm({
     useEffect(() => {
         loadWompiScript();
     }, []);
+
+    const { tutorId, courseId, scheduledDateTime, endDateTime } = session;
+    useEffect(() => {
+        let cancelled = false;
+        CouponService.validateForBooking({
+            code: WELCOME_COUPON_CODE, tutorId, courseId, startTimestamp: scheduledDateTime, endTimestamp: endDateTime,
+        })
+            .then((res) => { if (!cancelled) setWelcomeCoupon(res?.valid ? res.coupon : null); })
+            .catch(() => {}); // Only an offer: the code can still be typed.
+        return () => { cancelled = true; };
+    }, [tutorId, courseId, scheduledDateTime, endDateTime]);
 
     const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -543,6 +557,28 @@ export default function BookingForm({
 
                 {/* Coupon */}
                 <div>
+                    {welcomeCoupon && coupon.status !== 'applied' && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-blue-200 rounded-lg px-3 py-2 mb-3">
+                            <p className="text-sm text-blue-900 flex items-start gap-1.5 flex-1 min-w-[12rem]">
+                                <TicketPercent className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                                <span>
+                                    {t('booking.coupon.welcome', {
+                                        discount: welcomeCoupon.discountType === 'PERCENT'
+                                            ? `${welcomeCoupon.discountValue} %`
+                                            : formatCurrency(welcomeCoupon.discountValue),
+                                    })}
+                                </span>
+                            </p>
+                            <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => applyCoupon(welcomeCoupon.code)}
+                                disabled={isPaymentInitiated || coupon.status === 'checking'}
+                            >
+                                {t('booking.coupon.welcomeApply')}
+                            </Button>
+                        </div>
+                    )}
                     <label htmlFor="coupon-field" className="block text-xs font-semibold text-blue-900 mb-1">
                         {t('booking.coupon.label')}
                     </label>

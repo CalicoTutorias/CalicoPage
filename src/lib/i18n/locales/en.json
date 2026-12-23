@@ -184,7 +184,8 @@
       "lateCancellation": "40% · the student canceled with less than 1 hour left",
       "packageDiscountTutor": "{rate} · package discount, covered by you",
       "lateCancellationPackage": "Full pay · the student canceled with less than 1 hour left",
-      "studentNoShowPackage": "Full pay · the student did not come"
+      "studentNoShowPackage": "Full pay · the student did not come",
+      "splitCoupon": "{rate} · first-session discount, half Calico and half you"
     },
     "loading": "Loading statistics..."
   },
@@ -1686,6 +1687,10 @@
         "title": "Videos to get started",
         "howToUse": "How to use the page",
         "principles": "Calico's principles"
+      },
+      "camera": {
+        "title": "Rule: camera on",
+        "body": "Give all your sessions with your camera on, from start to finish. It is mandatory, especially in review sessions."
       }
     }
   },
@@ -2157,7 +2162,7 @@
       "items": [
         "Calico calculates the price of each session from the tutor's price per hour in the subject, the duration and, in group sessions, the number of people. Each tutor sets their price per hour within the range Calico defines for the subject. The amount is final, is shown before confirming the booking, and does not change for a session already paid.",
         "Payment is processed primarily through the Wompi payment gateway. Alternatively, in certain cases, the student may upload a payment receipt for verification.",
-        "Calico retains a 20% commission on the value of each session, and the remaining 80% is payable to the tutor. In group sessions, the surcharge for each additional person is split equally between Calico and the tutor. Additional fees charged by the payment gateway may apply.",
+        "Calico retains a 20% commission on the value of each session, and the remaining 80% is payable to the tutor. In group sessions, the surcharge for each additional person is split equally between Calico and the tutor. The discount on a student's first session is borne half by Calico and half by the tutor. Additional fees charged by the payment gateway may apply.",
         "The tutor receives their share once the session is marked as completed."
       ]
     },
@@ -2274,7 +2279,9 @@
         "COUPON_NOT_APPLICABLE": "That coupon does not apply to this session.",
         "RATE_LIMITED": "Too many attempts. Wait a moment and try again.",
         "GENERIC": "We could not validate the coupon. Please try again."
-      }
+      },
+      "welcome": "This is your first session: you get {discount} off.",
+      "welcomeApply": "Use discount"
     },
     "payment": {
       "unregisteredTitle": "We received your payment, but the session was not registered.",
@@ -3946,9 +3953,11 @@
       },
       "absorber": {
         "CALICO": "Calico",
-        "SHARED": "Shared with the tutor",
+        "SHARED": "Covered by the tutor",
         "CALICO_hint": "The tutor keeps their {share} of the list price; the whole discount comes out of Calico’s commission.",
-        "SHARED_hint": "The tutor agreed to take part: they receive their {share} on the discounted amount."
+        "SHARED_hint": "The tutor agreed to take part: they receive their {share} on the discounted amount.",
+        "SPLIT": "Half Calico, half the tutor",
+        "SPLIT_hint": "Each one covers half of the discount: the tutor gets their {share} of the price minus that half. This is the one for the first session."
       },
       "validity": {
         "always": "No expiry",
@@ -3991,7 +4000,7 @@
       "example": {
         "title": "Example with a {price} session",
         "body": "Discount {discount}. The student pays {final}. The tutor receives {tutor} and Calico keeps {calico} before the Wompi fee.",
-        "negative": "With this coupon Calico goes negative on {price} sessions. Review the value or switch it to shared."
+        "negative": "With this coupon Calico goes negative on {price} sessions. Review the value or have the tutor cover it."
       },
       "actions": {
         "save": "Save",
