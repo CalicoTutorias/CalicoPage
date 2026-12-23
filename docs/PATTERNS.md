@@ -885,7 +885,8 @@ The charge amount is always computed server-side. Any `amount` in the request bo
 
 ```
 src/shared/payments/session-amount.js  — pure helpers: pricePerHour(), sessionDurationHours(), computeSessionAmount()
-src/lib/payments/pricing.js         — resolveSessionAmount({ courseId, start, end }): loads course from DB, computes amount
+src/lib/payments/pricing.js         — resolveSessionAmount({ tutorId, courseId, startTimestamp, endTimestamp }): loads course + tutor's price from DB, computes amount
+src/shared/payments/tutor-price.js     — what a tutor charges per hour (recommended price, −10 % / +25 %)
 src/shared/payments/fees.js            — commission split (Calico 20% / tutor 80% since 2027-1, half of a group surcharge each) + Wompi fee math + breakEvenPrice()
 ```
 
@@ -896,7 +897,7 @@ Never re-implement `× 0.20` / `× 0.80` inline — always use `fees.js`.
 1. **Never trust `status`, `amount_in_cents`, or `metadata` from the client.** Whether the entry point is the webhook or the client-side confirmation fallback, these values must always be re-fetched from Wompi's server-to-server API (`WOMPI_PRIVATE_KEY`) or validated via HMAC against the webhook payload — never read directly off `request.json()`.
 2. **Always verify the webhook signature before processing any event.** Use `verifyEventChecksum()`, which computes `SHA-256(<values of signature.properties, in order> + timestamp + WOMPI_EVENTS_SECRET)` — the property list comes with each event (today `transaction.id`, `transaction.status`, `transaction.amount_in_cents`; never hardcode it, and never add `currency`) — and compares it case-insensitively (Wompi sends uppercase hex) to the received checksum with `crypto.timingSafeEqual` (constant-time, to prevent timing attacks). A plain `===` string comparison on a signature is not acceptable. The webhook must verify this HMAC against `WOMPI_INTEGRITY_SECRET`/`WOMPI_EVENTS_SECRET` before mutating any payment/session.
 3. **Never create a payment, session, or any business record before the payment is confirmed `APPROVED`** by Wompi's own response, not by the client's claim.
-4. **Always validate the paid amount against the server-computed expected amount** (`resolveSessionAmount()`, which prices off the course's `basePrice` and session duration in the DB) before processing — never off a client-supplied `amount`.
+4. **Always validate the paid amount against the server-computed expected amount** (`resolveSessionAmount()`, which prices off the tutor's price for the course and session duration in the DB) before processing — never off a client-supplied `amount`.
 5. **Processing must be idempotent.** Both the webhook and the confirm-payment fallback can fire for the same transaction; dedupe by Wompi's transaction id (`wompiId`) inside `processSuccessfulPayment()` before creating a session/payment record.
 
 **Allowed** — webhook signature verification, `src/app/api/payments/webhook/route.js`:
@@ -943,7 +944,7 @@ if (status === 'APPROVED') {
 
 **Allowed** — amount reconciliation against server-side pricing:
 ```javascript
-const priced = await resolveSessionAmount({ courseId, startTimestamp, endTimestamp });
+const priced = await resolveSessionAmount({ tutorId, courseId, startTimestamp, endTimestamp });
 const expectedAmount = Math.round(priced.amount * 100);
 if (Math.abs(Number(amount_in_cents) - expectedAmount) > 1) {
   return NextResponse.json({ success: false, error: 'Amount mismatch' }, { status: 400 });

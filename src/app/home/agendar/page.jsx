@@ -21,7 +21,7 @@ import { Button } from '../../../components/ui/button';
 import PackageOffer from '../../components/PackageOffer/PackageOffer';
 import BookingSummary from './BookingSummary';
 import BookingForm from './BookingForm';
-import { computeSessionAmount, pricePerHour, sessionDurationHours } from '@/shared/payments/session-amount';
+import { computeSessionAmount, sessionDurationHours } from '@/shared/payments/session-amount';
 import { minutesBetween } from '@/shared/sessions/session-duration';
 import { GROUP_MAX_SIZE, groupSurcharge, groupSurchargePerHour } from '@/shared/sessions/group-session';
 
@@ -46,13 +46,13 @@ function AgendarContent() {
     // 'invalid' covers network/parse errors. Drives which view we render.
     const [slotStatus, setSlotStatus] = useState('checking');
     const [bookingSuccess, setBookingSuccess] = useState(null);
-    // Authoritative session total (COP), fetched from the course's real price ×
-    // duration. `null` while loading / if it can't be resolved — the display
-    // shows a placeholder rather than the old hardcoded 50 000 fallback. The
-    // actual charge is computed independently server-side (see create-intent).
-    const [sessionPrice, setSessionPrice] = useState(null);
-    // The course's price per hour: the group surcharge is 10 % of it.
-    const [coursePerHour, setCoursePerHour] = useState(null);
+    // What this tutor charges per hour in the course (COP): the session total
+    // and the group surcharge come from it. `null` while loading / if it can't
+    // be resolved — the display shows a placeholder. The actual charge is
+    // computed independently server-side (see create-intent).
+    const [tutorPerHour, setTutorPerHour] = useState(null);
+    // Bumped when the server charged another price than the one on screen.
+    const [priceReload, setPriceReload] = useState(0);
     // Coupon applied in the form ({ code, pricing }) — lifted here so the
     // summary card can show "Antes · Ahora · Ahorras" next to the form.
     const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -123,61 +123,14 @@ function AgendarContent() {
         clearPendingBooking();
     }, [authLoading, sessionFromUrl, user, router]);
 
-    // Fetch the course's authoritative price and compute the session total
-    // (price/hour × duration). Mirrors the server-side charge so what the
-    // student sees matches what they'll be charged.
+    // The public tutor profile: their price in this course, how many people they
+    // accept per session, and whether they accept hour packages.
+    const bookingTutorId = sessionFromUrl?.tutorId ?? null;
+    const bookingCourseId = sessionFromUrl?.courseId ?? null;
     useEffect(() => {
-        if (!sessionFromUrl?.courseId) {
-            setSessionPrice(null);
-            setCoursePerHour(null);
-            return;
-        }
+        if (!bookingTutorId) return undefined;
         let cancelled = false;
-        const { courseId, scheduledDateTime, endDateTime } = sessionFromUrl;
-
-        fetch(`/api/courses/${courseId}`)
-            .then((r) => r.json())
-            .then((data) => {
-                if (cancelled) return;
-                const course = data?.course;
-                if (!course) {
-                    setSessionPrice(null);
-                    setCoursePerHour(null);
-                    return;
-                }
-                try {
-                    setSessionPrice(
-                        computeSessionAmount({
-                            course,
-                            startTimestamp: scheduledDateTime,
-                            endTimestamp: endDateTime,
-                        }),
-                    );
-                    setCoursePerHour(pricePerHour(course));
-                } catch {
-                    setSessionPrice(null); // no valid price / bad interval
-                    setCoursePerHour(null);
-                }
-            })
-            .catch((err) => {
-                if (cancelled) return;
-                console.error('[AgendarPage] Failed to load course price:', err);
-                setSessionPrice(null);
-                setCoursePerHour(null);
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [sessionFromUrl]);
-
-    // How many people this tutor accepts per session, and whether they accept
-    // hour packages (public tutor profile).
-    useEffect(() => {
-        const tutorId = sessionFromUrl?.tutorId;
-        if (!tutorId) return undefined;
-        let cancelled = false;
-        fetch(`/api/tutors/${encodeURIComponent(tutorId)}`)
+        fetch(`/api/tutors/${encodeURIComponent(bookingTutorId)}`)
             .then((r) => r.json())
             .then((data) => {
                 if (cancelled) return;
@@ -186,16 +139,19 @@ function AgendarContent() {
                 setMaxGroupSize(safeMax);
                 setTutorAcceptsPackages(data?.tutor?.acceptsPackages === true);
                 setGroupSize((size) => Math.min(size, safeMax));
+                setTutorPerHour(data?.tutor?.subjects?.find((s) => s.courseId === bookingCourseId)?.price ?? null);
             })
-            .catch(() => {
+            .catch((err) => {
                 if (cancelled) return;
+                console.error('[AgendarPage] Failed to load the tutor:', err);
                 setMaxGroupSize(1);
                 setTutorAcceptsPackages(false);
+                setTutorPerHour(null);
             });
         return () => {
             cancelled = true;
         };
-    }, [sessionFromUrl?.tutorId]);
+    }, [bookingTutorId, bookingCourseId, priceReload]);
 
     const loggedIn = Boolean(user?.isLoggedIn);
     useEffect(() => {
@@ -305,25 +261,31 @@ function AgendarContent() {
     // What the extra people add (10 % of the price per hour, per person per
     // hour — same helper the server charges with).
     let surcharge = 0;
+    let sessionPrice = null;
     try {
+        sessionPrice = computeSessionAmount({
+            course: { basePrice: tutorPerHour }, // already this tutor's own price
+            startTimestamp: sessionFromUrl.scheduledDateTime,
+            endTimestamp: sessionFromUrl.endDateTime,
+        });
         surcharge = groupSurcharge({
             groupSize,
             hours: sessionDurationHours(sessionFromUrl.scheduledDateTime, sessionFromUrl.endDateTime),
-            pricePerHour: coursePerHour,
+            pricePerHour: tutorPerHour,
         });
     } catch {
-        surcharge = 0; // bad interval or price not loaded: the price itself is unresolved too
+        // Bad interval or price not loaded: both stay unresolved.
     }
 
     const usesPackage = Boolean(hoursPackage) && !payApart;
     const fullSession = {
         ...sessionFromUrl,
-        // Authoritative base price from the course (overrides the URL `price`,
+        // Base price of this session with this tutor (overrides the URL `price`,
         // which was a stale 50 000 fallback). null until the fetch resolves.
         price: sessionPrice,
         groupSize,
         groupSurcharge: surcharge,
-        groupSurchargePerHour: groupSurchargePerHour(coursePerHour),
+        groupSurchargePerHour: groupSurchargePerHour(tutorPerHour),
         totalPrice: sessionPrice ? sessionPrice + surcharge : null,
         studentId: user?.uid || user?.id || null,
         studentName: user?.name || 'Estudiante',
@@ -361,7 +323,7 @@ function AgendarContent() {
                     {/* Packages are for individual sessions only. */}
                     {tutorAcceptsPackages && groupSize === 1 && !hoursPackage && (
                         <PackageOffer
-                            pricePerHour={coursePerHour}
+                            pricePerHour={tutorPerHour}
                             courseId={fullSession.courseId}
                             courseName={fullSession.course}
                             tutorId={fullSession.tutorId}
@@ -374,6 +336,7 @@ function AgendarContent() {
                         session={fullSession}
                         onSuccess={(result) => setBookingSuccess(result)}
                         onCouponChange={setAppliedCoupon}
+                        onPriceChanged={() => setPriceReload((n) => n + 1)}
                         groupSize={groupSize}
                         maxGroupSize={maxGroupSize}
                         onGroupSizeChange={setGroupSize}

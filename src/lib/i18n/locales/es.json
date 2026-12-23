@@ -421,7 +421,8 @@
     "courseSummary": {
       "sectionTitle": "Sobre la materia",
       "complexity": "Nivel",
-      "referencePrice": "Precio de referencia",
+      "pricePerHour": "Precio por hora",
+      "priceRange": "{min} a {max}",
       "tutorsTeaching": "En Calico",
       "tutorsTeachingCount": "{count} tutor(es) ofrecen esta materia",
       "topicsHeading": "Temas del programa",
@@ -497,7 +498,7 @@
   },
   "courseAvailability": {
     "title": "Elige tu horario",
-    "subtitle": "Toca un tutor para agendar con esa persona. Al lado de cada nombre está su puntuación en esta materia.",
+    "subtitle": "Toca un tutor para agendar con esa persona. Al lado de cada nombre están su puntuación en esta materia y lo que cuesta la tutoría.",
     "loading": "Buscando horarios…",
     "error": "No pudimos cargar los horarios.",
     "retry": "Reintentar",
@@ -510,7 +511,9 @@
     "ratingMany": "{rating} de 5 en esta materia, {count} reseñas",
     "bookWith": "Agendar {time} con {tutor} ({rating})",
     "tutorsTitle": "Tutores de esta materia",
-    "viewProfile": "Ver perfil"
+    "viewProfile": "Ver perfil",
+    "bookWithPrice": "Agendar {time} con {tutor} ({rating}), {price}",
+    "perHour": "{price}/h"
   },
   "payments": {
     "loading": "Cargando pagos...",
@@ -1707,7 +1710,6 @@
       "ratePerHour": " Tarifa/hora",
       "edit": "Editar",
       "remove": "Retirar",
-      "calicoPriceLabel": "Precio Calico",
       "commissionLabel": "Comisión Calico",
       "experience": "Experiencia",
       "noExperience": "Sin experiencia aún",
@@ -1779,7 +1781,7 @@
       "errorGeneric": "Ocurrió un error. Intenta de nuevo.",
       "successMessage": "¡Solicitud enviada! El equipo de Calico la revisará pronto.",
       "catalog": {
-        "subtitle": "Explora el catálogo y elige las materias que quieres dictar. El precio es por hora; tú recibes el {share}.",
+        "subtitle": "Explora el catálogo y elige las materias que quieres dictar. Ves el precio recomendado por hora; cuando te aprueben la materia puedes cambiarlo. Tú recibes el {share}.",
         "searchPlaceholder": "Buscar por código o nombre",
         "careerFilter": "Carrera",
         "allCareers": "Todas las carreras",
@@ -1829,6 +1831,23 @@
       "errorPrice": "Ingresa una tarifa válida mayor a 0.",
       "errorExperience": "Por favor describe tu experiencia con la materia.",
       "errorGeneric": "Ocurrió un error. Intenta de nuevo."
+    },
+    "price": {
+      "label": "Tu precio por hora",
+      "perHour": "{price}/h",
+      "edit": "Cambiar",
+      "editAria": "Cambiar el precio de {name}",
+      "isRecommended": "Es el recomendado por Calico",
+      "recommended": "Calico recomienda {price}",
+      "youGet": "Recibes {price} por hora",
+      "inputLabel": "Precio por hora de {name}",
+      "range": "Entre {min} y {max}.",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "useRecommended": "Usar el recomendado ({price})",
+      "saveError": "No se pudo guardar el precio. Intenta de nuevo.",
+      "rangeChanged": "Calico cambió el precio recomendado de esta materia. Recarga la página para ver el rango nuevo."
     }
   },
   "tutorCourseDetail": {
@@ -2083,7 +2102,8 @@
       "freeError": "No pudimos registrar la sesión. Intenta de nuevo en un momento.",
       "pendingTitle": "Tu pago está en proceso con tu banco.",
       "pendingBody": "No vuelvas a pagar. Apenas el banco lo apruebe, la tutoría quedará registrada en tu perfil y te avisaremos. Si en 30 minutos no la ves, escríbenos por WhatsApp con esta referencia.",
-      "pendingCta": "Pago en proceso"
+      "pendingCta": "Pago en proceso",
+      "priceChanged": "El tutor cambió su precio. Revisa el nuevo total antes de pagar; no se te cobró nada."
     },
     "group": {
       "title": "¿Van más personas?",
@@ -2320,7 +2340,7 @@
       "title": "5. Política de Pagos",
       "body": "Los pagos por sesiones de tutoría se gestionan a través de la Plataforma. Al reservar una sesión:",
       "items": [
-        "El precio de cada sesión es calculado y establecido por Calico con base en la materia, la duración y, en las tutorías grupales, el número de personas. El monto es definitivo, se muestra antes de confirmar la reserva y no puede ser modificado por el estudiante ni por el tutor.",
+        "El precio de cada sesión lo calcula Calico a partir del precio por hora del tutor en la materia, la duración y, en las tutorías grupales, el número de personas. Cada tutor fija su precio por hora dentro del rango que Calico define para la materia. El monto es definitivo, se muestra antes de confirmar la reserva y no cambia para una sesión ya pagada.",
         "El pago se procesa principalmente a través de la pasarela de pagos Wompi. De forma alterna, en ciertos casos, el estudiante puede cargar un comprobante de pago para su verificación.",
         "Calico retiene una comisión del 20% sobre el valor de cada sesión, y el 80% restante corresponde al tutor. En las tutorías grupales, el recargo por cada persona adicional se reparte por partes iguales entre Calico y el tutor. Pueden aplicar comisiones adicionales cobradas por la pasarela de pagos.",
         "El tutor recibe la parte que le corresponde una vez que la sesión es marcada como completada."
@@ -2750,7 +2770,9 @@
         "approve": "Aprobar",
         "reject": "Rechazar",
         "approveTitle": "Aprobar materia",
-        "rejectTitle": "Rechazar materia"
+        "rejectTitle": "Rechazar materia",
+        "price": "{price} por hora",
+        "ownPrice": "{price} por hora (recomendado: {recommended})"
       },
       "moderationSection": {
         "title": "Moderación",
@@ -3003,8 +3025,8 @@
         "code": "Código",
         "name": "Nombre",
         "complexity": "Complejidad",
-        "basePrice": "Precio base por hora",
-        "basePriceHint": "Ingresa el valor en COP, por ejemplo 40000 o 40.000.",
+        "basePrice": "Precio recomendado por hora",
+        "basePriceHint": "Es lo que cobran los tutores que no han puesto su precio. Cada tutor puede cobrar entre 10 % menos y 25 % más. Escribe el valor en COP, por ejemplo 40.000.",
         "career": "Carrera",
         "careerPlaceholder": "Selecciona una carrera",
         "aliases": "Aliases",
@@ -3022,7 +3044,7 @@
         "name": "Nombre",
         "career": "Carrera",
         "complexity": "Complejidad",
-        "basePrice": "Precio / hora",
+        "basePrice": "Recomendado / hora",
         "tutors": "Tutores",
         "actions": "Acciones",
         "edit": "Editar",
@@ -3125,7 +3147,7 @@
       "hints": {
         "studentEmail": "Aquí recibirá el enlace de la tutoría.",
         "timeZone": "Horas en la zona horaria del tutor ({timeZone}).",
-        "amount": "Lo define el precio por hora de la materia y la duración.",
+        "amount": "Lo define el precio por hora del tutor en la materia y la duración.",
         "payment": "El pago queda pendiente hasta que subas el comprobante.",
         "studentContact": "Déjanos el teléfono, el tag de WhatsApp o ambos: así nos comunicamos con el estudiante.",
         "studentContactOptional": "Opcional: si lo escribes, queda guardado en su registro.",
@@ -3628,9 +3650,9 @@
           "read": "Sirve para comparar materias: prioriza promover las de mayor neto/sesión. Si es muy bajo o negativo, ajusta el precio."
         },
         "listPrice": {
-          "title": "Precio actual",
-          "what": "Precio vigente de la materia que ven los estudiantes.",
-          "calc": "Precio centralizado (CoursePrice) si existe; si no, el precio base de la materia.",
+          "title": "Precio recomendado",
+          "what": "Precio recomendado de la materia. Cada tutor puede cobrar entre 10 % menos y 25 % más.",
+          "calc": "El precio por hora de la materia en el catálogo.",
           "read": "Compáralo con el precio mín. rentable: si está cerca o por debajo, súbelo."
         },
         "breakEven": {
@@ -3698,7 +3720,7 @@
           "calicoNet": "Neto Calico",
           "margin": "Margen",
           "netPerSession": "Neto/sesión",
-          "listPrice": "Precio actual",
+          "listPrice": "Precio recomendado",
           "breakEven": "Precio mín. rentable",
           "discount": "Descuentos"
         },
@@ -6356,7 +6378,8 @@
       "unavailableTitle": "Este paquete no está disponible",
       "unavailableBody": "El tutor no ofrece paquetes en este momento. Puedes elegir otro tutor o agendar una sola tutoría.",
       "closedTitle": "Pide tu paquete por WhatsApp",
-      "closedBody": "Muy pronto podrás comprarlo aquí. Por ahora te lo armamos por WhatsApp."
+      "closedBody": "Muy pronto podrás comprarlo aquí. Por ahora te lo armamos por WhatsApp.",
+      "option": "{name} · {price}/h"
     },
     "booking": {
       "title": "Usas tu paquete",
@@ -6374,7 +6397,7 @@
       "TUTOR_NOT_APPROVED": "Este tutor ya no está disponible.",
       "COURSE_NOT_OFFERED": "Este tutor ya no da esta materia.",
       "PACKAGE_TUTOR_DECLINED": "Este tutor no ofrece paquetes en este momento.",
-      "PRICE_CHANGED": "El precio de la materia cambió. Recarga la página para ver el nuevo total.",
+      "PRICE_CHANGED": "El precio cambió. Recarga la página para ver el nuevo total.",
       "PACKAGE_CLOSED": "Este paquete ya está cerrado.",
       "PACKAGE_EXPIRED": "Tu paquete vence antes de esa fecha.",
       "PACKAGE_HOURS_EXCEEDED": "No te alcanzan las horas del paquete.",

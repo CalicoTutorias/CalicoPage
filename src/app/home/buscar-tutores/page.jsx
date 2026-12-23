@@ -104,8 +104,8 @@ function BuscarTutoresContent() {
     const [results, setResults] = useState([]);
     const [loading, setLoading] = useState(false);
     const [selectedCourse, setSelectedCourse] = useState(null);
-    // The selected course as the server has it: the package block needs its price.
-    const [courseRecord, setCourseRecord] = useState(null);
+    // Tutors of the open course, once its times load: the summary shows their prices.
+    const [courseTutors, setCourseTutors] = useState([]);
     const [showSuggestCourse, setShowSuggestCourse] = useState(false);
     const [courseComplexityFilter, setCourseComplexityFilter] = useState('all');
     const [courseCareerFilter, setCourseCareerFilter] = useState('all');
@@ -151,6 +151,7 @@ function BuscarTutoresContent() {
     // The joint view replaces the list: start it from the top, not from
     // wherever the student had scrolled to in the catalogue.
     const openCourse = (course) => {
+        setCourseTutors([]);
         setSelectedCourse(course);
         window.scrollTo({ top: 0 });
     };
@@ -281,7 +282,7 @@ function BuscarTutoresContent() {
                             <CourseAvailabilitySummary
                                 courseId={selectedCourseId || undefined}
                                 courseNameFallback={selectedCourseName || undefined}
-                                onCourseResolved={setCourseRecord}
+                                tutorPrices={courseTutors.map((tutor) => tutor.pricePerHour)}
                             />
                         </aside>
                         <div className="course-availability-shell__panel course-availability-shell__panel--scroll">
@@ -298,7 +299,7 @@ function BuscarTutoresContent() {
                                     key={selectedCourseId}
                                     courseId={selectedCourseId}
                                     courseName={selectedCourseName}
-                                    pricePerHour={courseRecord?.id === selectedCourseId ? courseRecord.basePrice : null}
+                                    onTutorsLoaded={setCourseTutors}
                                 />
                             </div>
                         </div>

@@ -19,6 +19,7 @@ import {
   MINUTES_PER_HOUR, PACKAGE_MAX_HOURS, PACKAGE_MIN_HOURS, PACKAGE_TIER_RANGES,
 } from '@/shared/payments/package-math';
 import { isPurchaseOpen, prepaidExpiresAt, prepaidPurchase } from '@/shared/payments/prepaid-package';
+import { commonPrice } from '@/shared/payments/tutor-price';
 import { withReturnTo } from '@/shared/utils/returnTo';
 import routes from '../../../../routes';
 
@@ -58,8 +59,8 @@ function BuyForm({ options, asksFor }) {
   const [now] = useState(() => new Date());
 
   const option = options.find((o) => optionKey(o) === chosen) ?? null;
-  // Every option of the list costs the same when only the tutor is missing.
-  const pricePerHour = option?.price ?? (asksFor === 'tutor' ? options[0].price : null);
+  // Before choosing, a price only if every option costs the same.
+  const pricePerHour = option?.price ?? commonPrice(options.map((o) => o.price));
   const money = pricePerHour ? prepaidPurchase({ pricePerHour, hours }) : null;
   const nextTier = PACKAGE_TIER_RANGES.find((tier) => tier.minHours > hours);
   const lastDay = new Date(prepaidExpiresAt(now).getTime() - 1);
@@ -122,7 +123,11 @@ function BuyForm({ options, asksFor }) {
                         className="mt-1 h-10 w-full rounded-md border border-[var(--calico-slate-300)] bg-white px-3 text-sm"
                       >
                         <option value="">{t(`packages.buy.${field === 'course' ? 'chooseCourse' : 'chooseTutor'}`)}</option>
-                        {options.map((o) => <option key={optionKey(o)} value={optionKey(o)}>{nameOf(o)}</option>)}
+                        {options.map((o) => (
+                          <option key={optionKey(o)} value={optionKey(o)}>
+                            {t('packages.buy.option', { name: nameOf(o), price: formatCurrency(o.price) })}
+                          </option>
+                        ))}
                       </select>
                     </>
                   ) : (
@@ -271,7 +276,7 @@ function BuyPackage() {
       </Notice>
     );
   } else if (!isPurchaseOpen()) {
-    const [only] = options.length === 1 ? options : [{ courseName: courseId ? options[0].courseName : '', price: courseId ? options[0].price : null }];
+    const [only] = options.length === 1 ? options : [{ courseName: courseId ? options[0].courseName : '', price: commonPrice(options.map((o) => o.price)) }];
     body = (
       <Notice title={t('packages.buy.closedTitle')} body={t('packages.buy.closedBody')}>
         <div className="w-full text-left">

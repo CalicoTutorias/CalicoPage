@@ -13,6 +13,8 @@ import AuthModal from '@/app/components/AuthModal/AuthModal';
 import PackageOffer from '@/app/components/PackageOffer/PackageOffer';
 import NotifyMeButton from '@/app/components/NotifyMeButton/NotifyMeButton';
 import { savePendingBooking, clearPendingBooking } from '@/app/services/utils/pendingBooking';
+import { commonPrice } from '@/shared/payments/tutor-price';
+import { computeSessionAmount } from '@/shared/payments/session-amount';
 import { DEFAULT_SESSION_MINUTES } from '@/shared/sessions/session-duration';
 
 const MS_PER_MINUTE = 60_000;
@@ -35,13 +37,14 @@ function formatRating(rating) {
  * hours someone can teach it and, at each hour, who — with their rating in this
  * course. Tapping a tutor books that hour with them. The hours come from the
  * server with the booking rules already applied (GET /api/courses/[id]/availability).
+ * Each tutor has their own price: `onTutorsLoaded` hands them to the page.
  *
  * Mount it with `key={courseId}`: a new course starts from a clean state.
  */
-export default function CourseAvailability({ courseId, courseName = '', pricePerHour = null }) {
+export default function CourseAvailability({ courseId, courseName = '', onTutorsLoaded }) {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
-  const { t, locale } = useI18n();
+  const { t, locale, formatCurrency } = useI18n();
   const uid = useId();
 
   const [status, setStatus] = useState('loading'); // loading | error | ready
@@ -62,9 +65,10 @@ export default function CourseAvailability({ courseId, courseName = '', pricePer
       }
       setData({ tutors: res.tutors, slots: res.slots });
       setStatus('ready');
+      onTutorsLoaded?.(res.tutors);
     });
     return () => { active = false; };
-  }, [courseId, reloadKey]);
+  }, [courseId, reloadKey, onTutorsLoaded]);
 
   const retry = () => {
     setStatus('loading');
@@ -103,6 +107,9 @@ export default function CourseAvailability({ courseId, courseName = '', pricePer
     }
     return [...byDay.values()];
   }, [data.slots, duration, tutorsById]);
+
+  // The package block names no tutor: it shows a price only if they all charge the same.
+  const packagePrice = commonPrice(data.tutors.filter((tutor) => tutor.acceptsPackages).map((tutor) => tutor.pricePerHour));
 
   const activeDay = days.find((day) => day.key === selectedDay) ?? days[0] ?? null;
 
@@ -144,6 +151,13 @@ export default function CourseAvailability({ courseId, courseName = '', pricePer
       {t('courseAvailability.newTutor')}
     </span>
   ));
+
+  /** What the session on that slot costs with that tutor. */
+  const sessionPrice = (tutor, slot) => formatCurrency(computeSessionAmount({
+    course: { basePrice: tutor.pricePerHour }, // already this tutor's own price
+    startTimestamp: slot.start,
+    endTimestamp: slot.end,
+  }));
 
   let body;
   if (status === 'loading') {
@@ -234,6 +248,7 @@ export default function CourseAvailability({ courseId, courseName = '', pricePer
                 <div className="flex flex-wrap gap-2">
                   {slot.options.map(({ tutorId }) => {
                     const tutor = tutorsById.get(tutorId);
+                    const price = tutor.pricePerHour ? sessionPrice(tutor, slot) : null;
                     return (
                       <Button
                         key={tutorId}
@@ -241,11 +256,14 @@ export default function CourseAvailability({ courseId, courseName = '', pricePer
                         variant="outline"
                         size="sm"
                         className="h-auto max-w-full py-1.5"
-                        aria-label={t('courseAvailability.bookWith', { time: range, tutor: tutor.name, rating: ratingText(tutor) })}
+                        aria-label={t(price ? 'courseAvailability.bookWithPrice' : 'courseAvailability.bookWith', {
+                          time: range, tutor: tutor.name, rating: ratingText(tutor), price,
+                        })}
                         onClick={() => book(slot, tutor)}
                       >
                         <span className="truncate font-medium">{tutor.name}</span>
                         {ratingBadge(tutor)}
+                        {price && <span className="text-xs font-semibold tabular-nums">{price}</span>}
                       </Button>
                     );
                   })}
@@ -271,7 +289,7 @@ export default function CourseAvailability({ courseId, courseName = '', pricePer
 
       {status === 'ready' && data.tutors.some((tutor) => tutor.acceptsPackages) && (
         <div className="mb-6">
-          <PackageOffer pricePerHour={pricePerHour} courseId={courseId} courseName={courseName} />
+          <PackageOffer pricePerHour={packagePrice} courseId={courseId} courseName={courseName} />
         </div>
       )}
 
@@ -295,6 +313,11 @@ export default function CourseAvailability({ courseId, courseName = '', pricePer
                     <span className="sr-only">{ratingText(tutor)}</span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1 text-xs">
+                    {tutor.pricePerHour && (
+                      <span className="mr-2 font-semibold tabular-nums">
+                        {t('courseAvailability.perHour', { price: formatCurrency(tutor.pricePerHour) })}
+                      </span>
+                    )}
                     {t('courseAvailability.viewProfile')}
                     <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </span>

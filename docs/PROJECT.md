@@ -37,18 +37,20 @@ Calico is a peer-tutoring marketplace for Colombian university students. Student
 1. Review pending tutor applications → approve/reject individual subjects
 2. Suspend or reinstate active tutors
 3. Remind hidden tutors (under the 3-hour minimum) to publish their schedule — email + in-app notification, in bulk or one by one
-4. Manage course base prices
+4. Manage the recommended price of each course
 5. View platform analytics: sessions, revenue, retention cohorts, per-course profitability
 6. Search user directory
 7. All mutations are recorded in an immutable `admin_audit_log`
 
 ## Pricing Model
 
-Calico sets all prices — tutors cannot set their own rates.
+Calico sets a recommended price per course; each tutor may set their own within a range.
 
-- Each course has a **base price per hour** stored in `CoursePrice` (or falls back to `Course.basePrice`)
+- Each course has a **recommended price per hour** (`Course.basePrice`), and it is what every tutor charges by default
+- Each tutor can change theirs per course on `/tutor/materias`, from **10 % below to 25 % above** the recommended price (45 000 → 40 500 to 56 250). It does not depend on the course level. Stored in `tutor_courses.price_per_hour`; empty = the recommended price. Rule: `src/shared/payments/tutor-price.js`
+- If Calico changes the recommended price and a tutor's own price falls outside the new range, the nearest limit is charged; what the tutor saved is not changed
 - Session price = `price/hour × session duration in hours`
-- **Group sessions:** up to 6 people counting who books (each tutor can lower it). Each extra person adds **10 % of the course's price per hour**, per hour (45 000/h, 3 people, 1 h → 2 × 4 500). One student pays every seat and invites the rest by email; guests join for free. The surcharge is part of the session price; half of it goes to the tutor and half to Calico (5 % / 5 % of the price per hour). Group payments from before 2027-1 keep what they stored: 10 000 COP per person per hour, split 85/15. Details in `docs/specs/functional.md` §2.2.1
+- **Group sessions:** up to 6 people counting who books (each tutor can lower it). Each extra person adds **10 % of the tutor's price per hour**, per hour (45 000/h, 3 people, 1 h → 2 × 4 500). One student pays every seat and invites the rest by email; guests join for free. The surcharge is part of the session price; half of it goes to the tutor and half to Calico (5 % / 5 % of the price per hour). Group payments from before 2027-1 keep what they stored: 10 000 COP per person per hour, split 85/15. Details in `docs/specs/functional.md` §2.2.1
 - **Split:** 80% to tutor, 20% to Calico since 2027-1 (85/15 before; Wompi fees deducted from the Calico share). Each payment stores the tutor's share when it is created (`payments.tutor_payout_amount`), so a change of rate never moves old payments
 - Break-even price where Calico covers Wompi fees: ~$4,945 COP (~$7,032 at 15 %)
 - **Discount coupons** (admin-managed, `/home/admin/coupons`): percentage or fixed COP, with validity, usage and per-user limits. Two types by who absorbs the discount — `CALICO` (tutor keeps 80% of the list price, Calico pays the discount) or `SHARED` (tutor agreed to take 80% of the discounted amount). The charge never drops below 1,500 COP (Wompi minimum), except 100 % courtesy coupons, which book the session for free without Wompi (always absorbed by Calico). Details in `docs/specs/functional.md` §2.7

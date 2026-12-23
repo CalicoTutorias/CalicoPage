@@ -4,17 +4,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '../../../../../lib/i18n';
+import { parseCopPrice } from '@/shared/payments/cop-input';
 
 export const COMPLEXITIES = ['Introductory', 'Foundational', 'Challenging'];
 
 const MAX_ALIASES = 30;
 const MAX_ALIAS_LENGTH = 60;
-
-/** "40.000", "40,000" o "40000" → 40000; cualquier otra cosa → NaN. */
-export function parseCopPrice(value) {
-  const normalized = String(value ?? '').trim().replace(/[.,\s]/g, '');
-  return /^\d+$/.test(normalized) ? Number(normalized) : Number.NaN;
-}
 
 /** Texto del textarea (líneas o comas) → lista limpia y sin repetidos. */
 export function parseAliases(text) {

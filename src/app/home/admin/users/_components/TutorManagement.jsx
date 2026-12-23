@@ -6,6 +6,7 @@ import { AdminService } from '@/app/services/core/AdminService';
 import { Button } from '@/components/ui/button';
 import { needsVideo } from '@/shared/tutors/interview';
 import { useI18n } from '@/lib/i18n';
+import { tutorPricePerHour } from '@/shared/payments/tutor-price';
 import AvailabilityDot from '@/app/components/AvailabilityStatus/AvailabilityStatus';
 import {
   isHiddenForAvailability,
@@ -269,6 +270,21 @@ function AssignCoursesModal({ open, onClose, onConfirm, busy, alreadyAssignedIds
  * identity card lives in the ficha above it, so this panel has none.
  * `onChanged` fires after every action that changes what that card shows.
  */
+/** What the tutor charges per hour in the course, and the recommended price if it differs. */
+function CoursePrice({ tutorCourse }) {
+  const { t, formatCurrency } = useI18n();
+  const recommended = Number(tutorCourse.course.basePrice);
+  const price = tutorPricePerHour({ basePrice: recommended, tutorPrice: tutorCourse.pricePerHour });
+  if (price === null) return null;
+  return (
+    <p className="text-[11px] text-[var(--calico-slate-500)]">
+      {t(`admin.tutorDetail.coursesSection.${price === recommended ? 'price' : 'ownPrice'}`, {
+        price: formatCurrency(price), recommended: formatCurrency(recommended),
+      })}
+    </p>
+  );
+}
+
 export default function TutorManagement({ userId, onChanged = null }) {
   const { t } = useI18n();
   const formatDate = useFormatDateTime();
@@ -728,6 +744,7 @@ export default function TutorManagement({ userId, onChanged = null }) {
                       {tc.course.code && (
                         <p className="text-[11px] text-gray-500">{tc.course.code}</p>
                       )}
+                      <CoursePrice tutorCourse={tc} />
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <span

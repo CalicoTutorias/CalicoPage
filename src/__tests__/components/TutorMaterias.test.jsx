@@ -13,8 +13,10 @@ import * as authFetch from '@/app/services/authFetch';
 jest.mock('@/app/services/authFetch');
 jest.mock('@/lib/i18n', () => ({
   useI18n: () => ({
-    t: (key, vars) => key, // Return key as string for testing
+    // Return key as string for testing, with the price when there is one
+    t: (key, vars) => (vars?.price ? `${key} ${vars.price}` : key),
     locale: 'es',
+    formatCurrency: (n) => `$${Number(n).toLocaleString('es-CO')}`,
   }),
 }));
 
@@ -43,12 +45,12 @@ describe('TutorMaterias Component', () => {
       status: 'Approved',
       experience: '5 years',
       workSampleUrl: 'https://example.com/sample1.pdf',
+      pricePerHour: '55000',
       course: {
         id: 'course-1',
         name: 'Cálculo I',
         code: 'CALC101',
         basePrice: 50000,
-        coursePrice: { price: 55000 },
       },
     },
     {
@@ -62,7 +64,6 @@ describe('TutorMaterias Component', () => {
         name: 'Álgebra',
         code: 'ALG101',
         basePrice: 45000,
-        coursePrice: null,
       },
     },
     {
@@ -76,7 +77,6 @@ describe('TutorMaterias Component', () => {
         name: 'Geometría',
         code: 'GEO101',
         basePrice: 40000,
-        coursePrice: null,
       },
     },
   ];
@@ -162,8 +162,9 @@ describe('TutorMaterias Component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('CALC101')).toBeInTheDocument();
-      // Price uses Colombian locale (period as thousands separator)
-      expect(screen.getByText('$55.000/h')).toBeInTheDocument(); // Custom price for approved
+      // The tutor's own price; only the approved course shows one
+      expect(screen.getByText('tutorCourses.price.perHour $55.000')).toBeInTheDocument();
+      expect(screen.getAllByTestId('course-price')).toHaveLength(1);
     });
   });
 
@@ -514,7 +515,7 @@ describe('TutorMaterias Component', () => {
       render(<TutorMaterias />);
       await screen.findByText('Cálculo I');
 
-      expect(screen.getByText('$55.000/h')).toBeInTheDocument();
+      expect(screen.getByText('tutorCourses.price.perHour $55.000')).toBeInTheDocument();
       expect(screen.getByText('5 years')).toBeInTheDocument();
       expect(screen.queryByText('tutorCourses.card.remove')).toBeNull();
 
@@ -626,6 +627,66 @@ describe('TutorMaterias Component', () => {
       expect(screen.getByText('Cálculo I')).toBeInTheDocument();
       expect(screen.getByText('CALC101')).toBeInTheDocument();
       expect(screen.getByText(/5 years/i)).toBeInTheDocument();
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────
+  // Price per hour (plan F3)
+  // ─────────────────────────────────────────────────────────────────────
+
+  describe('changing the price of a course', () => {
+    const P = 'tutorCourses.price';
+    function mockApi(answer) {
+      authFetch.authFetch.mockImplementation(async (url) => {
+        if (url.endsWith('/price')) return answer;
+        return { ok: true, data: { success: true, courses: url === '/api/tutor/courses' ? [mockCourses[0]] : mockAllCourses } };
+      });
+    }
+    const saved = (pricePerHour) => ({ ok: true, status: 200, data: { success: true, tutorCourse: { pricePerHour } } });
+    async function openEditor() {
+      render(<TutorMaterias />);
+      fireEvent.click(await screen.findByRole('button', { name: `${P}.editAria` }));
+      return screen.getByLabelText(`${P}.inputLabel`);
+    }
+
+    it('saves a price inside the range and shows it with what the tutor gets', async () => {
+      mockApi(saved('60000'));
+      const input = await openEditor();
+      expect(input).toHaveValue('55000');
+      fireEvent.change(input, { target: { value: '60.000' } });
+      fireEvent.click(screen.getByRole('button', { name: `${P}.save` }));
+
+      expect(await screen.findByText(`${P}.perHour $60.000`)).toBeInTheDocument();
+      expect(screen.getByTestId('course-price')).toHaveTextContent(`${P}.youGet $48.000`);
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(authFetch.authFetch).toHaveBeenCalledWith('/api/tutor/courses/course-1/price', { method: 'PUT', body: '{"pricePerHour":60000}' });
+    });
+
+    it.each(['44999', '62501', '', 'abc'])('does not let them save %p', async (value) => {
+      mockApi(saved('1'));
+      const input = await openEditor();
+      fireEvent.change(input, { target: { value } });
+      expect(input).toBeInvalid();
+      expect(screen.getByRole('button', { name: `${P}.save` })).toBeDisabled();
+      fireEvent.submit(input.closest('form'));
+      expect(authFetch.authFetch).not.toHaveBeenCalledWith(expect.stringContaining('/price'), expect.anything());
+    });
+
+    it('goes back to the recommended price', async () => {
+      mockApi(saved(null));
+      await openEditor();
+      fireEvent.click(screen.getByRole('button', { name: `${P}.useRecommended $50.000` }));
+      expect(await screen.findByText(`${P}.perHour $50.000`)).toBeInTheDocument();
+      expect(screen.getByTestId('course-price')).toHaveTextContent(`${P}.isRecommended`);
+      expect(authFetch.authFetch).toHaveBeenCalledWith(expect.stringContaining('/price'), { method: 'PUT', body: '{"pricePerHour":null}' });
+    });
+
+    it.each([['PRICE_OUT_OF_RANGE', 'rangeChanged'], ['X', 'saveError']])('refused with %s: says why and keeps what they typed', async (code, key) => {
+      mockApi({ ok: false, status: 422, data: { success: false, code } });
+      const input = await openEditor();
+      fireEvent.click(screen.getByRole('button', { name: `${P}.save` }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(`${P}.${key}`);
+      expect(input).toHaveValue('55000');
     });
   });
 

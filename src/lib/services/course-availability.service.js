@@ -14,6 +14,7 @@ import * as availabilityRepository from '../repositories/availability.repository
 import * as sessionRepository from '../repositories/session.repository';
 import { buildManualSessionSlots, MANUAL_SLOT_DAYS_AHEAD } from '../availability/manual-session-slots';
 import { acceptsPackages } from '@/shared/payments/package-math';
+import { tutorPricePerHour } from '@/shared/payments/tutor-price';
 import { maxSessionMinutesOf } from '@/shared/sessions/session-duration';
 import { STUDENT_BOOKING_NOTICE_MINUTES } from '@/shared/config/availability';
 
@@ -32,6 +33,12 @@ function groupBy(items, keyOf) {
   return map;
 }
 
+/** Lo que cobra por hora en esta materia, con la misma regla del cobro. */
+function priceIn(tutor, courseId) {
+  const offering = tutor.tutorProfile?.tutorCourses?.find((tc) => tc.courseId === courseId);
+  return tutorPricePerHour({ basePrice: offering?.course?.basePrice, tutorPrice: offering?.pricePerHour });
+}
+
 /** Mejor puntuación primero; a igualdad, más reseñas; luego por nombre. */
 function compareTutors(a, b) {
   return (
@@ -47,7 +54,8 @@ function compareTutors(a, b) {
  * @param {string|null} [options.viewerId]  quien consulta: no se ofrece a sí mismo
  * @param {Date} [options.now]
  * @returns {Promise<{
- *   tutors: Array<{ id: string, name: string, profilePictureUrl: string|null, rating: number, reviewCount: number }>,
+ *   tutors: Array<{ id: string, name: string, profilePictureUrl: string|null, rating: number,
+ *     reviewCount: number, pricePerHour: number|null, acceptsPackages: boolean }>,
  *   slots: Array<{ startTimestamp: string, options: Array<{ tutorId: string, durations: number[] }> }>,
  * }>}  `tutors` ya ordenados; las opciones de cada hora siguen ese orden.
  */
@@ -62,6 +70,7 @@ export async function getCourseAvailability(courseId, { viewerId = null, now = n
       profilePictureUrl: tutor.profilePictureUrl ?? null,
       rating: Number(tutor.subjectRating) || 0,
       reviewCount: Number(tutor.subjectReviewCount) || 0,
+      pricePerHour: priceIn(tutor, courseId),
     }))
     .sort(compareTutors);
 

@@ -4,14 +4,17 @@
  * re-exports everything here so existing `@/lib/payments/pricing` imports keep
  * working; client components import directly from this file.
  *
- * Calico prices are **per hour** and centralized per course via Course.basePrice.
+ * Prices are **per hour**: each tutor's own price in the course or, when they
+ * have none, the recommended one (Course.basePrice) — see tutor-price.js.
  * The charge for a booking is:
  *
- *     amount = pricePerHour(course) × durationHours(start, end)
+ *     amount = pricePerHour(course, tutorPrice) × durationHours(start, end)
  *
  * This is the single source of truth for that calculation — never re-implement
  * `price × hours` inline.
  */
+
+import { tutorPricePerHour } from './tutor-price.js';
 
 const MS_PER_HOUR = 3_600_000;
 
@@ -25,18 +28,18 @@ export class PricingError extends Error {
 }
 
 /**
- * Authoritative price-per-hour for a course (COP).
+ * Authoritative price-per-hour of a tutor in a course (COP). Without
+ * `tutorPrice` it is the course's recommended price.
  * Inputs may be Prisma Decimals, so they are coerced to numbers.
  *
  * @throws {PricingError} NO_PRICE when basePrice is not a positive number.
  */
-export function pricePerHour(course) {
-  const raw = course?.basePrice;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0) {
+export function pricePerHour(course, tutorPrice = null) {
+  const price = tutorPricePerHour({ basePrice: course?.basePrice, tutorPrice });
+  if (price === null) {
     throw new PricingError('Course has no valid price', 'NO_PRICE');
   }
-  return n;
+  return price;
 }
 
 /**
@@ -58,8 +61,8 @@ export function sessionDurationHours(startTimestamp, endTimestamp) {
  * Pure amount calculation: price-per-hour × hours, rounded to the nearest COP.
  * A 2-hour booking of a $40 000/h course costs $80 000.
  */
-export function computeSessionAmount({ course, startTimestamp, endTimestamp }) {
-  const perHour = pricePerHour(course);
+export function computeSessionAmount({ course, tutorPrice = null, startTimestamp, endTimestamp }) {
+  const perHour = pricePerHour(course, tutorPrice);
   const hours = sessionDurationHours(startTimestamp, endTimestamp);
   return Math.round(perHour * hours);
 }

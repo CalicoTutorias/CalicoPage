@@ -53,10 +53,12 @@ async function resolveCourseRecord(courseId, courseNameFallback) {
   return null;
 }
 
+/** `tutorPrices`: what each tutor listed for the course charges per hour. */
 export default function CourseAvailabilitySummary({
   courseId,
   courseNameFallback,
   onCourseResolved,
+  tutorPrices = [],
 }) {
   const { t, locale } = useI18n();
   const [course, setCourse] = useState(null);
@@ -117,7 +119,12 @@ export default function CourseAvailabilitySummary({
     }
   };
 
-  const basePriceLabel = formatMoney(course?.basePrice);
+  const prices = tutorPrices.filter((price) => price > 0);
+  const [cheapest, dearest] = [Math.min(...prices), Math.max(...prices)];
+  // With nobody listed, the recommended price of the course.
+  const priceLabel = prices.length === 0 ? formatMoney(course?.basePrice)
+    : cheapest === dearest ? formatMoney(cheapest)
+      : t('availability.courseSummary.priceRange', { min: formatMoney(cheapest), max: formatMoney(dearest) });
 
   const topics = Array.isArray(course?.topics) ? course.topics : [];
   const tutorOfferCount = course?._count?.tutorCourses ?? null;
@@ -171,13 +178,13 @@ export default function CourseAvailabilitySummary({
               </div>
             ) : null}
 
-            {basePriceLabel ? (
+            {priceLabel ? (
               <div className="course-availability-summary__meta-row">
                 <dt>
                   <Tag size={16} aria-hidden />
-                  {t('availability.courseSummary.referencePrice')}
+                  {t('availability.courseSummary.pricePerHour')}
                 </dt>
-                <dd>{basePriceLabel}</dd>
+                <dd>{priceLabel}</dd>
               </div>
             ) : null}
 

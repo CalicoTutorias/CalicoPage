@@ -10,6 +10,7 @@ import { TutorCourseService } from "@/app/services/core/TutorCourseService";
 import { CALICO_COMMISSION_PCT } from "@/shared/payments/fees";
 import SuggestCourseModal from "../../components/SuggestCourseModal/SuggestCourseModal";
 import RequestCoursesModal from "./_components/RequestCoursesModal";
+import CoursePriceEditor from "./_components/CoursePriceEditor";
 import routes from "@/routes";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
@@ -26,15 +27,6 @@ function takeRequestParam() {
   url.searchParams.delete(routes.TUTOR_COURSES_REQUEST_PARAM);
   window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
   return courseId;
-}
-
-function getPrice(tc) {
-  return tc.course?.coursePrice?.price ?? tc.course?.basePrice ?? null;
-}
-
-function formatPrice(val) {
-  if (val == null) return "—";
-  return `$${Number(val).toLocaleString("es-CO")}`;
 }
 
 const STATUS_CONFIG = {
@@ -192,6 +184,10 @@ export default function TutorMaterias() {
     );
   }
 
+  function updatePrice(courseId, pricePerHour) {
+    setTutorCourses((prev) => prev.map((tc) => (tc.courseId === courseId ? { ...tc, pricePerHour } : tc)));
+  }
+
   // Edit experience
   function startEditExperience(courseId, currentExperience) {
     setEditingCourseId(courseId);
@@ -328,7 +324,6 @@ export default function TutorMaterias() {
           {filteredCourses.map((tc) => {
             const cfg = STATUS_CONFIG[tc.status] ?? STATUS_CONFIG.Pending;
             const StatusIcon = cfg.icon;
-            const price = getPrice(tc);
             const isEditing = editingCourseId === tc.courseId;
             // Approved by Calico: a paused course keeps its approval.
             const isApproved = tc.status === "Approved" || tc.status === "Paused";
@@ -352,13 +347,8 @@ export default function TutorMaterias() {
                   </span>
                 </div>
 
-                {/* Centralized price (approved only) */}
-                {isApproved && (
-                  <div className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2 mb-3">
-                    <span className="text-xs text-gray-500">{t("tutorCourses.card.calicoPriceLabel")}</span>
-                    <span className="text-sm font-semibold text-gray-800">{formatPrice(price)}/h</span>
-                  </div>
-                )}
+                {/* What the tutor charges per hour (approved only) */}
+                {isApproved && <CoursePriceEditor tutorCourse={tc} onSaved={(price) => updatePrice(tc.courseId, price)} />}
 
                 {/* Comisión Calico - all statuses */}
                 <div className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2 mb-3">

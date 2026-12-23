@@ -12,6 +12,7 @@ import { tryAuthenticateRequest } from '@/lib/auth/middleware';
 import prisma from '@/lib/prisma';
 import * as reviewService from '@/lib/services/review.service';
 import { acceptsPackages } from '@/shared/payments/package-math';
+import { tutorPricePerHour } from '@/shared/payments/tutor-price';
 import { maxGroupSizeOf } from '@/shared/sessions/group-session';
 
 export async function GET(request, { params }) {
@@ -84,12 +85,12 @@ export async function GET(request, { params }) {
 
     const subjects = tutorProfile.tutorCourses.map((tc) => {
       const agg = ratingByCourse.get(tc.course.id) ?? { average: 0, count: 0 };
-      const price = tc.course.basePrice;
       return {
         courseId: tc.course.id,
         courseName: tc.course.name,
         courseCode: tc.course.code,
-        price: price ? Number(price) : null,
+        // What this tutor charges per hour, same rule as the charge.
+        price: tutorPricePerHour({ basePrice: tc.course.basePrice, tutorPrice: tc.pricePerHour }),
         experience: tc.experience || null,
         // Their video for Calico (plan F9.5): only for them and the admins.
         ...(showSensitive && { workSampleUrl: tc.workSampleUrl || null }),

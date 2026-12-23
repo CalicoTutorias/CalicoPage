@@ -21,7 +21,7 @@
 
 import { eventSessionsOf, sessionHours, sessionsTotalHours } from '@/shared/events/event-sessions';
 import { earlyBirdDiscount } from '@/shared/payments/event-pricing';
-import { isCourseLevel, priceRangeForLevel } from '@/shared/payments/course-level-pricing';
+import { isCourseLevel, recommendedPriceForLevel } from '@/shared/payments/course-level-pricing';
 import { IVA_RATE, WOMPI_FIXED_COP, WOMPI_PERCENT, wompiFee } from '@/shared/payments/fees';
 
 /** Valor de `events.earnings_rule` de los repasos que siguen esta regla. */
@@ -50,7 +50,7 @@ export function repasoHours(event) {
 export function repasoTutorMin({ level, hours }) {
   const h = Number(hours);
   if (!(h > 0)) return null;
-  const { recommended } = priceRangeForLevel(isCourseLevel(level) ? level : REPASO_POLICY.defaultLevel);
+  const recommended = recommendedPriceForLevel(isCourseLevel(level) ? level : REPASO_POLICY.defaultLevel);
   return Math.round(REPASO_POLICY.tutorFactor * recommended * h);
 }
 

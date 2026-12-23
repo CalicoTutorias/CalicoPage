@@ -6,6 +6,7 @@
  *
  * Body:
  *   code:           string (the only coupon input the client ever sends)
+ *   tutorId:        string (UUID) — each tutor has their own price per hour
  *   courseId:       string (UUID)
  *   startTimestamp: ISO string
  *   endTimestamp:   ISO string
@@ -15,7 +16,7 @@
  * Security:
  *   - Authenticated: the redemption user is auth.sub, never a body field.
  *   - Rate-limited per user so the checkout can't be used to enumerate codes.
- *   - The list price is recomputed server-side (course price × hours); the
+ *   - The list price is recomputed server-side (the tutor's price per hour × hours); the
  *     discount is computed from the coupon, never from the client.
  *   - Unknown, deleted and inactive codes all answer "no válido": the
  *     response never reveals whether a disabled code exists, nor any counter.
@@ -39,6 +40,7 @@ import * as couponService from '@/lib/services/coupon.service';
 
 const bodySchema = z.object({
   code: z.string().trim().min(1).max(COUPON_CODE_MAX_LENGTH),
+  tutorId: z.string().trim().min(1),
   courseId: z.string().trim().min(1),
   startTimestamp: z.string().datetime(),
   endTimestamp: z.string().datetime(),
@@ -73,12 +75,13 @@ export async function POST(request) {
     );
   }
 
-  const { code, courseId, startTimestamp, endTimestamp, groupSize = 1 } = parsed.data;
+  const { code, tutorId, courseId, startTimestamp, endTimestamp, groupSize = 1 } = parsed.data;
 
   // Authoritative list price — same resolver create-intent signs with.
   let priced;
   try {
     priced = await resolveSessionAmount({
+      tutorId,
       courseId,
       startTimestamp: new Date(startTimestamp),
       endTimestamp: new Date(endTimestamp),

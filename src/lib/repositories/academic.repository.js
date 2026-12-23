@@ -6,6 +6,7 @@
 import prisma from '../prisma';
 import { Prisma } from '../../generated/prisma';
 import { acceptsPackages } from '@/shared/payments/package-math';
+import { tutorPricePerHour } from '@/shared/payments/tutor-price';
 
 // ===== CAREERS =====
 
@@ -191,7 +192,8 @@ export async function findTutorsForCourse(courseId, limit = 50) {
  * not apply the student listing rule on free hours: an admin may arrange a
  * session with a tutor hidden from students.
  * `acceptsPackages`: whether an hours package can be created with them.
- * @returns {Promise<Array<{ id: string, name: string, email: string, acceptsPackages: boolean }>>}
+ * `pricePerHour`: what they charge in this course.
+ * @returns {Promise<Array<{ id: string, name: string, email: string, acceptsPackages: boolean, pricePerHour: number|null }>>}
  */
 export async function findOfferingTutorsForCourse(courseId) {
   const rows = await prisma.tutorCourse.findMany({
@@ -201,6 +203,8 @@ export async function findOfferingTutorsForCourse(courseId) {
       tutor: { user: { isActive: true, isTutorApproved: true } },
     },
     select: {
+      pricePerHour: true,
+      course: { select: { basePrice: true } },
       tutor: {
         select: {
           user: { select: { id: true, name: true, email: true, schedule: { select: { acceptsPackages: true } } } },
@@ -209,8 +213,10 @@ export async function findOfferingTutorsForCourse(courseId) {
     },
     orderBy: { tutor: { user: { name: 'asc' } } },
   });
-  return rows.map(({ tutor: { user: { schedule, ...user } } }) => ({
-    ...user, acceptsPackages: acceptsPackages(schedule),
+  return rows.map(({ pricePerHour, course, tutor: { user: { schedule, ...user } } }) => ({
+    ...user,
+    acceptsPackages: acceptsPackages(schedule),
+    pricePerHour: tutorPricePerHour({ basePrice: course.basePrice, tutorPrice: pricePerHour }),
   }));
 }
 
@@ -267,6 +273,19 @@ export async function moveTutorCourseStatus(tutorId, courseId, from, to) {
   const { count } = await prisma.tutorCourse.updateMany({
     where: { tutorId, courseId, status: from },
     data: { status: to },
+  });
+  return count > 0;
+}
+
+/**
+ * The tutor's own price per hour in a course (null = the recommended one). Only
+ * on a course they are approved for, checked in the same write.
+ * @returns {Promise<boolean>} whether it was saved
+ */
+export async function setTutorCoursePrice(tutorId, courseId, pricePerHour) {
+  const { count } = await prisma.tutorCourse.updateMany({
+    where: { tutorId, courseId, status: { in: ['Approved', 'Paused'] } },
+    data: { pricePerHour },
   });
   return count > 0;
 }

@@ -26,12 +26,13 @@ class CouponServiceClass {
    * Preview a coupon for a booking. Never throws.
    * @returns {Promise<{ ok: boolean, valid: boolean, reason?: string, coupon?: object, pricing?: object, error?: string }>}
    */
-  async validateForBooking({ code, courseId, startTimestamp, endTimestamp, groupSize = 1 }) {
+  async validateForBooking({ code, tutorId, courseId, startTimestamp, endTimestamp, groupSize = 1 }) {
     const toISO = (v) => (v instanceof Date ? v.toISOString() : v);
     const { ok, status, data } = await authFetch(`${API_BASE_URL}/payments/validate-coupon`, {
       method: 'POST',
       body: JSON.stringify({
         code,
+        tutorId,
         courseId,
         startTimestamp: toISO(startTimestamp),
         endTimestamp: toISO(endTimestamp),

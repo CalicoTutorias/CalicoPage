@@ -188,10 +188,12 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
   const chosenStart = exceptional ? exceptionalStartIso(exDate, exTime) : slot?.startTimestamp ?? null;
   const chosenDuration = exceptional ? exDuration : duration;
 
+  const chosenTutor = tutors.items.find((tutor) => tutor.id === tutorId) ?? null;
   const hasPrice = !course || Number(course.basePrice) > 0;
   const amount = course && chosenStart && chosenDuration && hasPrice
     ? computeSessionAmount({
       course,
+      tutorPrice: chosenTutor?.pricePerHour,
       startTimestamp: chosenStart,
       endTimestamp: new Date(new Date(chosenStart).getTime() + chosenDuration * 60_000),
     })
@@ -204,7 +206,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
     : [];
   const chosenPackage = matchingPackages.find((p) => p.id === packageChoice) ?? null;
   // A tutor who does not agree with the discount gets no new packages.
-  const tutorDeclines = tutors.items.find((tutor) => tutor.id === tutorId)?.acceptsPackages === false;
+  const tutorDeclines = chosenTutor?.acceptsPackages === false;
   const wantsNewPackage = packageChoice === NEW_PACKAGE && !tutorDeclines;
   const newHours = Number(packageHours);
   const newHoursValid = isValidPackageHours(newHours);

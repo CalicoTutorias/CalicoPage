@@ -163,8 +163,8 @@ describe('findOfferingTutorsForCourse', () => {
     await link(paused.id, course.id, 'Paused');
 
     expect(await findOfferingTutorsForCourse(course.id)).toEqual([
-      { id: ana.id, name: 'Ana', email: ana.email, acceptsPackages: true },
-      { id: zoe.id, name: 'Zoe', email: zoe.email, acceptsPackages: true },
+      { id: ana.id, name: 'Ana', email: ana.email, acceptsPackages: true, pricePerHour: 40000 },
+      { id: zoe.id, name: 'Zoe', email: zoe.email, acceptsPackages: true, pricePerHour: 40000 },
     ]);
   });
 

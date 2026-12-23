@@ -9,6 +9,7 @@ import * as notificationService from './notification.service';
 import * as courseNotifyService from './course-notify.service';
 import { sendCourseRequestNotification } from './email.service';
 import * as tutorListingService from './tutor-listing.service';
+import { isTutorPriceAllowed, tutorPriceRange } from '@/shared/payments/tutor-price';
 
 // ===== CAREERS =====
 
@@ -207,6 +208,38 @@ export async function resumeTutorCourse(tutorId, courseId) {
       console.error('[AcademicService] Notify Me evaluation failed after resuming a course:', err.message);
     }
   }
+  return tutorCourse;
+}
+
+/**
+ * The tutor sets what they charge per hour in a course, within the range around
+ * its recommended price (src/shared/payments/tutor-price.js). `null` goes back
+ * to the recommended price, and so does typing exactly that price: it then
+ * follows it if Calico changes it. Sessions and packages already paid keep
+ * their price.
+ * @param {number|null} pricePerHour  whole COP
+ * @throws NOT_FOUND | INVALID_STATE | NO_PRICE | PRICE_OUT_OF_RANGE (with `range`)
+ */
+export async function setTutorCoursePrice(tutorId, courseId, pricePerHour) {
+  const course = await academicRepository.findCourseById(courseId);
+  if (!course) throw tutorCourseError('Esta materia no está en tu catálogo', 'NOT_FOUND');
+
+  let own = null;
+  if (pricePerHour !== null) {
+    const range = tutorPriceRange(course.basePrice);
+    if (!range) throw tutorCourseError('Esta materia no tiene precio recomendado', 'NO_PRICE');
+    if (!isTutorPriceAllowed(pricePerHour, course.basePrice)) {
+      const err = tutorCourseError(`El precio debe estar entre ${range.min} y ${range.max}`, 'PRICE_OUT_OF_RANGE');
+      err.range = range;
+      throw err;
+    }
+    if (pricePerHour !== range.recommended) own = pricePerHour;
+  }
+
+  const saved = await academicRepository.setTutorCoursePrice(tutorId, courseId, own);
+  const tutorCourse = await academicRepository.findTutorCourse(tutorId, courseId);
+  if (!tutorCourse) throw tutorCourseError('Esta materia no está en tu catálogo', 'NOT_FOUND');
+  if (!saved) throw tutorCourseError('Solo puedes poner precio en una materia aprobada', 'INVALID_STATE');
   return tutorCourse;
 }
 

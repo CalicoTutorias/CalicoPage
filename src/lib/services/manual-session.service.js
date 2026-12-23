@@ -395,10 +395,10 @@ export async function createManualSession({
     ({ bufferMinutes } = availability);
   }
 
-  // Server-authoritative price: course price per hour × duration, as in checkout.
+  // Server-authoritative price: the tutor's price per hour × duration, as in checkout.
   let amount;
   try {
-    ({ amount } = await resolveSessionAmount({ courseId, startTimestamp: start, endTimestamp: end }));
+    ({ amount } = await resolveSessionAmount({ tutorId, courseId, startTimestamp: start, endTimestamp: end }));
   } catch (err) {
     if (err instanceof PricingError) throw manualError(err.code);
     throw err;

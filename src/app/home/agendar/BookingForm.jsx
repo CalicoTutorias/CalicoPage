@@ -76,6 +76,7 @@ export default function BookingForm({
     session,
     onSuccess,
     onCouponChange,
+    onPriceChanged,
     groupSize = 1,
     maxGroupSize = 1,
     onGroupSizeChange,
@@ -168,6 +169,7 @@ export default function BookingForm({
         setCoupon({ status: 'checking', reason: null, applied: null });
         const res = await CouponService.validateForBooking({
             code,
+            tutorId: session.tutorId,
             courseId: session.courseId,
             startTimestamp: session.scheduledDateTime,
             endTimestamp: session.endDateTime,
@@ -326,11 +328,22 @@ export default function BookingForm({
             // amount — the integrity signature was computed for it. Using the
             // locally-estimated amount would make Wompi reject the transaction
             // (signature mismatch). The server prices the booking from the
-            // course price × duration and ignores any client-sent amount.
+            // tutor's price × duration and ignores any client-sent amount.
             const serverAmountInCents = wompiData.amountInCents;
 
             if (!reference || !publicKey || !signatureIntegrity || !serverAmountInCents) {
                 throw new Error('El servidor no retornó los datos de pago correctamente.');
+            }
+
+            // The tutor changed their price since this page loaded: never open
+            // the payment for an amount the student has not seen.
+            const shownTotal = coupon.applied?.pricing?.amount ?? session.totalPrice;
+            if (shownTotal && serverAmountInCents !== shownTotal * 100) {
+                setError(t('booking.payment.priceChanged'));
+                setIsPaymentInitiated(false);
+                onPriceChanged?.();
+                if (coupon.applied) applyCoupon(coupon.applied.code);
+                return;
             }
 
             const fullName = (session.studentName || 'Estudiante').toString().trim();

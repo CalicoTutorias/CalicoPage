@@ -35,6 +35,7 @@ function makeRequest(body, auth = true) {
 
 const body = {
   code: 'promo10',
+  tutorId: 'tutor-1',
   courseId: 'course-1',
   startTimestamp: '2026-09-15T13:00:00.000Z',
   endTimestamp: '2026-09-15T14:00:00.000Z',

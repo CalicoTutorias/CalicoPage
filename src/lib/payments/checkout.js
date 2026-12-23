@@ -49,7 +49,7 @@ export function frozenAmountCop(stored) {
 /**
  * Expected cents for an approved transaction. Frozen amount when the intent
  * carries one; legacy session intents (created before snapshots existed)
- * fall back to the recomputed course price minus any coupon discount.
+ * fall back to the recomputed price minus any coupon discount.
  * @returns {Promise<number|null>} null = cannot be determined
  */
 export async function expectedAmountCents({ stored, metadata }) {
@@ -58,10 +58,11 @@ export async function expectedAmountCents({ stored, metadata }) {
   // Only session intents ever existed without a snapshot.
   if (intentKind(stored) !== INTENT_KIND.SESSION) return null;
 
-  const { courseId, startTimestamp, endTimestamp } = metadata ?? {};
-  if (!courseId || !startTimestamp || !endTimestamp) return null;
+  const { tutorId, courseId, startTimestamp, endTimestamp } = metadata ?? {};
+  if (!tutorId || !courseId || !startTimestamp || !endTimestamp) return null;
   try {
     const priced = await resolveSessionAmount({
+      tutorId,
       courseId,
       startTimestamp: new Date(startTimestamp),
       endTimestamp: new Date(endTimestamp),

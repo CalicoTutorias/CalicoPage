@@ -65,8 +65,8 @@ export async function POST(request) {
     }
 
     // Parse request body. NOTE: any client-supplied `amount` is intentionally
-    // ignored — the charge is computed server-side from the course's
-    // centralized price × session length (see resolveSessionAmount below), so
+    // ignored — the charge is computed server-side from the tutor's
+    // price per hour in the course × session length (see resolveSessionAmount below), so
     // the price is authoritative and cannot be tampered with from the browser.
     const body = await request.json();
     const {
@@ -165,7 +165,7 @@ export async function POST(request) {
       inviteEmails = cleaned.emails;
     }
 
-    // Authoritative price: course's centralized per-hour price × session length,
+    // Authoritative price: the tutor's price per hour in the course × session length,
     // plus the group surcharge. Computed from the server-validated timestamps
     // and group size; the client amount is unused. `amount` is the BASE price
     // (what a coupon discounts); the surcharge is added on top, untouched.
@@ -174,6 +174,7 @@ export async function POST(request) {
     let durationMinutes;
     try {
       const priced = await resolveSessionAmount({
+        tutorId,
         courseId,
         startTimestamp: start,
         endTimestamp: end,

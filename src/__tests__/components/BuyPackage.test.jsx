@@ -80,7 +80,7 @@ it('stops when the server charges another price than the one on screen', async (
   render(<BuyPackagePage />);
   fireEvent.click(await screen.findByRole('checkbox'));
   fireEvent.click(payButton());
-  expect(await screen.findByText(/El precio de la materia cambió/)).toBeInTheDocument();
+  expect(await screen.findByText(/El precio cambió/)).toBeInTheDocument();
   expect(openWompiCheckout).not.toHaveBeenCalled();
 });
 

@@ -421,7 +421,8 @@
     "courseSummary": {
       "sectionTitle": "About this course",
       "complexity": "Level",
-      "referencePrice": "Reference price",
+      "pricePerHour": "Price per hour",
+      "priceRange": "{min} to {max}",
       "tutorsTeaching": "On Calico",
       "tutorsTeachingCount": "{count} tutor(s) offer this course",
       "topicsHeading": "Course topics",
@@ -497,7 +498,7 @@
   },
   "courseAvailability": {
     "title": "Pick a time",
-    "subtitle": "Tap a tutor to book with them. Next to each name is their rating in this course.",
+    "subtitle": "Tap a tutor to book with them. Next to each name are their rating in this course and what the session costs.",
     "loading": "Looking for times…",
     "error": "We couldn't load the times.",
     "retry": "Try again",
@@ -510,7 +511,9 @@
     "ratingMany": "{rating} out of 5 in this course, {count} reviews",
     "bookWith": "Book {time} with {tutor} ({rating})",
     "tutorsTitle": "Tutors for this course",
-    "viewProfile": "View profile"
+    "viewProfile": "View profile",
+    "bookWithPrice": "Book {time} with {tutor} ({rating}), {price}",
+    "perHour": "{price}/h"
   },
   "payments": {
     "loading": "Loading payments...",
@@ -1707,7 +1710,6 @@
       "ratePerHour": " Rate/hour",
       "edit": "Edit",
       "remove": "Remove",
-      "calicoPriceLabel": "Calico Price",
       "commissionLabel": "Calico commission",
       "experience": "Experience",
       "noExperience": "No experience yet",
@@ -1779,7 +1781,7 @@
       "errorGeneric": "An error occurred. Please try again.",
       "successMessage": "Request submitted! The Calico team will review it shortly.",
       "catalog": {
-        "subtitle": "Browse the catalog and pick the courses you want to teach. Prices are per hour; you receive {share}.",
+        "subtitle": "Browse the catalog and choose the courses you want to teach. You see the recommended price per hour; you can change it once the course is approved. You get {share}.",
         "searchPlaceholder": "Search by code or name",
         "careerFilter": "Major",
         "allCareers": "All majors",
@@ -1829,6 +1831,23 @@
       "errorPrice": "Please enter a valid rate greater than 0.",
       "errorExperience": "Please describe your experience with this course.",
       "errorGeneric": "An error occurred. Please try again."
+    },
+    "price": {
+      "label": "Your price per hour",
+      "perHour": "{price}/h",
+      "edit": "Change",
+      "editAria": "Change the price of {name}",
+      "isRecommended": "Calico's recommended price",
+      "recommended": "Calico recommends {price}",
+      "youGet": "You get {price} per hour",
+      "inputLabel": "Price per hour for {name}",
+      "range": "Between {min} and {max}.",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "useRecommended": "Use the recommended one ({price})",
+      "saveError": "The price could not be saved. Please try again.",
+      "rangeChanged": "Calico changed the recommended price of this course. Reload the page to see the new range."
     }
   },
   "tutorCourseDetail": {
@@ -2136,7 +2155,7 @@
       "title": "5. Payment Policy",
       "body": "Payments for tutoring sessions are handled through the Platform. When booking a session:",
       "items": [
-        "The price of each session is calculated and set by Calico based on the subject, the duration and, in group sessions, the number of people. The amount is final, is shown before confirming the booking, and cannot be modified by the student or the tutor.",
+        "Calico calculates the price of each session from the tutor's price per hour in the subject, the duration and, in group sessions, the number of people. Each tutor sets their price per hour within the range Calico defines for the subject. The amount is final, is shown before confirming the booking, and does not change for a session already paid.",
         "Payment is processed primarily through the Wompi payment gateway. Alternatively, in certain cases, the student may upload a payment receipt for verification.",
         "Calico retains a 20% commission on the value of each session, and the remaining 80% is payable to the tutor. In group sessions, the surcharge for each additional person is split equally between Calico and the tutor. Additional fees charged by the payment gateway may apply.",
         "The tutor receives their share once the session is marked as completed."
@@ -2269,7 +2288,8 @@
       "freeError": "We could not register the session. Please try again in a moment.",
       "pendingTitle": "Your payment is being processed by your bank.",
       "pendingBody": "Do not pay again. As soon as your bank approves it, the session will show up in your profile and we will let you know. If you don't see it within 30 minutes, write to us on WhatsApp with this reference.",
-      "pendingCta": "Payment in progress"
+      "pendingCta": "Payment in progress",
+      "priceChanged": "The tutor changed their price. Check the new total before paying; you were not charged."
     },
     "group": {
       "title": "Bringing more people?",
@@ -2750,7 +2770,9 @@
         "approve": "Approve",
         "reject": "Reject",
         "approveTitle": "Approve subject",
-        "rejectTitle": "Reject subject"
+        "rejectTitle": "Reject subject",
+        "price": "{price} per hour",
+        "ownPrice": "{price} per hour (recommended: {recommended})"
       },
       "moderationSection": {
         "title": "Moderation",
@@ -3003,8 +3025,8 @@
         "code": "Code",
         "name": "Name",
         "complexity": "Complexity",
-        "basePrice": "Base hourly price",
-        "basePriceHint": "Enter the value in COP, for example 40000 or 40.000.",
+        "basePrice": "Recommended hourly price",
+        "basePriceHint": "What tutors charge until they set their own price. Each tutor can charge from 10% less to 25% more. Enter the value in COP, for example 40.000.",
         "career": "Career",
         "careerPlaceholder": "Select a career",
         "aliases": "Aliases",
@@ -3022,7 +3044,7 @@
         "name": "Name",
         "career": "Career",
         "complexity": "Complexity",
-        "basePrice": "Price / hour",
+        "basePrice": "Recommended / hour",
         "tutors": "Tutors",
         "actions": "Actions",
         "edit": "Edit",
@@ -3125,7 +3147,7 @@
       "hints": {
         "studentEmail": "This is where they get the session link.",
         "timeZone": "Times in the tutor's time zone ({timeZone}).",
-        "amount": "Set by the course's hourly price and the duration.",
+        "amount": "Set by the tutor's price per hour in the course and the duration.",
         "payment": "The payment stays pending until you upload the proof.",
         "studentContact": "Leave the phone, the WhatsApp tag or both: that is how we reach the student.",
         "studentContactOptional": "Optional: if you fill it in, it is saved on their record.",
@@ -3628,9 +3650,9 @@
           "read": "Use it to compare courses: promote the highest net/session first. If very low or negative, adjust the price."
         },
         "listPrice": {
-          "title": "Current price",
-          "what": "The course's active price as students see it.",
-          "calc": "Centralized price (CoursePrice) if set; otherwise the course base price.",
+          "title": "Recommended price",
+          "what": "Recommended price of the course. Each tutor can charge from 10% less to 25% more.",
+          "calc": "The price per hour of the course in the catalogue.",
           "read": "Compare with the min. profitable price: if near or below it, raise it."
         },
         "breakEven": {
@@ -3698,7 +3720,7 @@
           "calicoNet": "Calico net",
           "margin": "Margin",
           "netPerSession": "Net/session",
-          "listPrice": "Current price",
+          "listPrice": "Recommended price",
           "breakEven": "Min. profitable price",
           "discount": "Discounts"
         },
@@ -6356,7 +6378,8 @@
       "unavailableTitle": "This package is not available",
       "unavailableBody": "The tutor is not offering packages right now. You can choose another tutor or book a single session.",
       "closedTitle": "Ask for your package on WhatsApp",
-      "closedBody": "You will be able to buy it here very soon. For now we set it up over WhatsApp."
+      "closedBody": "You will be able to buy it here very soon. For now we set it up over WhatsApp.",
+      "option": "{name} · {price}/h"
     },
     "booking": {
       "title": "You are using your package",
@@ -6374,7 +6397,7 @@
       "TUTOR_NOT_APPROVED": "This tutor is no longer available.",
       "COURSE_NOT_OFFERED": "This tutor no longer teaches this course.",
       "PACKAGE_TUTOR_DECLINED": "This tutor is not offering packages right now.",
-      "PRICE_CHANGED": "The price of the course changed. Reload the page to see the new total.",
+      "PRICE_CHANGED": "The price changed. Reload the page to see the new total.",
       "PACKAGE_CLOSED": "This package is already closed.",
       "PACKAGE_EXPIRED": "Your package expires before that date.",
       "PACKAGE_HOURS_EXCEEDED": "You don't have enough hours in the package.",

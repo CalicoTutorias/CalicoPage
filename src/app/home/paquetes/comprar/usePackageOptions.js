@@ -22,11 +22,10 @@ async function fromCourse(courseId) {
     AvailabilityService.getCourseAvailability(courseId),
   ]);
   const course = detail?.course;
-  const price = Number(course?.basePrice);
-  if (!(price > 0) || !availability.success) return [];
+  if (!course || !availability.success) return [];
   return availability.tutors
-    .filter((tutor) => tutor.acceptsPackages)
-    .map((tutor) => ({ tutorId: tutor.id, tutorName: tutor.name, courseId, courseName: course.name, price }));
+    .filter((tutor) => tutor.acceptsPackages && tutor.pricePerHour > 0)
+    .map((tutor) => ({ tutorId: tutor.id, tutorName: tutor.name, courseId, courseName: course.name, price: tutor.pricePerHour }));
 }
 
 /**

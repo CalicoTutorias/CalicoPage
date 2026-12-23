@@ -164,3 +164,29 @@ it('after an error, "Reintentar" loads the hours again', async () => {
   expect(await screen.findByRole('button', { name: /con Ana Tutora/ })).toBeInTheDocument();
   expect(AvailabilityService.getCourseAvailability).toHaveBeenCalledTimes(2);
 });
+
+it('each tutor shows what the session costs with them, and the total follows the length', async () => {
+  const tutors = [{ ...ANA, pricePerHour: 50000 }, { ...BETO, pricePerHour: 45000 }];
+  AvailabilityService.getCourseAvailability.mockResolvedValue({ ...AVAILABILITY, tutors });
+  const onTutorsLoaded = jest.fn();
+  render(<CourseAvailability courseId={COURSE_ID} courseName="Cálculo" onTutorsLoaded={onTutorsLoaded} />);
+
+  await screen.findByRole('button', { name: /con Ana Tutora/ });
+  expect(onTutorsLoaded).toHaveBeenCalledWith(tutors);
+  expect(chips()[0]).toBe(`Agendar ${range(DAY1_A, 60)} con Ana Tutora (4.8 de 5 en esta materia, 5 reseñas), $50000`);
+  expect(chips()[1]).toContain('Beto Tutor (Nuevo), $45000');
+  expect(screen.getByRole('link', { name: /Ana Tutora/ })).toHaveTextContent('$50000/h');
+
+  fireEvent.click(screen.getByRole('button', { name: '1 h 30' }));
+  expect(chips()[0]).toContain('$75000');
+});
+
+it.each([[45000, true], [50000, false]])('the package block shows a price per hour only if every tutor charges the same (%i)', async (price, shown) => {
+  AvailabilityService.getCourseAvailability.mockResolvedValue({
+    ...AVAILABILITY,
+    tutors: [{ ...ANA, acceptsPackages: true, pricePerHour: 45000 }, { ...BETO, acceptsPackages: true, pricePerHour: price }],
+  });
+  renderView();
+  const offer = await screen.findByTestId('package-offer');
+  expect(offer.textContent.includes('$40500')).toBe(shown); // 45.000 − 10 %
+});

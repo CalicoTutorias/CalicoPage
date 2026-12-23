@@ -553,7 +553,7 @@ Mandatory rules:
 1. **Never trust `status`, `amount_in_cents`, or `metadata` from the client.** Whether the entry point is the webhook or the client-side confirmation fallback, these values must always be re-fetched from Wompi's server-to-server API (`WOMPI_PRIVATE_KEY`) or validated via HMAC against the webhook payload — never read directly off `request.json()`.
 2. **Always verify the webhook signature before processing any event.** Use `verifyEventChecksum()`, which computes `SHA-256(<values of signature.properties, in order> + timestamp + WOMPI_EVENTS_SECRET)` — the property list comes with each event (today `transaction.id`, `transaction.status`, `transaction.amount_in_cents`; never hardcode it, and never add `currency`) — and compares it case-insensitively (Wompi sends uppercase hex) to the received checksum with `crypto.timingSafeEqual` (constant-time, to prevent timing attacks). A plain `===` string comparison on a signature is not acceptable.
 3. **Never create a payment, session, or any business record before the payment is confirmed `APPROVED`** by Wompi's own response, not by the client's claim.
-4. **Always validate the paid amount against the server-computed expected amount** (`resolveSessionAmount()`, which prices off the course's `basePrice` and session duration in the DB) before processing — never off a client-supplied `amount`.
+4. **Always validate the paid amount against the server-computed expected amount** (`resolveSessionAmount()`, which prices off the tutor's price for the course and session duration in the DB) before processing — never off a client-supplied `amount`.
 5. **Processing must be idempotent.** Both the webhook and the confirm-payment fallback can fire for the same transaction; dedupe by Wompi's transaction id (`wompiId`) inside `processSuccessfulPayment()` before creating a session/payment record.
 
 **Allowed** — webhook signature verification, [src/app/api/payments/webhook/route.js](src/app/api/payments/webhook/route.js):
@@ -600,7 +600,7 @@ if (status === 'APPROVED') {
 
 **Allowed** — amount reconciliation against server-side pricing:
 ```javascript
-const priced = await resolveSessionAmount({ courseId, startTimestamp, endTimestamp });
+const priced = await resolveSessionAmount({ tutorId, courseId, startTimestamp, endTimestamp });
 const expectedAmount = Math.round(priced.amount * 100);
 if (Math.abs(Number(amount_in_cents) - expectedAmount) > 1) {
   return NextResponse.json({ success: false, error: 'Amount mismatch' }, { status: 400 });

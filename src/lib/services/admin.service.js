@@ -237,7 +237,7 @@ export async function getTutorDetail(userId) {
   const [tutorCourses, latestApplication, calendarAvailability, lastReminderByTutor] = await Promise.all([
     prisma.tutorCourse.findMany({
       where: { tutorId: userId },
-      include: { course: { select: { id: true, code: true, name: true, complexity: true } } },
+      include: { course: { select: { id: true, code: true, name: true, complexity: true, basePrice: true } } },
     }),
     prisma.tutorApplication.findFirst({
       where: { userId },

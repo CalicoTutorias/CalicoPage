@@ -225,3 +225,17 @@ describe('with a prepaid package', () => {
     expect(screen.getByRole('button', { name: 'Book with my package' })).toBeEnabled();
   });
 });
+
+it('the tutor changed their price meanwhile: does not open the payment, says it and asks for the new one', async () => {
+  PaymentService.createWompiPayment.mockResolvedValue({ ...INTENT, amountInCents: 5_000_000 });
+  const onPriceChanged = jest.fn();
+  render(<BookingForm session={{ ...SESSION, totalPrice: 45000 }} onSuccess={jest.fn()} onPriceChanged={onPriceChanged} />);
+
+  fireEvent.change(screen.getByLabelText(/qué temas quieres repasar/i), { target: { value: 'Integrales dobles' } });
+  fireEvent.click(screen.getByRole('button', { name: /pagar con wompi/i }));
+
+  await waitFor(() => expect(onPriceChanged).toHaveBeenCalledTimes(1));
+  expect(openWompiCheckout).not.toHaveBeenCalled();
+  expect(screen.getByText(/el tutor cambió su precio|the tutor changed their price/i)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /pagar con wompi/i })).toBeEnabled();
+});

@@ -65,7 +65,7 @@ export async function startPurchase({ studentId, tutorId, courseId, hours, accep
   if (offering?.status !== 'Approved') throw purchaseError('COURSE_NOT_OFFERED');
   if (!acceptsPackages(schedule)) throw purchaseError('PACKAGE_TUTOR_DECLINED');
 
-  const purchase = prepaidPurchase({ pricePerHour: pricePerHour(course), hours });
+  const purchase = prepaidPurchase({ pricePerHour: pricePerHour(course, offering.pricePerHour), hours });
   if (!purchase) throw purchaseError('PACKAGE_INVALID_HOURS');
 
   const reference = WompiService.generatePackageReference();

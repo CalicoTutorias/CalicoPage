@@ -411,6 +411,9 @@ model TutorCourse {
   courseId      String                @map("course_id")
   experience    String?               @map("experience")
   workSampleUrl String?               @map("work_sample_url")
+  // Lo que cobra por hora en esta materia. null = el precio recomendado
+  // (courses.base_price). Rango y regla en src/shared/payments/tutor-price.js.
+  pricePerHour  Decimal?              @map("price_per_hour") @db.Decimal(10, 2)
   status        TutorCourseStatusEnum @default(Pending)
   course        Course                @relation(fields: [courseId], references: [id], onDelete: Cascade)
   tutor         TutorProfile          @relation(fields: [tutorId], references: [userId], onDelete: Cascade)

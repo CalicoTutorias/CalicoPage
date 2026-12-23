@@ -51,6 +51,7 @@ const LISTED_TUTOR_SELECT = {
         select: {
           courseId: true,
           experience: true,
+          pricePerHour: true,
           status: true,
           course: { select: { id: true, name: true, code: true, basePrice: true, complexity: true, aliases: true, careerId: true } },
         },

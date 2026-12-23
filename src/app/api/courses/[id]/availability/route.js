@@ -3,12 +3,12 @@
  * (pública; plan F8.6).
  *
  * Horas en que algún tutor visible puede dictar la materia y, en cada una,
- * quiénes y con qué duraciones; los tutores van con su puntuación en ESA
- * materia. Mismas reglas que el cobro: ver course-availability.service.js.
+ * quiénes y con qué duraciones; los tutores van con su puntuación y su precio
+ * por hora en ESA materia. Mismas reglas que el cobro: ver course-availability.service.js.
  * Con sesión iniciada se excluye al propio usuario (un tutor navegando como
  * estudiante no puede agendarse a sí mismo).
  *
- * Respuesta: { success, tutors: [{ id, name, profilePictureUrl, rating, reviewCount }],
+ * Respuesta: { success, tutors: [{ id, name, profilePictureUrl, rating, reviewCount, pricePerHour, acceptsPackages }],
  *              slots: [{ startTimestamp, options: [{ tutorId, durations }] }] }
  */
 

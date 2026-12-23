@@ -3,14 +3,16 @@
  *
  * Unit tests for `src/lib/payments/pricing.js`.
  *
- * Pricing is per-hour based on Course.basePrice; the charge is price/hour × session length.
+ * Pricing is per hour: the tutor's own price in the course, or Course.basePrice
+ * (the recommended one); the charge is price/hour × session length.
  */
 
 jest.mock('@/lib/repositories/academic.repository', () => ({
   findCourseById: jest.fn(),
+  findTutorCourse: jest.fn(),
 }));
 
-const { findCourseById } = require('@/lib/repositories/academic.repository');
+const { findCourseById, findTutorCourse } = require('@/lib/repositories/academic.repository');
 const {
   pricePerHour,
   sessionDurationHours,
@@ -21,6 +23,7 @@ const {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  findTutorCourse.mockResolvedValue(null);
 });
 
 // 1-hour and 2-hour windows reused across tests.
@@ -93,6 +96,7 @@ describe('resolveSessionAmount', () => {
     findCourseById.mockResolvedValue({ id: 'c1', basePrice: 40000 });
 
     const result = await resolveSessionAmount({
+      tutorId: 't1',
       courseId: 'c1',
       startTimestamp: start,
       endTimestamp: twoHourEnd,
@@ -108,6 +112,7 @@ describe('resolveSessionAmount', () => {
     findCourseById.mockResolvedValue({ id: 'c1', basePrice: 40000 });
 
     const result = await resolveSessionAmount({
+      tutorId: 't1',
       courseId: 'c1',
       startTimestamp: '2026-06-01T15:00:00.000Z',
       endTimestamp: '2026-06-01T16:30:00.000Z',
@@ -116,6 +121,21 @@ describe('resolveSessionAmount', () => {
 
     // base 40 000 × 1.5 h = 60 000 · surcharge 2 people × 4 000 × 1.5 h = 12 000
     expect(result).toMatchObject({ amount: 60000, groupSize: 3, groupSurcharge: 12000, totalAmount: 72000 });
+  });
+
+  it("charges the tutor's own price when they have one, surcharge included", async () => {
+    findCourseById.mockResolvedValue({ id: 'c1', basePrice: 45000 });
+    findTutorCourse.mockResolvedValue({ pricePerHour: '50000.00' });
+
+    const result = await resolveSessionAmount({ tutorId: 't1', courseId: 'c1', startTimestamp: start, endTimestamp: ninetyMinEnd, groupSize: 2 });
+
+    expect(findTutorCourse).toHaveBeenCalledWith('t1', 'c1');
+    expect(result).toMatchObject({ pricePerHour: 50000, amount: 75000, groupSurcharge: 7500, totalAmount: 82500 });
+  });
+
+  it('throws MISSING_TUTOR instead of quietly charging the recommended price', async () => {
+    await expect(resolveSessionAmount({ courseId: 'c1', startTimestamp: start, endTimestamp: oneHourEnd }))
+      .rejects.toMatchObject({ name: 'PricingError', code: 'MISSING_TUTOR' });
   });
 
   it('throws MISSING_COURSE when no courseId is given', async () => {
@@ -128,14 +148,14 @@ describe('resolveSessionAmount', () => {
   it('throws COURSE_NOT_FOUND when the course does not exist', async () => {
     findCourseById.mockResolvedValue(null);
     await expect(
-      resolveSessionAmount({ courseId: 'ghost', startTimestamp: start, endTimestamp: oneHourEnd }),
+      resolveSessionAmount({ tutorId: 't1', courseId: 'ghost', startTimestamp: start, endTimestamp: oneHourEnd }),
     ).rejects.toMatchObject({ code: 'COURSE_NOT_FOUND' });
   });
 
   it('propagates NO_PRICE for a course without a valid price', async () => {
     findCourseById.mockResolvedValue({ id: 'c1', basePrice: null });
     await expect(
-      resolveSessionAmount({ courseId: 'c1', startTimestamp: start, endTimestamp: oneHourEnd }),
+      resolveSessionAmount({ tutorId: 't1', courseId: 'c1', startTimestamp: start, endTimestamp: oneHourEnd }),
     ).rejects.toMatchObject({ code: 'NO_PRICE' });
   });
 

@@ -39,8 +39,12 @@ function mondayBlock(userId, start, end) {
   };
 }
 
-function tutor(id, name, subjectRating = 0, subjectReviewCount = 0) {
-  return { id, name, profilePictureUrl: null, subjectRating, subjectReviewCount, tutorProfile: { bio: 'private enough' } };
+function tutor(id, name, subjectRating = 0, subjectReviewCount = 0, pricePerHour = null) {
+  const tutorCourses = [
+    { courseId: 'other', pricePerHour: '99000', course: { basePrice: '99000' } },
+    { courseId: COURSE, pricePerHour, course: { basePrice: '45000' } },
+  ];
+  return { id, name, profilePictureUrl: null, subjectRating, subjectReviewCount, tutorProfile: { bio: 'private enough', tutorCourses } };
 }
 
 function arrange({ tutors, blocks = [], schedules = [], sessions = [] }) {
@@ -57,7 +61,7 @@ beforeEach(() => jest.clearAllMocks());
 describe('getCourseAvailability', () => {
   it('test_should_list_each_hour_with_the_tutors_who_can_teach_it', async () => {
     arrange({
-      tutors: [tutor('ana', 'Ana', 4.8, 12), tutor('beto', 'Beto')],
+      tutors: [tutor('ana', 'Ana', 4.8, 12, '50000'), tutor('beto', 'Beto')],
       blocks: [mondayBlock('ana', '10:00', '12:00'), mondayBlock('beto', '11:00', '13:00')],
       schedules: [{ userId: 'beto', timezone: 'America/Bogota', acceptsPackages: false }],
     });
@@ -65,8 +69,8 @@ describe('getCourseAvailability', () => {
     const { tutors, slots } = await getCourseAvailability(COURSE, { now: NOW });
 
     expect(tutors).toEqual([
-      { id: 'ana', name: 'Ana', profilePictureUrl: null, rating: 4.8, reviewCount: 12, acceptsPackages: true },
-      { id: 'beto', name: 'Beto', profilePictureUrl: null, rating: 0, reviewCount: 0, acceptsPackages: false },
+      { id: 'ana', name: 'Ana', profilePictureUrl: null, rating: 4.8, reviewCount: 12, pricePerHour: 50000, acceptsPackages: true },
+      { id: 'beto', name: 'Beto', profilePictureUrl: null, rating: 0, reviewCount: 0, pricePerHour: 45000, acceptsPackages: false },
     ]);
     // Monday only: the blocks are one-time.
     expect(slots).toEqual([
@@ -173,6 +177,6 @@ describe('getCourseAvailability', () => {
 
     const { tutors } = await getCourseAvailability(COURSE, { now: NOW });
 
-    expect(Object.keys(tutors[0]).sort()).toEqual(['acceptsPackages', 'id', 'name', 'profilePictureUrl', 'rating', 'reviewCount']);
+    expect(Object.keys(tutors[0]).sort()).toEqual(['acceptsPackages', 'id', 'name', 'pricePerHour', 'profilePictureUrl', 'rating', 'reviewCount']);
   });
 });
