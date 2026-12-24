@@ -3,12 +3,13 @@
 import React from 'react';
 import { BookOpen, Star, Calendar, ChevronRight } from 'lucide-react';
 import { useI18n } from '../../../../../lib/i18n';
+import CourseLevelBadge from '../../../../components/CourseLevelBadge/CourseLevelBadge';
 
 /**
  * Lists the subjects the tutor is approved to teach. Each card shows:
  *   - Subject name + code
  *   - Per-subject rating + review count (denormalized via Review.courseId)
- *   - Price
+ *   - Price and difficulty
  *   - "Ver disponibilidad" CTA which lifts the selection up to the page,
  *     where the AvailabilityCalendar reveals itself for that subject.
  *
@@ -67,7 +68,7 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                                         {subject.courseCode && (
                                             <p className="text-xs text-gray-400 mt-0.5">{subject.courseCode}</p>
                                         )}
-                                        <div className="flex items-center gap-3 mt-2 text-xs">
+                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 text-xs">
                                             <span className="inline-flex items-center gap-1 text-orange-500">
                                                 <Star className="w-3.5 h-3.5" fill="currentColor" />
                                                 <span className="font-semibold">
@@ -84,6 +85,7 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                                                     ${subject.price.toLocaleString(priceLocale)} COP
                                                 </span>
                                             )}
+                                            <CourseLevelBadge level={subject.complexity} />
                                         </div>
                                     </div>
                                 </div>

@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { BookOpen, Hash, Layers, Tag, Users } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
+import CourseLevelBadge from '../CourseLevelBadge/CourseLevelBadge';
 import './CourseAvailabilitySummary.css';
 
 /** UUID v4 — Course.id en Prisma */
@@ -99,11 +100,6 @@ export default function CourseAvailabilitySummary({
   const displayName =
     course?.name || courseNameFallback || t('availability.calendar.defaultCourse');
 
-  const complexityKey = course?.complexity
-    ? `availability.courseSummary.complexityLevel.${course.complexity}`
-    : null;
-  const complexityLabel = complexityKey ? t(complexityKey) : null;
-
   const formatMoney = (value) => {
     if (value == null || value === '') return null;
     const n = Number(value);
@@ -168,13 +164,13 @@ export default function CourseAvailabilitySummary({
           ) : null}
 
           <dl className="course-availability-summary__meta">
-            {complexityLabel ? (
+            {course?.complexity ? (
               <div className="course-availability-summary__meta-row">
                 <dt>
                   <Layers size={16} aria-hidden />
                   {t('availability.courseSummary.complexity')}
                 </dt>
-                <dd>{complexityLabel}</dd>
+                <dd><CourseLevelBadge level={course.complexity} srLabel={false} /></dd>
               </div>
             ) : null}
 

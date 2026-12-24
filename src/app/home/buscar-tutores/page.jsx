@@ -375,7 +375,7 @@ function BuscarTutoresContent() {
                                         >
                                             {value === 'all'
                                                 ? t('search.filters.all')
-                                                : t(`courseCard.complexity.${value}`)}
+                                                : t(`courseLevel.${value}`)}
                                         </Button>
                                     ))}
                                 </div>

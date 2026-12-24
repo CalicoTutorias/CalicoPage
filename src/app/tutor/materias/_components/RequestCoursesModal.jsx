@@ -33,7 +33,7 @@ const INPUT =
  *      hora. Búsqueda, filtro por carrera y orden por precio. El tutor no ve
  *      cuántos tutores dictan cada materia.
  *   2. Para cada materia elegida, experiencia y evidencia (opcionales; en las
- *      de nivel Avanzado, un video explicando un tema, obligatorio) y enviar. Calico aprueba cada una por separado.
+ *      de nivel Difícil, un video explicando un tema, obligatorio) y enviar. Calico aprueba cada una por separado.
  *
  * `initialCourseId` (enlace del aviso "pide esta materia", plan F9.2) abre
  * el catálogo con esa materia ya marcada y buscada.
@@ -116,7 +116,7 @@ export default function RequestCoursesModal({ availableCourses, initialCourseId 
     );
   }
 
-  const complexityLabel = (c) => (c.complexity ? t(`courseCard.complexity.${c.complexity}`) : "—");
+  const complexityLabel = (c) => (c.complexity ? t(`courseLevel.${c.complexity}`) : "—");
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">

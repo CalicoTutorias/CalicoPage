@@ -82,17 +82,18 @@
     "noTutorsAvailable": "No tutors currently available",
     "topicsCount": "{count} topics",
     "tutorsCount": "{count} tutors",
-    "complexity": {
-      "Introductory": "Introductory",
-      "Foundational": "Foundational",
-      "Challenging": "Challenging"
-    },
     "modal": {
       "tutorsAvailable": "Available tutors",
       "topicsAvailable": "Topics",
       "basePrice": "Base price",
       "topicsTitle": "Course topics"
     }
+  },
+  "courseLevel": {
+    "label": "Difficulty",
+    "Introductory": "Easy",
+    "Foundational": "Intermediate",
+    "Challenging": "Hard"
   },
   "courseSuggestion": {
     "open": "Suggest course",
@@ -421,7 +422,7 @@
     },
     "courseSummary": {
       "sectionTitle": "About this course",
-      "complexity": "Level",
+      "complexity": "Difficulty",
       "pricePerHour": "Price per hour",
       "priceRange": "{min} to {max}",
       "tutorsTeaching": "On Calico",
@@ -429,12 +430,7 @@
       "topicsHeading": "Course topics",
       "moreTopics": "and {count} more topic(s) in the syllabus",
       "partialInfo": "Showing the name from your search. Include a course id in the URL for full details.",
-      "ratingShort": "Rating",
-      "complexityLevel": {
-        "Introductory": "Introductory",
-        "Foundational": "Foundational",
-        "Challenging": "Challenging"
-      }
+      "ratingShort": "Rating"
     },
     "scheduleSection": {
       "title": "Availability & booking",
@@ -768,7 +764,7 @@
       "experiencePlaceholder": "Tell students briefly about your experience with this course and how you can help them. Remember that this message will be visible to students when they search for tutors for this course.",
       "need": {
         "title": "Have these ready",
-        "text": "Your university grades as a PDF or a photo. If you will teach a Challenging course, also a short video explaining a topic."
+        "text": "Your university grades as a PDF or a photo. If you will teach a Hard course, also a short video explaining a topic."
       },
       "grades": {
         "label": "Your university grades",
@@ -780,7 +776,7 @@
       },
       "video": {
         "label": "{course}: video explaining a topic",
-        "hint": "This is a Challenging course. Record yourself explaining a topic, as in a session, and paste the YouTube or Drive link. Check that the link opens for anyone. Only the Calico team sees it."
+        "hint": "This is a Hard course. Record yourself explaining a topic, as in a session, and paste the YouTube or Drive link. Check that the link opens for anyone. Only the Calico team sees it."
       },
       "errors": {
         "GRADES_REQUIRED": "Upload your grades to send the application.",
@@ -1814,8 +1810,8 @@
         "back": "Back to catalog"
       },
       "video": "Video explaining a topic (required)",
-      "videoHint": "This is a Challenging course. Paste the YouTube or Drive link and check that it opens. Only the Calico team sees it.",
-      "videoRequired": "Challenging courses need a video link. It must start with https://."
+      "videoHint": "This is a Hard course. Paste the YouTube or Drive link and check that it opens. Only the Calico team sees it.",
+      "videoRequired": "Hard courses need a video link. It must start with https://."
     },
     "enroll": {
       "button": "+ Enroll in Course",
@@ -3031,7 +3027,7 @@
       "fields": {
         "code": "Code",
         "name": "Name",
-        "complexity": "Complexity",
+        "complexity": "Difficulty",
         "basePrice": "Recommended hourly price",
         "basePriceHint": "What tutors charge until they set their own price. Each tutor can charge from 10% less to 25% more. Enter the value in COP, for example 40.000.",
         "career": "Career",
@@ -3039,18 +3035,13 @@
         "aliases": "Aliases",
         "aliasesHint": "Other names students use to search for the course. One per line or comma-separated."
       },
-      "complexity": {
-        "Introductory": "Introductory",
-        "Foundational": "Foundational",
-        "Challenging": "Challenging"
-      },
       "table": {
         "title": "Catalog",
         "searchPlaceholder": "Search by code, name or alias",
         "code": "Code",
         "name": "Name",
         "career": "Career",
-        "complexity": "Complexity",
+        "complexity": "Difficulty",
         "basePrice": "Recommended / hour",
         "tutors": "Tutors",
         "actions": "Actions",

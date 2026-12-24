@@ -45,7 +45,7 @@ Approved tutors can switch between student view and tutor view from their profil
 Since 2026-12 (team decisions F8.5–F8.6) the student starts from the subject, not the tutor: most want a session as soon as possible and care less about who gives it.
 
 - "Agendar una tutoría" (student home) and the "Agendar" menu entry open the course search (`/home/buscar-tutores`): search by name, code or acronym, filter by complexity and career, sort. There is no tutor tab and no search by tutor name.
-- Course cards show name, department, complexity, base price and number of tutors; "Ver horarios" opens **the course's calendar**.
+- Course cards show the name, the difficulty (**Fácil / Intermedio / Difícil**, `courses.complexity`) and the description; the difficulty also shows in the open course and in each course of a tutor's profile. It does not change the price of a session; "Ver horarios" opens **the course's calendar**.
 - **Course calendar:** the student picks the length (1 h / 1 h 30 / 2 h) and a day, and sees each start time with the tutors who can give it: name and ★ rating **in that subject** (or "Nuevo"), best rated first. Clicking a tutor opens the booking page with that tutor and time. Below, "Tutores de esta materia" links to each tutor's profile. With no time at all, the "Avísame" button.
 - It is computed on the server with the rules of the charge: published blocks, the buffer around other bookings, the tutor's max hours per day and longest session, and **6 h notice**. A tutor browsing is never offered to themself.
 - `?courseId=` opens that course directly (the "Avísame" email links there).

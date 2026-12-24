@@ -170,7 +170,7 @@ export default function CourseFormModal({ mode, course, careers, onSubmit, onClo
             {t('admin.courses.fields.complexity')}
             <select value={form.complexity} onChange={update('complexity')} className={fieldClass}>
               {COMPLEXITIES.map((value) => (
-                <option key={value} value={value}>{t(`admin.courses.complexity.${value}`)}</option>
+                <option key={value} value={value}>{t(`courseLevel.${value}`)}</option>
               ))}
             </select>
           </label>

@@ -1257,7 +1257,7 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
             `admin.events.form.hints.${course?.complexity ? 'suggestedTutorMin' : 'suggestedTutorMinNoCourse'}`,
             {
               amount: cop(suggestedTutorMin ?? 0),
-              level: t(`availability.courseSummary.complexityLevel.${course?.complexity ?? REPASO_POLICY.defaultLevel}`),
+              level: t(`courseLevel.${course?.complexity ?? REPASO_POLICY.defaultLevel}`),
               hours: Math.round(hours * 100) / 100,
             },
           ))}

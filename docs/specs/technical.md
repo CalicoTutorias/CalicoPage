@@ -568,7 +568,7 @@ UI: `/home/admin/audit?tab=integrations`.
 | `/api/users/[id]/reviews` | GET | Reviews received by user |
 | `/api/users/[id]/reviews/stats` | GET | Avg score + count |
 | `/api/users/tutors` | GET | List tutors **visible to students**: approved + active + profile photo (since 2026-12-22) + at least `MIN_LISTING_HOURS` (3) free hours in the next 7 days (`listingCandidateWhere` pre-filter in DB, then `tutor-listing.service.filterListedTutors`; `limit` applies after filtering). A tutor without a photo, with no schedule, or under the minimum, is not returned. Public (no login): `findAllTutors`/`findTutorsByCourse` use an explicit `LISTED_TUTOR_SELECT` whitelist (name, photo, bio, ratings, offered courses, `verifiedUniversity`) — never the whole row (until 2026-11-21 it leaked email, phone, `llave` and earnings) |
-| `/api/tutors/[id]` | GET | Single tutor public profile. `subjects[].price` is what this tutor charges per hour |
+| `/api/tutors/[id]` | GET | Single tutor public profile. `subjects[].price` is what this tutor charges per hour; `subjects[].complexity` is the course's difficulty |
 | `/api/schedules/me` | GET/PUT | My schedule preferences. `maxSessionMinutes` (60 / 90 / 120, default 120) = longest session the tutor accepts; `acceptsPackages` (boolean) = agrees with the discount of the hours packages; `maxHoursPerDay` (1–12, column `max_sessions_per_day`) = max **hours** of tutoring per day; `maxGroupSize` (1–6, default 6) = people accepted per session, 1 = no group sessions (also exposed as `maxGroupSize` in the public `GET /api/tutors/[id]`) |
 | `/api/courses` | GET | All courses |
 | `/api/courses/[id]` | GET | Single course |

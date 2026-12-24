@@ -82,17 +82,18 @@
     "noTutorsAvailable": "Sin tutores disponibles actualmente",
     "topicsCount": "{count} temas",
     "tutorsCount": "{count} tutores",
-    "complexity": {
-      "Introductory": "Introductorio",
-      "Foundational": "Básico",
-      "Challenging": "Avanzado"
-    },
     "modal": {
       "tutorsAvailable": "Tutores disponibles",
       "topicsAvailable": "Temas",
       "basePrice": "Precio base",
       "topicsTitle": "Temas del curso"
     }
+  },
+  "courseLevel": {
+    "label": "Dificultad",
+    "Introductory": "Fácil",
+    "Foundational": "Intermedio",
+    "Challenging": "Difícil"
   },
   "courseSuggestion": {
     "open": "Sugerir materia",
@@ -421,7 +422,7 @@
     },
     "courseSummary": {
       "sectionTitle": "Sobre la materia",
-      "complexity": "Nivel",
+      "complexity": "Dificultad",
       "pricePerHour": "Precio por hora",
       "priceRange": "{min} a {max}",
       "tutorsTeaching": "En Calico",
@@ -429,12 +430,7 @@
       "topicsHeading": "Temas del programa",
       "moreTopics": "y {count} tema(s) más en el programa",
       "partialInfo": "Mostramos el nombre indicado en la búsqueda. Conecta un identificador de materia en la URL para ver datos completos.",
-      "ratingShort": "Valoración",
-      "complexityLevel": {
-        "Introductory": "Introductorio",
-        "Foundational": "Fundamental",
-        "Challenging": "Avanzado"
-      }
+      "ratingShort": "Valoración"
     },
     "scheduleSection": {
       "title": "Disponibilidad y reserva",
@@ -768,7 +764,7 @@
       "experiencePlaceholder": "Cuéntales brevemente a los estudiantes tu experiencia con esta materia y cómo puedes ayudarles. Recuerda que este mensaje será visible para los estudiantes cuando busquen tutores para esta materia.",
       "need": {
         "title": "Ten a la mano",
-        "text": "Tus notas de la universidad en PDF o foto. Si vas a enseñar una materia de nivel Avanzado, también un video corto explicando un tema."
+        "text": "Tus notas de la universidad en PDF o foto. Si vas a enseñar una materia de nivel Difícil, también un video corto explicando un tema."
       },
       "grades": {
         "label": "Tus notas de la universidad",
@@ -780,7 +776,7 @@
       },
       "video": {
         "label": "{course}: video explicando un tema",
-        "hint": "Es una materia de nivel Avanzado. Grábate explicando un tema, como en una tutoría, y pega el enlace de YouTube o Drive. Revisa que se pueda abrir con el enlace. Solo lo ve el equipo de Calico."
+        "hint": "Es una materia de nivel Difícil. Grábate explicando un tema, como en una tutoría, y pega el enlace de YouTube o Drive. Revisa que se pueda abrir con el enlace. Solo lo ve el equipo de Calico."
       },
       "errors": {
         "GRADES_REQUIRED": "Sube tus notas para enviar la solicitud.",
@@ -1814,8 +1810,8 @@
         "back": "Volver al catálogo"
       },
       "video": "Video explicando un tema (obligatorio)",
-      "videoHint": "Es una materia de nivel Avanzado. Pega el enlace de YouTube o Drive y revisa que se pueda abrir. Solo lo ve el equipo de Calico.",
-      "videoRequired": "Las materias de nivel Avanzado necesitan el enlace de un video. Debe empezar por https://."
+      "videoHint": "Es una materia de nivel Difícil. Pega el enlace de YouTube o Drive y revisa que se pueda abrir. Solo lo ve el equipo de Calico.",
+      "videoRequired": "Las materias de nivel Difícil necesitan el enlace de un video. Debe empezar por https://."
     },
     "enroll": {
       "button": "+ Inscribirse en Materia",
@@ -3031,7 +3027,7 @@
       "fields": {
         "code": "Código",
         "name": "Nombre",
-        "complexity": "Complejidad",
+        "complexity": "Dificultad",
         "basePrice": "Precio recomendado por hora",
         "basePriceHint": "Es lo que cobran los tutores que no han puesto su precio. Cada tutor puede cobrar entre 10 % menos y 25 % más. Escribe el valor en COP, por ejemplo 40.000.",
         "career": "Carrera",
@@ -3039,18 +3035,13 @@
         "aliases": "Aliases",
         "aliasesHint": "Otros nombres con los que los estudiantes buscan la materia. Uno por línea o separados por comas."
       },
-      "complexity": {
-        "Introductory": "Introductoria",
-        "Foundational": "Fundamental",
-        "Challenging": "Avanzada"
-      },
       "table": {
         "title": "Catálogo",
         "searchPlaceholder": "Buscar por código, nombre o alias",
         "code": "Código",
         "name": "Nombre",
         "career": "Carrera",
-        "complexity": "Complejidad",
+        "complexity": "Dificultad",
         "basePrice": "Recomendado / hora",
         "tutors": "Tutores",
         "actions": "Acciones",

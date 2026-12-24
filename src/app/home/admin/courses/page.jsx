@@ -286,7 +286,7 @@ function AdminCoursesView() {
                           )}
                         </td>
                         <td className="px-4 py-3 align-top text-gray-600 whitespace-nowrap" title={course.career?.name}>{course.career?.code || '—'}</td>
-                        <td className="px-4 py-3 align-top text-gray-600 whitespace-nowrap">{t(`admin.courses.complexity.${course.complexity}`)}</td>
+                        <td className="px-4 py-3 align-top text-gray-600 whitespace-nowrap">{t(`courseLevel.${course.complexity}`)}</td>
                         <td className="px-4 py-3 align-top text-right text-gray-800 whitespace-nowrap">{formatCurrency(Number(course.basePrice || 0), 'COP')}</td>
                         <td className="px-4 py-3 align-top text-right text-gray-600">{course.approvedTutorCount ?? 0}</td>
                         <td className="px-4 py-3 align-top text-right">
