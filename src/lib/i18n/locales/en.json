@@ -6428,7 +6428,10 @@
       "seeMine": "See my packages",
       "unavailableTitle": "This package is not available",
       "unavailableBody": "The tutor is not offering packages right now. You can choose another tutor or book a single session.",
-      "option": "{name} · {price}/h"
+      "option": "{name} · {price}/h",
+      "courseMissing": "Choose the course to continue.",
+      "tutorMissing": "Choose the tutor to continue.",
+      "termsMissing": "Check this box to be able to pay."
     },
     "booking": {
       "title": "You are using your package",

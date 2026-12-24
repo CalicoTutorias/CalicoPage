@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from 'react';
+import React, { Suspense, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle2, ChevronLeft, Loader2, Minus, Plus } from 'lucide-react';
@@ -23,6 +23,7 @@ import { withReturnTo } from '@/shared/utils/returnTo';
 import routes from '../../../../routes';
 
 const CARD = 'rounded-2xl border border-[var(--calico-slate-200)] bg-white p-5 sm:p-6';
+const FIELD_ERROR = 'mt-1 text-sm font-medium text-[var(--calico-danger)]';
 const LABEL = 'block text-sm font-semibold text-[var(--calico-ink)]';
 const optionKey = (o) => `${o.tutorId}:${o.courseId}`;
 
@@ -55,6 +56,10 @@ function BuyForm({ options, asksFor }) {
   const [chosen, setChosen] = useState(options.length === 1 ? optionKey(options[0]) : '');
   const [hours, setHours] = useState(PACKAGE_MIN_HOURS);
   const [accepted, setAccepted] = useState(false);
+  // After the first try, what is missing is said next to each field.
+  const [tried, setTried] = useState(false);
+  const optionRef = useRef(null);
+  const termsRef = useRef(null);
   const [now] = useState(() => new Date());
 
   const option = options.find((o) => optionKey(o) === chosen) ?? null;
@@ -65,8 +70,15 @@ function BuyForm({ options, asksFor }) {
   const lastDay = new Date(prepaidExpiresAt(now).getTime() - 1);
   const locked = purchase.phase !== 'idle';
   const loggedIn = Boolean(user?.isLoggedIn);
+  const optionMissing = !option;
+  const termsMissing = loggedIn && !accepted;
 
   const submit = () => {
+    if (optionMissing || termsMissing) {
+      setTried(true);
+      (optionMissing ? optionRef : termsRef).current?.focus();
+      return;
+    }
     if (!loggedIn) {
       const here = routes.PACKAGE_BUY(option);
       savePendingBooking(here);
@@ -116,10 +128,13 @@ function BuyForm({ options, asksFor }) {
                       <label htmlFor={id} className={LABEL}>{t(`packages.buy.${field}`)}</label>
                       <select
                         id={id}
+                        ref={optionRef}
                         value={chosen}
+                        aria-invalid={tried && optionMissing}
+                        aria-describedby={tried && optionMissing ? `${id}-error` : undefined}
                         disabled={locked}
                         onChange={(e) => setChosen(e.target.value)}
-                        className="mt-1 h-10 w-full rounded-md border border-[var(--calico-slate-300)] bg-white px-3 text-sm"
+                        className="mt-1 h-10 w-full rounded-md border border-[var(--calico-slate-300)] bg-white px-3 text-sm aria-invalid:border-[var(--calico-danger)]"
                       >
                         <option value="">{t(`packages.buy.${field === 'course' ? 'chooseCourse' : 'chooseTutor'}`)}</option>
                         {options.map((o) => (
@@ -128,6 +143,9 @@ function BuyForm({ options, asksFor }) {
                           </option>
                         ))}
                       </select>
+                      {tried && optionMissing && (
+                        <p id={`${id}-error`} role="alert" className={FIELD_ERROR}>{t(`packages.buy.${field}Missing`)}</p>
+                      )}
                     </>
                   ) : (
                     <>
@@ -204,13 +222,27 @@ function BuyForm({ options, asksFor }) {
             </dl>
           )}
 
-          <label className="flex items-start gap-2 text-sm text-[var(--calico-slate-700)]">
-            <input type="checkbox" className="mt-1" checked={accepted} disabled={locked} onChange={(e) => setAccepted(e.target.checked)} />
-            <span>
-              {t('packages.buy.terms')}{' '}
-              <Link href={`${routes.TERMS_AND_CONDITIONS}#${routes.TERMS_PACKAGES_ANCHOR}`} target="_blank" className="underline underline-offset-2">{t('packages.buy.termsLink')}</Link>
-            </span>
-          </label>
+          <div>
+            <label className="flex items-start gap-2 text-sm text-[var(--calico-slate-700)]">
+              <input
+                ref={termsRef}
+                type="checkbox"
+                className="mt-1"
+                checked={accepted}
+                disabled={locked}
+                aria-invalid={tried && termsMissing}
+                aria-describedby={tried && termsMissing ? 'package-terms-error' : undefined}
+                onChange={(e) => setAccepted(e.target.checked)}
+              />
+              <span>
+                {t('packages.buy.terms')}{' '}
+                <Link href={`${routes.TERMS_AND_CONDITIONS}#${routes.TERMS_PACKAGES_ANCHOR}`} target="_blank" className="underline underline-offset-2">{t('packages.buy.termsLink')}</Link>
+              </span>
+            </label>
+            {tried && termsMissing && (
+              <p id="package-terms-error" role="alert" className={FIELD_ERROR}>{t('packages.buy.termsMissing')}</p>
+            )}
+          </div>
 
           {purchase.errorKey && (
             <p role="alert" className="rounded-lg bg-[var(--calico-danger-soft)] p-3 text-sm text-[var(--calico-danger)]">{t(purchase.errorKey)}</p>
@@ -241,7 +273,7 @@ function BuyForm({ options, asksFor }) {
                 variant="cta"
                 size="xl"
                 className="h-auto min-h-12 w-full whitespace-normal"
-                disabled={locked || authLoading || !option || (loggedIn && !accepted)}
+                disabled={locked || authLoading}
                 onClick={submit}
               >
                 {locked && <Loader2 className="animate-spin" aria-hidden="true" />}

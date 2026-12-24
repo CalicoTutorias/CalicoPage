@@ -6428,7 +6428,10 @@
       "seeMine": "Ver mis paquetes",
       "unavailableTitle": "Este paquete no está disponible",
       "unavailableBody": "El tutor no ofrece paquetes en este momento. Puedes elegir otro tutor o agendar una sola tutoría.",
-      "option": "{name} · {price}/h"
+      "option": "{name} · {price}/h",
+      "courseMissing": "Elige la materia para continuar.",
+      "tutorMissing": "Elige el tutor para continuar.",
+      "termsMissing": "Marca esta casilla para poder pagar."
     },
     "booking": {
       "title": "Usas tu paquete",

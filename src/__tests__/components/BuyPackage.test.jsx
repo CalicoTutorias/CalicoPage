@@ -6,6 +6,8 @@ import { PaymentService } from '@/app/services/core/PaymentService';
 import { openWompiCheckout } from '@/app/services/utils/wompiCheckout';
 
 const mockPush = jest.fn();
+const LINK = new URLSearchParams('tutorId=t1&courseId=c1');
+const mockParams = { current: LINK };
 const mockUser = { current: { isLoggedIn: true } };
 jest.mock('@/lib/i18n', () => {
   const es = jest.requireActual('@/lib/i18n/locales/es.json');
@@ -17,8 +19,7 @@ jest.mock('@/lib/i18n', () => {
   return { useI18n: () => i18n };
 });
 jest.mock('next/navigation', () => {
-  const params = new URLSearchParams('tutorId=t1&courseId=c1');
-  return { useRouter: () => ({ push: mockPush }), useSearchParams: () => params };
+  return { useRouter: () => ({ push: mockPush }), useSearchParams: () => mockParams.current };
 });
 jest.mock('@/app/context/SecureAuthContext', () => ({ useAuth: () => ({ user: mockUser.current, loading: false }) }));
 jest.mock('@/app/services/core/PackageService', () => ({ PackageService: { startPurchase: jest.fn() } }));
@@ -30,6 +31,7 @@ jest.mock('@/app/services/utils/wompiCheckout', () => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockUser.current = { isLoggedIn: true };
+  mockParams.current = LINK;
   jest.spyOn(console, 'error').mockImplementation(() => {});
   global.fetch = jest.fn(async () => ({ json: async () => ({
     tutor: { name: 'Ana', acceptsPackages: true, subjects: [{ courseId: 'c1', courseName: 'Cálculo', price: 45000 }, { courseId: 'c2', courseName: 'Física', price: 50000 }] },
@@ -44,8 +46,11 @@ async function pay(transaction) {
   fireEvent.click(await screen.findByRole('button', { name: /6 a 11 h/ }));
   expect(screen.getByTestId('package-total')).toHaveTextContent('$229500');
   const button = screen.getByRole('button', { name: 'Pagar $229500 con Wompi' });
-  expect(button).toBeDisabled(); // the terms first
+  fireEvent.click(button); // the terms first
+  expect(screen.getByRole('alert')).toHaveTextContent('Marca esta casilla');
+  expect(PackageService.startPurchase).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('checkbox'));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   fireEvent.click(button);
   await waitFor(() => expect(openWompiCheckout).toHaveBeenCalled());
   expect(PackageService.startPurchase).toHaveBeenCalledWith({ tutorId: 't1', courseId: 'c1', hours: 6 });
@@ -72,6 +77,32 @@ it.each([[null, /No se te cobró nada/], [{ id: 'w1', status: 'DECLINED' }, /rec
   await pay(transaction);
   expect(await screen.findByText(text)).toBeInTheDocument();
   expect(payButton()).toBeEnabled();
+});
+
+it('says next to each field what is missing, and goes to the first one', async () => {
+  mockParams.current = new URLSearchParams('tutorId=t1');
+  render(<BuyPackagePage />);
+  const select = await screen.findByRole('combobox', { name: 'Materia' });
+  fireEvent.click(screen.getByRole('button', { name: 'Comprar un paquete' }));
+  expect(screen.getByText('Elige la materia para continuar.')).toBeInTheDocument();
+  expect(screen.getByText('Marca esta casilla para poder pagar.')).toBeInTheDocument();
+  expect(select).toHaveFocus();
+  expect(select).toBeInvalid();
+
+  fireEvent.change(select, { target: { value: 't1:c2' } });
+  expect(screen.queryByText('Elige la materia para continuar.')).not.toBeInTheDocument();
+  fireEvent.click(payButton());
+  expect(screen.getByRole('checkbox')).toHaveFocus();
+  expect(PackageService.startPurchase).not.toHaveBeenCalled();
+});
+
+it('without a session it asks to choose first, but not for the terms', async () => {
+  mockUser.current = null;
+  mockParams.current = new URLSearchParams('tutorId=t1');
+  render(<BuyPackagePage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Iniciar sesión para comprar' }));
+  expect(screen.getAllByRole('alert')).toHaveLength(1);
+  expect(mockPush).not.toHaveBeenCalled();
 });
 
 it('stops when the server charges another price than the one on screen', async () => {
