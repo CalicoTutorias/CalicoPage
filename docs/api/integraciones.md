@@ -72,7 +72,7 @@ Correos, teléfonos, llaves de pago, nombres de estudiantes, enlaces de Meet o W
 | 400 | `INVALID_QUERY` | Corregir el parámetro indicado en `field` |
 | 401 | `KEY_REQUIRED`, `INVALID_KEY` | Revisar el encabezado; la llave puede estar anulada |
 | 403 | `SCOPE_REQUIRED` | La llave no tiene el permiso indicado en `scope` |
-| 429 | | Esperar un minuto. El límite es de 60 consultas por minuto por llave |
+| 429 | `RATE_LIMITED` | Esperar los segundos del encabezado `Retry-After`. El límite es de 60 consultas por minuto por llave |
 | 500 | `INTERNAL_ERROR` | Reintentar más tarde y avisar a Calico si continúa |
 
 Calico guarda durante 90 días qué ruta consultó cada llave, cuándo, desde qué IP y con qué resultado.
