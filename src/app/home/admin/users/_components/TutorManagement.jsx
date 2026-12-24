@@ -11,6 +11,7 @@ import AvailabilityDot from '@/app/components/AvailabilityStatus/AvailabilitySta
 import {
   isHiddenForAvailability,
   isHiddenForMissingPhoto,
+  isHiddenForOnboarding,
   isHiddenFromStudents,
 } from '@/shared/availability/listing-visibility';
 
@@ -548,6 +549,11 @@ export default function TutorManagement({ userId, onChanged = null }) {
                   {t(isHiddenForAvailability(detail.calendarAvailability)
                     ? 'admin.tutors.availability.hiddenAlsoNoPhoto'
                     : 'admin.tutors.availability.hiddenNoPhoto')}
+                </p>
+              )}
+              {isHiddenForOnboarding(detail.calendarAvailability) && (
+                <p className="text-sm font-semibold text-rose-800">
+                  {t('admin.tutors.availability.hiddenOnboarding')}
                 </p>
               )}
               {detail.availabilityReminderSentAt && (

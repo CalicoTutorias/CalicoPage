@@ -1,16 +1,18 @@
 /**
  * @jest-environment node
  *
- * GET /api/tutor/onboarding: tutors only, always the one in the JWT.
+ * GET and POST /api/tutor/onboarding: tutors only, always the one in the JWT.
  */
 
 jest.mock('@/lib/auth/guards', () => ({ requireTutor: jest.fn() }));
-jest.mock('@/lib/services/tutor-onboarding.service', () => ({ getTutorOnboarding: jest.fn() }));
+jest.mock('@/lib/services/tutor-onboarding.service', () => ({
+  checkOnboardingItem: jest.fn(), getTutorOnboarding: jest.fn(),
+}));
 
 const { NextResponse } = require('next/server');
 const { requireTutor } = require('@/lib/auth/guards');
-const { getTutorOnboarding } = require('@/lib/services/tutor-onboarding.service');
-const { GET } = require('@/app/api/tutor/onboarding/route');
+const { checkOnboardingItem, getTutorOnboarding } = require('@/lib/services/tutor-onboarding.service');
+const { GET, POST } = require('@/app/api/tutor/onboarding/route');
 
 const req = () => new Request('http://localhost/api/tutor/onboarding?tutorId=otro');
 
@@ -44,4 +46,27 @@ it('answers 404 when the user is gone and 500 without details when it fails', as
   expect(res.status).toBe(500);
   expect(JSON.stringify(await res.json())).not.toContain('secreto');
   log.mockRestore();
+});
+
+describe('POST', () => {
+  const post = (body) => POST(new Request('http://localhost/api/tutor/onboarding', { method: 'POST', body }));
+
+  it('checks off the item for the tutor in the JWT, never the one in the body', async () => {
+    const onboarding = { steps: [{ id: 'rules', done: true }] };
+    checkOnboardingItem.mockResolvedValue(onboarding);
+    const res = await post(JSON.stringify({ item: 'rules', tutorId: 'otro' }));
+    expect(await res.json()).toEqual({ success: true, onboarding });
+    expect(checkOnboardingItem).toHaveBeenCalledWith('tutor-1', 'rules');
+  });
+
+  it.each(['', '{}', 'null', '{"item":"photo"}'])('answers 400 to %p', async (body) => {
+    checkOnboardingItem.mockRejectedValue(Object.assign(new Error('x'), { code: 'INVALID_ITEM' }));
+    expect((await post(body)).status).toBe(400);
+  });
+
+  it('stops at the guard', async () => {
+    requireTutor.mockResolvedValue(NextResponse.json({ error: 'x' }, { status: 401 }));
+    expect((await post('{"item":"rules"}')).status).toBe(401);
+    expect(checkOnboardingItem).not.toHaveBeenCalled();
+  });
 });

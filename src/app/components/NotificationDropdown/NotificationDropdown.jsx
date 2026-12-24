@@ -62,6 +62,9 @@ const NO_SHOW_TYPES = new Set(['no_show_reported', 'no_show_decided']);
  */
 const COURSE_RECRUIT_TYPE = 'course_recruit_invite';
 
+/** New semester (plan F9.8). Same string as SEMESTER_RESTART_TYPE in notification.service. */
+const SEMESTER_RESTART_TYPE = 'semester_restart';
+
 /** Admins: a repaso starts soon without enough students. Same string as in notification.service. */
 const EVENT_BELOW_MINIMUM_TYPE = 'event_below_minimum';
 
@@ -182,7 +185,7 @@ export default function NotificationDropdown() {
     if (type === 'session_reassigned' || RESCHEDULE_TYPES.has(type)) {
       return <Calendar size={16} className="text-[var(--calico-info-text)]" />;
     }
-    if (NO_SHOW_TYPES.has(type) || type === EVENT_BELOW_MINIMUM_TYPE) {
+    if (NO_SHOW_TYPES.has(type) || type === EVENT_BELOW_MINIMUM_TYPE || type === SEMESTER_RESTART_TYPE) {
       return <AlertCircle size={16} className="text-[var(--calico-orange-text)]" />;
     }
     if (type === UNIVERSITY_VERIFICATION_TYPE) {
@@ -243,6 +246,7 @@ export default function NotificationDropdown() {
     if (type === 'session_reassigned') return t('notifications.common.sessionReassigned');
     if (type === UNIVERSITY_VERIFICATION_TYPE) return t('notifications.common.universityVerification');
     if (type === COURSE_RECRUIT_TYPE) return t('notifications.tutor.courseRecruit');
+    if (type === SEMESTER_RESTART_TYPE) return t('notifications.tutor.semesterRestart');
     if (isTutor) {
       switch (type) {
         case 'pending_session_request':
@@ -296,6 +300,7 @@ export default function NotificationDropdown() {
         : 'notifications.tutor.availabilityReminderBodyOther';
       return t(key, { email: notification.metadata.email });
     }
+    if (notification.type === SEMESTER_RESTART_TYPE) return t('notifications.tutor.semesterRestartBody');
     if (notification.type === COURSE_RECRUIT_TYPE && notification.metadata?.courseName) {
       const { courseName: course, courseCode: code, waiting, email } = notification.metadata;
       const count = Number(waiting) || 0;
@@ -366,6 +371,13 @@ export default function NotificationDropdown() {
     if (notification.type === EVENT_BELOW_MINIMUM_TYPE) {
       setIsOpen(false);
       if (notification.metadata?.eventId) router.push(routes.ADMIN_EVENT_DETAIL(notification.metadata.eventId));
+      return;
+    }
+
+    // New semester: the first steps, on the tutor home.
+    if (notification.type === SEMESTER_RESTART_TYPE) {
+      setIsOpen(false);
+      router.push(routes.TUTOR_FIRST_STEPS);
       return;
     }
 

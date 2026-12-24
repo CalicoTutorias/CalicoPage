@@ -213,11 +213,13 @@ For tutors already approved via direct interview: they can notify Calico and be 
 
 ### 3.2.1 First Steps
 
-Since 2026-12 (plan F9.4) the tutor home shows **"Tus primeros pasos"** until everything is done: request courses, connect Google Calendar, publish a schedule, upload a photo, write the description and add the Bre-B key. The calendar step is left out once the tutor published hours by hand (connecting it is only another way to publish them). Each step is checked off from the saved data (a rejected course request, a past one-off block or a calendar Google disconnected do not count) and the missing ones link to where they are fixed. The card can be folded into one line, remembered in that browser. When only the description is missing, the short "Escribe tu descripción" notice is shown instead. Nothing is blocked by it: what hides a tutor from students is still the photo and the free hours (§2.1).
+Since 2026-12 (plan F9.4) the tutor home shows **"Tus primeros pasos"** until everything is done: watch the two videos, read the rules, request courses, connect Google Calendar, publish a schedule, upload a photo, write the description and add the Bre-B key. The calendar step is left out once the tutor published hours by hand (connecting it is only another way to publish them). Each step is checked off from the saved data (a rejected course request, a past one-off block or a calendar Google disconnected do not count) and the missing ones link to where they are fixed. The card can be folded into one line, remembered in that browser. When only the description is missing, the short "Escribe tu descripción" notice is shown instead.
 
-The card also states a rule, with nothing to check off: every session is given with the camera on, especially review sessions. The page does not verify it.
+The **rules** step lists what every tutor must know: they set their own price, the first-session discount, the hours packages, cancellations and no-shows, and that every session is given with the camera on, especially review sessions (the page does not verify it). "Entendido" checks it off.
 
-The welcome videos (how to use the page, Calico's principles) go in `ONBOARDING_VIDEOS` (`src/shared/tutors/onboarding.js`); without a link they are not shown. The current links are provisional public videos, until the team records Calico's own.
+The **videos** (how to use the page, Calico's principles) go in `ONBOARDING_VIDEOS` (`src/shared/tutors/onboarding.js`); one without a link is not a step. Opening the link checks it off: the page does not know whether it was watched to the end.
+
+**Semester restart** (plan F9.8). Schedules change every semester, so in Personas → Tutores an admin presses "Reiniciar semestre" (typing REINICIAR to confirm). It deletes the published hours of every tutor and makes the videos and the rules count from zero, so all the tutors repeat the first steps. Until a tutor watches the videos, reads the rules and publishes a schedule, they do not show in the students' search; the red alert says what is missing. Booked sessions, courses, prices, preferences and calendar connections do not change, each active tutor gets a bell notice, and the panel shows who is missing which steps. A second restart is refused for an hour. Before the first restart the videos and the rules hide nobody. The current links are provisional public videos, until the team records Calico's own.
 
 ### 3.3 Managing Availability
 
@@ -369,7 +371,7 @@ The sections below describe each flow; where a heading still names an old route,
 
 **Active tutors** (Activos tab):
 - Search by name/email
-- Availability traffic light per tutor (free hours in the next 7 days) plus a red "No visible para estudiantes" badge on hidden tutors (under the 3-hour listing minimum, or without a photo: then also a "Sin foto" badge), and the date of the last schedule reminder sent. The tutor detail says whether the photo, the hours or both keep them hidden
+- Availability traffic light per tutor (free hours in the next 7 days) plus a red "No visible para estudiantes" badge on hidden tutors (under the 3-hour listing minimum, or without a photo: then also a "Sin foto" badge, or without this semester's videos and rules: "Le faltan los primeros pasos"), and the date of the last schedule reminder sent. The tutor detail says whether the photo, the hours or both keep them hidden
 - **Schedule reminder (bulk):** "Recordar horario a N tutores ocultos" → confirmation → sends every active tutor hidden for lack of hours an email (Brevo template 16) and an in-app notification asking them to publish availability. Tutors hidden only for the missing photo are not counted nor sent the reminder (it is about the schedule); tutors reminded in the last 3 days are skipped; the result shows sent / skipped / failed
 - View tutor detail: profile, per-subject status, rating, session count
 - **Schedule reminder (single):** on a hidden tutor's detail page, "Enviar recordatorio por correo" sends the same email + notification to that tutor, with no cooldown

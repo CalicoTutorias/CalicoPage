@@ -4,29 +4,31 @@
  * The calendar step is left out when the tutor already published their hours by
  * hand: connecting it is only another way to publish them.
  *
+ * The videos and the rules are checked off by the tutor, and count again from
+ * zero after a semester restart (semester-restart.service).
+ *
  * It only reads our own tables: the calendar counts as connected when there is
  * a credential Google has not rejected, without calling Google on every visit
  * to the tutor home.
  */
 
 import * as repo from '../repositories/tutor-onboarding.repository';
+import { findLastRestartAt, saveCheck } from '../repositories/semester-restart.repository';
+import { evaluateTutorAvailabilityNotifications } from './course-notify.service';
 import { AVAILABILITY_SOURCE_CALENDAR_SYNC, selectBookableBlocks } from '@/shared/availability/bookable-blocks';
 import { hasProfilePhoto } from '@/shared/availability/listing-visibility';
-import { ONBOARDING_STEP, ONBOARDING_STEPS } from '@/shared/tutors/onboarding';
+import {
+  ONBOARDING_STEP, ONBOARDING_STEPS, checksDoneSince, isOnboardingCheck,
+} from '@/shared/tutors/onboarding';
 
 const hasText = (value) => typeof value === 'string' && value.trim() !== '';
 
 /**
- * @param {string} tutorId
- * @returns {Promise<{
- *   steps: Array<{ id: string, done: boolean }>,
- *   calendarNeedsReconnect: boolean,
- * }|null>} null when the user does not exist
+ * The first steps out of a tutor's facts. Pure.
+ * @param {object} facts from the repository
+ * @param {Date|null} restartedAt last semester restart: older checks do not count
  */
-export async function getTutorOnboarding(tutorId) {
-  const facts = await repo.findOnboardingFacts(tutorId);
-  if (!facts) return null;
-
+function buildOnboarding(facts, restartedAt) {
   const credential = facts.googleCalendarCredential;
   const connected = Boolean(credential) && !credential.revokedAt;
   const published = selectBookableBlocks(facts.availabilities, facts.schedule);
@@ -34,6 +36,7 @@ export async function getTutorOnboarding(tutorId) {
   const calendarNeeded = connected || !publishedByHand;
 
   const done = {
+    ...checksDoneSince(facts.onboardingChecks, restartedAt),
     [ONBOARDING_STEP.COURSES]: (facts.tutorProfile?.tutorCourses?.length ?? 0) > 0,
     [ONBOARDING_STEP.CALENDAR]: connected,
     [ONBOARDING_STEP.AVAILABILITY]: published.length > 0,
@@ -44,8 +47,57 @@ export async function getTutorOnboarding(tutorId) {
 
   return {
     steps: ONBOARDING_STEPS
-      .filter((id) => id !== ONBOARDING_STEP.CALENDAR || calendarNeeded)
+      // A video without a link is not a step.
+      .filter((id) => id in done && (id !== ONBOARDING_STEP.CALENDAR || calendarNeeded))
       .map((id) => ({ id, done: done[id] })),
     calendarNeedsReconnect: calendarNeeded && Boolean(credential?.revokedAt),
+    restartedAt,
   };
+}
+
+/**
+ * @param {string} tutorId
+ * @returns {Promise<{
+ *   steps: Array<{ id: string, done: boolean }>,
+ *   calendarNeedsReconnect: boolean,
+ *   restartedAt: Date|null,
+ * }|null>} null when the user does not exist
+ */
+export async function getTutorOnboarding(tutorId) {
+  const [facts, restartedAt] = await Promise.all([repo.findOnboardingFacts(tutorId), findLastRestartAt()]);
+  return facts ? buildOnboarding(facts, restartedAt) : null;
+}
+
+/**
+ * Every active tutor with the ids of the steps they are missing, for the admin.
+ * @returns {Promise<Array<{ id: string, name: string, email: string, missing: string[] }>>}
+ */
+export async function listOnboardingProgress() {
+  const [tutors, restartedAt] = await Promise.all([repo.findActiveTutorsFacts(), findLastRestartAt()]);
+  return tutors.map(({ id, name, email, ...facts }) => ({
+    id,
+    name,
+    email,
+    missing: buildOnboarding(facts, restartedAt).steps.filter((step) => !step.done).map((step) => step.id),
+  }));
+}
+
+/**
+ * The tutor opened a video or read the rules. It may be the last thing that kept
+ * them out of the search, so students waiting for their courses are told.
+ * @throws INVALID_ITEM when it is not a step checked off by hand
+ */
+export async function checkOnboardingItem(tutorId, item) {
+  if (!isOnboardingCheck(item)) {
+    const err = new Error('Unknown onboarding item');
+    err.code = 'INVALID_ITEM';
+    throw err;
+  }
+  await saveCheck(tutorId, item);
+  try {
+    await evaluateTutorAvailabilityNotifications(tutorId);
+  } catch (err) {
+    console.error('[tutor-onboarding] Notify Me evaluation failed:', err.message);
+  }
+  return getTutorOnboarding(tutorId);
 }

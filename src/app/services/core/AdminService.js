@@ -62,6 +62,20 @@ class AdminServiceClass {
     return { ok, status, ...(data || {}) };
   }
 
+  /** Personas → Tutores (plan F9.8): last semester restart and who is still missing steps. */
+  async getSemesterStatus() {
+    const { ok, status, data } = await authFetch(`${BASE}/tutors/semester-restart`);
+    return { ok, status, ...(data || {}) };
+  }
+
+  /** Deletes every tutor's published hours and restarts their first steps. */
+  async restartSemester() {
+    const { ok, status, data } = await authFetch(`${BASE}/tutors/semester-restart`, {
+      method: 'POST', body: JSON.stringify({ confirm: true }),
+    });
+    return { ok, status, ...(data || {}) };
+  }
+
   async listPendingCourseRequests() {
     const { ok, status, data } = await authFetch(`${BASE}/tutor-courses`);
     return { ok, status, ...(data || {}) };

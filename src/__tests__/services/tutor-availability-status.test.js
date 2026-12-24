@@ -18,6 +18,9 @@ jest.mock('@/lib/prisma', () => ({
     user: { findMany: jest.fn() },
   },
 }));
+jest.mock('@/lib/repositories/semester-restart.repository', () => ({
+  findTutorsWithPendingChecks: jest.fn(async () => new Set()),
+}));
 
 const prisma = require('@/lib/prisma').default;
 const {

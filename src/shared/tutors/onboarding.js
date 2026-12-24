@@ -1,13 +1,19 @@
 /**
- * First steps of an approved tutor (plan F9.4): what they still have to set up
- * so students can find them, book them and Calico can pay them. The server
- * decides which ones are done (tutor-onboarding.service); the tutor home shows
- * them in this order.
+ * First steps of an approved tutor (plan F9.4): the videos and the rules of
+ * Calico, and what they still have to set up so students can find them, book
+ * them and Calico can pay them. The server decides which ones are done
+ * (tutor-onboarding.service); the tutor home shows them in this order.
+ *
+ * Every semester an admin restarts them for all the tutors (plan F9.8): their
+ * published hours are deleted and the checks below count again from zero.
  *
  * Pure module: no Prisma, no React.
  */
 
 export const ONBOARDING_STEP = Object.freeze({
+  HOW_TO_USE: 'howToUse',
+  PRINCIPLES: 'principles',
+  RULES: 'rules',
   COURSES: 'courses',
   CALENDAR: 'calendar',
   AVAILABILITY: 'availability',
@@ -19,12 +25,36 @@ export const ONBOARDING_STEP = Object.freeze({
 export const ONBOARDING_STEPS = Object.freeze(Object.values(ONBOARDING_STEP));
 
 /**
- * Welcome videos for new tutors: how to use the page and Calico's principles.
+ * WHERE THE VIDEOS GO: one YouTube link per video, here and nowhere else.
+ *   - howToUse:   how to use the page: connect the calendar or write the
+ *                 schedule, set up the profile, accept a session, get paid.
+ *   - principles: Calico's principles: how a session is given.
  * PROVISIONAL: the team has not recorded theirs yet, so these are public videos
  * by others (a Google Meet tutorial and advice for tutors). Replace each link
- * with Calico's own; a null one is not shown.
+ * with Calico's own; a null one is not shown and is not a step.
  */
 export const ONBOARDING_VIDEOS = Object.freeze({
   howToUse: 'https://www.youtube.com/watch?v=IjcZnouXvNE',
   principles: 'https://www.youtube.com/watch?v=_vE4c28qioE',
 });
+
+/**
+ * Steps the tutor checks off by hand (opening the video, "Entendido"). The rest
+ * come from their data. After a restart nobody shows in the students' search
+ * without all of these.
+ */
+export const ONBOARDING_CHECKS = Object.freeze([
+  ...Object.keys(ONBOARDING_VIDEOS).filter((id) => ONBOARDING_VIDEOS[id]),
+  ONBOARDING_STEP.RULES,
+]);
+
+export const isOnboardingCheck = (item) => ONBOARDING_CHECKS.includes(item);
+
+/** Whether each check was done since the last restart (`restartedAt` null = never restarted). */
+export function checksDoneSince(checks, restartedAt) {
+  const since = restartedAt ? new Date(restartedAt).getTime() : 0;
+  const done = new Set(
+    (checks ?? []).filter((c) => new Date(c.doneAt).getTime() >= since).map((c) => c.item),
+  );
+  return Object.fromEntries(ONBOARDING_CHECKS.map((item) => [item, done.has(item)]));
+}

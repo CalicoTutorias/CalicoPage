@@ -179,3 +179,20 @@ describe('isHiddenForMissingPhoto / isHiddenForAvailability', () => {
     expect(isHiddenForMissingPhoto({ isListed: false })).toBe(false);
   });
 });
+
+describe('primeros pasos del semestre (F9.8)', () => {
+  const { isHiddenForOnboarding, listingHiddenReasons } = require('@/shared/availability/listing-visibility');
+  const ready = { hasBookableBlocks: true, minutes: 600, minListingMinutes: 180, hasPhoto: true };
+
+  it('sin terminarlos no aparece; sin el dato no cambia nada', () => {
+    expect(listingHiddenReasons({ ...ready, onboardingPending: true })).toEqual(['onboarding']);
+    expect(listingHiddenReasons(ready)).toEqual([]);
+  });
+
+  it('se distingue de los otros motivos', () => {
+    expect(isHiddenForOnboarding({ isListed: false, hiddenReasons: ['onboarding'] })).toBe(true);
+    expect(isHiddenForOnboarding({ isListed: false, hiddenReasons: ['photo'] })).toBe(false);
+    expect(isHiddenForOnboarding({ isListed: false })).toBe(false);
+    expect(isHiddenForOnboarding(null)).toBe(false);
+  });
+});

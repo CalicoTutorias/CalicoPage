@@ -40,7 +40,10 @@ jest.mock('@/app/home/admin/users/_components/TutorFollowUpPanel', () => mockStu
 jest.mock('@/app/home/admin/users/_components/TutorManagement', () => mockStub('tutor-management'));
 jest.mock('@/app/home/admin/_components/UserActivityChart', () => mockStub('activity-chart'));
 jest.mock('@/app/services/core/AdminService', () => {
-  const AdminService = { getUserProfile: jest.fn() };
+  const AdminService = {
+    getUserProfile: jest.fn(),
+    getSemesterStatus: jest.fn(async () => ({ success: true, last: null, hours: { tutors: 0, blocks: 0 }, total: 0, pending: [] })),
+  };
   return { __esModule: true, AdminService, default: AdminService };
 });
 

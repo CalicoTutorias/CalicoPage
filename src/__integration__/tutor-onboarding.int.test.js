@@ -4,7 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import prisma from '@/lib/prisma';
-import { getTutorOnboarding } from '@/lib/services/tutor-onboarding.service';
+import { checkOnboardingItem, getTutorOnboarding } from '@/lib/services/tutor-onboarding.service';
 import { createCourse, createUser, offerCourse } from './helpers/factory';
 
 const missing = async (id) => (await getTutorOnboarding(id)).steps.filter((s) => !s.done).map((s) => s.id);
@@ -20,6 +20,10 @@ afterAll(async () => {
 it('each step is checked off when its data is saved', async () => {
   const tutor = await createUser({ isTutorApproved: true, profilePictureUrl: null });
   await prisma.tutorProfile.updateMany({ where: { userId: tutor.id }, data: { bio: null, llave: null } });
+  expect(await missing(tutor.id)).toEqual([
+    'howToUse', 'principles', 'rules', 'courses', 'calendar', 'availability', 'photo', 'bio', 'payoutKey',
+  ]);
+  for (const item of ['howToUse', 'principles', 'rules']) await checkOnboardingItem(tutor.id, item);
   expect(await missing(tutor.id)).toEqual(['courses', 'calendar', 'availability', 'photo', 'bio', 'payoutKey']);
 
   const [rejected, requested] = await Promise.all([createCourse(), createCourse()]);

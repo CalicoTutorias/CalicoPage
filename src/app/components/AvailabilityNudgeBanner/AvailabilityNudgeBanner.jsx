@@ -9,8 +9,8 @@
  *
  * Tres tonos, de más a menos grave:
  *   - OCULTO (`isListed === false`) → tarjeta grande roja: el tutor NO aparece
- *     en las búsquedas de los estudiantes hasta que publique horario y/o suba
- *     su foto de perfil (`hiddenReasons`). Es el aviso que no puede pasar
+ *     en las búsquedas de los estudiantes hasta que publique horario, suba su
+ *     foto de perfil y/o termine los primeros pasos (`hiddenReasons`). Es el aviso que no puede pasar
  *     desapercibido.
  *   - rojo (0 h esta semana, pero sí listado) → franja fina
  *   - ámbar (tiene horas, pero por debajo del mínimo) → franja fina
@@ -32,6 +32,7 @@ import { formatHours } from '../AvailabilityStatus/AvailabilityStatus';
 import {
   isHiddenForAvailability,
   isHiddenForMissingPhoto,
+  isHiddenForOnboarding,
   isHiddenFromStudents,
 } from '@/shared/availability/listing-visibility';
 
@@ -47,6 +48,7 @@ export function HiddenProfileAlert({ availability, className = '' }) {
 
   const missingPhoto = isHiddenForMissingPhoto(availability);
   const missingHours = isHiddenForAvailability(availability);
+  const missingSteps = isHiddenForOnboarding(availability);
 
   // Motivos de horario: no ha publicado nada, o publicó pero le quedan menos
   // horas libres que el mínimo para aparecer.
@@ -75,6 +77,11 @@ export function HiddenProfileAlert({ availability, className = '' }) {
             <p className="text-base sm:text-lg font-bold text-rose-900 leading-snug">
               {t('availability.nudge.hiddenTitle')}
             </p>
+            {missingSteps && (
+              <p className="text-sm text-rose-800 mt-1 leading-relaxed">
+                {t('availability.nudge.hiddenBodyOnboarding')}
+              </p>
+            )}
             {missingPhoto && (
               <p className="text-sm text-rose-800 mt-1 leading-relaxed">
                 {t('availability.nudge.hiddenBodyNoPhoto')}
@@ -93,6 +100,15 @@ export function HiddenProfileAlert({ availability, className = '' }) {
           </div>
         </div>
         <div className="flex flex-col gap-2 flex-shrink-0">
+          {missingSteps && (
+            <Link
+              href={routes.TUTOR_FIRST_STEPS}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-2.5 transition"
+            >
+              {t('availability.nudge.hiddenOnboardingCta')}
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          )}
           {missingPhoto && (
             <Link
               href={`${routes.PROFILE}#${PROFILE_PHOTO_ANCHOR}`}

@@ -6,6 +6,7 @@ import { useI18n } from '@/lib/i18n';
 import AdminTabs, { AdminTabsFallback, useAdminTab } from '../_components/AdminTabs';
 import UsersDirectory from './_components/UsersDirectory';
 import TutorsList from './_components/TutorsList';
+import SemesterRestartPanel from './_components/SemesterRestartPanel';
 import CourseRequestsPanel from './_components/CourseRequestsPanel';
 import RecruitmentPanel from './_components/RecruitmentPanel';
 import TutorFollowUpPanel from './_components/TutorFollowUpPanel';
@@ -18,7 +19,8 @@ const TUTOR_STATUSES = ['active', 'suspended'];
  * /home/admin/users — Personas (antes Usuarios y Tutores), en cinco
  * sub-pestañas:
  *   - directory:   todas las cuentas; cada una abre su ficha
- *   - tutors:      tutores activos o suspendidos, con su disponibilidad
+ *   - tutors:      tutores activos o suspendidos, con su disponibilidad, y el
+ *                  reinicio de semestre (plan F9.8)
  *   - requests:    lo que espera decisión: postulaciones de tutor y materias
  *                  que un tutor ya aprobado pide dictar
  *   - recruitment: materias con estudiantes esperando tutor («Avísame»)
@@ -30,6 +32,7 @@ function AdminPeopleView() {
   const { t } = useI18n();
   const [tab, setTab] = useAdminTab(PEOPLE_TABS, 'directory');
   const [tutorStatus, setTutorStatus] = useState('active');
+  const [restarts, setRestarts] = useState(0);
 
   return (
     <div className="flex flex-col gap-4">
@@ -54,6 +57,7 @@ function AdminPeopleView() {
 
       {tab === 'tutors' && (
         <div className="flex flex-col gap-3">
+          <SemesterRestartPanel onRestarted={() => setRestarts((n) => n + 1)} />
           <AdminTabs
             mode="filter"
             size="sm"
@@ -62,8 +66,9 @@ function AdminPeopleView() {
             onChange={setTutorStatus}
             items={TUTOR_STATUSES.map((key) => ({ key, label: t(`admin.tutors.tabs.${key}`) }))}
           />
-          {/* key: each status is its own list, with its own search and page. */}
-          <TutorsList key={tutorStatus} mode={tutorStatus} />
+          {/* key: each status is its own list, with its own search and page; a
+              semester restart reloads it. */}
+          <TutorsList key={`${tutorStatus}-${restarts}`} mode={tutorStatus} />
         </div>
       )}
 

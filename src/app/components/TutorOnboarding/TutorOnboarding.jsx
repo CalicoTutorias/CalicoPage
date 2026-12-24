@@ -1,21 +1,28 @@
 'use client';
 
 /**
- * First steps of a tutor, on the tutor home (plan F9.4): courses, calendar,
- * schedule, photo, description and payout key, each one checked off as it is
- * done, and the camera rule. It goes away once everything is done; until then it can be folded into
- * one line, and this browser remembers it.
+ * First steps of a tutor, on the tutor home (plan F9.4): the videos, the rules
+ * of Calico, courses, calendar, schedule, photo, description and payout key.
+ * Opening a video or pressing "Entendido" checks it off; the rest are checked
+ * off as they are done. It goes away once everything is done, and comes back
+ * when an admin restarts the semester (plan F9.8). Until then it can be folded
+ * into one line, and this browser remembers it until the next restart.
  *
  * When only the description is missing, the short notice of plan F8.4 is shown
  * instead of the whole list. Renders nothing while loading or if it fails.
  */
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, ChevronDown, ListChecks, PlayCircle, Video } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ListChecks, PlayCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
+import { CALICO_COMMISSION_PCT, TUTOR_SHARE_PCT } from '@/shared/payments/fees';
+import { PACKAGE_TIER_RANGES, discountSplit } from '@/shared/payments/package-math';
+import { TUTOR_PRICE_ABOVE_PERCENT, TUTOR_PRICE_BELOW_PERCENT } from '@/shared/payments/tutor-price';
+import { TUTOR_CANCEL_NOTICE_HOURS } from '@/shared/sessions/cancellation';
+import { NO_SHOW_COMMISSION_PCT } from '@/shared/sessions/no-show';
 import { ONBOARDING_STEP, ONBOARDING_VIDEOS } from '@/shared/tutors/onboarding';
 import { TutorOnboardingService } from '../../services/core/TutorOnboardingService';
 import { PROFILE_PHOTO_ANCHOR } from '../AvailabilityNudgeBanner/AvailabilityNudgeBanner';
@@ -35,25 +42,78 @@ const STEP_HREF = {
   [ONBOARDING_STEP.PAYOUT_KEY]: EDIT_PROFILE,
 };
 
+const [TIER_1, TIER_2, TIER_3] = PACKAGE_TIER_RANGES;
+
+/** What is new or easy to miss, with the figures the server charges with. */
+const RULE_KEY = 'tutorHome.onboarding.steps.rules.items';
+const RULES = [
+  [`${RULE_KEY}.price`, { below: TUTOR_PRICE_BELOW_PERCENT, above: TUTOR_PRICE_ABOVE_PERCENT, share: TUTOR_SHARE_PCT }],
+  [`${RULE_KEY}.firstSession`],
+  [`${RULE_KEY}.packages`, {
+    d1: TIER_1.discountPercent, h1: TIER_1.minHours,
+    d2: TIER_2.discountPercent, h2: TIER_2.minHours,
+    d3: TIER_3.discountPercent, h3: TIER_3.minHours,
+    calico: discountSplit(TIER_3).calicoPercent,
+  }],
+  [`${RULE_KEY}.cancel`, { hours: TUTOR_CANCEL_NOTICE_HOURS, noShow: NO_SHOW_COMMISSION_PCT, normal: CALICO_COMMISSION_PCT }],
+  // Also on the screen before applying (/home/apply-tutor).
+  ['tutorHome.onboarding.camera.body'],
+];
+
+// Folded until the next restart: the value is the restart it was folded in.
+const foldedValue = (restartedAt) => (restartedAt ? String(restartedAt) : '1');
+
 // localStorage throws in some private windows; the card must not break there.
-function readFolded() {
+function readFolded(restartedAt) {
   try {
-    return window.localStorage.getItem(FOLDED_KEY) === '1';
+    return window.localStorage.getItem(FOLDED_KEY) === foldedValue(restartedAt);
   } catch {
     return false;
   }
 }
 
-function saveFolded(folded) {
+function saveFolded(folded, restartedAt) {
   try {
-    if (folded) window.localStorage.setItem(FOLDED_KEY, '1');
+    if (folded) window.localStorage.setItem(FOLDED_KEY, foldedValue(restartedAt));
     else window.localStorage.removeItem(FOLDED_KEY);
   } catch {
     // Not remembered: it opens again on the next visit.
   }
 }
 
-function Step({ number, step, textKey }) {
+function StepAction({ step, textKey, videoUrl, busy, onCheck }) {
+  const { t } = useI18n();
+  const className = 'self-start ml-10 sm:ml-0 sm:self-center shrink-0';
+
+  if (videoUrl) {
+    return (
+      <Button asChild variant="tutor" size="sm" className={className}>
+        <a href={videoUrl} target="_blank" rel="noopener noreferrer" onClick={() => onCheck(step.id)}>
+          <PlayCircle className="w-4 h-4" aria-hidden="true" />
+          {t(`${textKey}.cta`)}
+        </a>
+      </Button>
+    );
+  }
+  if (step.id === ONBOARDING_STEP.RULES) {
+    return (
+      <Button type="button" variant="tutor" size="sm" className={`${className} sm:self-start`} disabled={busy} onClick={() => onCheck(step.id)}>
+        <Check className="w-4 h-4" aria-hidden="true" />
+        {t(`${textKey}.cta`)}
+      </Button>
+    );
+  }
+  return (
+    <Button asChild variant="tutor" size="sm" className={className}>
+      <Link href={STEP_HREF[step.id]}>
+        {t(`${textKey}.cta`)}
+        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+      </Link>
+    </Button>
+  );
+}
+
+function Step({ number, step, textKey, videoUrl, busy, onCheck }) {
   const { t } = useI18n();
 
   if (step.done) {
@@ -64,6 +124,11 @@ function Step({ number, step, textKey }) {
         </span>
         <span className="text-sm text-[var(--calico-slate-500)]">{t(`${textKey}.title`)}</span>
         <span className="sr-only">{t('tutorHome.onboarding.done')}</span>
+        {videoUrl && (
+          <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="ml-auto text-sm font-medium text-[var(--calico-blue-tutor)] hover:underline">
+            {t('tutorHome.onboarding.watchAgain')}
+          </a>
+        )}
       </li>
     );
   }
@@ -80,14 +145,14 @@ function Step({ number, step, textKey }) {
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--calico-slate-900)] leading-7">{t(`${textKey}.title`)}</p>
           <p className="text-sm text-[var(--calico-slate-500)] leading-relaxed">{t(`${textKey}.body`)}</p>
+          {step.id === ONBOARDING_STEP.RULES && (
+            <ul className="mt-2 list-disc pl-5 flex flex-col gap-1.5 text-sm text-[var(--calico-slate-700)] leading-relaxed">
+              {RULES.map(([key, vars]) => <li key={key}>{t(key, vars)}</li>)}
+            </ul>
+          )}
         </div>
       </div>
-      <Button asChild variant="tutor" size="sm" className="self-start ml-10 sm:ml-0 sm:self-center shrink-0">
-        <Link href={STEP_HREF[step.id]}>
-          {t(`${textKey}.cta`)}
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </Link>
-      </Button>
+      <StepAction step={step} textKey={textKey} videoUrl={videoUrl} busy={busy} onCheck={onCheck} />
     </li>
   );
 }
@@ -97,13 +162,38 @@ export default function TutorOnboarding({ className = '', videos = ONBOARDING_VI
   const id = useId();
   const [onboarding, setOnboarding] = useState(null);
   const [folded, setFolded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const cardRef = useRef(null);
+  const loaded = onboarding !== null;
+
+  // The card arrives after the page: a link to it has to scroll by itself.
+  useEffect(() => {
+    if (loaded && window.location.hash === `#${routes.TUTOR_FIRST_STEPS_ANCHOR}`) {
+      cardRef.current?.scrollIntoView?.({ block: 'start' });
+    }
+  }, [loaded]);
+
+  const check = async (item) => {
+    setBusy(true);
+    setFailed(false);
+    const result = await TutorOnboardingService.check(item).catch(() => null);
+    setBusy(false);
+    if (!result) {
+      setFailed(true);
+      return;
+    }
+    setOnboarding(result);
+    // It may have been the last thing hiding them: refreshes the red notice.
+    window.dispatchEvent(new Event('availability-updated'));
+  };
 
   useEffect(() => {
     let cancelled = false;
     TutorOnboardingService.getMine()
       .then((result) => {
         if (cancelled || !result) return;
-        setFolded(readFolded());
+        setFolded(readFolded(result.restartedAt));
         setOnboarding(result);
       })
       .catch((err) => console.error('Error loading the first steps:', err));
@@ -122,17 +212,18 @@ export default function TutorOnboarding({ className = '', videos = ONBOARDING_VI
   }
 
   const doneCount = steps.length - missing.length;
-  const videoLinks = Object.entries(videos).filter(([, url]) => Boolean(url));
 
   const toggle = () => {
-    saveFolded(!folded);
+    saveFolded(!folded, onboarding.restartedAt);
     setFolded(!folded);
   };
 
   return (
     <section
+      ref={cardRef}
+      id={routes.TUTOR_FIRST_STEPS_ANCHOR}
       aria-labelledby={`${id}-title`}
-      className={`rounded-2xl border border-[var(--calico-blue-tutor-soft)] bg-white/95 shadow-sm px-4 py-4 sm:px-6 sm:py-5 ${className}`}
+      className={`scroll-mt-24 rounded-2xl border border-[var(--calico-blue-tutor-soft)] bg-white/95 shadow-sm px-4 py-4 sm:px-6 sm:py-5 ${className}`}
     >
       <div className="flex items-start gap-3">
         <span className="flex-shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-full bg-[var(--calico-blue-tutor-soft)] text-[var(--calico-blue-tutor)]">
@@ -168,6 +259,9 @@ export default function TutorOnboarding({ className = '', videos = ONBOARDING_VI
               key={step.id}
               number={index + 1}
               step={step}
+              videoUrl={videos[step.id]}
+              busy={busy}
+              onCheck={check}
               textKey={
                 step.id === ONBOARDING_STEP.CALENDAR && calendarNeedsReconnect
                   ? 'tutorHome.onboarding.reconnect'
@@ -176,30 +270,7 @@ export default function TutorOnboarding({ className = '', videos = ONBOARDING_VI
             />
           ))}
         </ol>
-
-        <div className="mt-3 flex items-start gap-3 rounded-xl bg-[var(--calico-blue-tutor-soft)] px-4 py-3">
-          <Video className="w-5 h-5 mt-0.5 flex-shrink-0 text-[var(--calico-blue-tutor)]" aria-hidden="true" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-[var(--calico-slate-900)]">{t('tutorHome.onboarding.camera.title')}</p>
-            <p className="text-sm text-[var(--calico-slate-500)] leading-relaxed">{t('tutorHome.onboarding.camera.body')}</p>
-          </div>
-        </div>
-
-        {videoLinks.length > 0 && (
-          <div className="mt-3 pt-4 border-t border-[var(--calico-slate-100)]">
-            <p className="text-sm font-semibold text-[var(--calico-slate-900)]">{t('tutorHome.onboarding.videos.title')}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {videoLinks.map(([key, url]) => (
-                <Button key={key} asChild variant="outline" size="sm">
-                  <a href={url} target="_blank" rel="noopener noreferrer">
-                    <PlayCircle className="w-4 h-4" aria-hidden="true" />
-                    {t(`tutorHome.onboarding.videos.${key}`)}
-                  </a>
-                </Button>
-              ))}
-            </div>
-          </div>
-        )}
+        {failed && <p role="alert" className="mt-2 text-sm text-[var(--calico-danger-strong)]">{t('tutorHome.onboarding.checkError')}</p>}
       </div>
     </section>
   );

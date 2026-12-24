@@ -83,6 +83,9 @@ const routes = {
     
     // Rutas específicas para tutores
     TUTOR_INICIO: '/tutor/inicio',
+    // "Tus primeros pasos" (TutorOnboarding), en el inicio del tutor.
+    TUTOR_FIRST_STEPS_ANCHOR: 'primeros-pasos',
+    TUTOR_FIRST_STEPS: '/tutor/inicio#primeros-pasos',
     TUTOR_MIS_TUTORIAS: '/tutor/mis-tutorias',
     // Page lives at app/tutor/materias → URL /tutor/materias
     TUTOR_MATERIAS: '/tutor/materias',

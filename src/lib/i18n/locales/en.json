@@ -381,7 +381,9 @@
       "hiddenHint": "It takes less than two minutes: mark your weekly blocks or sync your Google Calendar.",
       "hiddenCta": "Publish my schedule",
       "hiddenBodyNoPhoto": "Your profile photo is missing. Students only see tutors with a photo: upload one and you will show up in searches again.",
-      "hiddenPhotoCta": "Upload my photo"
+      "hiddenPhotoCta": "Upload my photo",
+      "hiddenBodyOnboarding": "You still have to finish this semester's first steps: watch the videos and read how Calico works.",
+      "hiddenOnboardingCta": "See the steps"
     },
     "calendar": {
       "header": {
@@ -1250,7 +1252,9 @@
       "courseRecruit": "Request a course",
       "courseRecruitBody_one": "1 student is waiting for a tutor for {course} ({code}). If you can teach it, request it in Courses.",
       "courseRecruitBody_other": "{count} students are waiting for a tutor for {course} ({code}). If you can teach it, request it in Courses.",
-      "courseRecruitEmail": "We sent the details to {email}."
+      "courseRecruitEmail": "We sent the details to {email}.",
+      "semesterRestart": "The semester starts",
+      "semesterRestartBody": "A new semester started and your previous schedule was deleted. Watch the videos, read the rules and publish your schedule to show up in searches again."
     },
     "student": {
       "sessionAccepted": "Session Accepted",
@@ -1637,12 +1641,33 @@
     },
     "onboarding": {
       "title": "Your first steps",
-      "subtitle": "With these, students can find you and book you, and Calico can pay you.",
+      "subtitle": "This is how students find you and book you, and how Calico can pay you. You repeat it at the start of each semester.",
       "progress": "{done} of {total} done",
       "done": "Done",
       "show": "Show the steps",
       "hide": "Hide the steps",
       "steps": {
+        "howToUse": {
+          "title": "Watch how to use the site",
+          "body": "A short video about your schedule, your profile, sessions and payments.",
+          "cta": "Watch video"
+        },
+        "principles": {
+          "title": "Learn Calico's principles",
+          "body": "A short video about how we give sessions.",
+          "cta": "Watch video"
+        },
+        "rules": {
+          "title": "Read how Calico works this semester",
+          "body": "Five things every tutor needs to know.",
+          "cta": "Got it",
+          "items": {
+            "price": "You set your price. In Courses you can charge from {below}% below to {above}% above the recommended price. You receive {share} of what you charge.",
+            "firstSession": "Each student's first session has a 10% discount. You cover half and Calico covers the other half.",
+            "packages": "If a student takes several hours with you, they pay less per hour: {d1}% from {h1} hours, {d2}% from {h2} and {d3}% from {h3}. You cover the discount; from {h3} hours, Calico covers {calico} of those {d3} points. If you don't agree, turn it off in Availability.",
+            "cancel": "You can cancel a session up to {hours} hours before. If you don't show up, Calico keeps {noShow} of your next session instead of {normal}."
+          }
+        },
         "courses": {
           "title": "Request your courses",
           "body": "Choose the ones you want to teach. The Calico team reviews them.",
@@ -1654,8 +1679,8 @@
           "cta": "Connect"
         },
         "availability": {
-          "title": "Publish your schedule",
-          "body": "Students can only book the hours you publish.",
+          "title": "Publish this semester's schedule",
+          "body": "Students can only book the hours you publish. If you use Google Calendar, update it there before you sync.",
           "cta": "Go to Availability"
         },
         "photo": {
@@ -1679,11 +1704,8 @@
         "body": "Google closed the connection to your calendar. Connect it again so your schedule keeps being worked out from it.",
         "cta": "Reconnect"
       },
-      "videos": {
-        "title": "Videos to get started",
-        "howToUse": "How to use the page",
-        "principles": "Calico's principles"
-      },
+      "watchAgain": "Watch again",
+      "checkError": "We couldn't save this step. Try again.",
       "camera": {
         "title": "Rule: camera on",
         "body": "Give all your sessions with your camera on, from start to finish. It is mandatory, especially in review sessions."
@@ -2597,7 +2619,8 @@
         "sessions_other": "{count} sessions",
         "hidden": "Not visible to students",
         "noPhoto": "No photo",
-        "reminded": "Reminder sent {date}"
+        "reminded": "Reminder sent {date}",
+        "onboarding": "First steps pending"
       },
       "status": {
         "pending": "Pending",
@@ -2623,7 +2646,8 @@
         "remindedAt": "Last reminder: {date}",
         "reminderModalTitle": "Send schedule reminder",
         "reminderModalBody": "An email will be sent to {email}, plus an in-app notification, explaining that their profile is hidden from students until they publish a schedule.",
-        "reminderModalConfirm": "Send reminder"
+        "reminderModalConfirm": "Send reminder",
+        "hiddenOnboarding": "This tutor does NOT show to students: they still have to watch the videos or read this semester's rules."
       },
       "reminder": {
         "button_one": "Remind {count} hidden tutor",
@@ -2743,6 +2767,36 @@
           "session": "session on {date}",
           "reason": "Reason: {reason}",
           "noReason": "No reason recorded"
+        }
+      },
+      "semester": {
+        "title": "Start of semester",
+        "hint": "Deletes every tutor's schedule and asks them to repeat the first steps: watch the videos, read the rules and publish the new schedule.",
+        "last": "Last restart: {date}, by {name}.",
+        "never": "There has been no restart yet.",
+        "button": "Restart semester",
+        "progress": "{done} of {total} tutors have everything ready",
+        "done": "Done: {blocks} schedule blocks were deleted and {tutors} tutors start over.",
+        "confirmTitle": "Restart the semester for every tutor?",
+        "confirmDeletes": "All published schedules will be deleted: {blocks} blocks from {tutors} tutors. This can't be undone from the site.",
+        "confirmHidden": "No tutor will show up in searches until they watch the videos, read the rules and publish their schedule.",
+        "confirmKeeps": "Booked sessions, courses, prices and payments do not change.",
+        "word": "RESTART",
+        "typeWord": "Type {word} to confirm.",
+        "confirm": "Delete schedules and restart",
+        "loadError": "We couldn't load the start of semester. Reload the page.",
+        "error": "We couldn't restart the semester. Nothing was deleted.",
+        "tooSoon": "There was already a restart less than an hour ago.",
+        "steps": {
+          "howToUse": "Video: the site",
+          "principles": "Video: principles",
+          "rules": "Rules",
+          "courses": "Courses",
+          "calendar": "Google Calendar",
+          "availability": "Schedule",
+          "photo": "Photo",
+          "bio": "Description",
+          "payoutKey": "Bre-B key"
         }
       }
     },
@@ -3559,7 +3613,8 @@
         "TUTOR_COURSE_RECRUIT": "Course notice to tutors",
         "SESSION_PACKAGE_REFUND": "Hours package refunded",
         "SESSION_PACKAGE_TUTOR": "Hours package: tutor changed",
-        "FINANCE_PACKAGE_REFUND": "Package refund"
+        "FINANCE_PACKAGE_REFUND": "Package refund",
+        "SEMESTER_RESTART": "Semester restart"
       },
       "tabs": {
         "log": "Audit",

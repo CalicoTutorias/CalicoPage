@@ -2,7 +2,9 @@
  * Regla única de "¿este tutor aparece en las búsquedas de los estudiantes?".
  *
  * Un tutor aprobado y activo solo se lista si:
- *   - tiene foto de perfil (plan F9.3, desde 2026-12-22), y
+ *   - tiene foto de perfil (plan F9.3, desde 2026-12-22),
+ *   - después de un reinicio de semestre (plan F9.8), ya vio los videos y leyó
+ *     las reglas de los primeros pasos, y
  *   - tiene al menos `MIN_LISTING_HOURS` horas LIBRES en la ventana móvil de
  *     los próximos `AVAILABILITY_WINDOW_DAYS` días. "Libres" = bloques
  *     publicados menos sesiones ya reservadas, igual que calcula el semáforo
@@ -146,6 +148,7 @@ export function hasBookableFutureBlocks(futureBlocks, schedule) {
 export const LISTING_HIDDEN_REASON = Object.freeze({
   PHOTO: 'photo',
   AVAILABILITY: 'availability',
+  ONBOARDING: 'onboarding',
 });
 
 /**
@@ -165,11 +168,14 @@ export function hasProfilePhoto(profilePictureUrl) {
  * con exactamente el mínimo caiga del lado equivocado por redondeo. `hasPhoto`
  * debe ser `true` explícito: sin el dato, el tutor no se lista.
  *
- * @param {{ hasBookableBlocks: boolean, minutes: number, minListingMinutes: number, hasPhoto: boolean }} input
+ * @param {{ hasBookableBlocks: boolean, minutes: number, minListingMinutes: number, hasPhoto: boolean, onboardingPending?: boolean }} input
  * @returns {string[]} valores de `LISTING_HIDDEN_REASON`
  */
-export function listingHiddenReasons({ hasBookableBlocks, minutes, minListingMinutes, hasPhoto }) {
+export function listingHiddenReasons({
+  hasBookableBlocks, minutes, minListingMinutes, hasPhoto, onboardingPending = false,
+}) {
   const reasons = [];
+  if (onboardingPending) reasons.push(LISTING_HIDDEN_REASON.ONBOARDING);
   if (hasPhoto !== true) reasons.push(LISTING_HIDDEN_REASON.PHOTO);
   if (!hasBookableBlocks || !(minutes >= minListingMinutes)) {
     reasons.push(LISTING_HIDDEN_REASON.AVAILABILITY);
@@ -208,6 +214,18 @@ export function isHiddenForMissingPhoto(availability) {
   return isHiddenFromStudents(availability)
     && Array.isArray(availability?.hiddenReasons)
     && availability.hiddenReasons.includes(LISTING_HIDDEN_REASON.PHOTO);
+}
+
+/**
+ * ¿No aparece porque no ha terminado los primeros pasos del semestre?
+ *
+ * @param {{ isListed?: boolean, hiddenReasons?: string[] }|null|undefined} availability
+ * @returns {boolean}
+ */
+export function isHiddenForOnboarding(availability) {
+  return isHiddenFromStudents(availability)
+    && Array.isArray(availability?.hiddenReasons)
+    && availability.hiddenReasons.includes(LISTING_HIDDEN_REASON.ONBOARDING);
 }
 
 /**

@@ -695,6 +695,24 @@ export async function getLastAvailabilityReminderAt(userIds) {
   return new Map(rows.map((r) => [r.userId, r.createdAt]));
 }
 
+// ─── New semester (admin → all tutors, plan F9.8) ─────────────────────
+
+export const SEMESTER_RESTART_TYPE = 'semester_restart';
+
+/** Every tutor receives: a new semester, publish your hours again (plan F9.8). Best effort. */
+export async function notifySemesterRestart(tutorIds) {
+  if (tutorIds.length === 0) return;
+  try {
+    await notificationRepo.createMany(tutorIds.map((userId) => ({
+      userId,
+      type: SEMESTER_RESTART_TYPE,
+      message: 'Empezó un semestre nuevo y tu horario anterior se borró. Mira los videos, lee las reglas y publica tu horario para volver a aparecer en las búsquedas.',
+    })));
+  } catch (err) {
+    console.error(`[Notification] Failed to create (type=${SEMESTER_RESTART_TYPE}):`, err.message);
+  }
+}
+
 // ─── "Pide esta materia" (admin → tutor, plan F9.2) ───────────────────
 
 export const COURSE_RECRUIT_TYPE = 'course_recruit_invite';

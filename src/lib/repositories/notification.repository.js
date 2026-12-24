@@ -21,6 +21,11 @@ export async function create(data) {
   });
 }
 
+/** The same kind of notice for many users, in one insert. */
+export async function createMany(rows) {
+  return prisma.notification.createMany({ data: rows });
+}
+
 /**
  * Newest notification of a given type per user, in one grouped query.
  * @param {string[]} userIds

@@ -18,10 +18,10 @@
  *
  * NO llama a la API de Google: los bloques ya están materializados en la tabla
  * `availabilities`, sea por edición manual o por
- * `availability.service.syncAvailabilityFromCalendar`. Para evitar N+1 hace 6
- * consultas en bloque (bloques de la ventana, recuento total por fuente,
- * schedules, sesiones, bloques futuros y fotos) sea cual sea el número de
- * tutores.
+ * `availability.service.syncAvailabilityFromCalendar`. Para evitar N+1 hace un
+ * número fijo de consultas en bloque (bloques de la ventana, recuento total por
+ * fuente, schedules, sesiones, bloques futuros, fotos y primeros pasos) sea cual
+ * sea el número de tutores.
  *
  * Además del semáforo devuelve `isListed`: si el tutor aparece o no en las
  * búsquedas de los estudiantes, y `hiddenReasons` con el porqué (horario y/o
@@ -42,6 +42,7 @@ import {
 } from '@/shared/config/availability';
 import { selectBookableBlocks } from '@/shared/availability/bookable-blocks';
 import { getZonedDateParts, timeToMinutes, zonedWallTimeToTimestamp } from '../availability/zoned-time';
+import { findTutorsWithPendingChecks } from '../repositories/semester-restart.repository';
 import {
   futureAvailabilityWhere,
   hasBookableFutureBlocks,
@@ -212,7 +213,7 @@ function expandBlocksToIntervals(blocks, timeZone, windowStart, windowEnd, windo
 }
 
 /**
- * Estado de disponibilidad de varios tutores, en 5 consultas fijas.
+ * Estado de disponibilidad de varios tutores, en un número fijo de consultas.
  *
  * @param {string[]} tutorIds
  * @param {{ now?: Date, windowDays?: number, thresholdHours?: number }} [options]
@@ -238,7 +239,7 @@ export async function getAvailabilityStatusForTutors(tutorIds, options = {}) {
   const specificFrom = new Date(windowStart - MS_PER_DAY);
   const specificTo = new Date(windowEnd + MS_PER_DAY);
 
-  const [blocks, blockCounts, schedules, sessions, futureBlocks, photos] = await Promise.all([
+  const [blocks, blockCounts, schedules, sessions, futureBlocks, photos, onboardingPending] = await Promise.all([
     prisma.availability.findMany({
       where: {
         userId: { in: ids },
@@ -300,6 +301,8 @@ export async function getAvailabilityStatusForTutors(tutorIds, options = {}) {
       where: { id: { in: ids } },
       select: { id: true, profilePictureUrl: true },
     }),
+    // Tras un reinicio de semestre, tampoco sin videos y reglas (F9.8).
+    findTutorsWithPendingChecks(ids),
   ]);
 
   const blocksByTutor = groupBy(blocks, (b) => b.userId);
@@ -350,6 +353,7 @@ export async function getAvailabilityStatusForTutors(tutorIds, options = {}) {
       minutes,
       minListingMinutes,
       hasPhoto,
+      onboardingPending: onboardingPending.has(tutorId),
     });
 
     result.set(tutorId, {
@@ -363,7 +367,7 @@ export async function getAvailabilityStatusForTutors(tutorIds, options = {}) {
       // Alimenta el filtro de listados (`tutor-listing.service`), los avisos
       // al tutor y el recordatorio por correo del admin.
       isListed: hiddenReasons.length === 0,
-      hiddenReasons,                                 // 'photo' y/o 'availability'
+      hiddenReasons,                                 // valores de LISTING_HIDDEN_REASON
       hasPhoto,
       minListingHours,
       hours: Math.round((minutes / 60) * 100) / 100,

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Search, ArrowRight, Clock, Star, AlertOctagon, EyeOff, ImageOff, Mail, Loader2 } from 'lucide-react';
+import { Search, ArrowRight, Clock, Star, AlertOctagon, EyeOff, ImageOff, ListChecks, Mail, Loader2 } from 'lucide-react';
 import { AdminService } from '@/app/services/core/AdminService';
 import routes from '@/routes';
 import { useI18n } from '@/lib/i18n';
@@ -10,6 +10,7 @@ import AvailabilityDot, { AvailabilityLegend } from '@/app/components/Availabili
 import {
   isHiddenForAvailability,
   isHiddenForMissingPhoto,
+  isHiddenForOnboarding,
   isHiddenFromStudents,
 } from '@/shared/availability/listing-visibility';
 import { AVAILABILITY_REMINDER_COOLDOWN_DAYS } from '@/shared/config/availability';
@@ -115,6 +116,11 @@ function TutorRow({ tutor, t, formatDate }) {
                 {isHiddenForMissingPhoto(tutor.calendarAvailability) && (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
                     <ImageOff className="w-3 h-3" /> {t('admin.tutors.row.noPhoto')}
+                  </span>
+                )}
+                {isHiddenForOnboarding(tutor.calendarAvailability) && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">
+                    <ListChecks className="w-3 h-3" /> {t('admin.tutors.row.onboarding')}
                   </span>
                 )}
                 {tutor.availabilityReminderSentAt && (

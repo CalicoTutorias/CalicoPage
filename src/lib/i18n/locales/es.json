@@ -381,7 +381,9 @@
       "hiddenHint": "Toma menos de dos minutos: marca tus bloques semanales o sincroniza tu Google Calendar.",
       "hiddenCta": "Publicar mi horario",
       "hiddenBodyNoPhoto": "Te falta la foto de perfil. Los estudiantes solo ven a los tutores con foto: súbela y vuelves a salir en las búsquedas.",
-      "hiddenPhotoCta": "Subir mi foto"
+      "hiddenPhotoCta": "Subir mi foto",
+      "hiddenBodyOnboarding": "Te falta terminar los primeros pasos del semestre: ver los videos y leer cómo funciona Calico.",
+      "hiddenOnboardingCta": "Ver los pasos"
     },
     "calendar": {
       "header": {
@@ -1250,7 +1252,9 @@
       "courseRecruit": "Pide una materia",
       "courseRecruitBody_one": "1 estudiante está esperando tutor para {course} ({code}). Si la puedes dictar, pídela en Materias.",
       "courseRecruitBody_other": "{count} estudiantes están esperando tutor para {course} ({code}). Si la puedes dictar, pídela en Materias.",
-      "courseRecruitEmail": "Te enviamos los detalles a {email}."
+      "courseRecruitEmail": "Te enviamos los detalles a {email}.",
+      "semesterRestart": "Empieza el semestre",
+      "semesterRestartBody": "Empezó un semestre nuevo y tu horario anterior se borró. Mira los videos, lee las reglas y publica tu horario para volver a aparecer en las búsquedas."
     },
     "student": {
       "sessionAccepted": "Sesión Aceptada",
@@ -1637,12 +1641,33 @@
     },
     "onboarding": {
       "title": "Tus primeros pasos",
-      "subtitle": "Con esto los estudiantes te encuentran, reservan contigo y Calico te puede pagar.",
+      "subtitle": "Con esto los estudiantes te encuentran, reservan contigo y Calico te puede pagar. Se repiten al empezar cada semestre.",
       "progress": "{done} de {total} listos",
       "done": "Listo",
       "show": "Ver los pasos",
       "hide": "Ocultar los pasos",
       "steps": {
+        "howToUse": {
+          "title": "Mira cómo usar la página",
+          "body": "Un video corto sobre tu horario, tu perfil, las tutorías y los pagos.",
+          "cta": "Ver video"
+        },
+        "principles": {
+          "title": "Conoce los principios de Calico",
+          "body": "Un video corto sobre cómo damos las tutorías.",
+          "cta": "Ver video"
+        },
+        "rules": {
+          "title": "Lee cómo funciona Calico este semestre",
+          "body": "Son cinco cosas que todos los tutores deben saber.",
+          "cta": "Entendido",
+          "items": {
+            "price": "Tú pones tu precio. En Materias puedes cobrar desde {below} % menos hasta {above} % más del precio recomendado. Recibes el {share} de lo que cobras.",
+            "firstSession": "La primera tutoría de cada estudiante tiene 10 % de descuento. La mitad la pones tú y la otra mitad, Calico.",
+            "packages": "Si un estudiante toma varias horas contigo, paga menos por hora: {d1} % desde {h1} horas, {d2} % desde {h2} y {d3} % desde {h3}. El descuento lo pones tú; desde {h3} horas, Calico pone {calico} de esos {d3} puntos. Si no estás de acuerdo, apágalo en Disponibilidad.",
+            "cancel": "Puedes cancelar una tutoría hasta {hours} horas antes. Si no llegas, en tu próxima tutoría Calico se queda con el {noShow} en vez del {normal}."
+          }
+        },
         "courses": {
           "title": "Pide tus materias",
           "body": "Elige las que quieres dictar. El equipo de Calico las revisa.",
@@ -1654,8 +1679,8 @@
           "cta": "Conectar"
         },
         "availability": {
-          "title": "Publica tu horario",
-          "body": "Los estudiantes solo pueden reservar en las horas que publiques.",
+          "title": "Publica tu horario de este semestre",
+          "body": "Los estudiantes solo pueden reservar en las horas que publiques. Si usas Google Calendar, actualízalo allá antes de sincronizar.",
           "cta": "Ir a Disponibilidad"
         },
         "photo": {
@@ -1679,11 +1704,8 @@
         "body": "Google cerró la conexión con tu calendario. Conéctalo otra vez para que tu horario se siga calculando con él.",
         "cta": "Reconectar"
       },
-      "videos": {
-        "title": "Videos para empezar",
-        "howToUse": "Cómo usar la página",
-        "principles": "Los principios de Calico"
-      },
+      "watchAgain": "Ver otra vez",
+      "checkError": "No pudimos guardar este paso. Inténtalo de nuevo.",
       "camera": {
         "title": "Regla: cámara prendida",
         "body": "Da todas tus tutorías con la cámara prendida, de principio a fin. Es obligatorio, sobre todo en los repasos."
@@ -2597,7 +2619,8 @@
         "sessions_other": "{count} sesiones",
         "hidden": "No visible para estudiantes",
         "noPhoto": "Sin foto",
-        "reminded": "Recordatorio enviado {date}"
+        "reminded": "Recordatorio enviado {date}",
+        "onboarding": "Le faltan los primeros pasos"
       },
       "status": {
         "pending": "Pendiente",
@@ -2623,7 +2646,8 @@
         "remindedAt": "Último recordatorio: {date}",
         "reminderModalTitle": "Enviar recordatorio de horario",
         "reminderModalBody": "Se enviará un correo a {email} y una notificación en la app avisando de que su perfil no aparece para los estudiantes hasta que publique su horario.",
-        "reminderModalConfirm": "Enviar recordatorio"
+        "reminderModalConfirm": "Enviar recordatorio",
+        "hiddenOnboarding": "Este tutor NO aparece para los estudiantes: le falta ver los videos o leer las reglas del semestre."
       },
       "reminder": {
         "button_one": "Recordar horario a {count} tutor oculto",
@@ -2743,6 +2767,36 @@
           "session": "tutoría del {date}",
           "reason": "Motivo: {reason}",
           "noReason": "Sin motivo registrado"
+        }
+      },
+      "semester": {
+        "title": "Inicio de semestre",
+        "hint": "Borra el horario de todos los tutores y les pide repetir los primeros pasos: ver los videos, leer las reglas y publicar el horario nuevo.",
+        "last": "Último reinicio: {date}, por {name}.",
+        "never": "Todavía no se ha hecho ningún reinicio.",
+        "button": "Reiniciar semestre",
+        "progress": "{done} de {total} tutores tienen todo listo",
+        "done": "Listo: se borraron {blocks} bloques de horario y {tutors} tutores empiezan de nuevo.",
+        "confirmTitle": "¿Reiniciar el semestre para todos los tutores?",
+        "confirmDeletes": "Se van a borrar todos los horarios publicados: {blocks} bloques de {tutors} tutores. No se puede deshacer desde la página.",
+        "confirmHidden": "Ningún tutor va a aparecer en las búsquedas hasta que vea los videos, lea las reglas y publique su horario.",
+        "confirmKeeps": "No cambian las tutorías ya agendadas, las materias, los precios ni los pagos.",
+        "word": "REINICIAR",
+        "typeWord": "Escribe {word} para confirmar.",
+        "confirm": "Borrar horarios y reiniciar",
+        "loadError": "No pudimos cargar el inicio de semestre. Recarga la página.",
+        "error": "No pudimos reiniciar el semestre. No se borró nada.",
+        "tooSoon": "Ya hubo un reinicio hace menos de una hora.",
+        "steps": {
+          "howToUse": "Video: la página",
+          "principles": "Video: principios",
+          "rules": "Reglas",
+          "courses": "Materias",
+          "calendar": "Google Calendar",
+          "availability": "Horario",
+          "photo": "Foto",
+          "bio": "Descripción",
+          "payoutKey": "Llave Bre-B"
         }
       }
     },
@@ -3559,7 +3613,8 @@
         "TUTOR_COURSE_RECRUIT": "Aviso de materia a tutores",
         "SESSION_PACKAGE_REFUND": "Paquete de horas devuelto",
         "SESSION_PACKAGE_TUTOR": "Paquete de horas: cambio de tutor",
-        "FINANCE_PACKAGE_REFUND": "Devolución de paquete"
+        "FINANCE_PACKAGE_REFUND": "Devolución de paquete",
+        "SEMESTER_RESTART": "Reinicio de semestre"
       },
       "tabs": {
         "log": "Auditoría",
