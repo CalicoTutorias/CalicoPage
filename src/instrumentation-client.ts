@@ -1,9 +1,11 @@
 import * as Sentry from '@sentry/nextjs';
+import { BROWSER_DATA_COLLECTION } from './sentry.data-collection';
 
 // Runtime del navegador. El DSN es público (NEXT_PUBLIC_*); sin él el SDK no envía nada.
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
   environment: process.env.NODE_ENV,
+  dataCollection: BROWSER_DATA_COLLECTION,
   tracesSampleRate: process.env.NODE_ENV === 'development' ? 1.0 : 0.05,
   // 0% de sesiones normales para cuidar la cuota gratuita, 10% de sesiones con error en producción
   replaysSessionSampleRate: 0.0,

@@ -20,6 +20,11 @@ const ERRORS = new Set([
   'NO_OPEN_REPORT', 'TUTOR_ALREADY_PAID', 'SESSION_CHANGED', 'START_IN_PAST', 'SAME_TIME', 'SESSION_CONFLICT',
 ]);
 
+/** The admin types Bogotá time, so the confirmation shows it back in Bogotá time. */
+const WHEN = {
+  year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Bogota',
+};
+
 /** Decisions that move package hours instead of money when a prepaid package paid. */
 const PACKAGE_TEXTS = new Set(['studentAbsent', 'tutorRefund']);
 
@@ -51,7 +56,7 @@ function DecideForm({ session, report, onDecided }) {
     tutor: session.tutor?.name || '—',
     amount: formatCurrency(report.studentAbsentTutorAmount, 'COP'),
     rate: NO_SHOW_COMMISSION_PCT,
-    when: start ? formatDateTime(start) : '',
+    when: start ? formatDateTime(start, WHEN) : '',
   };
 
   const submit = async (e) => {

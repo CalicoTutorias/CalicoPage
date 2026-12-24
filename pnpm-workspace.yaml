@@ -83,7 +83,11 @@ overrides:
   '@modelcontextprotocol/sdk': '>=1.31.0 <2'
   # GHSA-rj75-hqrm-r3gf — complejidad cuadrática al parsear selectores planos.
   # Llega por shadcn (dev).
-  postcss-selector-parser: '>=7.1.6 <8'
+  # GHSA-67xj-gfww-g738 (2026-12): suelo 7.1.8.
+  postcss-selector-parser: '>=7.1.8 <8'
+  # GHSA-mc5p-3gj7-h877 — es-toolkit <1.53.1: compat/template compila opciones
+  # controladas por el atacante. Llega por recharts (producción).
+  es-toolkit: '>=1.53.1 <2'
   # GHSA-mrhx-c7xc-m3w5 — zod <4.6.6: DoS por validación de esquemas anidados.
   # zod es dependencia directa (ya en ^4.6.6) pero también llega por
   # shadcn (dev) y @vercel/functions>@vercel/oidc>@vercel/cli-config.

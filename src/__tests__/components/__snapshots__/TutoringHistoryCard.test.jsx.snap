@@ -159,14 +159,11 @@ exports[`TutoringHistoryCard — DOM snapshots test_should_match_snapshot_for_pa
             width="16"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <line
-              x1="12"
-              x2="12"
-              y1="2"
-              y2="22"
+            <path
+              d="M12 3v18"
             />
             <path
-              d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"
+              d="M17 5H9.5a1 1 0 000 7h5a1 1 0 010 7H6"
             />
           </svg>
           <span
@@ -386,14 +383,11 @@ exports[`TutoringHistoryCard — DOM snapshots test_should_match_snapshot_for_pa
             width="16"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <line
-              x1="12"
-              x2="12"
-              y1="2"
-              y2="22"
+            <path
+              d="M12 3v18"
             />
             <path
-              d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"
+              d="M17 5H9.5a1 1 0 000 7h5a1 1 0 010 7H6"
             />
           </svg>
           <span
@@ -607,14 +601,11 @@ exports[`TutoringHistoryCard — DOM snapshots test_should_match_snapshot_for_up
             width="16"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <line
-              x1="12"
-              x2="12"
-              y1="2"
-              y2="22"
+            <path
+              d="M12 3v18"
             />
             <path
-              d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"
+              d="M17 5H9.5a1 1 0 000 7h5a1 1 0 010 7H6"
             />
           </svg>
           <span
