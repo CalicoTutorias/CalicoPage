@@ -10,6 +10,8 @@ import en from '@/lib/i18n/locales/en.json';
 jest.mock('@/app/services/core/AdminService', () => ({
   AdminService: { getSemesterStatus: jest.fn(), restartSemester: jest.fn() },
 }));
+const mockUser = { current: { isAdmin: true, isTutor: true } };
+jest.mock('@/app/context/SecureAuthContext', () => ({ useAuth: () => ({ user: mockUser.current }) }));
 jest.mock('@/lib/i18n', () => {
   const texts = jest.requireActual('@/lib/i18n/locales/es.json');
   const get = (key) => key.split('.').reduce((o, k) => o?.[k], texts) ?? key;
@@ -78,6 +80,16 @@ it.each([
   type('REINICIAR');
   confirm();
   expect(await screen.findByRole('alert')).toHaveTextContent(text);
+});
+
+it('offers the preview only to an admin who is also a tutor', async () => {
+  const first = render(<SemesterRestartPanel />);
+  expect(await screen.findByRole('link', { name: 'Ver como tutor nuevo' })).toHaveAttribute('href', '/tutor/inicio?vista=primeros-pasos#primeros-pasos');
+  first.unmount();
+  mockUser.current = { isAdmin: true, isTutor: false };
+  render(<SemesterRestartPanel />);
+  await screen.findByRole('button', { name: 'Reiniciar semestre' });
+  expect(screen.queryByRole('link', { name: 'Ver como tutor nuevo' })).not.toBeInTheDocument();
 });
 
 it('every step has a name in both languages', () => {

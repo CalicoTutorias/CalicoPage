@@ -19,17 +19,9 @@ import {
 jest.mock('@vercel/functions', () => ({ ...jest.requireActual('@vercel/functions'), waitUntil: (p) => void p }));
 
 process.env.NEXT_PUBLIC_APP_URL = 'http://localhost:3000';
-const savedFlag = process.env.NEXT_PUBLIC_PREPAID_PACKAGES;
 
-beforeEach(async () => {
-  process.env.NEXT_PUBLIC_PREPAID_PACKAGES = 'true';
-  await resetSessionData();
-});
-afterAll(async () => {
-  if (savedFlag === undefined) delete process.env.NEXT_PUBLIC_PREPAID_PACKAGES;
-  else process.env.NEXT_PUBLIC_PREPAID_PACKAGES = savedFlag;
-  await prisma.$disconnect();
-});
+beforeEach(resetSessionData);
+afterAll(() => prisma.$disconnect());
 
 async function call(route, { method = 'GET', user, body, params = {} } = {}) {
   const res = await route(new Request('http://int.local/api', {

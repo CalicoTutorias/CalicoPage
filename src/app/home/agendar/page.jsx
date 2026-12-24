@@ -325,9 +325,7 @@ function AgendarContent() {
                         <PackageOffer
                             pricePerHour={tutorPerHour}
                             courseId={fullSession.courseId}
-                            courseName={fullSession.course}
                             tutorId={fullSession.tutorId}
-                            tutorName={fullSession.tutorName}
                         />
                     )}
                 </aside>

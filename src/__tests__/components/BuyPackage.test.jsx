@@ -29,7 +29,6 @@ jest.mock('@/app/services/utils/wompiCheckout', () => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
-  process.env.NEXT_PUBLIC_PREPAID_PACKAGES = 'true';
   mockUser.current = { isLoggedIn: true };
   jest.spyOn(console, 'error').mockImplementation(() => {});
   global.fetch = jest.fn(async () => ({ json: async () => ({
@@ -37,7 +36,7 @@ beforeEach(() => {
   }) }));
   PackageService.startPurchase.mockResolvedValue({ success: true, checkout: { reference: 'PKG-1', purchase: { amount: 229500 } } });
 });
-afterEach(() => { delete process.env.NEXT_PUBLIC_PREPAID_PACKAGES; console.error.mockRestore(); });
+afterEach(() => console.error.mockRestore());
 
 /** 6 h at 45,000 with 15 % off, up to Wompi's answer. */
 async function pay(transaction) {
@@ -89,11 +88,4 @@ it('without a session it asks to log in and comes back here', async () => {
   render(<BuyPackagePage />);
   fireEvent.click(await screen.findByRole('button', { name: 'Iniciar sesión para comprar' }));
   expect(decodeURIComponent(mockPush.mock.calls[0][0])).toContain('/home/paquetes/comprar?tutorId=t1&courseId=c1');
-});
-
-it('while purchases are closed it sends them to WhatsApp', async () => {
-  delete process.env.NEXT_PUBLIC_PREPAID_PACKAGES;
-  render(<BuyPackagePage />);
-  expect(await screen.findByRole('link', { name: /WhatsApp/ })).toBeInTheDocument();
-  expect(payButton()).not.toBeInTheDocument();
 });

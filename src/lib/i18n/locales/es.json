@@ -1641,7 +1641,7 @@
     },
     "onboarding": {
       "title": "Tus primeros pasos",
-      "subtitle": "Con esto los estudiantes te encuentran, reservan contigo y Calico te puede pagar. Se repiten al empezar cada semestre.",
+      "subtitle": "Con esto los estudiantes te encuentran, reservan contigo y Calico te puede pagar.",
       "progress": "{done} de {total} listos",
       "done": "Listo",
       "show": "Ver los pasos",
@@ -1679,8 +1679,8 @@
           "cta": "Conectar"
         },
         "availability": {
-          "title": "Publica tu horario de este semestre",
-          "body": "Los estudiantes solo pueden reservar en las horas que publiques. Si usas Google Calendar, actualízalo allá antes de sincronizar.",
+          "title": "Publica tu horario",
+          "body": "Los estudiantes solo pueden reservar en las horas que publiques.",
           "cta": "Ir a Disponibilidad"
         },
         "photo": {
@@ -1709,7 +1709,8 @@
       "camera": {
         "title": "Regla: cámara prendida",
         "body": "Da todas tus tutorías con la cámara prendida, de principio a fin. Es obligatorio, sobre todo en los repasos."
-      }
+      },
+      "preview": "Vista previa: así ve esta tarjeta un tutor nuevo. Nada de lo que marques se guarda. Los botones de los pasos 4 en adelante abren tus páginas de verdad: lo que cambies allá sí queda guardado."
     }
   },
   "tutorCourses": {
@@ -2797,7 +2798,8 @@
           "photo": "Foto",
           "bio": "Descripción",
           "payoutKey": "Llave Bre-B"
-        }
+        },
+        "preview": "Ver como tutor nuevo"
       }
     },
     "tutorDetail": {
@@ -6329,12 +6331,6 @@
     "subtitle": "Toma varias horas de la misma materia con el mismo tutor.",
     "perHour": "{price} por hora",
     "off": "{percent} % menos",
-    "cta": "Pedir un paquete por WhatsApp",
-    "message": {
-      "tutor": "Hola, Calico. Quiero un paquete de horas de {course} con {tutor}.",
-      "course": "Hola, Calico. Quiero un paquete de horas de {course}.",
-      "any": "Hola, Calico. Quiero un paquete de horas."
-    },
     "buy": "Comprar un paquete",
     "how": "Cómo funcionan"
   },
@@ -6432,8 +6428,6 @@
       "seeMine": "Ver mis paquetes",
       "unavailableTitle": "Este paquete no está disponible",
       "unavailableBody": "El tutor no ofrece paquetes en este momento. Puedes elegir otro tutor o agendar una sola tutoría.",
-      "closedTitle": "Pide tu paquete por WhatsApp",
-      "closedBody": "Muy pronto podrás comprarlo aquí. Por ahora te lo armamos por WhatsApp.",
       "option": "{name} · {price}/h"
     },
     "booking": {

@@ -289,7 +289,7 @@ export default function CourseAvailability({ courseId, courseName = '', onTutors
 
       {status === 'ready' && data.tutors.some((tutor) => tutor.acceptsPackages) && (
         <div className="mb-6">
-          <PackageOffer pricePerHour={packagePrice} courseId={courseId} courseName={courseName} />
+          <PackageOffer pricePerHour={packagePrice} courseId={courseId} />
         </div>
       )}
 

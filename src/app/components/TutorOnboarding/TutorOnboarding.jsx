@@ -10,11 +10,14 @@
  *
  * When only the description is missing, the short notice of plan F8.4 is shown
  * instead of the whole list. Renders nothing while loading or if it fails.
+ *
+ * Preview (`routes.TUTOR_FIRST_STEPS_PREVIEW`): an admin sees the card as a tutor
+ * on their first day. It neither reads nor saves anything of theirs.
  */
 
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, ChevronDown, ListChecks, PlayCircle } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Eye, ListChecks, PlayCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -23,10 +26,20 @@ import { PACKAGE_TIER_RANGES, discountSplit } from '@/shared/payments/package-ma
 import { TUTOR_PRICE_ABOVE_PERCENT, TUTOR_PRICE_BELOW_PERCENT } from '@/shared/payments/tutor-price';
 import { TUTOR_CANCEL_NOTICE_HOURS } from '@/shared/sessions/cancellation';
 import { NO_SHOW_COMMISSION_PCT } from '@/shared/sessions/no-show';
-import { ONBOARDING_STEP, ONBOARDING_VIDEOS } from '@/shared/tutors/onboarding';
+import { ONBOARDING_STEP, ONBOARDING_STEPS, ONBOARDING_VIDEOS } from '@/shared/tutors/onboarding';
+import { useAuth } from '../../context/SecureAuthContext';
 import { TutorOnboardingService } from '../../services/core/TutorOnboardingService';
 import { PROFILE_PHOTO_ANCHOR } from '../AvailabilityNudgeBanner/AvailabilityNudgeBanner';
 import TutorBioNudge from '../TutorBioNudge/TutorBioNudge';
+
+const isPreviewUrl = () => new URLSearchParams(window.location.search).get('vista') === 'primeros-pasos';
+
+/** Every step missing, with the videos and the rules that a semester restart adds. */
+const firstDay = (videos) => ({
+  steps: ONBOARDING_STEPS.filter((id) => !(id in videos) || videos[id]).map((id) => ({ id, done: false })),
+  calendarNeedsReconnect: false,
+  restartedAt: 'preview',
+});
 
 const FOLDED_KEY = 'calico_tutor_onboarding_folded';
 
@@ -159,7 +172,9 @@ function Step({ number, step, textKey, videoUrl, busy, onCheck }) {
 
 export default function TutorOnboarding({ className = '', videos = ONBOARDING_VIDEOS }) {
   const { t } = useI18n();
+  const isAdmin = Boolean(useAuth().user?.isAdmin);
   const id = useId();
+  const [preview, setPreview] = useState(false);
   const [onboarding, setOnboarding] = useState(null);
   const [folded, setFolded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -175,6 +190,13 @@ export default function TutorOnboarding({ className = '', videos = ONBOARDING_VI
   }, [loaded]);
 
   const check = async (item) => {
+    if (preview) {
+      setOnboarding((prev) => ({
+        ...prev,
+        steps: prev.steps.map((step) => (step.id === item ? { ...step, done: true } : step)),
+      }));
+      return;
+    }
     setBusy(true);
     setFailed(false);
     const result = await TutorOnboardingService.check(item).catch(() => null);
@@ -190,17 +212,19 @@ export default function TutorOnboarding({ className = '', videos = ONBOARDING_VI
 
   useEffect(() => {
     let cancelled = false;
-    TutorOnboardingService.getMine()
+    const inPreview = isAdmin && isPreviewUrl();
+    (inPreview ? Promise.resolve(firstDay(videos)) : TutorOnboardingService.getMine())
       .then((result) => {
         if (cancelled || !result) return;
-        setFolded(readFolded(result.restartedAt));
+        setPreview(inPreview);
+        setFolded(!inPreview && readFolded(result.restartedAt));
         setOnboarding(result);
       })
       .catch((err) => console.error('Error loading the first steps:', err));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isAdmin, videos]);
 
   if (!onboarding) return null;
 
@@ -214,7 +238,7 @@ export default function TutorOnboarding({ className = '', videos = ONBOARDING_VI
   const doneCount = steps.length - missing.length;
 
   const toggle = () => {
-    saveFolded(!folded, onboarding.restartedAt);
+    if (!preview) saveFolded(!folded, onboarding.restartedAt);
     setFolded(!folded);
   };
 
@@ -225,6 +249,12 @@ export default function TutorOnboarding({ className = '', videos = ONBOARDING_VI
       aria-labelledby={`${id}-title`}
       className={`scroll-mt-24 rounded-2xl border border-[var(--calico-blue-tutor-soft)] bg-white/95 shadow-sm px-4 py-4 sm:px-6 sm:py-5 ${className}`}
     >
+      {preview && (
+        <p role="note" className="mb-4 flex items-start gap-2 rounded-xl bg-[var(--calico-blue-tutor-soft)] px-4 py-3 text-sm text-[var(--calico-slate-900)]">
+          <Eye className="w-4 h-4 mt-0.5 flex-shrink-0 text-[var(--calico-blue-tutor)]" aria-hidden="true" />
+          {t('tutorHome.onboarding.preview')}
+        </p>
+      )}
       <div className="flex items-start gap-3">
         <span className="flex-shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-full bg-[var(--calico-blue-tutor-soft)] text-[var(--calico-blue-tutor)]">
           <ListChecks className="w-5 h-5" aria-hidden="true" />
@@ -253,6 +283,10 @@ export default function TutorOnboarding({ className = '', videos = ONBOARDING_VI
 
       <div id={`${id}-steps`} hidden={folded}>
         <p className="text-sm text-[var(--calico-slate-500)] mt-3 leading-relaxed">{t('tutorHome.onboarding.subtitle')}</p>
+        {/* Before the first semester restart there is no rules step to say it. */}
+        {!onboarding.restartedAt && (
+          <p className="text-sm text-[var(--calico-slate-500)] mt-1 leading-relaxed">{t('tutorHome.onboarding.camera.body')}</p>
+        )}
         <ol className="mt-2 divide-y divide-[var(--calico-slate-100)]">
           {steps.map((step, index) => (
             <Step

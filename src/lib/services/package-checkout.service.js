@@ -19,7 +19,7 @@ import * as notificationService from './notification.service';
 import * as WompiService from './wompi.service';
 import { pricePerHour } from '@/shared/payments/session-amount';
 import { MINUTES_PER_HOUR, acceptsPackages } from '@/shared/payments/package-math';
-import { isPurchaseOpen, prepaidExpiresAt, prepaidPurchase } from '@/shared/payments/prepaid-package';
+import { prepaidExpiresAt, prepaidPurchase } from '@/shared/payments/prepaid-package';
 
 function purchaseError(code, message = code) {
   const err = new Error(message);
@@ -45,11 +45,10 @@ function toPurchase(pkg) {
 /**
  * Check that the package can be bought, freeze its price and return the signed
  * Wompi widget parameters. Nothing is created until the charge is approved.
- * @throws PURCHASE_CLOSED | TERMS_NOT_ACCEPTED | SELF_BOOKING | TUTOR_NOT_APPROVED |
+ * @throws TERMS_NOT_ACCEPTED | SELF_BOOKING | TUTOR_NOT_APPROVED |
  *   COURSE_NOT_FOUND | COURSE_NOT_OFFERED | PACKAGE_TUTOR_DECLINED | NO_PRICE | PACKAGE_INVALID_HOURS
  */
 export async function startPurchase({ studentId, tutorId, courseId, hours, acceptTerms, now = new Date() }) {
-  if (!isPurchaseOpen()) throw purchaseError('PURCHASE_CLOSED');
   if (acceptTerms !== true) throw purchaseError('TERMS_NOT_ACCEPTED');
   if (studentId === tutorId) throw purchaseError('SELF_BOOKING');
 

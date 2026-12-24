@@ -37,10 +37,10 @@ beforeEach(() => {
   findLastRestartAt.mockResolvedValue(null);
 });
 
-it('gives the nine steps in order, all done for a complete tutor', async () => {
+it('until the first restart gives the usual six steps, without videos or rules', async () => {
   findOnboardingFacts.mockResolvedValue(COMPLETE);
   expect(await getTutorOnboarding('t1')).toEqual({
-    steps: [...CHECKS, 'courses', 'calendar', 'availability', 'photo', 'bio', 'payoutKey'].map((id) => ({ id, done: true })),
+    steps: ['courses', 'calendar', 'availability', 'photo', 'bio', 'payoutKey'].map((id) => ({ id, done: true })),
     calendarNeedsReconnect: false,
     restartedAt: null,
   });
@@ -50,12 +50,10 @@ it('gives the nine steps in order, all done for a complete tutor', async () => {
 it('a brand new tutor, without profile or schedule rows, has everything missing', async () => {
   expect(await missing({
     profilePictureUrl: null, googleCalendarCredential: null, schedule: null, availabilities: [], tutorProfile: null, onboardingChecks: [],
-  })).toEqual([...CHECKS, 'courses', 'calendar', 'availability', 'photo', 'bio', 'payoutKey']);
+  })).toEqual(['courses', 'calendar', 'availability', 'photo', 'bio', 'payoutKey']);
 });
 
 it.each([
-  ['howToUse', { onboardingChecks: checkedOn('2027-01-20', ['principles', 'rules']) }],
-  ['rules', { onboardingChecks: checkedOn('2027-01-20', ['howToUse', 'principles']) }],
   ['courses', { tutorProfile: { ...COMPLETE.tutorProfile, tutorCourses: [] } }],
   ['calendar', { googleCalendarCredential: null, availabilities: [{ source: 'calendar_sync' }] }],
   ['availability', { availabilities: [] }],
@@ -72,7 +70,7 @@ it.each([
 ])('leaves the calendar out when the schedule was published by hand (%s)', async (_, googleCalendarCredential) => {
   findOnboardingFacts.mockResolvedValue({ ...COMPLETE, googleCalendarCredential });
   const { steps, calendarNeedsReconnect } = await getTutorOnboarding('t1');
-  expect(steps.map((s) => s.id)).toEqual([...CHECKS, 'courses', 'availability', 'photo', 'bio', 'payoutKey']);
+  expect(steps.map((s) => s.id)).toEqual(['courses', 'availability', 'photo', 'bio', 'payoutKey']);
   expect(steps.every((s) => s.done)).toBe(true);
   expect(calendarNeedsReconnect).toBe(false);
 });
@@ -100,7 +98,14 @@ it('gives null for a user that does not exist', async () => {
 describe('after a semester restart', () => {
   beforeEach(() => findLastRestartAt.mockResolvedValue(new Date('2027-07-15T12:00:00Z')));
 
+  it('the videos and the rules come first', async () => {
+    findOnboardingFacts.mockResolvedValue(COMPLETE);
+    expect((await getTutorOnboarding('t1')).steps.map((s) => s.id))
+      .toEqual([...CHECKS, 'courses', 'calendar', 'availability', 'photo', 'bio', 'payoutKey']);
+  });
+
   it('what the tutor checked off before does not count, and the rest does', async () => {
+    expect(await missing({ onboardingChecks: checkedOn('2027-07-16', ['howToUse', 'principles']) })).toEqual(['rules']);
     expect(await missing({})).toEqual(CHECKS);
     expect(await missing({ onboardingChecks: checkedOn('2027-07-15T12:00:00Z') })).toEqual([]);
   });
@@ -121,7 +126,7 @@ describe('checking off a video or the rules', () => {
   beforeEach(() => findOnboardingFacts.mockResolvedValue(COMPLETE));
 
   it('saves it, tells the students who were waiting and answers the steps', async () => {
-    expect((await checkOnboardingItem('t1', 'rules')).steps).toHaveLength(9);
+    expect((await checkOnboardingItem('t1', 'rules')).steps).toHaveLength(6);
     expect(saveCheck).toHaveBeenCalledWith('t1', 'rules');
     expect(evaluateTutorAvailabilityNotifications).toHaveBeenCalledWith('t1');
   });

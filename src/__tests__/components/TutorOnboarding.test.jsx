@@ -3,10 +3,12 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import TutorOnboarding from '@/app/components/TutorOnboarding/TutorOnboarding';
 import { TutorOnboardingService } from '@/app/services/core/TutorOnboardingService';
+import routes from '@/routes';
 import { ONBOARDING_STEPS } from '@/shared/tutors/onboarding';
 
 jest.mock('@/app/services/core/TutorOnboardingService', () => ({ TutorOnboardingService: { getMine: jest.fn(), check: jest.fn() } }));
-jest.mock('@/app/context/SecureAuthContext', () => ({ useAuth: () => ({ user: null, loading: true }) }));
+jest.mock('@/app/context/SecureAuthContext', () => ({ useAuth: () => mockAuth.current }));
+const mockAuth = { current: { user: null, loading: true } };
 jest.mock('@/lib/i18n', () => {
   const es = jest.requireActual('@/lib/i18n/locales/es.json');
   const get = (key) => key.split('.').reduce((o, k) => o?.[k], es) ?? key;
@@ -30,6 +32,8 @@ const card = () => screen.findByRole('region', { name: 'Tus primeros pasos' });
 beforeEach(() => {
   jest.clearAllMocks();
   window.localStorage.clear();
+  mockAuth.current = { user: null, loading: true };
+  window.history.replaceState(null, '', '/tutor/inicio');
 });
 
 it('checks off what is done and links each missing step to where it is fixed', async () => {
@@ -66,6 +70,19 @@ it('states the rules with the figures the server charges with, and "Entendido" c
   expect(await screen.findByText('8 de 9 listos')).toBeInTheDocument();
   expect(TutorOnboardingService.check).toHaveBeenCalledWith('rules');
   expect(refreshed).toHaveBeenCalled();
+});
+
+it('says the camera rule in one line until the first restart, when it becomes a step', async () => {
+  answer(['photo']);
+  const first = render(<TutorOnboarding />);
+  await card();
+  expect(screen.getByText(/cámara prendida, de principio a fin/)).toBeInTheDocument();
+  first.unmount();
+
+  answer(['photo'], { restartedAt: '2027-07-15T12:00:00.000Z' });
+  render(<TutorOnboarding />);
+  await card();
+  expect(screen.queryByText(/cámara prendida, de principio a fin/)).not.toBeInTheDocument();
 });
 
 it('goes away once everything is done', async () => {
@@ -149,4 +166,34 @@ it.each([
   await waitFor(() => expect(TutorOnboardingService.getMine).toHaveBeenCalled());
   expect(container).toBeEmptyDOMElement();
   log.mockRestore();
+});
+
+describe('preview as a new tutor', () => {
+  beforeEach(() => {
+    answer([]);
+    window.history.replaceState(null, '', routes.TUTOR_FIRST_STEPS_PREVIEW);
+  });
+
+  it('shows an admin every step missing, and neither reads nor saves theirs', async () => {
+    mockAuth.current = { user: { isAdmin: true } };
+    render(<TutorOnboarding videos={VIDEOS} />);
+    expect(await screen.findByRole('note')).toHaveTextContent('Vista previa');
+    expect(screen.getByText('0 de 9 listos')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('link', { name: 'Ver video' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar los pasos' }));
+    expect(screen.getByText('2 de 9 listos')).toBeInTheDocument();
+    expect(TutorOnboardingService.getMine).not.toHaveBeenCalled();
+    expect(TutorOnboardingService.check).not.toHaveBeenCalled();
+    expect(window.localStorage).toHaveLength(0);
+  });
+
+  it('anyone else sees their own steps', async () => {
+    mockAuth.current = { user: { isAdmin: false } };
+    answer(['photo']);
+    render(<TutorOnboarding videos={VIDEOS} />);
+    await card();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(screen.getByText('8 de 9 listos')).toBeInTheDocument();
+  });
 });

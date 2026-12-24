@@ -28,13 +28,12 @@ jest.mock('@/lib/services/wompi-api.service', () => ({
 }));
 
 const EVENTS_SECRET = 'int-package-events-secret';
-const saved = { flag: process.env.NEXT_PUBLIC_PREPAID_PACKAGES, events: process.env.WOMPI_EVENTS_SECRET };
+const savedEventsSecret = process.env.WOMPI_EVENTS_SECRET;
 const ledger = new Map();
 const tutors = [];
 const references = [];
 
 beforeEach(() => {
-  process.env.NEXT_PUBLIC_PREPAID_PACKAGES = 'true';
   process.env.WOMPI_EVENTS_SECRET = EVENTS_SECRET;
   ledger.clear();
   wompiApi.fetchTransaction.mockImplementation(async (id) => ({ ...ledger.get(id) }));
@@ -47,9 +46,8 @@ afterEach(async () => {
 afterAll(async () => {
   await prisma.sessionPackage.deleteMany({ where: { tutorId: { in: tutors } } });
   await prisma.paymentIntent.deleteMany({ where: { reference: { in: references } } });
-  for (const [key, value] of [['NEXT_PUBLIC_PREPAID_PACKAGES', saved.flag], ['WOMPI_EVENTS_SECRET', saved.events]]) {
-    if (value === undefined) delete process.env[key]; else process.env[key] = value;
-  }
+  if (savedEventsSecret === undefined) delete process.env.WOMPI_EVENTS_SECRET;
+  else process.env.WOMPI_EVENTS_SECRET = savedEventsSecret;
   await prisma.$disconnect();
 });
 
@@ -188,8 +186,6 @@ it('refuses before charging', async () => {
   expect(await refusal({})).toEqual([409, 'PACKAGE_TUTOR_DECLINED']);
   await prisma.user.update({ where: { id: ctx.tutor.id }, data: { isActive: false } });
   expect(await refusal({})).toEqual([409, 'TUTOR_NOT_APPROVED']);
-  delete process.env.NEXT_PUBLIC_PREPAID_PACKAGES;
-  expect(await refusal({})).toEqual([404, 'PURCHASE_CLOSED']);
   expect(references.length).toBeGreaterThan(0);
   expect(await prisma.paymentIntent.count({ where: { metadata: { path: ['tutorId'], equals: ctx.tutor.id } } })).toBe(0);
 });

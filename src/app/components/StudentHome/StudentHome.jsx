@@ -31,7 +31,6 @@ import PendingFeedbackPrompt from "../Events/PendingFeedbackPrompt";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import { useI18n } from "../../../lib/i18n";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
-import { isPurchaseOpen } from "@/shared/payments/prepaid-package";
 import routes from "../../../routes";
 
 
@@ -214,20 +213,18 @@ export default function StudentHome({ userName }) {
                 <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-[#ff9505] transition-colors" />
               </Link>
 
-              {isPurchaseOpen() && (
-                <Link
-                  href={routes.PACKAGES}
-                  className="flex items-center justify-between p-4 bg-[#f5f0e5] hover:bg-[#ede8d8] rounded-xl transition-colors duration-200 group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-[#ff9505]/15 rounded-lg">
-                      <Layers className="w-4 h-4 text-[#ff9505]" />
-                    </div>
-                    <span className="font-medium text-[#262528] text-sm">{t('studentHome.quickAccess.packages')}</span>
+              <Link
+                href={routes.PACKAGES}
+                className="flex items-center justify-between p-4 bg-[#f5f0e5] hover:bg-[#ede8d8] rounded-xl transition-colors duration-200 group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-[#ff9505]/15 rounded-lg">
+                    <Layers className="w-4 h-4 text-[#ff9505]" />
                   </div>
-                  <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-[#ff9505] transition-colors" />
-                </Link>
-              )}
+                  <span className="font-medium text-[#262528] text-sm">{t('studentHome.quickAccess.packages')}</span>
+                </div>
+                <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-[#ff9505] transition-colors" />
+              </Link>
 
               <Link
                 href={routes.PROFILE}

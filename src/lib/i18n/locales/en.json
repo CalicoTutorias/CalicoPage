@@ -1641,7 +1641,7 @@
     },
     "onboarding": {
       "title": "Your first steps",
-      "subtitle": "This is how students find you and book you, and how Calico can pay you. You repeat it at the start of each semester.",
+      "subtitle": "With these, students can find you and book you, and Calico can pay you.",
       "progress": "{done} of {total} done",
       "done": "Done",
       "show": "Show the steps",
@@ -1679,8 +1679,8 @@
           "cta": "Connect"
         },
         "availability": {
-          "title": "Publish this semester's schedule",
-          "body": "Students can only book the hours you publish. If you use Google Calendar, update it there before you sync.",
+          "title": "Publish your schedule",
+          "body": "Students can only book the hours you publish.",
           "cta": "Go to Availability"
         },
         "photo": {
@@ -1709,7 +1709,8 @@
       "camera": {
         "title": "Rule: camera on",
         "body": "Give all your sessions with your camera on, from start to finish. It is mandatory, especially in review sessions."
-      }
+      },
+      "preview": "Preview: this is how a new tutor sees this card. Nothing you check off is saved. The buttons from step 4 on open your real pages: what you change there is saved."
     }
   },
   "tutorCourses": {
@@ -2797,7 +2798,8 @@
           "photo": "Photo",
           "bio": "Description",
           "payoutKey": "Bre-B key"
-        }
+        },
+        "preview": "View as a new tutor"
       }
     },
     "tutorDetail": {
@@ -6329,12 +6331,6 @@
     "subtitle": "Take several hours of the same course with the same tutor.",
     "perHour": "{price} per hour",
     "off": "{percent}% off",
-    "cta": "Ask for a package on WhatsApp",
-    "message": {
-      "tutor": "Hi, Calico. I want an hours package for {course} with {tutor}.",
-      "course": "Hi, Calico. I want an hours package for {course}.",
-      "any": "Hi, Calico. I want an hours package."
-    },
     "buy": "Buy a package",
     "how": "How they work"
   },
@@ -6432,8 +6428,6 @@
       "seeMine": "See my packages",
       "unavailableTitle": "This package is not available",
       "unavailableBody": "The tutor is not offering packages right now. You can choose another tutor or book a single session.",
-      "closedTitle": "Ask for your package on WhatsApp",
-      "closedBody": "You will be able to buy it here very soon. For now we set it up over WhatsApp.",
       "option": "{name} · {price}/h"
     },
     "booking": {

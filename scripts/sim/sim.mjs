@@ -97,8 +97,6 @@ const OVERRIDES = {
   CRON_SECRET: 'sim-cron-secret-solo-local',
   ADMIN_SECRET: 'sim-admin-secret-solo-local',
   PG_POOL_MAX: '5',
-  // SIM_PAQUETES=no al compilar: la página como en producción, con la compra apagada.
-  NEXT_PUBLIC_PREPAID_PACKAGES: process.env.SIM_PAQUETES === 'no' ? '' : 'true',
   PORT: String(PORT),
 };
 

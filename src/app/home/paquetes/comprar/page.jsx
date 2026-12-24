@@ -10,7 +10,6 @@ import { useAuth } from '../../../context/SecureAuthContext';
 import { useI18n } from '../../../../lib/i18n';
 import { savePendingBooking } from '../../../services/utils/pendingBooking';
 import { SUPPORT_CONFIG, buildWhatsAppLink } from '../../../components/SupportFAB/supportConfig';
-import PackageOffer from '../../../components/PackageOffer/PackageOffer';
 import { PACKAGE_DAY, formatPackageHours } from '../../../components/PackageOffer/packageFormat';
 import PackageRules from '../PackageRules';
 import { usePackageOptions } from './usePackageOptions';
@@ -18,7 +17,7 @@ import { usePackagePurchase } from './usePackagePurchase';
 import {
   MINUTES_PER_HOUR, PACKAGE_MAX_HOURS, PACKAGE_MIN_HOURS, PACKAGE_TIER_RANGES,
 } from '@/shared/payments/package-math';
-import { isPurchaseOpen, prepaidExpiresAt, prepaidPurchase } from '@/shared/payments/prepaid-package';
+import { prepaidExpiresAt, prepaidPurchase } from '@/shared/payments/prepaid-package';
 import { commonPrice } from '@/shared/payments/tutor-price';
 import { withReturnTo } from '@/shared/utils/returnTo';
 import routes from '../../../../routes';
@@ -273,15 +272,6 @@ function BuyPackage() {
     body = (
       <Notice title={t('packages.buy.unavailableTitle')} body={t('packages.buy.unavailableBody')}>
         <Button asChild variant="cta"><Link href={routes.SEARCH_TUTORS}>{t('packages.highlight.choose')}</Link></Button>
-      </Notice>
-    );
-  } else if (!isPurchaseOpen()) {
-    const [only] = options.length === 1 ? options : [{ courseName: courseId ? options[0].courseName : '', price: commonPrice(options.map((o) => o.price)) }];
-    body = (
-      <Notice title={t('packages.buy.closedTitle')} body={t('packages.buy.closedBody')}>
-        <div className="w-full text-left">
-          <PackageOffer pricePerHour={only.price} courseName={only.courseName} tutorName={only.tutorName} />
-        </div>
       </Notice>
     );
   } else {

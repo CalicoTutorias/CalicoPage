@@ -165,9 +165,7 @@ function TutorDetailContent() {
                         <PackageOffer
                             pricePerHour={selectedSubject?.price}
                             courseId={selectedSubject?.courseId}
-                            courseName={selectedSubject?.courseName}
                             tutorId={tutorId}
-                            tutorName={tutor.name}
                         />
                     )}
 

@@ -6,14 +6,12 @@ import { Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '../../../lib/i18n';
 import { PACKAGE_TIER_RANGES } from '@/shared/payments/package-math';
-import { isPurchaseOpen } from '@/shared/payments/prepaid-package';
 import routes from '@/routes';
 
 /**
  * Hour packages on the first screen a student sees (the landing and their
  * home): the discount of each tier and the way to choose a course.
- * `showRules`: link to the page that explains them. Never while purchases are
- * closed: a package set up over WhatsApp is paid session by session.
+ * `showRules`: link to the page that explains them.
  */
 export default function PackageHighlight({ className = '', showRules = true }) {
   const { t } = useI18n();
@@ -31,7 +29,7 @@ export default function PackageHighlight({ className = '', showRules = true }) {
           <Layers className="w-5 h-5 shrink-0 text-[var(--calico-orange-text)]" aria-hidden="true" />
           {t('packages.highlight.title', { percent: best })}
         </h2>
-        <p className="mt-1 text-sm text-[var(--calico-slate-500)]">{t(isPurchaseOpen() ? 'packages.highlight.text' : 'packageOffer.subtitle')}</p>
+        <p className="mt-1 text-sm text-[var(--calico-slate-500)]">{t('packages.highlight.text')}</p>
       </div>
 
       <ul className="grid grid-cols-3 gap-2 sm:gap-3 lg:flex-1 lg:max-w-md">
@@ -51,7 +49,7 @@ export default function PackageHighlight({ className = '', showRules = true }) {
         <Button asChild variant="cta" size="lg">
           <Link href={routes.SEARCH_TUTORS}>{t('packages.highlight.choose')}</Link>
         </Button>
-        {showRules && isPurchaseOpen() && (
+        {showRules && (
           <Button asChild variant="outline" size="lg">
             <Link href={routes.PACKAGES}>{t('packages.highlight.how')}</Link>
           </Button>

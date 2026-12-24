@@ -4,8 +4,9 @@
  * The calendar step is left out when the tutor already published their hours by
  * hand: connecting it is only another way to publish them.
  *
- * The videos and the rules are checked off by the tutor, and count again from
- * zero after a semester restart (semester-restart.service).
+ * The videos and the rules are steps only since the first semester restart
+ * (semester-restart.service): until then a tutor sees the usual ones. The tutor
+ * checks them off, and each restart makes them count again from zero.
  *
  * It only reads our own tables: the calendar counts as connected when there is
  * a credential Google has not rejected, without calling Google on every visit
@@ -36,7 +37,7 @@ function buildOnboarding(facts, restartedAt) {
   const calendarNeeded = connected || !publishedByHand;
 
   const done = {
-    ...checksDoneSince(facts.onboardingChecks, restartedAt),
+    ...(restartedAt && checksDoneSince(facts.onboardingChecks, restartedAt)),
     [ONBOARDING_STEP.COURSES]: (facts.tutorProfile?.tutorCourses?.length ?? 0) > 0,
     [ONBOARDING_STEP.CALENDAR]: connected,
     [ONBOARDING_STEP.AVAILABILITY]: published.length > 0,
@@ -47,7 +48,7 @@ function buildOnboarding(facts, restartedAt) {
 
   return {
     steps: ONBOARDING_STEPS
-      // A video without a link is not a step.
+      // Not in `done`: a video without a link, or a check before the first restart.
       .filter((id) => id in done && (id !== ONBOARDING_STEP.CALENDAR || calendarNeeded))
       .map((id) => ({ id, done: done[id] })),
     calendarNeedsReconnect: calendarNeeded && Boolean(credential?.revokedAt),

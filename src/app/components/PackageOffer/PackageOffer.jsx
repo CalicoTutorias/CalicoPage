@@ -3,12 +3,9 @@
 import React, { useId } from 'react';
 import Link from 'next/link';
 import { Layers } from 'lucide-react';
-import { FaWhatsapp } from 'react-icons/fa';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '../../../lib/i18n';
-import { SUPPORT_CONFIG, buildWhatsAppLink } from '../SupportFAB/supportConfig';
 import { PACKAGE_TIER_RANGES, packagePricing } from '@/shared/payments/package-math';
-import { isPurchaseOpen } from '@/shared/payments/prepaid-package';
 import routes from '@/routes';
 
 /**
@@ -16,18 +13,14 @@ import routes from '@/routes';
  * when the course price is known, what an hour ends up costing. Whoever renders
  * it checks first that the tutor accepts packages (`acceptsPackages`).
  *
- * The button opens the purchase page. While purchases are closed
- * (`isPurchaseOpen`) it goes to WhatsApp, where Calico sets the package up.
+ * The button opens the purchase page.
  *
- * @param {{ pricePerHour?: number|null, courseId?: string, courseName?: string, tutorId?: string, tutorName?: string }} props
+ * @param {{ pricePerHour?: number|null, courseId?: string, tutorId?: string }} props
  */
-export default function PackageOffer({ pricePerHour = null, courseId, courseName = '', tutorId, tutorName = '' }) {
+export default function PackageOffer({ pricePerHour = null, courseId, tutorId }) {
   const { t, formatCurrency } = useI18n();
   const titleId = useId();
   const price = Number(pricePerHour) > 0 ? Number(pricePerHour) : null;
-  const message = courseName && tutorName
-    ? t('packageOffer.message.tutor', { course: courseName, tutor: tutorName })
-    : courseName ? t('packageOffer.message.course', { course: courseName }) : t('packageOffer.message.any');
 
   return (
     <section
@@ -65,26 +58,15 @@ export default function PackageOffer({ pricePerHour = null, courseId, courseName
         ))}
       </ul>
 
-      {isPurchaseOpen() ? (
-        <>
-          <Button asChild variant="cta" className="w-full">
-            <Link href={routes.PACKAGE_BUY({ tutorId, courseId })}>{t('packageOffer.buy')}</Link>
-          </Button>
-          <Link
-            href={routes.PACKAGES}
-            className="self-center text-sm text-[var(--calico-slate-500)] underline underline-offset-2 hover:text-[var(--calico-orange-text)]"
-          >
-            {t('packageOffer.how')}
-          </Link>
-        </>
-      ) : (
-        <Button asChild variant="outline" size="sm" className="h-auto w-full whitespace-normal py-2">
-          <a href={buildWhatsAppLink(SUPPORT_CONFIG.contact.whatsappNumber, message)} target="_blank" rel="noopener noreferrer">
-            <FaWhatsapp aria-hidden="true" />
-            {t('packageOffer.cta')}
-          </a>
-        </Button>
-      )}
+      <Button asChild variant="cta" className="w-full">
+        <Link href={routes.PACKAGE_BUY({ tutorId, courseId })}>{t('packageOffer.buy')}</Link>
+      </Button>
+      <Link
+        href={routes.PACKAGES}
+        className="self-center text-sm text-[var(--calico-slate-500)] underline underline-offset-2 hover:text-[var(--calico-orange-text)]"
+      >
+        {t('packageOffer.how')}
+      </Link>
     </section>
   );
 }

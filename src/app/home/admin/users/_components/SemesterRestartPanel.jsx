@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CalendarX2 } from 'lucide-react';
+import { CalendarX2, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
+import { useAuth } from '@/app/context/SecureAuthContext';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
 import ConfirmDialog from '../../eventos/_components/ConfirmDialog';
@@ -18,10 +19,12 @@ const NS = 'admin.tutors.semester';
  * Personas → Tutores: start of the semester (plan F9.8). One button deletes the
  * published hours of every tutor and restarts their first steps; below, who has
  * not finished them. Deleting asks to type a word first.
+ * An admin who is also a tutor can see those steps as a new tutor would.
  * `onRestarted` lets the list under it reload.
  */
 export default function SemesterRestartPanel({ onRestarted }) {
   const { t, formatDate } = useI18n();
+  const { user } = useAuth();
   const [reload, setReload] = useState(0);
   const [status, setStatus] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -87,10 +90,20 @@ export default function SemesterRestartPanel({ onRestarted }) {
               : t(`${NS}.never`)}
           </p>
         </div>
-        <Button variant="destructive" size="sm" className="shrink-0 self-start" onClick={() => { setResult(null); setOpen(true); }}>
-          <CalendarX2 aria-hidden="true" />
-          {t(`${NS}.button`)}
-        </Button>
+        <div className="flex flex-wrap gap-2 shrink-0 self-start">
+          {user?.isTutor && (
+            <Button asChild variant="outline" size="sm">
+              <a href={routes.TUTOR_FIRST_STEPS_PREVIEW} target="_blank" rel="noopener noreferrer">
+                <Eye aria-hidden="true" />
+                {t(`${NS}.preview`)}
+              </a>
+            </Button>
+          )}
+          <Button variant="destructive" size="sm" onClick={() => { setResult(null); setOpen(true); }}>
+            <CalendarX2 aria-hidden="true" />
+            {t(`${NS}.button`)}
+          </Button>
+        </div>
       </div>
 
       {result && <p role="status" className={SUCCESS_BOX}>{t(`${NS}.done`, result)}</p>}

@@ -24,7 +24,6 @@ const bodySchema = z.object({
 });
 
 const STATUS = {
-  PURCHASE_CLOSED: 404,
   COURSE_NOT_FOUND: 404,
   TERMS_NOT_ACCEPTED: 400,
   PACKAGE_INVALID_HOURS: 400,

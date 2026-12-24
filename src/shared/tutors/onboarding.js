@@ -40,7 +40,8 @@ export const ONBOARDING_VIDEOS = Object.freeze({
 
 /**
  * Steps the tutor checks off by hand (opening the video, "Entendido"). The rest
- * come from their data. After a restart nobody shows in the students' search
+ * come from their data. They exist only since the first semester restart: before
+ * it, no tutor sees them. After a restart nobody shows in the students' search
  * without all of these.
  */
 export const ONBOARDING_CHECKS = Object.freeze([
@@ -50,9 +51,9 @@ export const ONBOARDING_CHECKS = Object.freeze([
 
 export const isOnboardingCheck = (item) => ONBOARDING_CHECKS.includes(item);
 
-/** Whether each check was done since the last restart (`restartedAt` null = never restarted). */
+/** Whether each check was done since the last semester restart. */
 export function checksDoneSince(checks, restartedAt) {
-  const since = restartedAt ? new Date(restartedAt).getTime() : 0;
+  const since = new Date(restartedAt).getTime();
   const done = new Set(
     (checks ?? []).filter((c) => new Date(c.doneAt).getTime() >= since).map((c) => c.item),
   );
