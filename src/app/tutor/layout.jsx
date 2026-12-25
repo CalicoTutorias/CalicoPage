@@ -8,6 +8,7 @@ import AvailabilityNudgeBanner from "../components/AvailabilityNudgeBanner/Avail
 import { useI18n } from "../../lib/i18n";
 import routes from "../../routes";
 import "./tutor-shell.css";
+import YarnLoader from "@/app/components/BrandMotion/YarnLoader";
 
 export default function TutorLayout({ children }) {
   const { t } = useI18n();
@@ -39,10 +40,7 @@ export default function TutorLayout({ children }) {
   if (loading) {
     return (
       <div className="tutor-app-root tutor-app-canvas-fill min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-[color:var(--calico-blue-tutor)]"></div>
-          <p className="mt-4 text-gray-600">{t('common.verifyingPermissions')}</p>
-        </div>
+        <YarnLoader label={t('common.verifyingPermissions')} tone="tutor" />
       </div>
     );
   }

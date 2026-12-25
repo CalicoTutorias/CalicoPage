@@ -1,14 +1,28 @@
 "use client";
 
-import Image from "next/image";
-import { GraduationCap, Calendar, Star } from "lucide-react";
-import CalicoLogo from "../../../../public/CalicoLogo.png";
+import {
+  BookOpen, Calculator, Calendar, Cat, GraduationCap, Lightbulb, PawPrint, Pencil, Sigma, Star,
+} from "lucide-react";
+import AnimatedLogo from "../BrandMotion/AnimatedLogo";
+import BrandPrint from "../BrandMotion/BrandPrint";
 import { useI18n } from "../../../lib/i18n";
 
 const BENEFITS = [
   { key: "auth.brand.benefit1", Icon: GraduationCap },
   { key: "auth.brand.benefit2", Icon: Calendar },
   { key: "auth.brand.benefit3", Icon: Star },
+];
+
+/** The print behind the panel (see BrandPrint). */
+const STAMPS = [
+  { Icon: PawPrint, x: 6, y: 7, size: 36, tilt: -18 },
+  { Icon: BookOpen, x: 46, y: 5, size: 36, tilt: 8 },
+  { Icon: Sigma, x: 84, y: 12, size: 38, tilt: 10 },
+  { Icon: Calculator, x: 4, y: 46, size: 36, tilt: -10 },
+  { Icon: Pencil, x: 88, y: 50, size: 34, tilt: -24 },
+  { Icon: Cat, x: 8, y: 87, size: 42, tilt: 12 },
+  { Icon: Lightbulb, x: 52, y: 91, size: 32, tilt: 14 },
+  { Icon: GraduationCap, x: 84, y: 84, size: 38, tilt: -8 },
 ];
 
 /**
@@ -19,17 +33,13 @@ export default function AuthBrandPanel() {
   const { t } = useI18n();
 
   return (
-    <aside className="relative overflow-hidden flex flex-col items-center justify-center bg-[var(--calico-orange)] text-[var(--calico-on-orange)] px-6 py-5 lg:w-1/2 lg:py-16 lg:px-16">
-      <div aria-hidden="true" className="hidden lg:block absolute -top-32 -left-32 w-[28rem] h-[28rem] rounded-full bg-white/10 pointer-events-none" />
-      <div aria-hidden="true" className="hidden lg:block absolute -bottom-40 -right-32 w-[26rem] h-[26rem] rounded-full bg-white/10 pointer-events-none" />
+    <aside className="relative isolate overflow-hidden flex flex-col items-center justify-center bg-[var(--calico-orange)] text-[var(--calico-on-orange)] px-6 py-5 lg:w-1/2 lg:py-16 lg:px-16">
+      <BrandPrint stamps={STAMPS} />
 
       <div className="relative z-10 flex items-center gap-4 lg:flex-col lg:items-start lg:gap-0 max-w-md w-full">
-        <Image
-          src={CalicoLogo}
-          alt="Calico"
-          className="w-28 sm:w-36 lg:w-80 xl:w-96 h-auto flex-shrink-0 lg:-ml-8"
-          priority
-        />
+        <span className="flex-shrink-0 rounded-[2rem] bg-white px-2 lg:px-6 lg:py-2">
+          <AnimatedLogo label="Calico" className="w-28 sm:w-36 lg:w-80 xl:w-96" />
+        </span>
         <p className="text-base sm:text-lg lg:text-4xl font-bold lg:mt-6 leading-tight">
           {t("auth.brand.tagline")}
         </p>

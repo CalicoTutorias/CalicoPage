@@ -1563,6 +1563,10 @@
         "becomeTutor": "Convertirme en tutor"
       },
       "rights": "Todos los derechos reservados."
+    },
+    "closing": {
+      "title": "¿Listo para tu próximo parcial?",
+      "text": "Crear tu cuenta es gratis: solo pagas cuando agendas una tutoría."
     }
   },
   "tutorHome": {
@@ -6452,5 +6456,10 @@
       "PACKAGE_DURATION_NOT_ALLOWED": "Con esa duración te quedarían 30 minutos que no podrías usar. Elige otra duración.",
       "PACKAGE_STARTED": "Ya agendaste o usaste horas de este paquete, así que no se puede devolver."
     }
+  },
+  "notFound": {
+    "title": "No encontramos esta página",
+    "text": "Puede que el enlace haya cambiado o esté incompleto.",
+    "home": "Volver al inicio"
   }
 }

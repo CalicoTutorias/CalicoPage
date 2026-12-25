@@ -3,7 +3,7 @@
 import React, { Suspense, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, ChevronLeft, Loader2, Minus, Plus } from 'lucide-react';
+import { ChevronLeft, Loader2, Minus, Plus } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '../../../context/SecureAuthContext';
@@ -21,6 +21,8 @@ import { prepaidExpiresAt, prepaidPurchase } from '@/shared/payments/prepaid-pac
 import { commonPrice } from '@/shared/payments/tutor-price';
 import { withReturnTo } from '@/shared/utils/returnTo';
 import routes from '../../../../routes';
+import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 const CARD = 'rounded-2xl border border-[var(--calico-slate-200)] bg-white p-5 sm:p-6';
 const FIELD_ERROR = 'mt-1 text-sm font-medium text-[var(--calico-danger)]';
@@ -30,10 +32,7 @@ const optionKey = (o) => `${o.tutorId}:${o.courseId}`;
 function Loading() {
   const { t } = useI18n();
   return (
-    <p role="status" className="page-container flex min-h-[60vh] items-center justify-center gap-2 text-[var(--calico-slate-500)]">
-      <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
-      {t('packages.buy.loading')}
-    </p>
+    <YarnLoader label={t('packages.buy.loading')} className="page-container min-h-[60vh] justify-center" />
   );
 }
 
@@ -92,7 +91,7 @@ function BuyForm({ options, asksFor }) {
     const bought = purchase.package;
     return (
       <div role="status" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-3 text-center`}>
-        <CheckCircle2 className="size-12 text-[var(--calico-green-success)]" aria-hidden="true" />
+        <CalicoCat pose="celebrando" move="cheer" />
         <h1 className="text-xl font-bold text-[var(--calico-ink)]">
           {t('packages.buy.doneTitle', { hours: bought.hours, course: bought.course.name })}
         </h1>

@@ -1,0 +1,50 @@
+.cat {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  height: var(--cat-height, 9rem);
+}
+.drawing {
+  position: relative;
+  width: auto;
+  height: 100%;
+  transform-origin: 50% 100%;
+}
+.cat[data-move='pop'] .drawing { animation: hop 0.6s cubic-bezier(0.34, 1.5, 0.64, 1) backwards; }
+.cat[data-move='cheer'] .drawing { animation: cheer 1.3s 0.15s ease-in-out backwards; }
+
+.confetti {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--calico-orange);
+  opacity: 0;
+  animation: burst 0.9s calc(0.45s + var(--order) * 0.015s) ease-out;
+}
+.confetti:nth-of-type(3n) { background: var(--calico-ink); }
+.confetti:nth-of-type(3n + 1) { background: var(--calico-blue-tutor); }
+
+@keyframes hop {
+  from { opacity: 0; transform: translateY(18%) scale(0.86, 0.78); }
+}
+@keyframes cheer {
+  0% { opacity: 0; transform: scale(0.8, 0.6); }
+  20% { opacity: 1; transform: scale(1.06, 0.88); }
+  42% { transform: translateY(-16%) scale(0.96, 1.05); }
+  62% { transform: scale(1.05, 0.92); }
+  80% { transform: translateY(-6%); }
+  100% { transform: none; }
+}
+@keyframes burst {
+  from { opacity: 1; transform: rotate(var(--turn)) translateY(-2rem); }
+  70% { opacity: 1; }
+  to { opacity: 0; transform: rotate(var(--turn)) translateY(-7rem) scale(0.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat[data-move] .drawing { animation: none; }
+  .confetti { display: none; }
+}

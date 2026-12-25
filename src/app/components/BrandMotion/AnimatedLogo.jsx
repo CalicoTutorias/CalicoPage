@@ -1,4 +1,4 @@
-import styles from "./WelcomeBanner.module.css";
+import styles from "./AnimatedLogo.module.css";
 
 /** Where each letter starts and ends in CalicoLogo.png, in % of its width. */
 const LETTERS = [
@@ -13,10 +13,14 @@ const LETTERS = [
  * The Calico logo in motion. Every piece is the same picture cut to one part of
  * it, so the final frame is exactly the logo: the C (a cat's tail) is drawn
  * along its curve and then wags now and then; the letters pop up after it.
+ *
+ * The caller gives it a width through `className`. `label` names it when no
+ * other text on the page says "Calico"; without it the logo is decorative.
  */
-export default function AnimatedLogo() {
+export default function AnimatedLogo({ className = "", label }) {
+  const naming = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
   return (
-    <div className={styles.logo} aria-hidden="true">
+    <div className={`${styles.logo} ${className}`} {...naming}>
       <span className={styles.tail}>
         <span className={styles.tailDrawing} />
       </span>

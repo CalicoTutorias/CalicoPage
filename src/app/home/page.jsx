@@ -6,6 +6,7 @@ import { useAuth } from "../context/SecureAuthContext";
 import { useI18n } from "../../lib/i18n";
 import StudentHome from "../components/StudentHome/StudentHome";
 import routes from "../../routes";
+import YarnLoader from "@/app/components/BrandMotion/YarnLoader";
 
 export default function Home() {
   const { user, loading } = useAuth();
@@ -32,10 +33,7 @@ export default function Home() {
 
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-[color:var(--calico-orange)]"></div>
-          <p className="mt-4 text-gray-600">{t('home.loading')}</p>
-        </div>
+        <YarnLoader label={t('home.loading')} />
       </div>
     );
   }

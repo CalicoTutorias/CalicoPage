@@ -20,6 +20,7 @@ import EventCard from '../components/Events/EventCard';
 import PastEventsList from '../components/Events/PastEventsList';
 import EventsHeader from './EventsHeader';
 import styles from './eventos.module.css';
+import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
 
 const SOURCE_RE = /^[a-z0-9_-]{1,40}$/;
 const TABS = ['upcoming', 'past'];
@@ -121,7 +122,7 @@ export default function EventosPage() {
 
         {tab === 'upcoming' && state.status === 'ready' && state.events.length === 0 && (
           <div className={styles.empty}>
-            <span className={styles.emptyIcon} aria-hidden="true"><CalendarDays /></span>
+            <CalicoCat pose="leyendo" />
             <p className={styles.emptyTitle}>{t('events.list.emptyTitle')}</p>
             <p className={styles.emptyText}>{t('events.list.emptyText')}</p>
           </div>

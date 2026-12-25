@@ -7,12 +7,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { useI18n } from "../../../lib/i18n";
 import routes from "../../../routes";
-import AnimatedLogo from "./AnimatedLogo";
+import AnimatedLogo from "../BrandMotion/AnimatedLogo";
+import BrandPrint from "../BrandMotion/BrandPrint";
 import YarnThread from "./YarnThread";
 import styles from "./WelcomeBanner.module.css";
 
-/** The print behind the greeting: position in % of the banner, size in px, tilt in degrees.
-    `phone`: also on small screens, where the rest would sit under the text. */
+/** The print behind the greeting (see BrandPrint). */
 const STAMPS = [
   { Icon: PawPrint, x: 4, y: 12, size: 34, tilt: -18 },
   { Icon: Sigma, x: 17, y: 78, size: 38, tilt: 10, phone: true },
@@ -37,19 +37,7 @@ export default function WelcomeBanner({ usuario, isTutor = false }) {
 
   return (
     <section className={styles.banner} data-role={isTutor ? "tutor" : "student"}>
-      <div className={styles.print} aria-hidden="true">
-        {STAMPS.map(({ Icon, x, y, size, tilt, phone }, index) => (
-          <span
-            key={index}
-            className={styles.stamp}
-            data-phone={phone}
-            style={{ left: `${x}%`, top: `${y}%`, "--tilt": `${tilt}deg`, "--order": index }}
-          >
-            <Icon size={size} strokeWidth={1.75} />
-          </span>
-        ))}
-      </div>
-
+      <BrandPrint stamps={STAMPS} />
       <div className={styles.stage} aria-hidden="true" />
       <YarnThread />
 
@@ -70,7 +58,7 @@ export default function WelcomeBanner({ usuario, isTutor = false }) {
             </Button>
           )}
         </div>
-        <AnimatedLogo />
+        <AnimatedLogo className={styles.logo} />
       </div>
     </section>
   );

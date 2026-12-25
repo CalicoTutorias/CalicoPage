@@ -7,6 +7,7 @@ import AvailabilityCalendar from '../../components/AvailabilityCalendar/Availabi
 import PageSectionHeader from '../../components/PageSectionHeader/PageSectionHeader';
 import './IndividualAvailability.css';
 import { useI18n } from '../../../lib/i18n';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 function IndividualAvailabilityContent() {
     const searchParams = useSearchParams();
@@ -90,8 +91,7 @@ function LoadingFallback() {
     return (
         <div className="individual-availability-container page-container">
             <div className="availability-loading-panel">
-                <div className="availability-loading-panel__spinner" />
-                <p>{t('availability.individual.loading')}</p>
+                <YarnLoader label={t('availability.individual.loading')} />
             </div>
         </div>
     );

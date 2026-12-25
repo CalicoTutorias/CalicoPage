@@ -21,6 +21,7 @@ import PageSectionHeader from "../PageSectionHeader/PageSectionHeader";
 import { Button } from "../../../components/ui/button";
 import CalendarService from "../../services/integrations/CalendarService";
 import SessionPreferencesCard from "../SessionPreferencesCard/SessionPreferencesCard";
+import YarnLoader from "@/app/components/BrandMotion/YarnLoader";
 
 /** Normalize API session start time (supports legacy + Prisma shapes). */
 function getSessionStart(session) {
@@ -457,8 +458,7 @@ export default function UnifiedAvailability() {
   if (loading) {
     return (
       <div className="unified-availability-loading unified-availability-loading--page">
-        <div className="loading-spinner"></div>
-        <p>{t('tutorAvailability.loading')}</p>
+        <YarnLoader label={t('tutorAvailability.loading')} tone="tutor" />
       </div>
     );
   }

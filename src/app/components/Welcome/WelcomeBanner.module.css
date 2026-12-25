@@ -2,12 +2,6 @@
    yarn rolls (0-1.9s) · print stamps itself (0.1-0.8s) · tail draws the C
    (0.7-1.7s) · letters pop (1.5-2.2s) · the tail wags every few seconds. */
 
-@property --drawn {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 360deg;
-}
-
 .banner {
   --surface: var(--calico-orange);
   --on-surface: var(--calico-on-orange);
@@ -20,29 +14,8 @@
 .banner[data-role='tutor'] {
   --surface: var(--calico-blue-tutor);
   --on-surface: #fff;
-}
-
-/* ── Print ─────────────────────────────────────────── */
-.print {
-  position: absolute;
-  inset: 0;
-  z-index: -3;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.5) 1.25px, transparent 1.25px);
-  background-size: 24px 24px;
-}
-.banner[data-role='tutor'] .print {
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px);
-}
-.stamp {
-  position: absolute;
-  color: #fff;
-  opacity: 0.42;
-  transform: rotate(var(--tilt));
-  animation: stamp 0.45s calc(0.1s + var(--order) * 0.05s) cubic-bezier(0.34, 1.5, 0.64, 1) backwards;
-}
-.banner[data-role='tutor'] .stamp { opacity: 0.24; }
-@media (max-width: 899px) {
-  .stamp:not([data-phone]) { display: none; }
+  --print-dots: 0.22;
+  --print-stamps: 0.24;
 }
 
 /* ── Stage: the light shape the logo sits on ───────── */
@@ -77,17 +50,6 @@
 }
 /* The drawing shrinks with the screen: on phones the ball is enlarged back. */
 .ball { transform: scale(1.7); }
-.ball circle {
-  fill: #fff;
-  stroke: var(--calico-ink);
-  stroke-width: 2;
-}
-.ball path {
-  fill: none;
-  stroke: var(--calico-ink);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-}
 .yarnStill { display: none; }
 
 /* ── Text ──────────────────────────────────────────── */
@@ -133,35 +95,9 @@
   top: 50%;
   right: calc(var(--logo-width) * -0.545);
   width: var(--logo-width);
-  aspect-ratio: 859 / 384;
   translate: 0 -50%;
+  --logo-letters: none;
 }
-.tail,
-.tailDrawing,
-.letter {
-  position: absolute;
-  inset: 0;
-}
-.tailDrawing,
-.letter {
-  background: url('/CalicoLogo.png') 0 0 / 100% 100% no-repeat;
-}
-.tail {
-  /* The centre of the C, where the curve is drawn from and the wag pivots. */
-  transform-origin: 24.8% 78%;
-  animation: wag 6s 3s ease-in-out infinite;
-}
-.tailDrawing {
-  clip-path: inset(0 61.8% 0 0);
-  /* From the lower tip, clockwise, to the upper one. */
-  mask-image: conic-gradient(from 98deg at 24.8% 51.3%, #000 var(--drawn), transparent calc(var(--drawn) + 6deg));
-  animation: draw 1s 0.7s cubic-bezier(0.45, 0, 0.2, 1) backwards;
-}
-.letter {
-  display: none;
-  animation: pop 0.5s calc(1.5s + var(--order) * 0.07s) cubic-bezier(0.34, 1.7, 0.64, 1) backwards;
-}
-
 @media (min-width: 900px) {
   .content {
     min-height: 21rem;
@@ -178,36 +114,20 @@
   }
   .logo {
     --logo-width: min(44vw, 35rem);
+    --logo-letters: block;
     right: -1rem;
     top: 47%;
   }
-  .letter { display: block; }
   .yarn { width: 56%; }
   .thread { stroke-width: 3; }
   .ball { transform: none; }
 }
 
-@keyframes stamp {
-  from { opacity: 0; transform: rotate(calc(var(--tilt) - 40deg)) scale(1.9); }
-}
 @keyframes grow {
   from { scale: 0.4; opacity: 0; }
 }
-@keyframes draw {
-  from { --drawn: 0deg; }
-}
-@keyframes pop {
-  from { opacity: 0; transform: translateY(26%) rotate(6deg); }
-}
-@keyframes wag {
-  0%, 16%, 100% { transform: rotate(0deg); }
-  4% { transform: rotate(-7deg); }
-  8% { transform: rotate(5deg); }
-  12% { transform: rotate(-3deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .stamp, .stage, .tail, .tailDrawing, .letter { animation: none; }
+  .stage { animation: none; }
   .yarnMoving { display: none; }
   .yarnStill { display: block; }
 }

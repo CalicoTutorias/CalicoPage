@@ -1,0 +1,45 @@
+.loader {
+  --yarn: var(--calico-orange);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+.loader[data-tone='tutor'] { --yarn: var(--calico-blue-tutor); }
+
+.drawing {
+  width: 7.5rem;
+  height: 3rem;
+  overflow: hidden;
+}
+.thread {
+  fill: none;
+  stroke: var(--yarn);
+  stroke-width: 3;
+  stroke-linecap: round;
+  animation: sway 1.1s ease-in-out infinite alternate;
+  transform-origin: 60px 43px;
+}
+.loader[data-tone='tutor'] .spin path { stroke: #fff; }
+.spin { animation: roll 1.1s linear infinite; }
+
+.label {
+  font-size: var(--type-body-sm);
+  color: var(--calico-body-muted);
+}
+
+@keyframes roll {
+  to { transform: rotate(360deg); }
+}
+@keyframes sway {
+  to { transform: scaleY(1.6); }
+}
+/* Still says "working", without turning. */
+@keyframes breathe {
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thread { animation: none; }
+  .spin { animation: breathe 2s ease-in-out infinite; }
+}

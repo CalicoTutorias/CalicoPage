@@ -16,6 +16,8 @@ import PageSectionHeader from '../../components/PageSectionHeader/PageSectionHea
 import CourseAvailabilitySummary from '../../components/CourseAvailabilitySummary/CourseAvailabilitySummary';
 import SuggestCourseModal from '../../components/SuggestCourseModal/SuggestCourseModal';
 import CourseAvailability from '../../components/CourseAvailability/CourseAvailability';
+import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 // Tope de materias mostradas al buscar. Fuse ordena por relevancia, así que lo
 // que cae fuera del corte es ruido; sin término de búsqueda se lista todo el
@@ -445,11 +447,11 @@ function BuscarTutoresContent() {
                 {/* Resultados */}
                 {isSearching ? (
                     <div className="results-loading">
-                        <div className="loading-spinner"></div>
-                        <p className="loading-text">{t('search.states.searching')}</p>
+                        <YarnLoader label={t('search.states.searching')} />
                     </div>
                 ) : visibleCourseResults.length === 0 ? (
                     <div className="results-empty">
+                        <CalicoCat pose="gafas" />
                         <p className="empty-text">{searchTerm ? t('search.states.noResults') : t('search.states.start')}</p>
                     </div>
                 ) : (
@@ -492,10 +494,7 @@ export default function BuscarTutores() {
         <Suspense fallback={
             <div className="min-h-screen">
                 <div className="page-container !py-6 sm:!py-8">
-                    <div className="text-center py-8 sm:py-12">
-                        <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-[color:var(--calico-orange)] mx-auto"></div>
-                        <p className="mt-4 text-gray-600 text-sm sm:text-base">Cargando...</p>
-                    </div>
+                    <YarnLoader className="py-8 sm:py-12" />
                 </div>
             </div>
         }>

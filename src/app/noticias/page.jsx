@@ -26,6 +26,7 @@ import LocaleSwitcher from '../components/LocaleSwitcher';
 import Logo from '../../../public/CalicoLogo.png';
 import feedStyles from '../components/NewsFeed/NewsFeed.module.css';
 import styles from './noticias.module.css';
+import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
 
 const PAGE_SIZE = 9;
 
@@ -108,6 +109,7 @@ export default function NoticiasPage() {
 
         {!loading && posts.length === 0 && (
           <div className={styles.empty}>
+            <CalicoCat pose="leyendo" />
             <p className={styles.emptyTitle}>{t('news.emptyTitle')}</p>
             <p className={styles.emptyText}>{t('news.emptyText')}</p>
           </div>

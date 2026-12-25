@@ -22,6 +22,7 @@ import {
   savePendingBooking,
   clearPendingBooking,
 } from '../../services/utils/pendingBooking';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 /**
  * AvailabilityCalendar: one tutor's bookable hours.
@@ -291,8 +292,7 @@ const AvailabilityCalendar = ({
 
         {loadingData || loading ? (
           <div className="calendar-loading">
-            <div className="loading-spinner"></div>
-            <p>{t('availability.calendar.loading')}</p>
+            <YarnLoader label={t('availability.calendar.loading')} />
           </div>
         ) : (
           <Calendar

@@ -32,10 +32,59 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_stu
         <div
           class="cat-illustration"
         >
-          <img
-            alt=""
-            src="/happy-calico.png"
-          />
+          <span
+            aria-hidden="true"
+            class="cat "
+            data-move="cheer"
+          >
+            <i
+              class="confetti"
+              style="--turn: 0deg; --order: 0;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 36deg; --order: 1;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 72deg; --order: 2;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 108deg; --order: 3;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 144deg; --order: 4;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 180deg; --order: 5;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 216deg; --order: 6;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 252deg; --order: 7;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 288deg; --order: 8;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 324deg; --order: 9;"
+            />
+            <img
+              alt=""
+              class="drawing"
+              height="343"
+              src="/marca/mascota/celebrando.png"
+              width="254"
+            />
+          </span>
         </div>
         <div
           class="thank-you-message"
@@ -98,10 +147,59 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_tut
         <div
           class="cat-illustration"
         >
-          <img
-            alt=""
-            src="/happy-calico.png"
-          />
+          <span
+            aria-hidden="true"
+            class="cat "
+            data-move="cheer"
+          >
+            <i
+              class="confetti"
+              style="--turn: 0deg; --order: 0;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 36deg; --order: 1;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 72deg; --order: 2;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 108deg; --order: 3;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 144deg; --order: 4;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 180deg; --order: 5;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 216deg; --order: 6;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 252deg; --order: 7;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 288deg; --order: 8;"
+            />
+            <i
+              class="confetti"
+              style="--turn: 324deg; --order: 9;"
+            />
+            <img
+              alt=""
+              class="drawing"
+              height="343"
+              src="/marca/mascota/celebrando.png"
+              width="254"
+            />
+          </span>
         </div>
         <div
           class="thank-you-message"

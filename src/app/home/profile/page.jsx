@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import UniversityEmailCard from './_components/UniversityEmailCard';
 import TutorPreferencesCard from './_components/TutorPreferencesCard';
 import './Profile.css';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 
 // ─── Avatar ───────────────────────────────────────────────────────────────────
@@ -755,7 +756,7 @@ const Profile = () => {
   if (authLoading) {
     return (
       <div className="profile-view-canvas profile-view-canvas--student min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+        <YarnLoader />
       </div>
     );
   }

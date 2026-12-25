@@ -1,0 +1,27 @@
+/* Always behind the content, which sits at z-index 2 (Landing.module.css). */
+.yarn {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.thread,
+.branch {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.branch { stroke: var(--calico-blue-tutor); }
+@media (max-width: 639px) {
+  .thread, .branch { stroke-width: 3; }
+}
+
+/* The ball has the colour of its thread. */
+.ball {
+  color: #fff;
+  transition: color var(--duration-slow) var(--ease-standard);
+}
+[data-out] > .ball { color: var(--calico-orange); }

@@ -1,0 +1,25 @@
+/* --print-dots and --print-stamps set how strong it is on each surface. */
+.print {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, var(--print-dots, 0.5)) 1.25px, transparent 1.25px);
+  background-size: 24px 24px;
+}
+.stamp {
+  position: absolute;
+  color: #fff;
+  opacity: var(--print-stamps, 0.42);
+  transform: rotate(var(--tilt));
+  animation: stamp 0.45s calc(0.1s + var(--order) * 0.05s) cubic-bezier(0.34, 1.5, 0.64, 1) backwards;
+}
+@media (max-width: 899px) {
+  .stamp:not([data-phone]) { display: none; }
+}
+@keyframes stamp {
+  from { opacity: 0; transform: rotate(calc(var(--tilt) - 40deg)) scale(1.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp { animation: none; }
+}

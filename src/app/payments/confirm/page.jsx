@@ -13,17 +13,17 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2, Clock, Info, Loader2 } from 'lucide-react';
+import { Clock, Info } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PaymentService, PENDING_CONFIRM_POLLING } from '@/app/services/core/PaymentService';
 import { clearLastWompiCheckout, readLastWompiCheckout } from '@/app/services/utils/wompiCheckout';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
+import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 const VIEWS = {
   confirmed: {
-    Icon: CheckCircle2,
-    iconClass: 'text-[var(--calico-green-success)]',
     title: 'payments.return.confirmedTitle',
     body: 'payments.return.confirmedBody',
   },
@@ -77,10 +77,7 @@ function Confirming() {
   const { t } = useI18n();
   return (
     <Card>
-      <Loader2 aria-hidden="true" className="size-10 animate-spin text-[var(--calico-orange)]" />
-      <p className="text-[length:var(--type-body)] text-[var(--calico-body-muted)]">
-        {t('payments.return.confirming')}
-      </p>
+      <YarnLoader label={t('payments.return.confirming')} />
     </Card>
   );
 }
@@ -105,7 +102,9 @@ function PaymentConfirmContent() {
   const { Icon, iconClass, title, body } = VIEWS[result.status];
   return (
     <Card>
-      <Icon aria-hidden="true" className={`size-12 ${iconClass}`} />
+      {result.status === 'confirmed'
+        ? <CalicoCat pose="celebrando" move="cheer" />
+        : <Icon aria-hidden="true" className={`size-12 ${iconClass}`} />}
       <h1 className="text-[length:var(--type-h3)] font-semibold text-[var(--calico-ink)]">{t(title)}</h1>
       <p className="text-[length:var(--type-body)] text-[var(--calico-body-muted)]">{t(body)}</p>
       <Button asChild variant="cta" size="lg">

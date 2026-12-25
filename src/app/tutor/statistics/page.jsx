@@ -26,6 +26,8 @@ import {
   tutorPayout,
   commissionPctOf,
 } from "@/shared/payments/fees";
+import CalicoCat from "@/app/components/BrandMotion/CalicoCat";
+import YarnLoader from "@/app/components/BrandMotion/YarnLoader";
 
 
 /**
@@ -653,8 +655,7 @@ export default function TutorStatistics() {
       <div className="statistics-container statistics-page">
         <div className="statistics-inner">
           <div className="loading-state">
-            <div className="loading-spinner"></div>
-            <p>{t("tutorStats.loading")}</p>
+            <YarnLoader label={t("tutorStats.loading")} tone="tutor" />
           </div>
         </div>
       </div>
@@ -976,7 +977,7 @@ export default function TutorStatistics() {
 
           {transactions.length === 0 && (
             <div className="empty-state">
-              <Calendar size={48} />
+              <CalicoCat pose="laptop" />
               <h3>{t("common.noTransactions")}</h3>
               <p>{t("common.transactionsAppearAfter")}</p>
               {payments.length > 0 && (

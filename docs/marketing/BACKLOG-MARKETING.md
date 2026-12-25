@@ -303,7 +303,7 @@ Auditar el camino landing → registro → verificación de correo → buscar tu
 ### WEB-10 · Rendimiento y Core Web Vitals de la landing
 🟡 **P2** · Impacto Medio · Esfuerzo M · GT
 
-El tráfico de afiches y QR llega **por móvil y con datos móviles**. Medir con Lighthouse; optimizar imágenes con `next/image`, revisar el peso de `YarnPathOverlay` y las animaciones de scroll.
+El tráfico de afiches y QR llega **por móvil y con datos móviles**. Medir con Lighthouse; optimizar imágenes con `next/image`, revisar el peso de `LandingYarn` y las animaciones de scroll.
 
 **Aceptación:** Lighthouse móvil ≥ 90 en Performance; LCP < 2.5 s en 4G simulada.
 

@@ -17,6 +17,8 @@ import { sessionPhase } from "../SessionsPanel/classifySessions";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "../../../lib/i18n";
 import { CalendarDays, CalendarClock, History, BookOpen, AlertCircle, Star } from "lucide-react";
+import CalicoCat from "@/app/components/BrandMotion/CalicoCat";
+import YarnLoader from "@/app/components/BrandMotion/YarnLoader";
 
 function mapApiStatusToPaymentDisplay(status) {
   if (status === "Completed") return "paid";
@@ -363,8 +365,7 @@ const TutoringHistory = () => {
     return (
       <div className="tutoring-history-container">
         <div className="loading-state">
-          <div className="loading-spinner"></div>
-          <p>{t("studentHistory.loading")}</p>
+          <YarnLoader label={t("studentHistory.loading")} />
         </div>
       </div>
     );
@@ -532,6 +533,7 @@ const TutoringHistory = () => {
 
           {tabFilteredSessions.length === 0 ? (
             <div className="empty-results">
+              <CalicoCat pose="leyendo" />
               <p>{t("studentHistory.table.empty")}</p>
               {hasActiveFilters() && (
                 <button onClick={clearFilters} className="clear-filters-link">

@@ -1563,6 +1563,10 @@
         "becomeTutor": "Become a tutor"
       },
       "rights": "All rights reserved."
+    },
+    "closing": {
+      "title": "Ready for your next midterm?",
+      "text": "Creating your account is free: you only pay when you book a session."
     }
   },
   "tutorHome": {
@@ -6452,5 +6456,10 @@
       "PACKAGE_DURATION_NOT_ALLOWED": "With that length you would have 30 minutes left that you couldn't use. Choose another length.",
       "PACKAGE_STARTED": "You already booked or used hours of this package, so it can't be returned."
     }
+  },
+  "notFound": {
+    "title": "We couldn't find this page",
+    "text": "The link may have changed or be incomplete.",
+    "home": "Back to home"
   }
 }

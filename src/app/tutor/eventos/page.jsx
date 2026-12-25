@@ -10,6 +10,7 @@ import routes from "../../../routes";
 import { EventService } from "../../services/core/EventService";
 import { MaterialRatingSummary } from "../../components/MaterialRating/MaterialRating";
 import "./TutorEventos.css";
+import CalicoCat from "@/app/components/BrandMotion/CalicoCat";
 
 const isCanceled = (event) => event.status === "Canceled";
 /** Canceled events go after the active ones; `byDate` orders inside each group. */
@@ -101,6 +102,7 @@ export default function TutorEventos() {
       {error && <p className="tutor-eventos-empty" role="alert">{t("events.tutor.loadError")}</p>}
       {data && data.total === 0 && (
         <div className="tutor-eventos-empty">
+          <CalicoCat pose="gafas" />
           <h2>{t("events.tutor.emptyTitle")}</h2>
           <p>{t("events.tutor.emptyText")}</p>
         </div>

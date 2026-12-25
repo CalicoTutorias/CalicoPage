@@ -9,6 +9,7 @@ import { PackageService } from '../../services/core/PackageService';
 import { PACKAGE_DAY, formatPackageHours } from '../../components/PackageOffer/packageFormat';
 import PackageRefundForm from './PackageRefundForm';
 import routes from '../../../routes';
+import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
 
 const statusOf = (pkg) => {
   if (pkg.closeReason === 'Expired' || (pkg.status === 'ACTIVE' && pkg.expired)) return 'expired';
@@ -119,7 +120,10 @@ export default function MyPackages() {
         </div>
       )}
       {state.status === 'ready' && state.packages.length === 0 && (
-        <p className="text-sm text-[var(--calico-slate-500)]">{t('packages.mine.empty')}</p>
+        <div className="flex flex-col items-center gap-3 py-4 text-center">
+          <CalicoCat pose="leyendo" />
+          <p className="text-sm text-[var(--calico-slate-500)]">{t('packages.mine.empty')}</p>
+        </div>
       )}
       {state.packages.length > 0 && (
         <ul className="grid gap-4 md:grid-cols-2">

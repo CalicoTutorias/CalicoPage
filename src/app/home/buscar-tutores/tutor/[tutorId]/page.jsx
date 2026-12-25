@@ -12,11 +12,12 @@ import TutorProfileHeader from '../../../../components/TutorProfile/TutorProfile
 import PackageOffer from '../../../../components/PackageOffer/PackageOffer';
 import TutorSubjectsSection from './TutorSubjectsSection';
 import TutorReviewsSection from '../../../../components/TutorProfile/TutorReviewsSection';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 function PageSpinner() {
     return (
         <div className="page-container py-12 flex items-center justify-center min-h-[60vh]">
-            <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+            <YarnLoader />
         </div>
     );
 }

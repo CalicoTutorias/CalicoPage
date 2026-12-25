@@ -24,12 +24,13 @@ import BookingForm from './BookingForm';
 import { computeSessionAmount, sessionDurationHours } from '@/shared/payments/session-amount';
 import { minutesBetween } from '@/shared/sessions/session-duration';
 import { GROUP_MAX_SIZE, groupSurcharge, groupSurchargePerHour } from '@/shared/sessions/group-session';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 /** Spinner used by the suspense boundary and the in-page slot check. */
 function PageSpinner() {
     return (
         <div className="page-container py-12 flex items-center justify-center min-h-[60vh]">
-            <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+            <YarnLoader />
         </div>
     );
 }

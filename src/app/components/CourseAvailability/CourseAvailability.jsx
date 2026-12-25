@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, Loader2, Star } from 'lucide-react';
+import { ChevronRight, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -16,6 +16,7 @@ import { savePendingBooking, clearPendingBooking } from '@/app/services/utils/pe
 import { commonPrice } from '@/shared/payments/tutor-price';
 import { computeSessionAmount } from '@/shared/payments/session-amount';
 import { DEFAULT_SESSION_MINUTES } from '@/shared/sessions/session-duration';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 const MS_PER_MINUTE = 60_000;
 
@@ -162,10 +163,7 @@ export default function CourseAvailability({ courseId, courseName = '', onTutors
   let body;
   if (status === 'loading') {
     body = (
-      <div className="flex flex-col items-center justify-center py-12" role="status">
-        <Loader2 className="w-8 h-8 animate-spin text-[var(--calico-orange)]" aria-hidden="true" />
-        <p className="mt-3 text-sm text-[var(--calico-slate-500)]">{t('courseAvailability.loading')}</p>
-      </div>
+      <YarnLoader label={t('courseAvailability.loading')} className="py-12" />
     );
   } else if (status === 'error') {
     body = (

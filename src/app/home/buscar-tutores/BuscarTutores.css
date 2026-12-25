@@ -538,23 +538,6 @@
   }
 }
 
-.loading-spinner {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  border: 3px solid var(--calico-orange-soft);
-  border-top-color: var(--calico-orange);
-  animation: spin 1s linear infinite;
-  margin: 0 auto;
-}
-
-@media (min-width: 768px) {
-  .loading-spinner {
-    width: 3.5rem;
-    height: 3.5rem;
-  }
-}
-
 .loading-text {
   margin-top: 1rem;
   color: var(--calico-body-muted);

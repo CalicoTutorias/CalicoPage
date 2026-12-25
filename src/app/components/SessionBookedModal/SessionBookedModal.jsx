@@ -4,6 +4,7 @@ import React from "react";
 import "./SessionBookedModal.css";
 import { useI18n } from "../../../lib/i18n";
 import { formatColombiaDate, formatColombiaTme } from "@/shared/utils/timezone";
+import CalicoCat from "@/app/components/BrandMotion/CalicoCat";
 
 export default function SessionBookedModal({ 
   isOpen, 
@@ -54,7 +55,7 @@ export default function SessionBookedModal({
           </div>
 
           <div className="cat-illustration" onClick={onClose}>
-            <img src="/happy-calico.png" alt="" />
+            <CalicoCat pose="celebrando" move="cheer" />
           </div>
 
           <div className="thank-you-message">

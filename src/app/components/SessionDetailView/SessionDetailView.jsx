@@ -59,6 +59,7 @@ import SessionMaterials from '../SessionMaterials/SessionMaterials';
 import CancellationModal from '../CancellationModal/CancellationModal';
 import StudentReviewModal from '../StudentReviewModal/StudentReviewModal';
 import { Button } from '@/components/ui/button';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 const NS = 'sessionDetailView';
 
@@ -289,10 +290,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
   if (loading) {
     const loadingContent = (
       <div className="flex items-center justify-center p-8">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-[var(--calico-orange-text)]" />
-          <p className="text-sm text-gray-500">{t(`${NS}.loading`)}</p>
-        </div>
+        <YarnLoader label={t(`${NS}.loading`)} />
       </div>
     );
     if (isModal) {
