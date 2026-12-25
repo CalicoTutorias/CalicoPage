@@ -54,12 +54,16 @@ async function resolveCourseRecord(courseId, courseNameFallback) {
   return null;
 }
 
-/** `tutorPrices`: what each tutor listed for the course charges per hour. */
+/**
+ * `tutors`: who can be booked for the course, each with their price per hour;
+ * null until they load. The course's own count includes tutors students cannot
+ * see (no photo, no hours), so it is not shown.
+ */
 export default function CourseAvailabilitySummary({
   courseId,
   courseNameFallback,
   onCourseResolved,
-  tutorPrices = [],
+  tutors = null,
 }) {
   const { t, locale } = useI18n();
   const [course, setCourse] = useState(null);
@@ -115,7 +119,7 @@ export default function CourseAvailabilitySummary({
     }
   };
 
-  const prices = tutorPrices.filter((price) => price > 0);
+  const prices = (tutors ?? []).map((tutor) => tutor.pricePerHour).filter((price) => price > 0);
   const [cheapest, dearest] = [Math.min(...prices), Math.max(...prices)];
   // With nobody listed, the recommended price of the course.
   const priceLabel = prices.length === 0 ? formatMoney(course?.basePrice)
@@ -123,7 +127,7 @@ export default function CourseAvailabilitySummary({
       : t('availability.courseSummary.priceRange', { min: formatMoney(cheapest), max: formatMoney(dearest) });
 
   const topics = Array.isArray(course?.topics) ? course.topics : [];
-  const tutorOfferCount = course?._count?.tutorCourses ?? null;
+  const tutorCount = tutors?.length ?? 0;
 
   return (
     <section className="course-availability-summary" aria-labelledby="course-availability-summary-title">
@@ -184,16 +188,14 @@ export default function CourseAvailabilitySummary({
               </div>
             ) : null}
 
-            {tutorOfferCount != null && tutorOfferCount >= 0 ? (
+            {tutorCount > 0 ? (
               <div className="course-availability-summary__meta-row">
                 <dt>
                   <Users size={16} aria-hidden />
                   {t('availability.courseSummary.tutorsTeaching')}
                 </dt>
                 <dd>
-                  {t('availability.courseSummary.tutorsTeachingCount', {
-                    count: tutorOfferCount,
-                  })}
+                  {t(`availability.courseSummary.tutorsTeaching${tutorCount === 1 ? 'One' : 'Many'}`, { count: tutorCount })}
                 </dd>
               </div>
             ) : null}

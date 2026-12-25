@@ -39,12 +39,12 @@ function mondayBlock(userId, start, end) {
   };
 }
 
-function tutor(id, name, subjectRating = 0, subjectReviewCount = 0, pricePerHour = null) {
+function tutor(id, name, subjectRating = 0, subjectReviewCount = 0, pricePerHour = null, profile = {}) {
   const tutorCourses = [
     { courseId: 'other', pricePerHour: '99000', course: { basePrice: '99000' } },
     { courseId: COURSE, pricePerHour, course: { basePrice: '45000' } },
   ];
-  return { id, name, profilePictureUrl: null, subjectRating, subjectReviewCount, tutorProfile: { bio: 'private enough', tutorCourses } };
+  return { id, name, profilePictureUrl: null, subjectRating, subjectReviewCount, tutorProfile: { bio: null, review: 0, numReview: 0, experienceYears: 3, tutorCourses, ...profile } };
 }
 
 function arrange({ tutors, blocks = [], schedules = [], sessions = [] }) {
@@ -61,7 +61,7 @@ beforeEach(() => jest.clearAllMocks());
 describe('getCourseAvailability', () => {
   it('test_should_list_each_hour_with_the_tutors_who_can_teach_it', async () => {
     arrange({
-      tutors: [tutor('ana', 'Ana', 4.8, 12, '50000'), tutor('beto', 'Beto')],
+      tutors: [tutor('ana', 'Ana', 4.8, 12, '50000', { bio: ' Explico con ejemplos. ', review: '4.7', numReview: 20 }), tutor('beto', 'Beto')],
       blocks: [mondayBlock('ana', '10:00', '12:00'), mondayBlock('beto', '11:00', '13:00')],
       schedules: [{ userId: 'beto', timezone: 'America/Bogota', acceptsPackages: false }],
     });
@@ -69,8 +69,8 @@ describe('getCourseAvailability', () => {
     const { tutors, slots } = await getCourseAvailability(COURSE, { now: NOW });
 
     expect(tutors).toEqual([
-      { id: 'ana', name: 'Ana', profilePictureUrl: null, rating: 4.8, reviewCount: 12, pricePerHour: 50000, acceptsPackages: true },
-      { id: 'beto', name: 'Beto', profilePictureUrl: null, rating: 0, reviewCount: 0, pricePerHour: 45000, acceptsPackages: false },
+      { id: 'ana', name: 'Ana', profilePictureUrl: null, rating: 4.8, reviewCount: 12, overallRating: 4.7, overallReviewCount: 20, bio: 'Explico con ejemplos.', pricePerHour: 50000, acceptsPackages: true },
+      { id: 'beto', name: 'Beto', profilePictureUrl: null, rating: 0, reviewCount: 0, overallRating: 0, overallReviewCount: 0, bio: null, pricePerHour: 45000, acceptsPackages: false },
     ]);
     // Monday only: the blocks are one-time.
     expect(slots).toEqual([
@@ -94,6 +94,28 @@ describe('getCourseAvailability', () => {
 
     expect(tutors.map((t) => t.id)).toEqual(['dani', 'beto', 'caro', 'ana']);
     expect(slots[0].options.map((o) => o.tutorId)).toEqual(['dani', 'beto', 'caro', 'ana']);
+  });
+
+  it('test_should_not_put_a_single_five_star_review_above_many_good_ones', async () => {
+    arrange({ tutors: [tutor('uno', 'Uno', 5, 1), tutor('treinta', 'Treinta', 4.8, 31)] });
+
+    const { tutors } = await getCourseAvailability(COURSE, { now: NOW });
+
+    expect(tutors.map((t) => t.id)).toEqual(['treinta', 'uno']);
+  });
+
+  it('test_should_order_by_reviews_in_the_course_then_elsewhere_then_none', async () => {
+    arrange({
+      tutors: [
+        tutor('nuevo', 'Ana'),
+        tutor('otras', 'Beto', 0, 0, null, { review: 4.9, numReview: 40 }),
+        tutor('aqui', 'Caro', 4, 3, null, { review: 4, numReview: 3 }),
+      ],
+    });
+
+    const { tutors } = await getCourseAvailability(COURSE, { now: NOW });
+
+    expect(tutors.map((t) => t.id)).toEqual(['aqui', 'otras', 'nuevo']);
   });
 
   it('test_should_offer_only_the_durations_each_tutor_accepts', async () => {
@@ -177,6 +199,8 @@ describe('getCourseAvailability', () => {
 
     const { tutors } = await getCourseAvailability(COURSE, { now: NOW });
 
-    expect(Object.keys(tutors[0]).sort()).toEqual(['acceptsPackages', 'id', 'name', 'pricePerHour', 'profilePictureUrl', 'rating', 'reviewCount']);
+    expect(Object.keys(tutors[0]).sort()).toEqual([
+      'acceptsPackages', 'bio', 'id', 'name', 'overallRating', 'overallReviewCount', 'pricePerHour', 'profilePictureUrl', 'rating', 'reviewCount',
+    ]);
   });
 });

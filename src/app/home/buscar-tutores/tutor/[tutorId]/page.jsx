@@ -36,6 +36,11 @@ function TutorDetailContent() {
     // the calendar appears immediately.
     const initialCourseId = searchParams.get('courseId');
 
+    // Back to that course's calendar, which remembers the day and length chosen.
+    const backHref = initialCourseId
+        ? `${routes.SEARCH_TUTORS}?${new URLSearchParams({ courseId: initialCourseId })}`
+        : routes.SEARCH_TUTORS;
+
     const [tutor, setTutor] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -101,11 +106,11 @@ function TutorDetailContent() {
         () => (
             <nav className="flex items-center gap-1.5 text-sm text-gray-500 mb-4 flex-wrap">
                 <Link
-                    href={routes.SEARCH_TUTORS}
+                    href={backHref}
                     className="inline-flex items-center gap-1 hover:text-gray-900 transition-colors"
                 >
                     <ChevronLeft className="w-4 h-4" />
-                    {t('tutorProfile.breadcrumb')}
+                    {t(initialCourseId ? 'tutorProfile.breadcrumbCourse' : 'tutorProfile.breadcrumb')}
                 </Link>
                 <span className="text-gray-300">/</span>
                 <span className="text-gray-900 font-medium truncate min-w-0">
@@ -113,7 +118,7 @@ function TutorDetailContent() {
                 </span>
             </nav>
         ),
-        [tutor?.name, t],
+        [tutor?.name, t, backHref, initialCourseId],
     );
 
     if (loading) return <PageSpinner />;
@@ -130,7 +135,7 @@ function TutorDetailContent() {
                         {error || t('tutorProfile.error.body')}
                     </p>
                     <Link
-                        href={routes.SEARCH_TUTORS}
+                        href={backHref}
                         className="inline-flex items-center gap-2 bg-[#FF8C00] text-white px-5 py-2.5 rounded-lg font-semibold hover:bg-[#e07d00] transition-colors"
                     >
                         <ChevronLeft className="w-4 h-4" />

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import CourseAvailability from '@/app/components/CourseAvailability/CourseAvailability';
 import PackageHighlight from '@/app/components/PackageOffer/PackageHighlight';
 import PackageOffer from '@/app/components/PackageOffer/PackageOffer';
@@ -42,8 +42,11 @@ it.each([[[false, true], 1], [[false, false], 0]])('the course page offers packa
   AvailabilityService.getCourseAvailability.mockResolvedValue({
     success: true, slots: [], tutors: accepts.map((acceptsPackages, i) => ({ id: `t${i}`, name: `Tutor ${i}`, rating: 0, reviewCount: 0, acceptsPackages })),
   });
-  render(<CourseAvailability courseId="c1" courseName="Cálculo" pricePerHour={45000} />);
+  render(<CourseAvailability courseId="c1" courseName="Cálculo" />);
   await screen.findByText('Tutor 0');
+  const toggles = screen.queryAllByRole('button', { name: 'Paga hasta 20 % menos con un paquete' });
+  expect(toggles).toHaveLength(count);
+  toggles.forEach((toggle) => fireEvent.click(toggle));
   expect(screen.queryAllByTestId('package-offer')).toHaveLength(count);
 });
 

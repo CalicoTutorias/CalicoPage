@@ -39,11 +39,30 @@ function priceIn(tutor, courseId) {
   return tutorPricePerHour({ basePrice: offering?.course?.basePrice, tutorPrice: offering?.pricePerHour });
 }
 
-/** Mejor puntuación primero; a igualdad, más reseñas; luego por nombre. */
+/**
+ * Puntuación corregida por cantidad de reseñas: con pocas, se acerca al
+ * promedio esperado, para que un 5,0 de una reseña no pase a un 4,8 de treinta.
+ */
+const EXPECTED_RATING = 4.5;
+const EXPECTED_RATING_WEIGHT = 5;
+const weighted = (rating, count) => (
+  (rating * count + EXPECTED_RATING * EXPECTED_RATING_WEIGHT) / (count + EXPECTED_RATING_WEIGHT)
+);
+
+/** Con reseñas en esta materia, con reseñas solo en otras, sin reseñas. */
+function reviewTier(tutor) {
+  if (tutor.reviewCount > 0) return 0;
+  return tutor.overallReviewCount > 0 ? 1 : 2;
+}
+
+/** Primero quien tiene reseñas en la materia; después, puntuación corregida, más reseñas y nombre. */
 function compareTutors(a, b) {
+  const tier = reviewTier(a);
+  if (tier !== reviewTier(b)) return tier - reviewTier(b);
+  const [rating, count] = tier === 0 ? ['rating', 'reviewCount'] : ['overallRating', 'overallReviewCount'];
   return (
-    b.rating - a.rating
-    || b.reviewCount - a.reviewCount
+    weighted(b[rating], b[count]) - weighted(a[rating], a[count])
+    || b[count] - a[count]
     || a.name.localeCompare(b.name, 'es', { sensitivity: 'base' })
   );
 }
@@ -55,9 +74,10 @@ function compareTutors(a, b) {
  * @param {Date} [options.now]
  * @returns {Promise<{
  *   tutors: Array<{ id: string, name: string, profilePictureUrl: string|null, rating: number,
- *     reviewCount: number, pricePerHour: number|null, acceptsPackages: boolean }>,
+ *     reviewCount: number, overallRating: number, overallReviewCount: number, bio: string|null,
+ *     pricePerHour: number|null, acceptsPackages: boolean }>,
  *   slots: Array<{ startTimestamp: string, options: Array<{ tutorId: string, durations: number[] }> }>,
- * }>}  `tutors` ya ordenados; las opciones de cada hora siguen ese orden.
+ * }>}  `rating` es en esta materia y `overallRating`, en todas. `tutors` ya ordenados; las opciones de cada hora siguen ese orden.
  */
 export async function getCourseAvailability(courseId, { viewerId = null, now = new Date() } = {}) {
   const { tutors: listed } = await userService.getTutorsByCourse(courseId, MAX_TUTORS);
@@ -70,6 +90,9 @@ export async function getCourseAvailability(courseId, { viewerId = null, now = n
       profilePictureUrl: tutor.profilePictureUrl ?? null,
       rating: Number(tutor.subjectRating) || 0,
       reviewCount: Number(tutor.subjectReviewCount) || 0,
+      overallRating: Number(tutor.tutorProfile?.review) || 0,
+      overallReviewCount: Number(tutor.tutorProfile?.numReview) || 0,
+      bio: tutor.tutorProfile?.bio?.trim() || null,
       pricePerHour: priceIn(tutor, courseId),
     }))
     .sort(compareTutors);

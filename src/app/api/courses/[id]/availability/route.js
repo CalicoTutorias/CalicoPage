@@ -4,12 +4,13 @@
  *
  * Horas en que algún tutor visible puede dictar la materia y, en cada una,
  * quiénes y con qué duraciones; los tutores van con su puntuación y su precio
- * por hora en ESA materia. Mismas reglas que el cobro: ver course-availability.service.js.
+ * por hora en ESA materia, su puntuación en todas y su descripción. Mismas reglas que el cobro: ver course-availability.service.js.
  * Con sesión iniciada se excluye al propio usuario (un tutor navegando como
  * estudiante no puede agendarse a sí mismo). Una materia de prueba solo le
  * muestra horas a un administrador.
  *
- * Respuesta: { success, tutors: [{ id, name, profilePictureUrl, rating, reviewCount, pricePerHour, acceptsPackages }],
+ * Respuesta: { success, tutors: [{ id, name, profilePictureUrl, rating, reviewCount,
+ *                overallRating, overallReviewCount, bio, pricePerHour, acceptsPackages }],
  *              slots: [{ startTimestamp, options: [{ tutorId, durations }] }] }
  */
 

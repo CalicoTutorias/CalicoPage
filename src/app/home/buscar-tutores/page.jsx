@@ -111,8 +111,8 @@ function BuscarTutoresContent() {
     const [results, setResults] = useState([]);
     const [loading, setLoading] = useState(false);
     const [selectedCourse, setSelectedCourse] = useState(null);
-    // Tutors of the open course, once its times load: the summary shows their prices.
-    const [courseTutors, setCourseTutors] = useState([]);
+    // Tutors of the open course, once its times load: the summary shows how many and their prices.
+    const [courseTutors, setCourseTutors] = useState(null);
     const [showSuggestCourse, setShowSuggestCourse] = useState(false);
     const [courseComplexityFilter, setCourseComplexityFilter] = useState('all');
     const [courseCareerFilter, setCourseCareerFilter] = useState('all');
@@ -162,7 +162,7 @@ function BuscarTutoresContent() {
     // The joint view replaces the list: start it from the top, not from
     // wherever the student had scrolled to in the catalogue.
     const openCourse = (course) => {
-        setCourseTutors([]);
+        setCourseTutors(null);
         setSelectedCourse(course);
         window.scrollTo({ top: 0 });
     };
@@ -301,7 +301,7 @@ function BuscarTutoresContent() {
                             <CourseAvailabilitySummary
                                 courseId={selectedCourseId || undefined}
                                 courseNameFallback={selectedCourseName || undefined}
-                                tutorPrices={courseTutors.map((tutor) => tutor.pricePerHour)}
+                                tutors={courseTutors}
                             />
                         </aside>
                         <div className="course-availability-shell__panel course-availability-shell__panel--scroll">
