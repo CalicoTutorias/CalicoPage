@@ -62,7 +62,7 @@ describe('saveFromOAuth', () => {
   it('guarda ambos tokens cifrados y la caducidad que informa Google', async () => {
     const expiry = Date.now() + HOUR;
     await saveFromOAuth(USER, {
-      refresh_token: 'rt',
+      refresh_token: 'refresh-token-plano',
       access_token: 'at',
       expiry_date: expiry,
       scope: 'calendar.readonly',
@@ -70,8 +70,8 @@ describe('saveFromOAuth', () => {
 
     const [, data] = repo.upsert.mock.calls[0];
     expect(repo.upsert).toHaveBeenCalledWith(USER, expect.any(Object));
-    expect(data.refreshTokenEncrypted).not.toContain('rt');
-    expect(open(data.refreshTokenEncrypted)).toBe('rt');
+    expect(data.refreshTokenEncrypted).not.toContain('refresh-token-plano');
+    expect(open(data.refreshTokenEncrypted)).toBe('refresh-token-plano');
     expect(open(data.accessTokenEncrypted)).toBe('at');
     expect(data.accessTokenExpiresAt.getTime()).toBe(expiry);
     expect(data.scope).toBe('calendar.readonly');
