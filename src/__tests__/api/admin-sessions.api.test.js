@@ -37,6 +37,7 @@ const DEFAULT_FILTERS = {
   upcoming: false,
   missingMeet: false,
   noShow: false,
+  chatAlert: false,
   includeTest: false,
 };
 
@@ -89,7 +90,7 @@ describe('GET /api/admin/sessions', () => {
     const res = await listSessions(req(
       '/api/admin/sessions',
       '?status=Accepted&status=Pending&from=2026-11-01&to=2026-11-30&search=%20ana%40uni%20'
-      + '&upcoming=true&missingMeet=true&noShow=true&includeTest=true&limit=10&offset=20',
+      + '&upcoming=true&missingMeet=true&noShow=true&chatAlert=true&includeTest=true&limit=10&offset=20',
     ));
     const json = await res.json();
 
@@ -101,6 +102,7 @@ describe('GET /api/admin/sessions', () => {
       upcoming: true,
       missingMeet: true,
       noShow: true,
+      chatAlert: true,
       includeTest: true,
       limit: 10,
       offset: 20,

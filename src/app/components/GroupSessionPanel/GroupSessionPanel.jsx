@@ -111,7 +111,7 @@ export default function GroupSessionPanel({ session, isTutor = false, userId = n
         <p className="text-sm text-gray-600">{t('groupSession.free', { count: seats.free })}</p>
       )}
 
-      {/* The tutor reads the students (with their email) in the card above. */}
+      {/* The tutor reads the students in the card above. */}
       {!isTutor && (
         <ul className="mt-3 space-y-1.5">
           {participants.map((p) => (

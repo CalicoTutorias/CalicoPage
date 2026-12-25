@@ -303,6 +303,9 @@ model User {
   noShowsAsTutor    SessionNoShow[] @relation("NoShowTutor")
   noShowsReported   SessionNoShow[] @relation("NoShowReporter")
   noShowsDecided    SessionNoShow[] @relation("NoShowDecider")
+  chatMessagesSent     SessionChatMessage[] @relation("ChatMessageSender")
+  chatMessagesReviewed SessionChatMessage[] @relation("ChatMessageReviewer")
+  chatMemberships      SessionChatMember[]
   courseSuggestionsRequested CourseSuggestion[] @relation("CourseSuggestionRequester")
   courseSuggestionsReviewed CourseSuggestion[] @relation("CourseSuggestionReviewer")
   newsPosts NewsPost[] @relation("NewsAuthor")
@@ -548,6 +551,8 @@ model Session {
   invitations   SessionInvitation[]
   rescheduleRequests SessionRescheduleRequest[]
   noShows       SessionNoShow[]
+  chatMessages  SessionChatMessage[]
+  chatMembers   SessionChatMember[]
 
   @@map("sessions")
   @@index([tutorId, status, startTimestamp(sort: Desc)])
@@ -630,6 +635,42 @@ model SessionNoShow {
   @@index([status])
   @@index([tutorId, status])
   @@map("session_no_shows")
+}
+
+// Chat de una tutoría (shared/sessions/session-chat.js): abre al confirmarse y
+// cierra 48 h después de terminar. Los admins lo leen siempre. El cron diario
+// lo borra 30 días después de la tutoría, salvo que tenga una alerta sin
+// revisar o un «No llegó» sin decidir.
+model SessionChatMessage {
+  id           String    @id @default(uuid())
+  sessionId    String    @map("session_id")
+  senderId     String    @map("sender_id")
+  body         String    @db.VarChar(500)
+  // Por qué se marcó (CHAT_FLAGS): celular, correo, link, WhatsApp… Vacío = sin alerta.
+  flags        String[]  @default([])
+  reviewedAt   DateTime? @map("reviewed_at")
+  reviewedById String?   @map("reviewed_by_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  session      Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sender       User      @relation("ChatMessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  reviewedBy   User?     @relation("ChatMessageReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, createdAt])
+  @@map("session_chat_messages")
+}
+
+// Quién tiene el chat abierto y a quién ya se le avisó: si no lo está viendo,
+// le llega un correo (máximo uno cada 10 minutos por tutoría).
+model SessionChatMember {
+  sessionId      String    @map("session_id")
+  userId         String    @map("user_id")
+  lastSeenAt     DateTime? @map("last_seen_at")
+  lastNotifiedAt DateTime? @map("last_notified_at")
+  session        Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([sessionId, userId])
+  @@map("session_chat_members")
 }
 
 enum CancellationRuleEnum {

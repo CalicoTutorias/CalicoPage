@@ -42,6 +42,7 @@ describe('listSessions', () => {
         upcoming: false,
         missingMeet: false,
         noShow: false,
+        chatAlert: false,
         includeTest: false,
       },
       now: NOW,
@@ -52,12 +53,12 @@ describe('listSessions', () => {
 
   it('test_should_pass_the_flags_and_clamp_the_page', async () => {
     const page = await service.listSessions({
-      statuses: ['Accepted'], search: 'ana', upcoming: true, missingMeet: true, noShow: true, includeTest: true, limit: 500, offset: -3,
+      statuses: ['Accepted'], search: 'ana', upcoming: true, missingMeet: true, noShow: true, chatAlert: true, includeTest: true, limit: 500, offset: -3,
     }, NOW);
 
     expect(metricsRepo.operationsSessions).toHaveBeenCalledWith(expect.objectContaining({
       filters: expect.objectContaining({
-        statuses: ['Accepted'], from: null, to: null, search: 'ana', upcoming: true, missingMeet: true, noShow: true, includeTest: true,
+        statuses: ['Accepted'], from: null, to: null, search: 'ana', upcoming: true, missingMeet: true, noShow: true, chatAlert: true, includeTest: true,
       }),
       limit: 100,
       offset: 0,
@@ -82,6 +83,7 @@ describe('listSessions', () => {
       meetLink: 'https://meet.google.com/abc-defg-hij',
       missingMeet: false,
       noShowOpen: false,
+      chatAlert: false,
       payment: { status: 'paid', amount: 40000, viaWompi: true, fromPackage: false },
       cancellation: null,
     }]);

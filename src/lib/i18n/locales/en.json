@@ -244,7 +244,8 @@
     "rateTeacher": "Rate tutor",
     "viewRating": "View rating",
     "sessionRated": "Session rated",
-    "selectRefundMethod": "Select refund method"
+    "selectRefundMethod": "Select refund method",
+    "openChat": "Chat with your tutor"
   },
   "search": {
     "showMore": "Show {count} more courses",
@@ -1317,6 +1318,12 @@
       "no_show_reported": "You were reported as a no-show",
       "no_show_decided": "Calico decided a no-show report"
     },
+    "chat": {
+      "session_chat_message": "New message",
+      "session_chat_alert": "Chat alert",
+      "messageBody": "{sender} wrote to you in the chat of your {course} session.",
+      "alertBody": "{sender} may have shared a contact or an outside payment in the chat of a {course} session."
+    },
     "package": {
       "package_purchased": "Hours package bought",
       "package_expiring": "Your package is about to expire",
@@ -2354,7 +2361,7 @@
   },
   "privacyPolicy": {
     "title": "Privacy Policy",
-    "lastUpdated": "Last updated: December 22, 2026",
+    "lastUpdated": "Last updated: December 25, 2026",
     "footerCopyright": " 2026 Calico Tutorías. All rights reserved.",
     "nav": {
       "back": "<- Back to home"
@@ -2372,7 +2379,7 @@
         "Profile information: profile photo, biography, subjects of interest, academic level",
         "Tutor application: university grades, teaching assistant work, experience and video links. Only the Calico team sees them, except the experience per course, which appears on the tutor's profile",
         "Payment information: data needed to process transactions (securely handled by third parties)",
-        "Communications: messages sent through the platform, ratings, and reviews"
+        "Communications: messages sent through the platform, including the chat of each session, ratings, and reviews"
       ],
       "sub2Title": "2.2 Information collected automatically",
       "sub2Items": [
@@ -2433,7 +2440,7 @@
     },
     "s7": {
       "title": "7. Data Retention",
-      "body": "We retain your personal information only for as long as necessary to fulfill the purposes described in this policy, unless the law requires or permits a longer retention period. Session and transaction data are retained in accordance with legal and accounting requirements."
+      "body": "We retain your personal information only for as long as necessary to fulfill the purposes described in this policy, unless the law requires or permits a longer retention period. Session and transaction data are retained in accordance with legal and accounting requirements. The messages in the chat of a session can be read by its participants and by the Calico team, who reviews them (also with automatic detection of contact details, links and outside payments) to keep the platform safe and resolve disputes. Participants stop seeing them 48 hours after the session ends, and they are deleted after 30 days, unless an alert or a report is still pending review."
     },
     "s8": {
       "title": "8. Cookies and Similar Technologies",
@@ -3573,6 +3580,7 @@
         "SESSION_REASSIGN_TUTOR": "Session reassigned",
         "SESSION_CANCEL": "Session canceled",
         "SESSION_NO_SHOW_DECIDE": "No-show decided",
+        "SESSION_CHAT_REVIEW": "Chat alerts reviewed",
         "SESSION_MATERIAL_UPLOAD": "Session material uploaded",
         "SESSION_MATERIAL_DELETE": "Session material deleted",
         "SESSION_PACKAGE_CREATE": "Hours package created",
@@ -4785,6 +4793,7 @@
         "upcoming": "Upcoming",
         "missingMeet": "No Meet link",
         "noShow": "No-shows to decide",
+        "chatAlert": "Chat alerts",
         "includeTest": "Include tests",
         "clear": "Clear filters",
         "export": "Export CSV",
@@ -5147,10 +5156,34 @@
             "RefundPackage": "Tutor did not show up: hours back in the package"
           }
         },
+        "chat": {
+          "title": "Chat between tutor and student",
+          "empty": "Nobody has written in this chat.",
+          "error": "The chat could not be loaded.",
+          "refresh": "Refresh",
+          "tutor": "Tutor",
+          "pending": "Some messages may share a contact, a link or an outside payment. Read them and mark them as reviewed.",
+          "review": "Mark as reviewed",
+          "reviewing": "Saving…",
+          "reviewError": "It could not be saved. Try again.",
+          "reviewedBy": "Reviewed by {name}",
+          "reviewed": "Reviewed",
+          "deletes": "Deleted after {date}, unless it has alerts to review or an undecided no-show.",
+          "flags": {
+            "phone": "Phone number",
+            "whatsapp": "WhatsApp",
+            "email": "Email",
+            "social": "Social network",
+            "link": "Outside link",
+            "contact": "Asks for or gives a contact",
+            "payment": "Outside payment"
+          }
+        },
         "hoursReturned": "It was booked with a prepaid package: the hours went back to the student’s package. There is no money to refund."
       },
       "createdOn": "Created {date}",
       "noShowOpen": "No-show: to decide",
+      "chatAlert": "Chat alert",
       "packages": {
         "subtitle": "The packages students buy on the page. When the tutor cannot go on, give the hours left to another tutor or give the money back. The ones set up by hand are in Record manually.",
         "filterLabel": "Package status",
@@ -5265,6 +5298,10 @@
         "noShows": {
           "title": "No-show reports to decide",
           "cta": "Decide reports"
+        },
+        "chatAlerts": {
+          "title": "Chat alerts to review",
+          "cta": "Review chats"
         },
         "applications": {
           "title": "Tutor applications",
@@ -6332,6 +6369,39 @@
       "lead": "If you want us to look into your case,",
       "cta": "write to us",
       "message": "Hi, Calico. I would like you to look into my case for session {id}."
+    }
+  },
+  "sessionChat": {
+    "title": "Session chat",
+    "notice": "The Calico team can read these messages to keep everyone safe. The chat closes 48 hours after the session and is deleted after 30 days.",
+    "empty": {
+      "tutor": "Running a few minutes late? Write to your student here.",
+      "student": "Running a few minutes late? Write to your tutor here."
+    },
+    "log": "Messages",
+    "you": "You",
+    "inputLabel": "Write a message",
+    "placeholder": "Write a message…",
+    "send": "Send",
+    "sending": "Sending…",
+    "quickLabel": "Quick messages",
+    "quick": {
+      "wait5": "Give me 5 minutes",
+      "inCall": "I am already in the call",
+      "linkIssue": "The link does not open"
+    },
+    "emailHint": "If the other person is not in the chat, we let them know by email.",
+    "warning": {
+      "title": "For your safety, keep messages and payments on Calico",
+      "body": "Your message seems to share a contact, a link or an outside payment. If something goes wrong outside Calico, we cannot help you or refund you. The team reviews these messages.",
+      "edit": "Edit message",
+      "sendAnyway": "Send anyway"
+    },
+    "errors": {
+      "CHAT_CLOSED": "This chat is closed.",
+      "MESSAGE_TOO_LONG": "The message is too long: 500 characters at most.",
+      "RATE_LIMITED": "Too many messages in a row. Wait a moment.",
+      "GENERIC": "The message could not be sent. Try again."
     }
   },
   "packageHours": {

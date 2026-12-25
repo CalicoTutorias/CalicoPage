@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle, BookPlus, CalendarClock, CalendarDays, CalendarPlus, CheckCircle2, DollarSign, GraduationCap,
-  Megaphone, RefreshCcw, TicketPercent, UserPlus, UserSearch, Users, UserX, Wallet,
+  Megaphone, RefreshCcw, TicketPercent, UserPlus, UserSearch, Users, MessageSquareWarning, UserX, Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AdminService } from '@/app/services/core/AdminService';
@@ -89,6 +89,11 @@ export default function AdminHomePage() {
     noShows: (it) => ({
       icon: UserX,
       href: routes.ADMIN_SESSIONS_NO_SHOWS,
+      details: [age(it.oldestAt)],
+    }),
+    chatAlerts: (it) => ({
+      icon: MessageSquareWarning,
+      href: routes.ADMIN_SESSIONS_CHAT_ALERTS,
       details: [age(it.oldestAt)],
     }),
     applications: (it) => ({

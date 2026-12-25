@@ -18,6 +18,7 @@ import prisma from '../prisma';
 import {
   countedSession, heldSession, COUNTED_SESSION_WHERE, COUNTED_EVENT_WHERE, PREPAID_JOIN, WOMPI_COUNT, WOMPI_GROSS,
 } from './metrics-exclusions';
+import { UNREVIEWED_ALERT } from './session-chat.repository';
 import { prepaidWompiShare } from '@/shared/payments/prepaid-package';
 import { paidFromPackage } from '@/shared/sessions/cancellation';
 
@@ -477,6 +478,7 @@ const OPERATIONS_SELECT = {
   cancellationReason: true,
   cancelledBy:        true,
   noShows:      { where: { status: 'Reported' }, select: { id: true } },
+  chatMessages: { where: UNREVIEWED_ALERT, select: { id: true }, take: 1 },
   tutor:        { select: { id: true, name: true, email: true } },
   participants: { select: { student: { select: { id: true, name: true, email: true, kind: true } } } },
 };
@@ -493,18 +495,21 @@ const contains = (q) => ({ contains: q, mode: 'insensitive' });
  *   upcoming     start ≥ `now`
  *   missingMeet  Accepted sessions without a Meet link
  *   noShow       sessions with a no-show report nobody has decided
- *   includeTest  false = leave test courses out (COUNTED_SESSION_WHERE)
+ *   chatAlert    sessions with a chat alert nobody has reviewed
+ *   includeTest  false = leave test courses out (COUNTED_SESSION_WHERE), except
+ *                with chatAlert: it must list everything Inicio counts
  */
 export function operationsWhere(filters = {}, now = new Date()) {
-  const { statuses = [], from = null, to = null, search = '', upcoming = false, missingMeet = false, noShow = false, includeTest = false } = filters;
+  const { statuses = [], from = null, to = null, search = '', upcoming = false, missingMeet = false, noShow = false, chatAlert = false, includeTest = false } = filters;
   const and = [];
-  if (!includeTest) and.push(COUNTED_SESSION_WHERE);
+  if (!includeTest && !chatAlert) and.push(COUNTED_SESSION_WHERE);
   if (statuses.length > 0) and.push({ status: { in: statuses } });
   if (from) and.push({ startTimestamp: { gte: from } });
   if (to) and.push({ startTimestamp: { lt: to } });
   if (upcoming) and.push({ startTimestamp: { gte: now } });
   if (missingMeet) and.push({ status: 'Accepted', OR: [{ googleMeetLink: null }, { googleMeetLink: '' }] });
   if (noShow) and.push({ noShows: { some: { status: 'Reported' } } });
+  if (chatAlert) and.push({ chatMessages: { some: UNREVIEWED_ALERT } });
   const q = search.trim();
   if (q) {
     and.push({

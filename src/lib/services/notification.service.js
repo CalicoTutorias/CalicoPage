@@ -552,6 +552,33 @@ export async function notifyEventBelowMinimum(adminIds, { event, confirmed, min,
   return sent.filter(Boolean).length;
 }
 
+/** Same strings as in NotificationDropdown. */
+export const CHAT_TYPES = Object.freeze({ MESSAGE: 'session_chat_message', ALERT: 'session_chat_alert' });
+
+/** Whoever is not reading the chat receives: someone wrote. Never what they wrote. */
+export async function notifyChatMessage(userId, { session, senderName }) {
+  const courseName = session.course?.name || 'Tutoría';
+  return notify({
+    userId,
+    type: CHAT_TYPES.MESSAGE,
+    message: `${senderName} te escribió en el chat de tu tutoría de ${courseName}.`,
+    sessionId: session.id,
+    metadata: { senderName, courseName },
+  });
+}
+
+/** Admins receive: a chat message shares a contact, a link or a payment outside Calico. */
+export async function notifyChatAlert(adminIds, { session, senderName, flags }) {
+  const courseName = session.course?.name || 'Tutoría';
+  return Promise.all(adminIds.map((userId) => notify({
+    userId,
+    type: CHAT_TYPES.ALERT,
+    message: `${senderName} pudo compartir un contacto o un pago por fuera en el chat de una tutoría de ${courseName}.`,
+    sessionId: session.id,
+    metadata: { senderName, courseName, flags },
+  })));
+}
+
 /** Student receives: payment failed */
 export async function notifyPaymentFailed(studentId, reference) {
   return notify({

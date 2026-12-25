@@ -10,7 +10,8 @@
  * material block is the shared SessionMaterials (admins can list, download and
  * upload). `onReassigned(detail)` / `onRescheduled(detail)` / `onCanceled(detail)`
  * let the table update the row in place, and `onNoShowDecided(detail)` after an
- * admin decides a "No llegó" report (NoShowSection).
+ * admin decides a "No llegó" report (NoShowSection). `onChatReviewed(sessionId)`
+ * when no alert of the chat is left to review (ChatSection).
  */
 
 import { useEffect, useId, useState } from 'react';
@@ -18,6 +19,7 @@ import { CalendarClock, CalendarX2, ExternalLink, FileText, Loader2, UserRoundCo
 import { Button } from '@/components/ui/button';
 import SessionMaterials from '@/app/components/SessionMaterials/SessionMaterials';
 import NoShowSection from './NoShowSection';
+import ChatSection from './ChatSection';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import { ADMIN_CANCEL_REQUESTERS, DEFAULT_ADMIN_CANCEL_REQUESTER } from '@/shared/sessions/admin-cancel';
@@ -376,7 +378,7 @@ function CancelForm({ session, onDone }) {
   );
 }
 
-export default function SessionDetailPanel({ sessionId, onReassigned, onRescheduled, onCanceled, onNoShowDecided }) {
+export default function SessionDetailPanel({ sessionId, onReassigned, onRescheduled, onCanceled, onNoShowDecided, onChatReviewed }) {
   const { t, locale, formatDateTime } = useI18n();
   const [result, setResult] = useState(null); // { key, session, error }
   const [reload, setReload] = useState(0);
@@ -595,6 +597,8 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
         )}
         <p className={HINT}>{t(`${NS}.linksExpire`)}</p>
       </section>
+
+      <ChatSection sessionId={s.id} onReviewed={onChatReviewed} />
 
       <SessionMaterials sessionId={s.id} />
 

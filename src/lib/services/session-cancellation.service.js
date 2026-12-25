@@ -13,6 +13,7 @@ import * as calicoCalendar from './calico-calendar.service';
 import * as emailService from './email.service';
 import * as notificationService from './notification.service';
 import { scopeSessionForStudent } from './session.service';
+import { hideOtherEmails } from './session-privacy';
 import { organizerIdOf } from '@/shared/sessions/group-session';
 import {
   CANCELLATION_RULES, cancellationRuleFor, needsRefundMethod, refundPercentOf, returnsHours, sessionRefund,
@@ -169,7 +170,7 @@ export async function cancel({
   await tellEveryone({ session: updated, userId, reason: text, method, settlement });
 
   return {
-    session: role === 'student' ? scopeSessionForStudent(updated, userId) : updated,
+    session: role === 'student' ? scopeSessionForStudent(updated, userId) : hideOtherEmails(updated, userId),
     refund: refundOf(settlement, rule, method),
     waitingForRefund: role === 'tutor' && settlement.refund > 0,
   };

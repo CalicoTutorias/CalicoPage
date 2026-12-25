@@ -12,7 +12,7 @@ import { authFetch, authFetchBlob } from '../authFetch';
 const BASE = '/api/admin';
 
 /** Query string of the /home/admin/tutorias filters (see /api/admin/sessions). */
-function sessionFilterParams({ statuses = [], from, to, search, upcoming, missingMeet, noShow, includeTest } = {}) {
+function sessionFilterParams({ statuses = [], from, to, search, upcoming, missingMeet, noShow, chatAlert, includeTest } = {}) {
   const params = new URLSearchParams();
   for (const s of statuses) params.append('status', s);
   if (from) params.set('from', from);
@@ -21,6 +21,7 @@ function sessionFilterParams({ statuses = [], from, to, search, upcoming, missin
   if (upcoming) params.set('upcoming', 'true');
   if (missingMeet) params.set('missingMeet', 'true');
   if (noShow) params.set('noShow', 'true');
+  if (chatAlert) params.set('chatAlert', 'true');
   if (includeTest) params.set('includeTest', 'true');
   return params;
 }
@@ -341,6 +342,21 @@ class AdminServiceClass {
     const { ok, status, data } = await authFetch(`${BASE}/sessions/${encodeURIComponent(sessionId)}/no-show`, {
       method: 'POST',
       body: JSON.stringify(decision),
+    });
+    return { ok, status, ...(data || {}) };
+  }
+
+  /** The chat between tutor and students, with its alerts. */
+  async getSessionChat(sessionId) {
+    const { ok, status, data } = await authFetch(`${BASE}/sessions/${encodeURIComponent(sessionId)}/chat`);
+    return { ok, status, ...(data || {}) };
+  }
+
+  /** Mark the chat's alerts as reviewed, up to the last message seen (`until`, ISO). */
+  async reviewSessionChat(sessionId, until) {
+    const { ok, status, data } = await authFetch(`${BASE}/sessions/${encodeURIComponent(sessionId)}/chat/review`, {
+      method: 'POST',
+      body: JSON.stringify({ until }),
     });
     return { ok, status, ...(data || {}) };
   }

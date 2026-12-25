@@ -56,6 +56,10 @@ const RESCHEDULE_TYPES = new Set([
 /** "No llegó" (plan F7-A). Same strings as NO_SHOW_TYPES in notification.service. */
 const NO_SHOW_TYPES = new Set(['no_show_reported', 'no_show_decided']);
 
+/** Chat of a session: someone wrote, or (admins) a message to review. Same strings as CHAT_TYPES in notification.service. */
+const CHAT_MESSAGE_TYPE = 'session_chat_message';
+const CHAT_ALERT_TYPE = 'session_chat_alert';
+
 /**
  * "Pide esta materia" (plan F9.2): students are waiting for a course the tutor
  * could teach. Same string as COURSE_RECRUIT_TYPE in notification.service.
@@ -188,6 +192,12 @@ export default function NotificationDropdown() {
     if (NO_SHOW_TYPES.has(type) || type === EVENT_BELOW_MINIMUM_TYPE || type === SEMESTER_RESTART_TYPE) {
       return <AlertCircle size={16} className="text-[var(--calico-orange-text)]" />;
     }
+    if (type === CHAT_MESSAGE_TYPE) {
+      return <MessageSquare size={16} className="text-[var(--calico-info-text)]" />;
+    }
+    if (type === CHAT_ALERT_TYPE) {
+      return <AlertCircle size={16} className="text-[var(--calico-orange-text)]" />;
+    }
     if (type === UNIVERSITY_VERIFICATION_TYPE) {
       return <BadgeCheck size={16} className="text-[var(--calico-green-success-dark)]" />;
     }
@@ -241,6 +251,7 @@ export default function NotificationDropdown() {
     if (PACKAGE_TYPES.has(type)) return t(`notifications.package.${type}`);
     if (RESCHEDULE_TYPES.has(type)) return t(`notifications.reschedule.${type}`);
     if (NO_SHOW_TYPES.has(type)) return t(`notifications.noShow.${type}`);
+    if (type === CHAT_MESSAGE_TYPE || type === CHAT_ALERT_TYPE) return t(`notifications.chat.${type}`);
     if (type === EVENT_BELOW_MINIMUM_TYPE) return t('notifications.admin.eventBelowMinimum');
     if (type === 'review_received') return t('notifications.common.reviewReceived');
     if (type === 'session_reassigned') return t('notifications.common.sessionReassigned');
@@ -299,6 +310,10 @@ export default function NotificationDropdown() {
         ? 'notifications.tutor.availabilityReminderBodyGmail'
         : 'notifications.tutor.availabilityReminderBodyOther';
       return t(key, { email: notification.metadata.email });
+    }
+    if ((notification.type === CHAT_MESSAGE_TYPE || notification.type === CHAT_ALERT_TYPE) && notification.metadata?.senderName) {
+      const { senderName: sender, courseName: course } = notification.metadata;
+      return t(`notifications.chat.${notification.type === CHAT_ALERT_TYPE ? 'alertBody' : 'messageBody'}`, { sender, course });
     }
     if (notification.type === SEMESTER_RESTART_TYPE) return t('notifications.tutor.semesterRestartBody');
     if (notification.type === COURSE_RECRUIT_TYPE && notification.metadata?.courseName) {
@@ -371,6 +386,18 @@ export default function NotificationDropdown() {
     if (notification.type === EVENT_BELOW_MINIMUM_TYPE) {
       setIsOpen(false);
       if (notification.metadata?.eventId) router.push(routes.ADMIN_EVENT_DETAIL(notification.metadata.eventId));
+      return;
+    }
+
+    if (notification.type === CHAT_MESSAGE_TYPE) {
+      setIsOpen(false);
+      if (notification.sessionId) router.push(routes.SESSION_CHAT(notification.sessionId));
+      return;
+    }
+    // The admin list, with only the chats waiting for a review.
+    if (notification.type === CHAT_ALERT_TYPE) {
+      setIsOpen(false);
+      router.push(routes.ADMIN_SESSIONS_CHAT_ALERTS);
       return;
     }
 

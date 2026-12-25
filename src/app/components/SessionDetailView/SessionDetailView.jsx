@@ -20,6 +20,9 @@
  * Once a session starts, the NoShowPanel card lets the tutor or the student who
  * booked report that the other side did not come, and says how it was decided.
  *
+ * From the confirmation until 48 hours after the end, SessionChatPanel lets the
+ * tutor and the students write to each other ("espérame 5 minutos").
+ *
  * Group sessions add the GroupSessionPanel card (seats, people, invitations).
  * Among the students only the one who booked can cancel; a guest gets
  * "Salir de la tutoría" instead, which frees their seat and nothing else.
@@ -48,9 +51,11 @@ import { SessionInvitationService } from '../../services/core/SessionInvitationS
 import GroupSessionPanel from '../GroupSessionPanel/GroupSessionPanel';
 import RescheduleRequestPanel from '../RescheduleRequest/RescheduleRequestPanel';
 import NoShowPanel from '../NoShow/NoShowPanel';
+import SessionChatPanel from '../SessionChat/SessionChatPanel';
 import ContactCalicoLink from '../NoShow/ContactCalicoLink';
 import { cancellationRuleFor } from '@/shared/sessions/cancellation';
 import { studentDidNotShow } from '@/shared/sessions/no-show';
+import { isChatOpen } from '@/shared/sessions/session-chat';
 import { useAuth } from '../../context/SecureAuthContext';
 import { TutoringSessionService } from '../../services/core/TutoringSessionService';
 import { authFetch } from '../../services/authFetch';
@@ -496,7 +501,6 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                     </div>
                     <div className="min-w-0">
                       <p className="font-semibold text-gray-900 truncate">{p.student?.name || t(`${NS}.people.student`)}</p>
-                      <p className="text-sm text-gray-500 truncate">{p.student?.email}</p>
                       {/* Private student rating (estilo Uber) — tutors see ONLY the
                           star average, never the count nor the comments. null = "Nuevo". */}
                       {typeof p.student?.studentRating === 'number' ? (
@@ -524,10 +528,14 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                 </div>
                 <div className="min-w-0">
                   <p className="font-semibold text-gray-900 truncate">{session.tutor?.name || t(`${NS}.people.tutor`)}</p>
-                  <p className="text-sm text-gray-500 truncate">{session.tutor?.email}</p>
                 </div>
               </div>
             </div>
+          )}
+
+          {/* Chat between tutor and students */}
+          {(isTutor || isStudent) && isChatOpen(session) && (
+            <SessionChatPanel session={session} isTutor={isTutor} />
           )}
 
           {/* Group: seats, people and (for whoever booked) the invitations */}

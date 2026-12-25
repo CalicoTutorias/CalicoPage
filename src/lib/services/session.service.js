@@ -22,6 +22,7 @@ import * as notificationService from './notification.service';
 import * as calicoCalendar from './calico-calendar.service';
 import * as emailService from './email.service';
 import * as sessionAttachmentService from './session-attachment.service';
+import { hideOtherEmails } from './session-privacy';
 import { blockAppliesToDate, selectBookableBlocks } from '@/shared/availability/bookable-blocks';
 import {
   GROUP_MAX_SIZE, isAllowedGroupSize, isGroupSession, maxGroupSizeOf, normalizeGroupSize, organizerIdOf,
@@ -150,7 +151,7 @@ export async function enrichSessionsForTutor(sessions, tutorId) {
     studentReviewRepo.findStatusBySessionIdsForTutor(sessionIds, tutorId),
   ]);
 
-  return sessions.map((session) => ({
+  return sessions.map((session) => hideOtherEmails({
     ...session,
     participants: (session.participants || []).map((p) => {
       const rating = ratingsMap.get(p.studentId);
@@ -164,7 +165,7 @@ export async function enrichSessionsForTutor(sessions, tutorId) {
       };
     }),
     studentReviewStatus: statusBySession.get(session.id) || [],
-  }));
+  }, tutorId));
 }
 
 /** Single-session variant — used by GET /api/sessions/:id when the caller is the tutor. */
@@ -174,8 +175,8 @@ export async function enrichSessionForTutor(session, tutorId) {
 }
 
 /**
- * What one student may see of a session they are in. Individual sessions go
- * through untouched. In a group session:
+ * What one student may see of a session they are in: never the tutor's email.
+ * In a group session, also:
  *  - `isOrganizer` / `organizerId` say who booked it (the only student who
  *    can cancel it and manage its invitations);
  *  - the other students keep name and photo only — never their email;
@@ -184,11 +185,11 @@ export async function enrichSessionForTutor(session, tutorId) {
  * Apply to EVERY student-facing session payload.
  */
 export function scopeSessionForStudent(session, studentId) {
-  if (!session || !isGroupSession(session)) return session;
+  if (!session || !isGroupSession(session)) return hideOtherEmails(session, studentId);
   const organizerId = organizerIdOf(session);
   const isOrganizer = organizerId === studentId;
   return {
-    ...session,
+    ...hideOtherEmails(session, studentId),
     organizerId,
     isOrganizer,
     participants: (session.participants || []).map((p) => {

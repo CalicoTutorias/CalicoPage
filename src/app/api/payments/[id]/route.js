@@ -8,6 +8,7 @@
 import { NextResponse } from 'next/server';
 import * as paymentRepo from '@/lib/repositories/payment.repository';
 import { authenticateRequest } from '@/lib/auth/middleware';
+import { hidePaymentEmails } from '@/lib/services/session-privacy';
 
 export async function GET(request, { params }) {
   try {
@@ -56,7 +57,7 @@ export async function GET(request, { params }) {
     return Response.json(
       {
         success: true,
-        payment: safePayment,
+        payment: hidePaymentEmails(safePayment, String(user.sub)),
       },
       { status: 200 }
     );

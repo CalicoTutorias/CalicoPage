@@ -48,6 +48,8 @@ const routes = {
     INVITATION: (key) => `/invitacion/${encodeURIComponent(key)}`,
     // Session detail (tutor and students): where a change of time is proposed and answered.
     SESSION_DETAIL: (id) => `/sessions/${encodeURIComponent(id)}/detail`,
+    // The same page, scrolled to the chat (SessionChatPanel).
+    SESSION_CHAT: (id) => `/sessions/${encodeURIComponent(id)}/detail#chat`,
     PRIVACY_POLICY: "/privacy-policy",
     // Public news/announcements archive. Not linked from the landing body on
     // purpose (conversion surface) — only from the footer and the home widget.
@@ -154,6 +156,8 @@ const routes = {
     ADMIN_SESSIONS_RANGE: (from, to) => `/home/admin/tutorias?from=${from}&to=${to}`,
     // Tutorías con un reporte de «No llegó» sin decidir.
     ADMIN_SESSIONS_NO_SHOWS: '/home/admin/tutorias?noShow=true',
+    // Tutorías con una alerta del chat sin revisar.
+    ADMIN_SESSIONS_CHAT_ALERTS: '/home/admin/tutorias?chatAlert=true',
     ADMIN_COURSES_TAB: (tab) => `/home/admin/courses?tab=${tab}`,
     // Rutas viejas: redirigen (next.config.mjs) a su sub-pestaña.
     ADMIN_MANUAL_SESSIONS: '/home/admin/tutorias?tab=manual',

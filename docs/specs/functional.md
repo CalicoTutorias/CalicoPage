@@ -86,7 +86,7 @@ A student can take a session with friends (since 2026-11-26). Rules in `src/shar
 - **Accepting:** the link opens `/invitacion/…` without logging in (who invites, course, tutor, time, seats). Accepting needs an account: the guest logs in or registers and comes back to the invitation. The link is single-use and works for whoever holds it, even with an account under another address. On accept the guest joins the session, is added to its Google Calendar event (so they get the Meet), receives the "tutoría confirmada" email and sees the session in their home and history; the organiser and the tutor are notified. A guest can also decline, with or without an account.
 - **Managing the group** (session detail, only the student who booked, until the session starts): see who accepted, invite into a free seat, re-send a pending invitation (new link, the old one stops working; at most 3 sends, 5 minutes apart) or withdraw it. Never more invitations than paid seats. Adding seats after paying is not possible.
 - **Leaving / canceling:** a guest can only **leave** (before the session starts): their seat is free again and the organiser can invite someone else; nothing is refunded. Only the student who booked can **cancel** the session (same rules and refund flow as an individual one, §3.6); it is canceled for everyone and the guests are told by email and in the app. A tutor or admin cancellation also reaches every student; the refund goes to whoever paid.
-- **Privacy:** students of a group see each other's name, never the email. The tutor sees every student (name, email, private rating). Only the organiser sees the invited addresses.
+- **Privacy:** students of a group see each other's name, never the email. The tutor sees every student (name and private rating, no email). Only the organiser sees the invited addresses.
 - **Reviews and material:** every student of the group can rate the tutor and unlocks the material with their own review; the tutor rates each student.
 
 ### 2.2.2 Changing the Time by Agreement
@@ -120,6 +120,16 @@ Since plan F7-A. Whoever came waits 15 minutes and then reports, from the sessio
 
 - **Afterwards** both sides read the decision in the session detail, with the link to write to Calico: on the canceled session if it was refunded, or until the new time starts if it was moved.
 - **Penalty:** only when the tutor did not come and the money was refunded (moving the session has none, Felipe 2026-12-22). On the tutor's next session, and only that one, Calico keeps 30 % instead of 20 % (half of a group surcharge, as always). It is charged on its own to the first paid session that starts after the decision, once it ends. Two no-shows go to two different sessions. If the session that carried it is later canceled, moved or ends in a student no-show, the penalty waits for the next one. Dinero → Pagar a tutores lists the tutors who still have one pending.
+
+### 2.2.4 Session chat
+
+Tutor and students write to each other from the session detail ("Espérame 5 minutos"), without sharing a phone number or an email: neither side sees the other's address, only admins do.
+
+- **When:** from the confirmation until 48 hours after the session ends; a canceled session has no chat. In a group everyone shares one conversation. Anonymous students (manual sessions) cannot log in, so there is no chat with them.
+- **Quick messages:** "Espérame 5 minutos", "Ya estoy en la llamada", "No me abre el link".
+- **Whoever is not in the chat** gets an email with the message and a notification, at most once every 10 minutes per session.
+- **Admins read every chat** (Tutorías → the session), and the chat says so. A message with a phone number (in digits, spelled out or split over several messages), WhatsApp or its nicknames (WA, wpp, wsp, wasap…), "número"/"celular", an email, a social network, an outside link or a payment on the side shows the sender a warning first. They can still send it: the admins get a notification and it waits in Inicio → "Alertas en los chats por revisar" until one of them marks it as reviewed.
+- **Deleted** 30 days after the session, unless it has an alert to review or an undecided "No llegó" report.
 
 ### 2.3 Session Attachments
 
@@ -521,6 +531,7 @@ In-app notification bell (header). Types:
 - Group sessions: invitation received (opens the invitation), invitation accepted / declined (organiser), a student joined or left the group (tutor, organiser)
 - Change of time by agreement: proposal received (whoever must answer), accepted / declined (whoever proposed), withdrawn (whoever had to answer), session moved (guests of a group session). All open the session detail
 - "No llegó": you were reported as missing (tutor, or the student who booked), and what Calico decided (both). They open the session detail
+- Session chat: someone wrote while you were not in it (opens the chat); for admins, a message that may share a contact or an outside payment (opens Tutorías filtered by chat alerts)
 - Schedule reminder "Publica tu horario" (tutor) — created only when an admin sends the availability reminder and the email went out; clicking it opens the availability page. Its timestamp is what the admin panel shows as "last reminder sent". The text names the address the email went to and where to look for it: Gmail users are told to check the **Promociones** tab (where these HTML emails usually land, without a push notification); everyone else is told to check Promociones or Spam
 
 Notification center: mark individual or all as read.

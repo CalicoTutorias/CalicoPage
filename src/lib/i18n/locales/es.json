@@ -244,7 +244,8 @@
     "rateTeacher": "Calificar tutor",
     "viewRating": "Ver calificación",
     "sessionRated": "Sesión calificada",
-    "selectRefundMethod": "Seleccionar método de reembolso"
+    "selectRefundMethod": "Seleccionar método de reembolso",
+    "openChat": "Chat con tu tutor"
   },
   "search": {
     "showMore": "Ver {count} materias más",
@@ -1317,6 +1318,12 @@
       "no_show_reported": "Reportaron que no llegaste",
       "no_show_decided": "Calico decidió sobre un «No llegó»"
     },
+    "chat": {
+      "session_chat_message": "Nuevo mensaje",
+      "session_chat_alert": "Alerta en un chat",
+      "messageBody": "{sender} te escribió en el chat de tu tutoría de {course}.",
+      "alertBody": "{sender} pudo compartir un contacto o un pago por fuera en el chat de una tutoría de {course}."
+    },
     "package": {
       "package_purchased": "Paquete de horas comprado",
       "package_expiring": "Tu paquete está por vencer",
@@ -2168,7 +2175,7 @@
   },
   "privacyPolicy": {
     "title": "Política de Privacidad",
-    "lastUpdated": "Última actualización: Diciembre 22, 2026",
+    "lastUpdated": "Última actualización: Diciembre 25, 2026",
     "footerCopyright": "© 2026 Calico Tutorías. Todos los derechos reservados.",
     "nav": {
       "back": "← Volver al inicio"
@@ -2186,7 +2193,7 @@
         "Información de perfil: foto de perfil, biografía, materias de interés, nivel académico",
         "Solicitud para ser tutor: notas de la universidad, monitorías, experiencia y enlaces a videos. Solo los ve el equipo de Calico, salvo la experiencia por materia, que aparece en el perfil del tutor",
         "Información de pago: datos necesarios para procesar transacciones (procesados de forma segura por terceros)",
-        "Comunicaciones: mensajes enviados a través de la plataforma, calificaciones y reseñas"
+        "Comunicaciones: mensajes enviados a través de la plataforma, incluido el chat de cada tutoría, calificaciones y reseñas"
       ],
       "sub2Title": "2.2 Información recopilada automáticamente",
       "sub2Items": [
@@ -2247,7 +2254,7 @@
     },
     "s7": {
       "title": "7. Retención de Datos",
-      "body": "Conservamos su información personal solo durante el tiempo necesario para cumplir con los fines descritos en esta política, a menos que la ley requiera o permita un período de retención más largo. Los datos de sesiones y transacciones se conservan conforme a requisitos legales y contables."
+      "body": "Conservamos su información personal solo durante el tiempo necesario para cumplir con los fines descritos en esta política, a menos que la ley requiera o permita un período de retención más largo. Los datos de sesiones y transacciones se conservan conforme a requisitos legales y contables. Los mensajes del chat de una tutoría los pueden leer sus participantes y el equipo de Calico, que los revisa (también con detección automática de datos de contacto, links y pagos por fuera) para proteger la seguridad de la plataforma y resolver disputas. Los participantes dejan de verlos 48 horas después de terminar la tutoría y se eliminan a los 30 días, salvo que haya una alerta o un reporte pendiente de revisión."
     },
     "s8": {
       "title": "8. Cookies y Tecnologías Similares",
@@ -3573,6 +3580,7 @@
         "SESSION_REASSIGN_TUTOR": "Tutoría reasignada",
         "SESSION_CANCEL": "Tutoría cancelada",
         "SESSION_NO_SHOW_DECIDE": "«No llegó» decidido",
+        "SESSION_CHAT_REVIEW": "Alertas del chat revisadas",
         "SESSION_MATERIAL_UPLOAD": "Material de tutoría subido",
         "SESSION_MATERIAL_DELETE": "Material de tutoría eliminado",
         "SESSION_PACKAGE_CREATE": "Paquete de horas creado",
@@ -4785,6 +4793,7 @@
         "upcoming": "Próximas",
         "missingMeet": "Sin link de Meet",
         "noShow": "«No llegó» por decidir",
+        "chatAlert": "Alertas del chat",
         "includeTest": "Incluir pruebas",
         "clear": "Limpiar filtros",
         "export": "Exportar CSV",
@@ -5147,10 +5156,34 @@
             "RefundPackage": "No llegó el tutor: las horas volvieron al paquete"
           }
         },
+        "chat": {
+          "title": "Chat entre tutor y estudiante",
+          "empty": "Nadie ha escrito en este chat.",
+          "error": "No se pudo cargar el chat.",
+          "refresh": "Actualizar",
+          "tutor": "Tutor",
+          "pending": "Hay mensajes que pudieron compartir un contacto, un link o un pago por fuera. Léelos y márcalos como revisados.",
+          "review": "Marcar como revisado",
+          "reviewing": "Guardando…",
+          "reviewError": "No se pudo guardar. Inténtalo de nuevo.",
+          "reviewedBy": "Revisado por {name}",
+          "reviewed": "Revisado",
+          "deletes": "Se borra después del {date}, salvo que tenga alertas sin revisar o un «No llegó» sin decidir.",
+          "flags": {
+            "phone": "Número de teléfono",
+            "whatsapp": "WhatsApp",
+            "email": "Correo",
+            "social": "Red social",
+            "link": "Link externo",
+            "contact": "Pide o da un contacto",
+            "payment": "Pago por fuera"
+          }
+        },
         "hoursReturned": "Era de un paquete prepagado: las horas volvieron al paquete del estudiante. No hay dinero por devolver."
       },
       "createdOn": "Creada {date}",
       "noShowOpen": "No llegó: por decidir",
+      "chatAlert": "Alerta en el chat",
       "packages": {
         "subtitle": "Los paquetes que los estudiantes compran en la página. Si el tutor no puede seguir, pasa las horas que quedan a otro tutor o devuelve su plata. Los que se arman a mano están en Registrar manual.",
         "filterLabel": "Estado del paquete",
@@ -5265,6 +5298,10 @@
         "noShows": {
           "title": "Reportes de «No llegó» por decidir",
           "cta": "Decidir reportes"
+        },
+        "chatAlerts": {
+          "title": "Alertas en los chats por revisar",
+          "cta": "Revisar chats"
         },
         "applications": {
           "title": "Postulaciones de tutor",
@@ -6332,6 +6369,39 @@
       "lead": "Si quieres que analicemos tu caso,",
       "cta": "escríbenos",
       "message": "Hola, Calico. Quiero que analicen mi caso en la tutoría {id}."
+    }
+  },
+  "sessionChat": {
+    "title": "Chat de la tutoría",
+    "notice": "El equipo de Calico puede leer estos mensajes para cuidar a todos. El chat se cierra 48 horas después de la tutoría y se borra a los 30 días.",
+    "empty": {
+      "tutor": "¿Vas unos minutos tarde? Escríbele a tu estudiante por aquí.",
+      "student": "¿Vas unos minutos tarde? Escríbele a tu tutor por aquí."
+    },
+    "log": "Mensajes",
+    "you": "Tú",
+    "inputLabel": "Escribe un mensaje",
+    "placeholder": "Escribe un mensaje…",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "quickLabel": "Mensajes rápidos",
+    "quick": {
+      "wait5": "Espérame 5 minutos",
+      "inCall": "Ya estoy en la llamada",
+      "linkIssue": "No me abre el link"
+    },
+    "emailHint": "Si la otra persona no está en el chat, le avisamos por correo.",
+    "warning": {
+      "title": "Por tu seguridad, mantén la comunicación y los pagos en Calico",
+      "body": "Parece que tu mensaje comparte un contacto, un link o un pago por fuera. Si algo sale mal fuera de Calico, no podemos ayudarte ni devolverte el dinero. El equipo revisa estos mensajes.",
+      "edit": "Editar mensaje",
+      "sendAnyway": "Enviar de todas formas"
+    },
+    "errors": {
+      "CHAT_CLOSED": "Este chat ya se cerró.",
+      "MESSAGE_TOO_LONG": "El mensaje es muy largo: máximo 500 caracteres.",
+      "RATE_LIMITED": "Demasiados mensajes seguidos. Espera un momento.",
+      "GENERIC": "No se pudo enviar el mensaje. Inténtalo de nuevo."
     }
   },
   "packageHours": {

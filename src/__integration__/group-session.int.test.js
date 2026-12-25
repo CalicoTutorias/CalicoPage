@@ -541,9 +541,10 @@ describe('guests inside the session', () => {
     expect(Number(asOrganizer.payments[0].amount)).toBe(44000); // 40 000 + 10 % for the guest
     expect(JSON.stringify(asOrganizer.participants)).not.toContain(friend.email);
 
-    // The tutor sees every student, with their email, organiser first.
+    // The tutor sees every student, organiser first, and nobody's email.
     const asTutor = (await api.session(tutor, session.id)).body.session;
-    expect(asTutor.participants.map((p) => p.student.email)).toEqual([organizer.email, friend.email]);
+    expect(asTutor.participants.map((p) => p.student.name)).toEqual([organizer.name, friend.name]);
+    expect(JSON.stringify(asTutor.participants)).not.toContain('@int.local');
   });
 
   it('does not let a guest cancel the session for everyone', async () => {

@@ -2,7 +2,7 @@
  * Bandeja «Requiere acción» del Inicio de admin
  * (docs/admin/ADMIN-REORG-FUNCTIONAL.md §4.1).
  *
- * Una sola llamada devuelve las 9 colas con su contador, el pendiente más
+ * Una sola llamada devuelve las 10 colas con su contador, el pendiente más
  * antiguo y la prioridad (`severity`) calculada aquí, en el servidor. Cada
  * cola se resuelve por separado: si una fuente falla, solo esa tarjeta sale
  * con `ok: false` y el resto carga.
@@ -29,6 +29,7 @@ const BOGOTA_OFFSET_MS = -5 * HOUR_MS; // Colombia no tiene horario de verano
 export const INBOX_KEYS = [
   'unbooked',
   'noShows',
+  'chatAlerts',
   'applications',
   'recruitment',
   'eventApprovals',
@@ -70,6 +71,11 @@ const LOADERS = {
 
   async noShows() {
     const { count, oldestAt } = await inboxRepo.openNoShowsSummary();
+    return { count, oldestAt, severity: count ? 'high' : 'ok' };
+  },
+
+  async chatAlerts() {
+    const { count, oldestAt } = await inboxRepo.chatAlertsSummary();
     return { count, oldestAt, severity: count ? 'high' : 'ok' };
   },
 

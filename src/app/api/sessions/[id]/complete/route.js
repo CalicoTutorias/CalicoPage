@@ -5,6 +5,7 @@
 import { NextResponse } from 'next/server';
 import { requireTutor } from '@/lib/auth/guards';
 import * as sessionService from '@/lib/services/session.service';
+import { hideOtherEmails } from '@/lib/services/session-privacy';
 
 export async function PUT(request, { params }) {
   const auth = await requireTutor(request);
@@ -14,7 +15,7 @@ export async function PUT(request, { params }) {
 
   try {
     const session = await sessionService.completeSession(id, auth.sub);
-    return NextResponse.json({ success: true, session });
+    return NextResponse.json({ success: true, session: hideOtherEmails(session, auth.sub) });
   } catch (err) {
     const statusMap = { FORBIDDEN: 403, INVALID_STATUS: 409, NOT_FOUND: 404 };
     const status = statusMap[err.code];

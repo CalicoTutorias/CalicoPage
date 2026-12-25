@@ -11,6 +11,7 @@ jest.mock('@/lib/repositories/admin-inbox.repository', () => ({
   pendingEventApprovalsByEvent: jest.fn(),
   pendingSessionsStartingSoon: jest.fn(),
   openNoShowsSummary: jest.fn(),
+  chatAlertsSummary: jest.fn(),
 }));
 jest.mock('@/lib/services/admin-sessions.service', () => ({ listUnbookedPayments: jest.fn() }));
 jest.mock('@/lib/services/payouts.service', () => ({ listPendingPayoutsByTutor: jest.fn() }));
@@ -37,6 +38,7 @@ function emptyQueues() {
   repo.pendingSuggestionsSummary.mockResolvedValue({ count: 0, oldestAt: null });
   repo.pendingSessionsStartingSoon.mockResolvedValue({ count: 0, nextAt: null });
   repo.openNoShowsSummary.mockResolvedValue({ count: 0, oldestAt: null });
+  repo.chatAlertsSummary.mockResolvedValue({ count: 0, oldestAt: null });
 }
 
 beforeEach(() => {
@@ -57,6 +59,12 @@ it('flags unbooked payments as critical and overdue after a day', async () => {
   const { unbooked } = byKey(await getInbox({ now: NOW }));
   expect(unbooked).toMatchObject({ count: 2, severity: 'critical', overdue: true });
   expect(unbooked.oldestAt).toEqual(daysAgo(2));
+});
+
+it('puts chat alerts nobody reviewed on the list', async () => {
+  repo.chatAlertsSummary.mockResolvedValue({ count: 1, oldestAt: daysAgo(3) });
+  const { chatAlerts } = byKey(await getInbox({ now: NOW }));
+  expect(chatAlerts).toMatchObject({ ok: true, count: 1, severity: 'high', overdue: true });
 });
 
 it('puts undecided no-shows on the list', async () => {

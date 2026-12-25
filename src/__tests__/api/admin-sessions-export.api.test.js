@@ -108,6 +108,7 @@ it('test_should_hand_the_validated_filters_and_the_row_cap_to_the_repository', a
       upcoming: false,
       missingMeet: true,
       noShow: false,
+      chatAlert: false,
       includeTest: false,
     },
     now: expect.any(Date),

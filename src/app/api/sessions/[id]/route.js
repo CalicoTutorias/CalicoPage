@@ -20,6 +20,7 @@ import { NextResponse } from 'next/server';
 import { isAdmin as isAdminUser } from '@/lib/auth/guards';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import * as sessionService from '@/lib/services/session.service';
+import { hideOtherEmails } from '@/lib/services/session-privacy';
 import prisma from '@/lib/prisma';
 
 export async function GET(request, { params }) {
@@ -114,12 +115,14 @@ export async function GET(request, { params }) {
       session.studentReviewStatus = statusRows.map((r) => ({ studentId: r.studentId, status: r.status }));
     }
 
-    // A student (the tutor and admins keep the full view): in a group session
-    // they do not see the other students' emails, nor what was paid unless
-    // they booked it.
-    const payload = !isAdmin && !isTutor
-      ? sessionService.scopeSessionForStudent(session, callerId)
-      : session;
+    // Only admins get everyone's email: tutor and students talk through the
+    // chat. A student in a group also misses what was paid, unless they booked.
+    let payload = session;
+    if (!isAdmin) {
+      payload = isTutor
+        ? hideOtherEmails(session, callerId)
+        : sessionService.scopeSessionForStudent(session, callerId);
+    }
 
     return NextResponse.json({ success: true, session: payload });
   } catch (err) {

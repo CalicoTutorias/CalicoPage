@@ -8,6 +8,7 @@
  *   upcoming     true = start ≥ now, soonest first
  *   missingMeet  true = Accepted sessions without a Meet link
  *   noShow       true = with a no-show report nobody has decided
+ *   chatAlert    true = with a chat alert nobody has reviewed (test courses too)
  *   includeTest  true = include test-course sessions (default: excluded)
  */
 
@@ -25,6 +26,7 @@ const filterShape = {
   upcoming:    flag,
   missingMeet: flag,
   noShow:      flag,
+  chatAlert:   flag,
   includeTest: flag,
 };
 
@@ -46,7 +48,7 @@ export const sessionListSchema = z
 /** Raw query values for the schemas; absent params become undefined (→ defaults). */
 export function readSessionQuery(searchParams, extraKeys = []) {
   const raw = { statuses: searchParams.getAll('status') };
-  for (const key of ['from', 'to', 'search', 'upcoming', 'missingMeet', 'noShow', 'includeTest', ...extraKeys]) {
+  for (const key of ['from', 'to', 'search', 'upcoming', 'missingMeet', 'noShow', 'chatAlert', 'includeTest', ...extraKeys]) {
     raw[key] = searchParams.get(key) ?? undefined;
   }
   return raw;

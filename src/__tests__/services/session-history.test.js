@@ -89,15 +89,20 @@ describe('sessionService.getSessionsByStudent', () => {
     expect(sessionRepo.findByStudent).toHaveBeenCalledWith(STUDENT_ID, 5);
   });
 
-  it('test_should_return_individual_sessions_unchanged', async () => {
-    const sessions = [makeSession({ id: 's1' }), makeSession({ id: 's2' })];
+  it('test_should_return_individual_sessions_without_the_tutors_email', async () => {
+    const tutor = { id: TUTOR_ID, name: 'Andrés', email: 'andres@test.co' };
+    const me = { studentId: STUDENT_ID, student: { id: STUDENT_ID, name: 'Laura', email: 'laura@test.co' } };
+    const sessions = [
+      makeSession({ id: 's1', tutorId: TUTOR_ID, tutor, participants: [me] }),
+      makeSession({ id: 's2', tutorId: TUTOR_ID, tutor, participants: [me] }),
+    ];
     sessionRepo.findByStudent.mockResolvedValue(sessions);
 
     const result = await sessionService.getSessionsByStudent(STUDENT_ID);
 
-    expect(result).toHaveLength(2);
-    expect(result[0]).toBe(sessions[0]);
-    expect(result[1]).toBe(sessions[1]);
+    expect(result).toEqual(sessions.map((s) => ({ ...s, tutor: { id: TUTOR_ID, name: 'Andrés' } })));
+    // The server still needs it to write to them: the original is not touched.
+    expect(sessions[0].tutor.email).toBe('andres@test.co');
   });
 
   it('test_should_hide_payment_and_other_emails_from_a_group_guest', async () => {

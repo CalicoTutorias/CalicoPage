@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import Link from "next/link";
 import { useAuth } from "../../context/SecureAuthContext";
 import TutoringHistoryService from "../../services/utils/TutoringHistoryService";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
@@ -11,12 +12,14 @@ import PaymentHistory from "../PaymentHistory/PaymentHistory";
 import ReviewModal from "../ReviewModal/ReviewModal";
 import CancellationModal from "../CancellationModal/CancellationModal";
 import { needsRefundMethod } from "@/shared/sessions/cancellation";
+import { isChatOpen } from "@/shared/sessions/session-chat";
+import routes from "../../../routes";
 import SessionAttachments from "./SessionAttachments";
 import SessionMaterials from "../SessionMaterials/SessionMaterials";
 import { sessionPhase } from "../SessionsPanel/classifySessions";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "../../../lib/i18n";
-import { CalendarDays, CalendarClock, History, BookOpen, AlertCircle, Star } from "lucide-react";
+import { CalendarDays, CalendarClock, History, BookOpen, AlertCircle, MessageSquare, Star } from "lucide-react";
 import CalicoCat from "@/app/components/BrandMotion/CalicoCat";
 import YarnLoader from "@/app/components/BrandMotion/YarnLoader";
 
@@ -625,6 +628,17 @@ const TutoringHistory = () => {
                         )}
                       </div>
                       
+                      {session.endDateTime && isChatOpen({ status: session.status, endTimestamp: session.endDateTime }) && (
+                        <div className="history-card__actions">
+                          <Button asChild size="sm" variant="outline">
+                            <Link href={routes.SESSION_CHAT(session.id)}>
+                              <MessageSquare aria-hidden="true" />
+                              {t("studentHistory.openChat")}
+                            </Link>
+                          </Button>
+                        </div>
+                      )}
+
                       {/* 5. Action buttons: refund for canceled, rate for completed */}
                       {needsRefundMethod(session) && session.isOrganizer !== false ? (
                         <div className="history-card__actions">

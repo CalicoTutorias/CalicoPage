@@ -12,6 +12,7 @@ import * as Sentry from '@sentry/nextjs';
 import { sanitizeReturnTo } from '@/shared/utils/returnTo';
 import { sessionInvitationEmail } from '../emails/session-invitation';
 import { sessionRescheduleEmail } from '../emails/session-reschedule';
+import { sessionChatEmail } from '../emails/session-chat';
 
 const BREVO_API_URL = 'https://api.sendinblue.com/v3/smtp/email';
 
@@ -384,6 +385,21 @@ export async function sendSessionRescheduleEmail(recipientEmail, kind, params) {
   return sendBrevoEmail({
     to: [{ email: recipientEmail }],
     ...sessionRescheduleEmail(kind, params),
+  });
+}
+
+/**
+ * A message in the chat of a session, to whoever is not reading it. Written in
+ * code, no Brevo template: src/lib/emails/session-chat.js.
+ *
+ * @param {string} recipientEmail
+ * @param {{ senderName: string, courseName: string, message: string|null, chatLink: string }} params
+ *   `message` null = do not show its text (it was flagged).
+ */
+export async function sendSessionChatEmail(recipientEmail, params) {
+  return sendBrevoEmail({
+    to: [{ email: recipientEmail }],
+    ...sessionChatEmail(params),
   });
 }
 

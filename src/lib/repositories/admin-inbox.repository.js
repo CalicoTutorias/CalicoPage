@@ -4,6 +4,7 @@
  */
 
 import prisma from '../prisma';
+import { UNREVIEWED_ALERT } from './session-chat.repository';
 
 /** Postulaciones de tutor pendientes: total y la más antigua. */
 export async function pendingApplicationsSummary() {
@@ -73,6 +74,16 @@ export async function pendingEventApprovalsByEvent({ now = new Date() } = {}) {
 export async function openNoShowsSummary() {
   const agg = await prisma.sessionNoShow.aggregate({
     where: { status: 'Reported' },
+    _count: { _all: true },
+    _min: { createdAt: true },
+  });
+  return { count: agg._count._all, oldestAt: agg._min.createdAt };
+}
+
+/** Mensajes del chat con una alerta (celular, WhatsApp, link…) que nadie ha revisado. */
+export async function chatAlertsSummary() {
+  const agg = await prisma.sessionChatMessage.aggregate({
+    where: UNREVIEWED_ALERT,
     _count: { _all: true },
     _min: { createdAt: true },
   });

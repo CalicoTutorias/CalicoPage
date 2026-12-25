@@ -77,6 +77,9 @@ describe('SessionDetailView', () => {
     expect(screen.getByText(m.policy.title)).toBeInTheDocument();
     expect(screen.getByText(m.actions.cancel)).toBeInTheDocument();
     expect(screen.getByText(date)).toBeInTheDocument();
+    // They talk through the chat: the tutor's email is not on the page.
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+    expect(screen.queryByText('ana@x.co')).not.toBeInTheDocument();
   });
 
   it.each(['es', 'en'])('says on a canceled session that the tutor did not come, in %s', async (locale) => {

@@ -15,6 +15,7 @@ const c = en.admin.sessions.detail.cancel;
 jest.mock('@/app/services/core/AdminService', () => {
   const AdminService = {
     getSessionDetail: jest.fn(),
+    getSessionChat: jest.fn(async () => ({ success: true, deletesAt: '2027-01-31T00:00:00.000Z', messages: [] })),
     cancelSession: jest.fn(),
   };
   return { __esModule: true, AdminService, default: AdminService };

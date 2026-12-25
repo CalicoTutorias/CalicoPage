@@ -16,11 +16,11 @@ const COLUMN_COUNT = 7;
 const CELL_PADDING_PX = 16;
 // SessionStatusEnum (prisma/schema.prisma); the API validates the same list.
 const STATUSES = ['Pending', 'Accepted', 'Rejected', 'Completed', 'Canceled'];
-const FLAGS = ['upcoming', 'missingMeet', 'noShow', 'includeTest'];
+const FLAGS = ['upcoming', 'missingMeet', 'noShow', 'chatAlert', 'includeTest'];
 const dayParam = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : '');
 
 const EMPTY_FILTERS = {
-  statuses: [], from: '', to: '', search: '', upcoming: false, missingMeet: false, noShow: false, includeTest: false,
+  statuses: [], from: '', to: '', search: '', upcoming: false, missingMeet: false, noShow: false, chatAlert: false, includeTest: false,
 };
 
 const STATUS_TONE = {
@@ -51,7 +51,8 @@ const isHttps = (url) => /^https:\/\//i.test(url);
 export default function SessionsTable({ refreshToken = 0 }) {
   const { t, formatCurrency, formatDate, formatDateTime } = useI18n();
   // Métricas links here with ?from=&to= (the sessions of a period or of one
-  // bar of the chart), Inicio with ?noShow=true (reports to decide) and Paquetes
+  // bar of the chart), Inicio with ?noShow=true (reports to decide) or
+  // ?chatAlert=true (chats to review) and Paquetes
   // with ?search= (a student's sessions): they seed the filters once, on arrival.
   const searchParams = useSearchParams();
   const [filters, setFilters] = useState(() => ({
@@ -59,6 +60,7 @@ export default function SessionsTable({ refreshToken = 0 }) {
     from: dayParam(searchParams?.get('from')),
     to: dayParam(searchParams?.get('to')),
     noShow: searchParams?.get('noShow') === 'true',
+    chatAlert: searchParams?.get('chatAlert') === 'true',
     search: (searchParams?.get('search') || '').trim().slice(0, 100),
   }));
   const [searchDraft, setSearchDraft] = useState(filters.search);
@@ -154,6 +156,11 @@ export default function SessionsTable({ refreshToken = 0 }) {
         cancellation: detail.cancellation,
       }
       : item)),
+  });
+
+  const hideChatAlert = (sessionId) => setResult((r) => r && {
+    ...r,
+    items: r.items.map((item) => (item.id === sessionId ? { ...item, chatAlert: false } : item)),
   });
 
   const showCanceled = (detail) => setResult((r) => r && {
@@ -344,6 +351,9 @@ export default function SessionsTable({ refreshToken = 0 }) {
                     {s.noShowOpen && (
                       <span className={`${CHIP} ${TONE.warning} mt-1`}>{t(`${NS}.noShowOpen`)}</span>
                     )}
+                    {s.chatAlert && (
+                      <span className={`${CHIP} ${TONE.warning} mt-1`}>{t(`${NS}.chatAlert`)}</span>
+                    )}
                     <p className={`mt-1 ${MUTED}`}>{t(`${NS}.source.${s.source}`)}</p>
                     {s.cancellation && (
                       <div className="mt-1">
@@ -382,6 +392,7 @@ export default function SessionsTable({ refreshToken = 0 }) {
                           onRescheduled={showRescheduled}
                           onCanceled={showCanceled}
                           onNoShowDecided={showNoShowDecided}
+                          onChatReviewed={hideChatAlert}
                         />
                       </div>
                     </td>
