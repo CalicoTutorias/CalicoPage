@@ -32,8 +32,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
-  background: linear-gradient(135deg, var(--calico-orange), #ff9505);
+  color: var(--calico-on-orange);
+  background: var(--calico-orange);
   box-shadow:
     0 12px 28px -8px rgba(15, 45, 31, 0.35),
     0 4px 10px rgba(15, 45, 31, 0.18),
@@ -65,7 +65,8 @@
 }
 
 .support-fab-button.is-open {
-  background: linear-gradient(135deg, #15251f, #0f1c17);
+  background: var(--calico-ink);
+  color: #fff;
 }
 
 .support-fab-button-icon {
@@ -161,7 +162,7 @@
 
 .support-fab-back:hover {
   background: var(--calico-slate-100);
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
 }
 
 .support-fab-close:focus-visible,
@@ -401,6 +402,34 @@
   }
 }
 
+/* Phones: a round button always ends up on top of some field or button, so
+   while closed it is a narrow tab that fits in the page's side margin. */
+@media (max-width: 768px) {
+  .support-fab-root[data-open="false"] {
+    right: 0;
+  }
+
+  .support-fab-root .support-fab-button:not(.is-open) {
+    width: 24px;
+    height: 52px;
+    border: 1px solid var(--calico-slate-200);
+    border-right: none;
+    background: var(--card);
+    color: var(--calico-orange-text);
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
+    box-shadow: var(--elev-1);
+  }
+
+  .support-fab-button:not(.is-open):hover {
+    transform: none;
+  }
+
+  .support-fab-button:not(.is-open) svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
 /* ====== TUTOR MODE THEMING ======
    The SupportFAB lives at the root layout, outside any role wrapper.
    Two different wrappers signal tutor mode:
@@ -408,7 +437,14 @@
      - .tutor-app-canvas-fill  → /home/profile when activeRole === 'tutor'
    We match either with a single :has() list and re-tint the orange surfaces. */
 body:has(.tutor-app-root, .tutor-app-canvas-fill) .support-fab-button {
-  background: linear-gradient(135deg, var(--tutor-accent), var(--tutor-accent-dark));
+  background: var(--tutor-accent);
+  color: #fff;
+}
+
+@media (max-width: 768px) {
+  body:has(.tutor-app-root, .tutor-app-canvas-fill) .support-fab-root .support-fab-button:not(.is-open) {
+    color: var(--tutor-accent);
+  }
 }
 
 body:has(.tutor-app-root, .tutor-app-canvas-fill) .support-fab-button:focus-visible {

@@ -55,7 +55,7 @@
  *    --type-display  clamp(32-64px) — hero only
  *
  *  Family canónica:
- *    --font-sans-stack: "DM Sans", "Poppins", system-ui, sans-serif
+ *    --font-sans-stack: DM Sans (next/font, src/app/layout.jsx), system-ui, sans-serif
  *
  *  Pesos:
  *    --font-weight-regular/medium/semibold/bold/extrabold (400/500/600/700/800)
@@ -75,11 +75,9 @@
  * ─────────────────────────────────────────────────────────────────────────────
  *  COLOR — palette extension (non-brand chrome + states)
  * ─────────────────────────────────────────────────────────────────────────────
- *  Brand orange gradient (cards, avatars, primary CTAs):
- *    --calico-orange-gradient         135deg fdae1e → ff9505
- *    --calico-orange-gradient-strong  135deg e8920a → ff9505 (hover/active)
- *
  *  Orange text for WCAG AA compliance (bright #ff9505 fails on white for small text):
+ *    --calico-on-orange          var(--calico-ink) — text/icons ON a solid orange surface, 7.3:1
+ *                                (white on orange is 2.2:1: never use it)
  *    --calico-orange-text        #b45309  — amber-700, 5.2:1 contrast on white
  *    --calico-orange-text-hover  #c2410c  — orange-700, hover/active emphasis
  *
@@ -139,18 +137,8 @@
   --calico-orange-text: #b45309;   /* amber-700 — default orange text, 5.2:1 on white */
   --calico-orange-text-hover: #c2410c; /* orange-700 — hover/active emphasis */
 
-  /* Signature brand gradient: warm orange used on CTAs, avatars, hero badges.
-     Use this instead of re-declaring `linear-gradient(135deg, #FDAE1E, #FF9505)`. */
-  --calico-orange-gradient: linear-gradient(
-    135deg,
-    var(--calico-orange-strong),
-    var(--calico-orange)
-  );
-  --calico-orange-gradient-strong: linear-gradient(
-    135deg,
-    #e8920a,
-    var(--calico-orange)
-  );
+  /* Text and icons on top of a solid orange surface. White fails WCAG there. */
+  --calico-on-orange: var(--calico-ink);
 
   /* Danger / destructive scale — error states, delete buttons, invalid inputs. */
   --calico-danger: #dc2626;
@@ -178,9 +166,8 @@
   --calico-slate-900: #0f172a;
 
   /* --- App shell (marketing / default body, outside role layouts) --- */
-  --app-body-bg: var(--calico-green-soft);
-  --app-body-gradient-top: rgba(40, 150, 86, 0.08);
-  --app-body-gradient-side: rgba(255, 149, 5, 0.05);
+  /* Same cream as the student app, so signing in does not change the canvas. */
+  --app-body-bg: #fff8f0;
 
   /* --- Spacing scale (8 · 12 · 16 · 24 · 32 · 48 · 64 px @ 16px root) --- */
   --space-1: 0.5rem;
@@ -224,8 +211,8 @@
   --z-modal: 1050;
   --z-tooltip: 1070;
 
-  /* --- Typography (families match layout font link: DM Sans + Poppins) --- */
-  --font-sans-stack: "DM Sans", "Poppins", system-ui, sans-serif;
+  /* --- Typography (DM Sans is loaded once in src/app/layout.jsx) --- */
+  --font-sans-stack: var(--font-dm-sans, "DM Sans"), system-ui, sans-serif;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -255,7 +242,7 @@
   --tutor-app-bg-radial-soft: rgba(0, 107, 179, 0.06);
 
   /* --- Student shell + in-app surfaces (orange accent) --- */
-  --student-app-bg: #fff8f0;
+  --student-app-bg: var(--app-body-bg);
   --page-section-surface-bg: rgba(255, 255, 255, 0.92);
   --page-section-border: rgba(40, 150, 86, 0.12);
   --page-section-shadow-a: 0 1px 2px rgba(15, 45, 31, 0.04);
@@ -310,14 +297,14 @@
   --card-foreground: oklch(0 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0 0 0);
-  --primary: oklch(0.8071 0.1645 74.8399);
-  --primary-foreground: oklch(1 0 0);
+  --primary: var(--calico-orange);
+  --primary-foreground: var(--calico-on-orange);
   --secondary: oklch(0.2282 0.0227 221.0989);
   --secondary-foreground: oklch(1 0 0);
   --muted: oklch(0.9067 0 0);
   --muted-foreground: oklch(0.3485 0 0);
   --accent: oklch(0.8071 0.1645 74.8399);
-  --accent-foreground: oklch(1 0 0);
+  --accent-foreground: var(--calico-on-orange);
   --destructive: oklch(0.628 0.2577 29.2339);
   --destructive-foreground: oklch(1 0 0);
   --border: oklch(0.8699 0 0);

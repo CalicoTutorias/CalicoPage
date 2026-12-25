@@ -1,12 +1,16 @@
 /**
  * GET  /api/courses — Get all courses (public, read-only)
+ *      `?includeTest=1` adds the test courses for an admin. It is a separate URL
+ *      because the public answer is cached by the CDN, the same for everybody.
  * POST /api/courses — Create course (admin only)
  */
 
 import { NextResponse } from 'next/server';
 import * as academicService from '../../../lib/services/academic.service';
 import { requireAdminUser } from '@/lib/auth/guards';
+import { isAdminViewer } from '@/lib/auth/test-course-access';
 import { publicCacheHeaders } from '@/lib/http/cache-headers';
+import { isTestCourse } from '@/lib/repositories/metrics-exclusions';
 
 // El catálogo cambia rara vez; el conteo de tutores disponibles sí, pero un
 // minuto de retraso es invisible y evita recalcular el semáforo de todos los
@@ -18,9 +22,12 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const tutorId = searchParams.get('tutorId');
 
+    const asksForTest = searchParams.get('includeTest') === '1';
+    const includeTest = asksForTest && await isAdminViewer(request);
+
     const courses = tutorId
-      ? await academicService.getTutorCourses(tutorId)
-      : await academicService.getAllCourses();
+      ? (await academicService.getTutorCourses(tutorId)).filter((tc) => includeTest || !isTestCourse(tc.course))
+      : await academicService.getAllCourses(undefined, { includeTest });
 
     return NextResponse.json(
       {
@@ -28,7 +35,7 @@ export async function GET(request) {
         courses,
         count: courses.length,
       },
-      { headers: publicCacheHeaders(CATALOG_CACHE_SECONDS) },
+      { headers: asksForTest ? { 'Cache-Control': 'private, no-store' } : publicCacheHeaders(CATALOG_CACHE_SECONDS) },
     );
   } catch (error) {
     console.error('[GET /api/courses] Error:', error.message);

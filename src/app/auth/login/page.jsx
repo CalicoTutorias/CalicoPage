@@ -12,9 +12,9 @@ import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
 import { consumePendingBooking } from '../../services/utils/pendingBooking';
 import GoogleSignInButton from '../../components/GoogleSignInButton/GoogleSignInButton';
 import './Login.css';
-import CalicoLogo from "../../../../public/CalicoLogo.png";
-import Image from "next/image";
-import { Eye, EyeOff, GraduationCap, Calendar, Star } from 'lucide-react';
+import AuthBrandPanel from '../../components/AuthBrandPanel/AuthBrandPanel';
+import { Button } from '@/components/ui/button';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
   // Suspense boundary required by useSearchParams under static rendering.
@@ -124,54 +124,15 @@ function Login() {
     <main className="min-h-screen flex flex-col lg:flex-row login-bg">
 
       {/* ── BRANDING (izquierda en desktop, arriba en móvil) ── */}
-      <aside className="relative SecondaryBackground overflow-hidden flex flex-col items-center justify-center text-center px-6 pt-10 pb-10 lg:w-1/2 lg:py-16 lg:px-16">
-        {/* Formas decorativas */}
-        <div aria-hidden="true" className="absolute -top-32 -left-32 w-[28rem] h-[28rem] rounded-full bg-white/10 pointer-events-none" />
-        <div aria-hidden="true" className="absolute -bottom-40 -right-32 w-[26rem] h-[26rem] rounded-full bg-white/10 pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col items-start text-left max-w-md w-full">
-          <Image
-            src={CalicoLogo}
-            alt="Calico"
-            className="w-56 md:w-72 lg:w-80 xl:w-96 h-auto"
-            priority
-          />
-          <h3 className="text-3xl md:text-4xl font-bold mt-6 text-white leading-tight">
-            {t('auth.brand.tagline')}
-          </h3>
-          <p className="hidden md:block text-white/90 mt-4 text-base">
-            {t('auth.brand.pitch')}
-          </p>
-          <ul className="hidden md:flex flex-col gap-4 mt-8 text-base text-white w-full">
-            <li className="flex items-center gap-3">
-              <span className="flex items-center justify-center w-11 h-11 rounded-full bg-white flex-shrink-0">
-                <GraduationCap className="w-5 h-5" style={{ color: 'var(--calico-orange)' }} />
-              </span>
-              <span>{t('auth.brand.benefit1')}</span>
-            </li>
-            <li className="flex items-center gap-3">
-              <span className="flex items-center justify-center w-11 h-11 rounded-full bg-white flex-shrink-0">
-                <Calendar className="w-5 h-5" style={{ color: 'var(--calico-orange)' }} />
-              </span>
-              <span>{t('auth.brand.benefit2')}</span>
-            </li>
-            <li className="flex items-center gap-3">
-              <span className="flex items-center justify-center w-11 h-11 rounded-full bg-white flex-shrink-0">
-                <Star className="w-5 h-5" style={{ color: 'var(--calico-orange)' }} />
-              </span>
-              <span>{t('auth.brand.benefit3')}</span>
-            </li>
-          </ul>
-        </div>
-      </aside>
+      <AuthBrandPanel />
 
       {/* ── FORMULARIO (derecha en desktop, abajo en móvil) ── */}
       <section className="flex-1 flex flex-col items-center justify-center px-6 pt-10 pb-8 lg:py-12 lg:w-1/2 lg:px-8">
         <div className="w-full max-w-md">
-          <h2 className="text-3xl lg:text-4xl font-bold text-gray-800 text-center">
+          <h2 className="text-3xl lg:text-4xl font-bold text-[var(--calico-ink)] text-center">
             {t('auth.login.title')}
           </h2>
-          <p className="text-gray-600 mt-1 mb-5 text-center">
+          <p className="text-[var(--calico-body-muted)] mt-1 mb-5 text-center">
             {t('auth.login.subtitle')}
           </p>
 
@@ -221,14 +182,14 @@ function Login() {
             )}
 
             <div className="flex justify-end">
-              <Link href={routes.FORGOT_PASSWORD} className="text-sm text-orange-600 underline hover:opacity-80">
+              <Link href={routes.FORGOT_PASSWORD} className="text-sm text-[var(--calico-orange-text)] underline hover:text-[var(--calico-orange-text-hover)]">
                 {t('auth.login.forgotPassword')}
               </Link>
             </div>
 
-            <button type="submit" className="login-btn" disabled={loading}>
+            <Button type="submit" variant="cta" size="xl" className="mt-1" disabled={loading}>
               {loading ? t('auth.login.loading') : t('auth.login.loginButton')}
-            </button>
+            </Button>
           </form>
 
           <div className="login-divider">

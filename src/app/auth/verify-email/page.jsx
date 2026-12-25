@@ -13,6 +13,7 @@ import CalicoLogo from '../../../../public/CalicoLogo.png';
 import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
 import { AlertCircle } from 'lucide-react';
 import '../login/Login.css';
+import { Button } from '@/components/ui/button';
 
 const POLL_INTERVAL_MS = 3000;
 const RESEND_COOLDOWN_S = 120;
@@ -158,17 +159,17 @@ function VerifyEmailContent() {
             <p className="mt-3 text-sm text-green-600">{message}</p>
           )}
 
-          <button
+          <Button
             onClick={handleResend}
             disabled={countdown > 0 || resending}
-            className="login-btn w-full mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
+            variant="cta" size="xl" className="w-full mt-6"
           >
             {countdown > 0
               ? `${t('auth.verifyEmail.resendButton')} (${countdown}s)`
               : resending
                 ? t('common.loading')
                 : t('auth.verifyEmail.resendButton')}
-          </button>
+          </Button>
 
           <p className="login-text">
             <button

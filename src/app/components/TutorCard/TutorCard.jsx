@@ -94,7 +94,7 @@ export default function TutorCard({ tutor, onBookNow }) {
                         {tutorId && hasReviews && (
                             <button
                                 onClick={() => setShowReviews(!showReviews)}
-                                className="flex items-center gap-1 text-gray-500 hover:text-[#FF8C00] border border-gray-300 hover:border-[#FF8C00] px-3 py-1.5 rounded-full text-sm font-medium transition-colors"
+                                className="flex items-center gap-1 text-gray-500 hover:text-[var(--calico-orange-text-hover)] border border-gray-300 hover:border-[color:var(--calico-orange)] px-3 py-1.5 rounded-full text-sm font-medium transition-colors"
                             >
                                 <MessageSquare size={14} />
                                 {showReviews ? t('tutorCard.hideReviews') : t('tutorCard.viewReviews')}
@@ -130,7 +130,7 @@ export default function TutorCard({ tutor, onBookNow }) {
                         {tutorId && hasReviews && (
                             <button
                                 onClick={() => setShowReviews(!showReviews)}
-                                className="flex items-center gap-1.5 text-gray-500 hover:text-[#FF8C00] border border-gray-300 hover:border-[#FF8C00] px-4 py-2 rounded-full text-sm font-medium transition-colors"
+                                className="flex items-center gap-1.5 text-gray-500 hover:text-[var(--calico-orange-text-hover)] border border-gray-300 hover:border-[color:var(--calico-orange)] px-4 py-2 rounded-full text-sm font-medium transition-colors"
                             >
                                 <MessageSquare size={15} />
                                 {showReviews ? t('tutorCard.hideReviews') : t('tutorCard.viewReviews')}

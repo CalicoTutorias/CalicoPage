@@ -387,7 +387,7 @@ The student is resolved by phone and email: an existing account keeps the sessio
 | `/api/admin/coupons/[id]` | PUT | Partial update; `{ isActive }` toggles. Code locked once used. Audit `COUPON_UPDATE` with before/after |
 | `/api/admin/coupons/[id]` | DELETE | Soft-delete if it has redemptions, hard-delete otherwise. Audit `COUPON_DELETE` |
 
-Test courses (`METRICS_EXCLUDED_COURSE_CODES` in `src/lib/repositories/metrics-exclusions.js`, today `TEST123`) stay bookable but are excluded from every `/api/admin/metrics/*` number (Dashboard and Crecimiento): sessions, revenue, profitability, rankings, retention and the session history. Payouts and per-user admin views still include them; the sessions operations listing excludes them unless `includeTest=true`.
+Test courses (`METRICS_EXCLUDED_COURSE_CODES` in `src/lib/repositories/metrics-exclusions.js`, today `TEST123`) stay bookable but are excluded from every `/api/admin/metrics/*` number (Dashboard and Crecimiento): sessions, revenue, profitability, rankings, retention and the session history. Payouts and per-user admin views still include them; the sessions operations listing excludes them unless `includeTest=true`. Only admins see them: `GET /api/courses` leaves them out (an admin adds `?includeTest=1`, never cached by the CDN), and their detail, availability and tutor listings answer empty or 404 to everybody else (`src/lib/auth/test-course-access.js`).
 
 **A session counts as held** in the Dashboard (sessions this week, weekly series, top courses, top tutors) when it is `Completed`, or `Accepted` and past its `end_timestamp` (`metrics-exclusions.heldSession`, the raw SQL twin of `payouts.repository.payableSessionWhere`), because no screen marks a tutoring session as Completed. The history keeps showing the real status: its `completed` filter is still the `Completed` status only. Money does not follow this rule: it only counts `paid` payments. The Growth queries still use `Completed` alone.
 
@@ -576,6 +576,7 @@ UI: `/home/admin/audit?tab=integrations`.
 | `/api/courses` | GET | All courses |
 | `/api/courses/[id]` | GET | Single course |
 | `/api/courses/[id]/availability` | GET | **Course calendar** (public; plan F8.6, `course-availability.service.js`): every start in the next 60 days at which some visible tutor of the course can teach it, with who and for how long — `{ tutors: [{ id, name, profilePictureUrl, rating, reviewCount, pricePerHour }], slots: [{ startTimestamp, options: [{ tutorId, durations }] }] }`. `rating`/`reviewCount` are for that course; tutors best rated first, and each start's options follow that order. Same rules as create-intent's pre-charge check (`buildManualSessionSlots`: published blocks, buffer, `maxHoursPerDay`, plus each tutor's `maxSessionMinutes`), and the 6 h notice `STUDENT_BOOKING_NOTICE_MINUTES` (the charge itself does not enforce the notice yet). The logged-in caller is left out. A fixed number of queries whatever the number of tutors (max 50): the listing rule and ratings, then blocks, schedules and sessions in bulk. `Cache-Control: private, no-store` |
+| `/api/landing/stats` | GET | Real figures of the landing: students, tutors, courses, average rating and reviews. Cached 1 h. |
 | `/api/majors` | GET | All careers + their department |
 | `/api/majors/[id]` | GET | Single career |
 

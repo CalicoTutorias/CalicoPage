@@ -21,8 +21,8 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
-        link: "text-primary underline-offset-4 hover:underline",
-        cta: "bg-[var(--calico-orange)] text-white shadow-[var(--elev-1)] hover:bg-[var(--calico-orange-strong)] hover:shadow-[var(--elev-2)]",
+        link: "text-[var(--calico-orange-text)] underline-offset-4 hover:underline",
+        cta: "bg-[var(--calico-orange)] text-[var(--calico-on-orange)] font-semibold shadow-[var(--elev-1)] hover:bg-[var(--calico-orange-strong)] hover:shadow-[var(--elev-2)]",
         tutor: "bg-[var(--calico-blue-tutor)] text-white hover:bg-[var(--calico-blue-tutor-dark)]",
         success: "bg-[var(--calico-green-success)] text-white hover:bg-[var(--calico-green-success-dark)]",
       },

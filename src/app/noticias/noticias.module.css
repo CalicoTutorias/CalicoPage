@@ -1,6 +1,6 @@
 .container {
   min-height: 100vh;
-  background: var(--calico-slate-50);
+  background: var(--app-body-bg);
 }
 
 /* ─── Top bar ───────────────────────────────────── */

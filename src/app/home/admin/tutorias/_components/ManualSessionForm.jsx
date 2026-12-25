@@ -98,7 +98,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
 
   useEffect(() => {
     let active = true;
-    UserService.getAllCourses()
+    UserService.getAllCourses({ includeTest: true })
       .then((res) => {
         if (!active) return;
         setCourses(res?.success ? { status: 'ready', items: res.courses } : { status: 'error', items: [] });

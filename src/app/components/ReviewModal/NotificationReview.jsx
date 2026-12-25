@@ -52,8 +52,8 @@ export default function SuccessModal({ onClose }) {
           onClick={onClose}
           style={{
             marginTop: 16,
-            backgroundColor: "#ff9505",
-            color: "white",
+            backgroundColor: "var(--calico-orange)",
+            color: "var(--calico-on-orange)",
             padding: "8px 16px",
             border: "none",
             borderRadius: 8,

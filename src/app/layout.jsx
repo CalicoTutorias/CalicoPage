@@ -1,3 +1,4 @@
+import { DM_Sans } from "next/font/google";
 import "./globals.css";
 // Header.css is imported here (root server layout) instead of only inside the
 // Header client component. Header gates its render on `mounted`, so during SSR
@@ -13,6 +14,16 @@ import NotificationLoader from "./components/NotificationLoader/NotificationLoad
 import SupportFAB from "./components/SupportFAB/SupportFAB";
 import { NotificationProvider } from "./context/NotificationContext";
 import { I18nProvider } from "../lib/i18n";
+
+// Brand font for every page. Served from our own domain by next/font and
+// consumed through --font-sans-stack (design-tokens.css).
+const dmSans = DM_Sans({
+  subsets: ["latin", "latin-ext"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  variable: "--font-dm-sans",
+  display: "swap",
+});
 
 export const metadata = {
   title: "Calico",
@@ -36,7 +47,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="es" className={dmSans.variable} suppressHydrationWarning>
       <body suppressHydrationWarning>
         <I18nProvider>
           <AuthWrapper>

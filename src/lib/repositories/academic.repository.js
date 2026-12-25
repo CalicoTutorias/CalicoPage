@@ -5,6 +5,7 @@
 
 import prisma from '../prisma';
 import { Prisma } from '../../generated/prisma';
+import { METRICS_EXCLUDED_COURSE_CODES } from './metrics-exclusions';
 import { acceptsPackages } from '@/shared/payments/package-math';
 import { tutorPricePerHour } from '@/shared/payments/tutor-price';
 
@@ -56,14 +57,22 @@ function withApprovedTutorCount(course) {
 
 // Sin `limit` devuelve el catálogo completo: la búsqueda de materias corre en
 // el cliente (Fuse) y un corte aquí esconde cursos del buscador.
-export async function findAllCourses(limit) {
+// Las materias de prueba (TEST123) quedan fuera salvo que se pidan: solo las
+// ven los administradores.
+export async function findAllCourses(limit, { includeTest = false } = {}) {
   const courses = await prisma.course.findMany({
+    ...(includeTest ? {} : { where: { code: { notIn: METRICS_EXCLUDED_COURSE_CODES } } }),
     ...(limit ? { take: limit } : {}),
     orderBy: { name: 'asc' },
     include: COURSE_INCLUDE,
   });
 
   return courses.map(withApprovedTutorCount);
+}
+
+/** Only the code: enough to tell whether it is a test course. */
+export async function findCourseCode(id) {
+  return prisma.course.findUnique({ where: { id }, select: { code: true } });
 }
 
 export async function findCourseById(id) {

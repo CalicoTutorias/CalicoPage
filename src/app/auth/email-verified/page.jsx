@@ -15,6 +15,7 @@ import {
   consumePendingBooking,
 } from '../../services/utils/pendingBooking';
 import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
+import { Button } from '@/components/ui/button';
 
 // Cross-tab aware: the 'storage' event re-reads if another tab consumes the
 // pending booking while this page is open.
@@ -66,7 +67,7 @@ function EmailVerifiedContent() {
       message: t('auth.emailVerified.alreadyMessage'),
     },
     expired: {
-      icon: <XCircle className="w-16 h-16 text-orange-500" />,
+      icon: <XCircle className="w-16 h-16 text-[var(--calico-orange-text)]" />,
       title: t('auth.emailVerified.expiredTitle'),
       message: t('auth.emailVerified.expiredMessage'),
     },
@@ -92,7 +93,7 @@ function EmailVerifiedContent() {
 
           <p className="text-gray-600 mt-4 text-sm">{current.message}</p>
 
-          <button
+          <Button
             onClick={() => {
               if (hasSession) {
                 // Resume the booking the user was in the middle of, if any.
@@ -104,14 +105,14 @@ function EmailVerifiedContent() {
                 router.push(withReturnTo(routes.LOGIN, returnTo));
               }
             }}
-            className="login-btn w-full mt-6"
+            variant="cta" size="xl" className="w-full mt-6"
           >
             {hasSession
               ? (pendingBookingUrl || returnTo
                   ? t('auth.emailVerified.continueBooking')
                   : t('auth.emailVerified.goHome'))
               : t('auth.emailVerified.goLogin')}
-          </button>
+          </Button>
         </div>
       </section>
     </main>

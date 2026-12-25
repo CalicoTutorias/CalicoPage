@@ -178,7 +178,7 @@ function FilterChip({ active, onClick, children }) {
             aria-pressed={active}
             className={`flex-shrink-0 inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors whitespace-nowrap ${
                 active
-                    ? 'bg-orange-500 text-white border-orange-500'
+                    ? 'bg-[var(--calico-orange)] text-[var(--calico-on-orange)] border-[color:var(--calico-orange)]'
                     : 'bg-white text-gray-700 border-gray-200 hover:border-orange-300 hover:text-orange-600'
             }`}
         >

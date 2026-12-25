@@ -47,10 +47,10 @@ function ActionModal({ open, title, body, confirmLabel, confirmTone, onConfirm, 
 
   const tone =
     confirmTone === 'danger'
-      ? 'bg-rose-600 hover:bg-rose-700 disabled:bg-rose-300'
+      ? 'bg-rose-600 hover:bg-rose-700 disabled:bg-rose-300 text-white'
       : confirmTone === 'success'
-        ? 'bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300'
-        : 'bg-orange-500 hover:bg-orange-600 disabled:bg-orange-300';
+        ? 'bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white'
+        : 'bg-[var(--calico-orange)] hover:bg-[var(--calico-orange-strong)] disabled:opacity-60 text-[var(--calico-on-orange)]';
 
   const handleConfirm = async () => {
     if (requireReason && reason.trim().length < 5) {
@@ -90,7 +90,7 @@ function ActionModal({ open, title, body, confirmLabel, confirmTone, onConfirm, 
             type="button"
             disabled={busy}
             onClick={handleConfirm}
-            className={`flex-1 ${tone} text-white py-2.5 rounded-xl text-sm font-semibold transition disabled:cursor-not-allowed`}
+            className={`flex-1 ${tone} py-2.5 rounded-xl text-sm font-semibold transition disabled:cursor-not-allowed`}
           >
             {busy ? t('admin.tutorDetail.modals.common.processing') : confirmLabel}
           </button>
@@ -127,7 +127,7 @@ function AssignCoursesModal({ open, onClose, onConfirm, busy, alreadyAssignedIds
     }
     let cancelled = false;
     setLoading(true);
-    fetch('/api/courses')
+    fetch('/api/courses?includeTest=1')
       .then((r) => r.json())
       .then((data) => {
         if (cancelled) return;

@@ -73,7 +73,7 @@ function UserRow({ u, t }) {
       className="block bg-white rounded-2xl border border-gray-100 hover:border-orange-400 hover:shadow-md transition px-4 py-3.5 group"
     >
       <div className="flex items-center gap-4">
-        <div className="w-11 h-11 rounded-full bg-orange-500 text-white flex items-center justify-center font-bold flex-shrink-0 overflow-hidden">
+        <div className="w-11 h-11 rounded-full bg-[var(--calico-orange)] text-[var(--calico-on-orange)] flex items-center justify-center font-bold flex-shrink-0 overflow-hidden">
           {u.profilePictureUrl
             ? (
               <ProfilePictureViewer src={u.profilePictureUrl} alt={u.name || ''} as="span" className="w-full h-full">

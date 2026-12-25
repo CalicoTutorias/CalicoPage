@@ -90,8 +90,10 @@ class UserServiceClass {
    * Get all available courses
    * @returns {Promise<{ success: boolean, courses: Array, count: number }>}
    */
-  async getAllCourses() {
-    const { ok, data } = await publicFetch(`${API_BASE_URL}/courses`);
+  async getAllCourses({ includeTest = false } = {}) {
+    const { ok, data } = includeTest
+      ? await authFetch(`${API_BASE_URL}/courses?includeTest=1`)
+      : await publicFetch(`${API_BASE_URL}/courses`);
     if (ok && data) {
       return {
         success: true,

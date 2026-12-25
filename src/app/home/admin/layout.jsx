@@ -35,7 +35,7 @@ export default function AdminLayout({ children }) {
 
   if (loading || !user.isLoggedIn || !user.isAdmin) {
     return (
-      <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-[#f7f6f1]">
+      <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-[var(--app-body-bg)]">
         <div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );

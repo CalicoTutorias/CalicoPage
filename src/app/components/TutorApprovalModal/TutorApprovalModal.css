@@ -64,9 +64,9 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  background: var(--calico-orange-gradient);
+  background: var(--calico-orange);
   border-radius: var(--radius-lg);
-  color: white;
+  color: var(--calico-on-orange);
   box-shadow: 0 4px 12px rgba(255, 149, 5, 0.3);
 }
 
@@ -149,9 +149,9 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  background: var(--calico-orange-gradient);
+  background: var(--calico-orange);
   border-radius: var(--radius-lg);
-  color: white;
+  color: var(--calico-on-orange);
   flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(255, 149, 5, 0.3);
 }
@@ -160,7 +160,7 @@
   margin: 0 0 var(--space-1) 0;
   font-size: var(--type-body-lg);
   font-weight: var(--font-weight-bold);
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   text-shadow: 0 1px 2px rgba(255, 149, 5, 0.1);
 }
 
@@ -199,7 +199,7 @@
 }
 
 .info-icon {
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   margin-top: 2px;
   flex-shrink: 0;
   background: var(--calico-orange-soft);
@@ -315,8 +315,8 @@
 }
 
 .accept-btn {
-  background: var(--calico-orange-gradient);
-  color: white;
+  background: var(--calico-orange);
+  color: var(--calico-on-orange);
   border: 2px solid transparent;
   font-weight: var(--font-weight-semibold);
   box-shadow: 0 4px 12px rgba(255, 149, 5, 0.3);
@@ -324,7 +324,7 @@
 }
 
 .accept-btn:hover:not(:disabled) {
-  background: var(--calico-orange-gradient-strong);
+  background: var(--calico-orange-strong);
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(255, 149, 5, 0.4);
 }

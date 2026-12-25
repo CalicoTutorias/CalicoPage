@@ -6,12 +6,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useI18n } from '../../../lib/i18n';
 import routes from '../../../routes';
-import CalicoLogo from "../../../../public/CalicoLogo.png";
-import Image from "next/image";
+import '../login/Login.css';
 import './register.css';
+import AuthBrandPanel from '../../components/AuthBrandPanel/AuthBrandPanel';
+import { Button } from '@/components/ui/button';
 import { AuthService } from '../../services/utils/AuthService';
 import TermsModal from '../../components/TermsModal/TermsModal';
-import { Eye, EyeOff, Check, X, ShieldCheck, GraduationCap, Calendar, Star } from 'lucide-react';
+import { Eye, EyeOff, Check, X, ShieldCheck, Loader2 } from 'lucide-react';
 import {
   PHONE_COUNTRY_CODES,
   DEFAULT_PHONE_COUNTRY_CODE,
@@ -631,54 +632,15 @@ const Register = () => {
     <div className="min-h-screen flex flex-col lg:flex-row register-bg">
 
       {/* ── BRANDING (izquierda en desktop, arriba en móvil) ── */}
-      <aside className="relative SecondaryBackground overflow-hidden flex flex-col items-center justify-center text-center px-6 pt-10 pb-10 lg:w-1/2 lg:py-16 lg:px-16">
-        {/* Formas decorativas */}
-        <div aria-hidden="true" className="absolute -top-32 -left-32 w-[28rem] h-[28rem] rounded-full bg-white/10 pointer-events-none" />
-        <div aria-hidden="true" className="absolute -bottom-40 -right-32 w-[26rem] h-[26rem] rounded-full bg-white/10 pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col items-start text-left max-w-md w-full">
-          <Image
-            src={CalicoLogo}
-            alt="Calico"
-            className="w-56 md:w-72 lg:w-80 xl:w-96 h-auto"
-            priority
-          />
-          <h3 className="text-3xl md:text-4xl font-bold mt-6 text-white leading-tight">
-            {t('auth.brand.tagline')}
-          </h3>
-          <p className="hidden md:block text-white/90 mt-4 text-base">
-            {t('auth.brand.pitch')}
-          </p>
-          <ul className="hidden md:flex flex-col gap-4 mt-8 text-base text-white w-full">
-            <li className="flex items-center gap-3">
-              <span className="flex items-center justify-center w-11 h-11 rounded-full bg-white flex-shrink-0">
-                <GraduationCap className="w-5 h-5" style={{ color: 'var(--calico-orange)' }} />
-              </span>
-              <span>{t('auth.brand.benefit1')}</span>
-            </li>
-            <li className="flex items-center gap-3">
-              <span className="flex items-center justify-center w-11 h-11 rounded-full bg-white flex-shrink-0">
-                <Calendar className="w-5 h-5" style={{ color: 'var(--calico-orange)' }} />
-              </span>
-              <span>{t('auth.brand.benefit2')}</span>
-            </li>
-            <li className="flex items-center gap-3">
-              <span className="flex items-center justify-center w-11 h-11 rounded-full bg-white flex-shrink-0">
-                <Star className="w-5 h-5" style={{ color: 'var(--calico-orange)' }} />
-              </span>
-              <span>{t('auth.brand.benefit3')}</span>
-            </li>
-          </ul>
-        </div>
-      </aside>
+      <AuthBrandPanel />
 
       {/* ── FORMULARIO (derecha en desktop, abajo en móvil) ── */}
       <section className="flex-1 flex flex-col items-center justify-center px-6 pt-10 pb-8 lg:py-12 lg:w-1/2 lg:px-8">
         <div className="w-full max-w-xl flex flex-col items-center">
-          <h2 className="text-3xl lg:text-4xl font-bold text-gray-700 text-center">
+          <h2 className="text-3xl lg:text-4xl font-bold text-[var(--calico-ink)] text-center">
             {t('auth.register.title')}
           </h2>
-          <p className="text-gray-600 mt-1 mb-5 text-center">
+          <p className="text-[var(--calico-body-muted)] mt-1 mb-5 text-center">
             {t('auth.register.subtitle')}
           </p>
         </div>
@@ -691,20 +653,20 @@ const Register = () => {
 
             {/* Sub-columna izquierda */}
             <div className="flex flex-col flex-1 min-w-0">
-              <label className="mb-1 text-sm text-slate-500">{t('auth.register.name')}</label>
+              <label className="login-label mb-1">{t('auth.register.name')}</label>
               <input
                 type="text"
-                className="w-full mb-3 p-2 border rounded-lg placeholder:text-gray-400 text-sm bg-white"
+                className="login-input w-full mb-3"
                 placeholder={t('auth.register.namePlaceholder')}
                 value={name}
                 maxLength={NAME_MAX_LENGTH}
                 onChange={(e) => setName(e.target.value)}
               />
 
-              <label className="mb-1 text-sm text-slate-500">{t('auth.register.phone')}</label>
+              <label className="login-label mb-1">{t('auth.register.phone')}</label>
               <div className="flex gap-2 mb-1">
                 <select
-                  className="p-2 border rounded-lg text-sm bg-white max-w-[6.5rem] flex-shrink-0"
+                  className="login-input max-w-[6.5rem] flex-shrink-0"
                   value={phoneCountryCode}
                   onChange={(e) => setPhoneCountryCode(e.target.value)}
                   aria-label="Código de país"
@@ -718,7 +680,7 @@ const Register = () => {
                 <input
                   type="tel"
                   inputMode="numeric"
-                  className="flex-1 min-w-0 p-2 border rounded-lg placeholder:text-gray-400 text-sm bg-white"
+                  className="login-input flex-1 min-w-0"
                   placeholder={t('auth.register.phonePlaceholder')}
                   value={phoneNumber}
                   maxLength={PHONE_MAX_DIGITS}
@@ -729,9 +691,9 @@ const Register = () => {
                 {t('auth.register.phoneHelp')}
               </p>
 
-              <label className="mb-1 text-sm text-slate-500">{t('auth.register.major')}</label>
+              <label className="login-label mb-1">{t('auth.register.major')}</label>
               <select
-                className="w-full mb-0 p-2 border rounded-lg placeholder:text-gray-400 text-sm bg-white"
+                className="login-input w-full"
                 value={selectedCareerId}
                 onChange={(e) => setSelectedCareerId(e.target.value)}
               >
@@ -744,20 +706,20 @@ const Register = () => {
 
             {/* Sub-columna derecha */}
             <div className="flex flex-col flex-1 min-w-0">
-              <label className="mb-1 text-sm text-slate-500">{t('auth.register.email')}</label>
+              <label className="login-label mb-1">{t('auth.register.email')}</label>
               <input
                 type="email"
-                className="w-full mb-3 p-2 border rounded-lg placeholder:text-gray-300 text-sm bg-white"
+                className="login-input w-full mb-3"
                 placeholder={t('auth.register.emailPlaceholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
 
-              <label className="mb-1 text-sm text-slate-500">{t('auth.register.password')}</label>
+              <label className="login-label mb-1">{t('auth.register.password')}</label>
               <div className="relative mb-3 w-full">
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  className="w-full p-2 pr-10 border rounded-lg placeholder:text-gray-400 text-sm bg-white"
+                  className="login-input w-full pr-10"
                   placeholder={t('auth.register.passwordPlaceholder')}
                   value={password}
                   onChange={(e) => setPassword(stripWhitespace(e.target.value))}
@@ -773,11 +735,11 @@ const Register = () => {
                 </button>
               </div>
 
-              <label className="mb-1 text-sm text-slate-500">{t('auth.register.confirmPassword')}</label>
+              <label className="login-label mb-1">{t('auth.register.confirmPassword')}</label>
               <div className="relative w-full">
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
-                  className="w-full p-2 pr-10 border rounded-lg placeholder:text-gray-400 text-sm bg-white"
+                  className="login-input w-full pr-10"
                   placeholder={t('auth.register.confirmPasswordPlaceholder')}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(stripWhitespace(e.target.value))}
@@ -821,7 +783,7 @@ const Register = () => {
           )}
 
           {/* Términos y condiciones */}
-          <div className="flex items-start gap-3 mt-5 mb-2 max-w-md w-full">
+          <div className="flex items-start gap-3 mt-5 mb-2 w-full">
             <input
               type="checkbox"
               id="termsCheckbox"
@@ -834,7 +796,7 @@ const Register = () => {
               <button
                 type="button"
                 onClick={() => handleOpenModal('terms')}
-                className="text-orange-600 underline hover:text-orange-700 font-semibold"
+                className="text-[var(--calico-orange-text)] underline hover:text-[var(--calico-orange-text-hover)] font-semibold"
               >
                 {t('auth.register.termsAndConditions')}
               </button>
@@ -842,26 +804,17 @@ const Register = () => {
               <button
                 type="button"
                 onClick={() => handleOpenModal('privacy')}
-                className="text-orange-600 underline hover:text-orange-700 font-semibold"
+                className="text-[var(--calico-orange-text)] underline hover:text-[var(--calico-orange-text-hover)] font-semibold"
               >
                 {t('auth.register.dataProcessing')}
               </button>
             </label>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="SecondaryBackground text-gray-700 py-2 px-4 rounded-lg w-1/2 md:w-56 mt-3 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          >
-            {loading && (
-              <svg className="animate-spin h-4 w-4 text-gray-700" viewBox="0 0 24 24" fill="none">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-              </svg>
-            )}
+          <Button type="submit" variant="cta" size="xl" className="w-full mt-3" disabled={loading}>
+            {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
             {loading ? t('auth.login.loading') : t('auth.register.registerButton')}
-          </button>
+          </Button>
 
           <div className="flex items-center gap-1.5 mt-3 text-xs text-gray-500">
             <ShieldCheck className="w-3.5 h-3.5 text-green-600" />
@@ -871,7 +824,7 @@ const Register = () => {
 
         <div className="flex gap-1 pt-3 text-sm">
           <p className="text-gray-500">{t('auth.register.alreadyHaveAccount')}</p>
-          <Link href={withReturnTo(routes.LOGIN, returnTo)} className="text-orange-600 underline hover:cursor-pointer">
+          <Link href={withReturnTo(routes.LOGIN, returnTo)} className="text-[var(--calico-orange-text)] underline hover:text-[var(--calico-orange-text-hover)]">
             {t('auth.register.signIn')}
           </Link>
         </div>

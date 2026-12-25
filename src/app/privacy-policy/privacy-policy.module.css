@@ -1,6 +1,6 @@
 .container {
   min-height: 100vh;
-  background: var(--calico-slate-50);
+  background: var(--app-body-bg);
 }
 
 .header {
@@ -14,8 +14,8 @@
 }
 
 .backButton {
-  background: linear-gradient(135deg, var(--calico-orange-strong), var(--calico-orange));
-  color: #ffffff;
+  background: var(--calico-orange);
+  color: var(--calico-on-orange);
   border: none;
   padding: 0.5rem 1.25rem;
   border-radius: 9999px;
@@ -29,7 +29,7 @@
 .backButton:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(253, 182, 30, 0.4);
-  background: linear-gradient(135deg, var(--calico-orange), var(--calico-orange-strong));
+  background: var(--calico-orange-strong);
 }
 
 .main {
@@ -50,10 +50,6 @@
   color: var(--calico-ink);
   margin-bottom: 0.5rem;
   text-align: center;
-  background: linear-gradient(135deg, var(--calico-orange-strong), var(--calico-orange));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }
 
 @media (max-width: 768px) {
@@ -93,7 +89,7 @@
 .sectionTitle {
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   margin-bottom: 1rem;
   display: flex;
   align-items: center;
@@ -138,14 +134,14 @@
 }
 
 .link {
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   text-decoration: none;
   font-weight: 600;
   transition: color 0.3s ease;
 }
 
 .link:hover {
-  color: var(--calico-orange-strong);
+  color: var(--calico-orange-text);
   text-decoration: underline;
 }
 

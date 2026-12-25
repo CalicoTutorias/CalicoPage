@@ -1,16 +1,19 @@
 /**
- * Sobre el contenido (excepto header z-50); clics atraviesan gracias a pointer-events: none.
+ * Hilo decorativo en el margen izquierdo, siempre detrás del contenido: los
+ * bloques de Landing.module.css van en z-index 2. Solo se muestra cuando el
+ * margen es lo bastante ancho para que no cruce textos (desde 1280px).
  * --yarn-x: alineación horizontal con el logo del header.
  */
 .overlay {
   --yarn-x: clamp(3.25rem, 10.5vw, 6.25rem);
 
+  display: none;
   position: absolute;
   inset: 0;
   width: 100%;
   min-height: 100%;
   pointer-events: none;
-  z-index: 55;
+  z-index: 1;
   overflow: visible;
   mix-blend-mode: multiply;
   opacity: 0.44;
@@ -29,12 +32,15 @@
   color: rgba(30, 50, 90, 0.52);
 }
 
-/* Ovillo: fixed = queda con el logo al hacer scroll (header fijo) */
+@media (min-width: 1280px) {
+  .overlay { display: block; }
+}
+
+/* Ovillo: debajo del header, donde arranca el hilo. */
 .yarnOrigin {
-  position: fixed;
-  z-index: 55;
+  position: absolute;
   left: var(--yarn-x);
-  top: clamp(0.55rem, 1.6vh, 1rem);
+  top: 6rem;
   transform: translateX(-50%);
   width: 34px;
   height: 34px;
@@ -53,10 +59,9 @@
 .svg {
   display: block;
   width: clamp(56px, 8.5vw, 96px);
-  height: 100%;
-  min-height: 100%;
+  height: calc(100% - 8rem);
   margin-left: calc(var(--yarn-x) - clamp(28px, 4.25vw, 48px));
-  margin-top: 0;
+  margin-top: 8rem;
   overflow: visible;
   animation: yarnSway 9s ease-in-out infinite;
 }
@@ -119,42 +124,6 @@
 
 .overlay[data-student="false"] .lucideSticker {
   opacity: 0.92;
-}
-
-@media (max-width: 640px) {
-  .overlay {
-    --yarn-x: clamp(2.5rem, 14vw, 4rem);
-    opacity: 0.32;
-  }
-
-  .overlay[data-student="false"] {
-    opacity: 0.36;
-  }
-
-  .svg {
-    width: 44px;
-    margin-left: calc(var(--yarn-x) - 22px);
-  }
-
-  .yarnOrigin {
-    width: 28px;
-    height: 28px;
-  }
-
-  .yarnOrigin .yarnBallSvg {
-    width: 28px;
-    height: 28px;
-  }
-
-  .stickerSlot svg {
-    width: 40px !important;
-    height: 40px !important;
-  }
-
-  .stickerCat svg {
-    width: 44px !important;
-    height: 44px !important;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -13,6 +13,8 @@ import CancellationModal from "../CancellationModal/CancellationModal";
 import { needsRefundMethod } from "@/shared/sessions/cancellation";
 import SessionAttachments from "./SessionAttachments";
 import SessionMaterials from "../SessionMaterials/SessionMaterials";
+import { sessionPhase } from "../SessionsPanel/classifySessions";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "../../../lib/i18n";
 import { CalendarDays, CalendarClock, History, BookOpen, AlertCircle, Star } from "lucide-react";
 
@@ -38,6 +40,8 @@ function classifySessionPast(session, now) {
     (start && start.getTime() < now.getTime() && st !== "Pending" && st !== "Accepted")
   );
 }
+
+const LIST_TABS = ["all", "upcoming", "past", "canceled"];
 
 const TutoringHistory = () => {
   const { user } = useAuth();
@@ -497,9 +501,12 @@ const TutoringHistory = () => {
             </div>
           </div>
 
-          <button onClick={clearFilters} className="apply-filters-btn">
-            {t("common.applyFilters")}
-          </button>
+          {/* The filters apply as you type; the only action left is undoing them. */}
+          {hasActiveFilters() && (
+            <Button type="button" variant="outline" className="w-full" onClick={clearFilters}>
+              {t("common.clearFilters")}
+            </Button>
+          )}
         </div>
 
         {/* Resultados */}
@@ -507,63 +514,20 @@ const TutoringHistory = () => {
           <h2 className="section-title">{t("studentHistory.table.title")}</h2>
 
           {/* Tabs para filtrar por estado */}
-          <div className="tabs-container" style={{ marginBottom: "20px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            <button
-              className={`tab-btn ${listTab === "all" ? "tab-btn--active" : ""}`}
-              onClick={() => setListTab("all")}
-              style={{
-                padding: "8px 16px",
-                border: "1px solid #ccc",
-                borderRadius: "4px",
-                backgroundColor: listTab === "all" ? "#ff9505" : "#fff",
-                color: listTab === "all" ? "#fff" : "#333",
-                cursor: "pointer",
-              }}
-            >
-              {t("studentHistory.tabs.all")}
-            </button>
-            <button
-              className={`tab-btn ${listTab === "upcoming" ? "tab-btn--active" : ""}`}
-              onClick={() => setListTab("upcoming")}
-              style={{
-                padding: "8px 16px",
-                border: "1px solid #ccc",
-                borderRadius: "4px",
-                backgroundColor: listTab === "upcoming" ? "#ff9505" : "#fff",
-                color: listTab === "upcoming" ? "#fff" : "#333",
-                cursor: "pointer",
-              }}
-            >
-              {t("studentHistory.tabs.upcoming")}
-            </button>
-            <button
-              className={`tab-btn ${listTab === "past" ? "tab-btn--active" : ""}`}
-              onClick={() => setListTab("past")}
-              style={{
-                padding: "8px 16px",
-                border: "1px solid #ccc",
-                borderRadius: "4px",
-                backgroundColor: listTab === "past" ? "#ff9505" : "#fff",
-                color: listTab === "past" ? "#fff" : "#333",
-                cursor: "pointer",
-              }}
-            >
-              {t("studentHistory.tabs.past")}
-            </button>
-            <button
-              className={`tab-btn ${listTab === "canceled" ? "tab-btn--active" : ""}`}
-              onClick={() => setListTab("canceled")}
-              style={{
-                padding: "8px 16px",
-                border: "1px solid #dc2626",
-                borderRadius: "4px",
-                backgroundColor: listTab === "canceled" ? "#dc2626" : "#fff",
-                color: listTab === "canceled" ? "#fff" : "#dc2626",
-                cursor: "pointer",
-              }}
-            >
-              {t("studentHistory.tabs.canceled") || "Canceled"}
-            </button>
+          <div role="tablist" aria-label={t("studentHistory.title")} className="flex flex-wrap gap-2 mb-5">
+            {LIST_TABS.map((name) => (
+              <Button
+                key={name}
+                type="button"
+                role="tab"
+                size="sm"
+                variant={listTab === name ? "cta" : "outline"}
+                aria-selected={listTab === name}
+                onClick={() => setListTab(name)}
+              >
+                {t(`studentHistory.tabs.${name}`)}
+              </Button>
+            ))}
           </div>
 
           {tabFilteredSessions.length === 0 ? (
@@ -590,15 +554,12 @@ const TutoringHistory = () => {
                       ? new Date(endDateRaw)
                       : null;
                   const isPast = endDate ? endDate.getTime() < now.getTime() : false;
-                  const statusKey = session.status ? `studentHistory.status.${session.status}` : "";
-                  const statusLabel =
-                    session.status && t(statusKey) !== statusKey
-                      ? t(statusKey)
-                      : session.paymentStatus === "paid"
-                      ? t("studentHistory.table.performanceValues.excellent")
-                      : session.paymentStatus === "pending"
-                      ? t("studentHistory.table.performanceValues.pending")
-                      : t("studentHistory.table.performanceValues.regular");
+                  // Same reading of the status as the home panel: an accepted
+                  // session that is already over counts as finished.
+                  const phase = sessionPhase(
+                    { status: session.status, startTimestamp: session.scheduledDateTime, endTimestamp: endDateRaw },
+                    now,
+                  );
 
                   // Get payment amount from payments array
                   const payment = session.payments?.[0];
@@ -640,8 +601,13 @@ const TutoringHistory = () => {
                   return (
                     <div key={`card-${session.id}`} className={`history-card ${isPast ? "history-card--past" : "history-card--future"}`}>
                       <div className="history-card__content">
-                        {/* 1. Nombre del tutor */}
-                        <div className="history-card__tutor">{session.tutorName}</div>
+                        {/* 1. Materia y estado */}
+                        <div className="history-card__head">
+                          <div className="history-card__course">{getCourseName(session)}</div>
+                          <span className={`history-card__status history-card__status--${phase}`}>
+                            {t(`sessionsPanel.phase.${phase}`)}
+                          </span>
+                        </div>
                         
                         {/* 2. Fecha de la tutoría */}
                         <div className="history-card__date">{TutoringHistoryService.formatDate(session.scheduledDateTime)}</div>
@@ -649,8 +615,12 @@ const TutoringHistory = () => {
                         {/* 3. Costo de la tutoría */}
                         {amount && <div className="history-card__amount">${amount.toLocaleString('es-CO', { minimumFractionDigits: 2 })}</div>}
                         
-                        {/* 4. Nombre de la materia */}
-                        <div className="history-card__course">{getCourseName(session)}</div>
+                        {/* 4. Nombre del tutor */}
+                        {session.tutorName && (
+                          <div className="history-card__tutor">
+                            {t("sessionsPanel.tutor")} {session.tutorName}
+                          </div>
+                        )}
                       </div>
                       
                       {/* 5. Action buttons: refund for canceled, rate for completed */}
@@ -663,7 +633,7 @@ const TutoringHistory = () => {
                               setCancelSession(session);
                               setShowCancelModal(true);
                             }}
-                            style={{ backgroundColor: "#dc2626", borderColor: "#dc2626" }}
+                            style={{ backgroundColor: "var(--calico-danger)", color: "#fff" }}
                           >
                             <AlertCircle className="w-4 h-4" style={{ marginRight: "6px" }} />
                             {t("studentHistory.selectRefundMethod") || "Select refund method"}
@@ -686,7 +656,7 @@ const TutoringHistory = () => {
                               className="history-card__rate-btn"
                               onClick={() => openModal(session, { edit: true })}
                               title="Editar reseña"
-                              style={{ backgroundColor: "#fff", color: "#ff9505", borderColor: "#ff9505" }}
+                              style={{ backgroundColor: "#fff", color: "var(--calico-orange-text)", border: "1px solid var(--calico-orange)" }}
                             >
                               Editar reseña
                             </button>
@@ -701,8 +671,8 @@ const TutoringHistory = () => {
                               <Star
                                 key={n}
                                 className="w-4 h-4"
-                                fill={n <= myReview.rating ? "#ff9505" : "none"}
-                                stroke={n <= myReview.rating ? "#ff9505" : "#cbd5e1"}
+                                fill={n <= myReview.rating ? "var(--calico-orange)" : "none"}
+                                stroke={n <= myReview.rating ? "var(--calico-orange)" : "var(--calico-slate-300)"}
                               />
                             ))}
                           </div>

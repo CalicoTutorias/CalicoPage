@@ -11,7 +11,7 @@ const BRAND_BLUE_SOFT = "#60a5fa";
 
 /**
  * "The Yarn Path" — Lucide: PawPrint, Cat, Fish (Lucide no trae espina de pez; Fish = pez minimal).
- * Overlay: pointer-events none + z-index sobre header para alinear el ovillo con el logo.
+ * Decorative: sits behind the content, only on wide screens (see the CSS module).
  */
 export default function YarnPathOverlay({ isStudent }) {
   const uid = useId().replace(/:/g, "");
@@ -43,7 +43,7 @@ export default function YarnPathOverlay({ isStudent }) {
 
   return (
     <div className={styles.overlay} aria-hidden="true" data-student={isStudent ? "true" : "false"}>
-      {/* Ovillo junto a la columna del logo (header fijo); mismo eje X que el SVG del hilo */}
+      {/* Ovillo: mismo eje X que el hilo */}
       <div className={styles.yarnOrigin}>
         <svg width="34" height="34" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" className={styles.yarnBallSvg}>
           <circle cx="18" cy="18" r="11" fill="none" stroke="currentColor" strokeWidth="1.25" />

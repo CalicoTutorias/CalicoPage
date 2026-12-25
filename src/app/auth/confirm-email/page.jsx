@@ -13,6 +13,7 @@ import CalicoLogo from '../../../../public/CalicoLogo.png';
 import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
 import { AlertCircle } from 'lucide-react';
 import '../login/Login.css';
+import { Button } from '@/components/ui/button';
 
 export default function ConfirmEmailPage() {
   return (
@@ -78,15 +79,15 @@ function ConfirmEmailContent() {
                 {t('auth.confirmEmail.description')}
               </p>
 
-              <button
+              <Button
                 onClick={handleConfirm}
                 disabled={submitting}
-                className="login-btn w-full mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
+                variant="cta" size="xl" className="w-full mt-6"
               >
                 {submitting
                   ? t('auth.confirmEmail.confirming')
                   : t('auth.confirmEmail.confirmButton')}
-              </button>
+              </Button>
             </>
           ) : (
             <>
@@ -97,12 +98,12 @@ function ConfirmEmailContent() {
                 </p>
               </div>
 
-              <button
+              <Button
                 onClick={() => router.push(routes.LOGIN)}
-                className="login-btn w-full mt-6"
+                variant="cta" size="xl" className="w-full mt-6"
               >
                 {t('auth.emailVerified.goLogin')}
-              </button>
+              </Button>
             </>
           )}
         </div>

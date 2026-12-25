@@ -271,7 +271,7 @@ function AdminUserDetailView() {
       {/* ── Info card ─────────────────────────────────────────────── */}
       <section className="bg-white rounded-2xl border border-gray-100 p-5">
         <div className="flex items-start gap-4 flex-wrap">
-          <div className="w-16 h-16 rounded-full bg-orange-500 text-white flex items-center justify-center font-bold text-xl flex-shrink-0 overflow-hidden">
+          <div className="w-16 h-16 rounded-full bg-[var(--calico-orange)] text-[var(--calico-on-orange)] flex items-center justify-center font-bold text-xl flex-shrink-0 overflow-hidden">
             {u.profilePictureUrl
               ? (
                 <ProfilePictureViewer src={u.profilePictureUrl} alt={u.name || ''} className="w-full h-full">

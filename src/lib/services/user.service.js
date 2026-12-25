@@ -4,6 +4,7 @@
  */
 
 import crypto from 'crypto';
+import { isTestCourse } from '../repositories/metrics-exclusions';
 import * as userRepository from '../repositories/user.repository';
 import * as reviewRepository from '../repositories/review.repository';
 import * as tutorListingService from './tutor-listing.service';
@@ -38,6 +39,15 @@ export async function updateUser(userId, data) {
   return userRepository.update(userId, data);
 }
 
+/** The tutor without their test courses, or null when they teach nothing else. */
+function withoutTestCourses(tutor) {
+  const all = tutor.tutorProfile?.tutorCourses;
+  if (!all?.some((tc) => isTestCourse(tc.course))) return tutor;
+  const tutorCourses = all.filter((tc) => !isTestCourse(tc.course));
+  if (tutorCourses.length === 0) return null;
+  return { ...tutor, tutorProfile: { ...tutor.tutorProfile, tutorCourses } };
+}
+
 export async function getTutorsByCourse(courseId, limit = 50) {
   // Candidatos en BD → solo los visibles (horas libres mínimas) → corte.
   const tutors = await tutorListingService.filterListedTutors(
@@ -67,9 +77,14 @@ export async function getTutorsByCourse(courseId, limit = 50) {
   return { success: true, tutors: enriched, count: enriched.length };
 }
 
-export async function getAllTutors(limit = 100) {
+/**
+ * Tutors visible to students. Test courses are taken out of each one's courses
+ * unless `includeTest` (admins only), and with them whoever teaches nothing else.
+ */
+export async function getAllTutors(limit = 100, { includeTest = false } = {}) {
+  const candidates = await userRepository.findAllTutors();
   const tutors = await tutorListingService.filterListedTutors(
-    await userRepository.findAllTutors(),
+    includeTest ? candidates : candidates.map(withoutTestCourses).filter(Boolean),
     { limit, getId: (t) => t.id || t.uid || t.userId },
   );
   return { success: true, tutors, count: tutors.length };

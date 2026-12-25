@@ -1,4 +1,4 @@
-import { publicFetch } from '../authFetch';
+import { authFetch, publicFetch } from '../authFetch';
 
 const API_URL = '/api';
 
@@ -8,9 +8,11 @@ const API_URL = '/api';
  * (AvailabilityService.getCourseAvailability).
  */
 export const TutorSearchService = {
-  /** Every course, from a single GET /api/courses. */
-  getMaterias: async () => {
-    const { ok, data } = await publicFetch(`${API_URL}/courses`);
+  /** Every course, from a single request. `includeTest` (admins) adds the test courses. */
+  getMaterias: async ({ includeTest = false } = {}) => {
+    const { ok, data } = includeTest
+      ? await authFetch(`${API_URL}/courses?includeTest=1`)
+      : await publicFetch(`${API_URL}/courses`);
     if (!ok || !data) return [];
     return data.courses || data.materias || [];
   },

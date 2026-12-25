@@ -1,68 +1,77 @@
 "use client";
 
+import Link from "next/link";
+import {
+  BookOpen, Calculator, CalendarPlus, Cat, FlaskConical, GraduationCap, Lightbulb, PawPrint, Pencil, Sigma,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useI18n } from "../../../lib/i18n";
-import { BookOpen, Calendar, GraduationCap, BarChart3 } from "lucide-react";
+import routes from "../../../routes";
+import AnimatedLogo from "./AnimatedLogo";
+import YarnThread from "./YarnThread";
+import styles from "./WelcomeBanner.module.css";
 
-const WelcomeBanner = ({ usuario, isTutor = false }) => {
+/** The print behind the greeting: position in % of the banner, size in px, tilt in degrees.
+    `phone`: also on small screens, where the rest would sit under the text. */
+const STAMPS = [
+  { Icon: PawPrint, x: 4, y: 12, size: 34, tilt: -18 },
+  { Icon: Sigma, x: 17, y: 78, size: 38, tilt: 10, phone: true },
+  { Icon: BookOpen, x: 25, y: 9, size: 36, tilt: 8 },
+  { Icon: Pencil, x: 36, y: 74, size: 32, tilt: -24, phone: true },
+  { Icon: Cat, x: 41, y: 9, size: 40, tilt: 12 },
+  { Icon: Calculator, x: 51, y: 60, size: 36, tilt: -10 },
+  { Icon: Lightbulb, x: 3, y: 62, size: 30, tilt: 14 },
+  { Icon: FlaskConical, x: 57, y: 8, size: 34, tilt: 18, phone: true },
+  { Icon: GraduationCap, x: 47, y: 34, size: 38, tilt: -8 },
+];
+
+/**
+ * Greeting at the top of both homes. The scene plays once per visit: a ball of
+ * yarn rolls along the bottom, Calico's tail draws itself into the C and the
+ * rest of the name pops up. The greeting and the button never wait for it, and
+ * with reduced motion everything is simply in place.
+ */
+export default function WelcomeBanner({ usuario, isTutor = false }) {
   const { t } = useI18n();
-  const saludo = usuario ? t("welcome.greetingWithName", { name: usuario }) : t("welcome.greeting");
-
-  const gradient = isTutor
-    ? "bg-gradient-to-br from-[#002a47] via-[#003d66] to-blue-600"
-    : "bg-gradient-to-br from-[#e85d04] via-[#ff9505] to-[#faa324]";
-
-  const RightIcon = isTutor ? GraduationCap : BookOpen;
-  const SecondaryIcon = isTutor ? BarChart3 : Calendar;
+  const firstName = usuario?.trim().split(/\s+/)[0];
 
   return (
-    <div
-      className={`relative w-full overflow-hidden ${gradient} min-h-[240px] sm:min-h-[260px] md:min-h-[280px]`}
-    >
-      <div
-        className="absolute inset-0 pointer-events-none opacity-[0.12]"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 20% 30%, rgba(255,255,255,0.45) 0%, transparent 45%), radial-gradient(circle at 80% 70%, rgba(255,255,255,0.2) 0%, transparent 40%)",
-        }}
-      />
-      {/* Cuadrícula de puntos blancos: más marcada en naranja (estudiante) para igualar al banner verde */}
-      <div
-        className={`absolute inset-0 pointer-events-none ${
-          isTutor ? "opacity-[0.15]" : "opacity-[0.35]"
-        }`}
-        style={{
-          backgroundImage: isTutor
-            ? "radial-gradient(circle, rgba(255,255,255,0.55) 1px, transparent 1px)"
-            : "radial-gradient(circle, rgba(255,255,255,0.95) 1.25px, transparent 1.25px)",
-          backgroundSize: "24px 24px",
-        }}
-      />
-      <div className="absolute top-0 right-0 w-64 h-64 sm:w-80 sm:h-80 md:w-[28rem] md:h-[28rem] bg-white/[0.07] rounded-full -translate-y-28 translate-x-16 blur-2xl" />
-      <div className="absolute bottom-0 left-0 w-48 h-48 sm:w-64 sm:h-64 bg-black/[0.12] rounded-full translate-y-16 -translate-x-12 blur-2xl" />
-
-      <div className="absolute top-8 right-8 sm:top-10 sm:right-24 text-white/10">
-        <RightIcon className="w-7 h-7 sm:w-10 sm:h-10 md:w-12 md:h-12" />
-      </div>
-      <div className="absolute bottom-10 right-32 sm:bottom-14 text-white/[0.08] hidden sm:block">
-        <SecondaryIcon className="w-6 h-6 md:w-8 md:h-8" />
+    <section className={styles.banner} data-role={isTutor ? "tutor" : "student"}>
+      <div className={styles.print} aria-hidden="true">
+        {STAMPS.map(({ Icon, x, y, size, tilt, phone }, index) => (
+          <span
+            key={index}
+            className={styles.stamp}
+            data-phone={phone}
+            style={{ left: `${x}%`, top: `${y}%`, "--tilt": `${tilt}deg`, "--order": index }}
+          >
+            <Icon size={size} strokeWidth={1.75} />
+          </span>
+        ))}
       </div>
 
-      <div className="relative z-10 flex flex-col lg:flex-row items-stretch justify-between gap-6 px-5 sm:px-8 md:px-12 lg:px-16 py-8 sm:py-10 md:py-11 text-white">
-        <div className="flex flex-col justify-center w-full lg:max-w-[58%] min-w-0">
-          
+      <div className={styles.stage} aria-hidden="true" />
+      <YarnThread />
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] font-bold mb-3 sm:mb-4 leading-[1.12] tracking-tight break-words">
-            {saludo}
+      <div className={styles.content}>
+        <div className={styles.text}>
+          <h1 className={styles.greeting}>
+            {firstName ? t("welcome.greetingWithName", { name: firstName }) : t("welcome.greeting")}
           </h1>
-          <p className="text-sm sm:text-base md:text-lg text-white/88 max-w-xl leading-relaxed">
-            {isTutor ? t("welcome.tutorSubtitle") : t("welcome.subtitle")}
+          <p className={styles.subtitle}>
+            {isTutor ? t("welcome.tutorSubtitle") : t("studentHome.needHelpText")}
           </p>
+          {!isTutor && (
+            <Button asChild variant="outline" size="xl" className={styles.action}>
+              <Link href={routes.SEARCH_TUTORS}>
+                <CalendarPlus aria-hidden="true" />
+                {t("studentHome.bookSession")}
+              </Link>
+            </Button>
+          )}
         </div>
-
-        
+        <AnimatedLogo />
       </div>
-    </div>
+    </section>
   );
-};
-
-export default WelcomeBanner;
+}

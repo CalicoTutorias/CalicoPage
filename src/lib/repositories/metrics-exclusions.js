@@ -4,6 +4,9 @@
  * stay bookable, but no admin metric may count them: they neither earn nor
  * cost Calico anything. Matched by `courses.code` (unique, uppercase).
  *
+ * Only admins see them: every endpoint that lists or opens a course hides them
+ * from everybody else (src/lib/auth/test-course-access.js).
+ *
  * Every Dashboard / Crecimiento query that reads sessions or payments must
  * apply `countedSession()` (raw SQL) or `COUNTED_SESSION_WHERE` (Prisma).
  */
@@ -11,6 +14,11 @@
 import { Prisma } from '../../generated/prisma';
 
 export const METRICS_EXCLUDED_COURSE_CODES = ['TEST123'];
+
+/** Whether a course (anything with a `code`) is one of the test courses. */
+export function isTestCourse(course) {
+  return METRICS_EXCLUDED_COURSE_CODES.includes(course?.code);
+}
 
 /**
  * SQL predicate that keeps only sessions of real courses. `alias` is the

@@ -99,14 +99,14 @@ export default function FileUploader({ fileUpload, maxFiles = 5, disabled = fals
             rounded-xl border-2 border-dashed p-4 sm:p-6
             cursor-pointer transition-all duration-200
             ${isDragging
-              ? 'border-[#FF8C00] bg-orange-50/60'
-              : 'border-gray-200 bg-gray-50/50 hover:border-[#FF8C00]/50 hover:bg-orange-50/30'
+              ? 'border-[color:var(--calico-orange)] bg-orange-50/60'
+              : 'border-gray-200 bg-gray-50/50 hover:border-[color:var(--calico-orange)]/50 hover:bg-orange-50/30'
             }
             ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
           `}
         >
           <Upload
-            className={`w-8 h-8 ${isDragging ? 'text-[#FF8C00]' : 'text-gray-400'}`}
+            className={`w-8 h-8 ${isDragging ? 'text-[var(--calico-orange-text)]' : 'text-gray-400'}`}
           />
           <div className="text-center">
             <p className="text-sm font-medium text-gray-700">
@@ -169,7 +169,7 @@ function FileRow({ entry, onRemove, onRetry, disabled }) {
           flex items-center justify-center w-9 h-9 rounded-lg shrink-0
           ${status === 'error' ? 'bg-red-50 text-red-500' : ''}
           ${status === 'success' ? 'bg-green-50 text-green-600' : ''}
-          ${status === 'pending' || status === 'uploading' ? 'bg-orange-50 text-[#FF8C00]' : ''}
+          ${status === 'pending' || status === 'uploading' ? 'bg-orange-50 text-[var(--calico-orange-text)]' : ''}
         `}
       >
         {status === 'success' ? (
@@ -187,7 +187,7 @@ function FileRow({ entry, onRemove, onRetry, disabled }) {
         <div className="flex items-center gap-2 mt-0.5">
           <span className="text-xs text-gray-400">{formatFileSize(fileSize)}</span>
           {status === 'uploading' && (
-            <span className="text-xs text-[#FF8C00] font-medium">{progress}%</span>
+            <span className="text-xs text-[var(--calico-orange-text)] font-medium">{progress}%</span>
           )}
           {status === 'success' && (
             <span className="text-xs text-green-600 font-medium">Subido</span>
@@ -215,7 +215,7 @@ function FileRow({ entry, onRemove, onRetry, disabled }) {
             type="button"
             onClick={onRetry}
             disabled={disabled}
-            className="p-1.5 rounded-md text-gray-400 hover:text-[#FF8C00] hover:bg-orange-50 transition-colors disabled:opacity-40"
+            className="p-1.5 rounded-md text-gray-400 hover:text-[var(--calico-orange-text-hover)] hover:bg-orange-50 transition-colors disabled:opacity-40"
             title="Reintentar"
           >
             <RotateCcw className="w-4 h-4" />

@@ -36,11 +36,11 @@
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  background: var(--calico-orange-gradient);
+  background: var(--calico-orange);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--calico-on-orange);
   font-weight: var(--font-weight-semibold);
   font-size: var(--type-body-lg);
   overflow: hidden;
@@ -107,7 +107,7 @@
 }
 
 .detail-item svg {
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   flex-shrink: 0;
 }
 
@@ -125,8 +125,8 @@
 
 /* Badge de materia */
 .course-badge {
-  background: var(--calico-orange-gradient);
-  color: #ffffff;
+  background: var(--calico-orange);
+  color: var(--calico-on-orange);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-xl);
   font-size: var(--type-caption);
@@ -188,7 +188,7 @@
 .view-details-btn {
   background: #ffffff;
   border: 2px solid var(--calico-orange-strong);
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
   font-size: var(--type-caption);

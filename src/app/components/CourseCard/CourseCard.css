@@ -82,31 +82,3 @@
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-snug);
 }
-
-.course-card-btn {
-  background: var(--calico-orange-gradient);
-  color: #ffffff;
-  border: none;
-  padding: 0.625rem var(--space-3);
-  border-radius: var(--radius-sm);
-  font-weight: var(--font-weight-semibold);
-  font-size: var(--type-label);
-  cursor: pointer;
-  transition: box-shadow var(--duration-normal) var(--ease-standard);
-  width: 100%;
-  text-align: center;
-}
-
-.course-card--unavailable .course-card-btn {
-  background: color-mix(in srgb, var(--calico-orange) 7%, var(--page-section-surface-bg));
-  color: color-mix(in srgb, var(--calico-orange-text) 55%, var(--calico-body-muted));
-  border: 1px solid color-mix(in srgb, var(--calico-orange) 16%, var(--calico-slate-200));
-}
-
-.course-card-btn:hover {
-  box-shadow: var(--elev-2);
-}
-
-.course-card--unavailable .course-card-btn:hover {
-  box-shadow: var(--elev-1);
-}

@@ -52,7 +52,7 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: var(--calico-orange-gradient);
+  background: var(--calico-orange);
   color: var(--primary-foreground);
 }
 
@@ -758,7 +758,7 @@
   height: 2.5rem;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--calico-orange-gradient);
+  background: var(--calico-orange);
   color: var(--primary-foreground);
   font-size: var(--type-label);
   font-weight: var(--font-weight-bold);

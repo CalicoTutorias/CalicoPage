@@ -1,47 +1,25 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useScrollReveal } from "../../hooks/useScrollReveal";
-import {
-  Award,
-  Star,
-  Users,
-  TrendingUp,
-  CheckCircle,
-  UserSearch,
-  CreditCard,
-  ClipboardList,
-  CalendarSync,
-  CircleDollarSign,
-} from "lucide-react";
+import { CheckCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import Logo from "../../../../public/CalicoLogo.png";
 import routes from "../../../routes";
 import styles from "./Landing.module.css";
 import YarnPathOverlay from "./YarnPathOverlay";
+import LandingStats from "./LandingStats";
+import SubjectsExplorer from "./SubjectsExplorer";
 import PackageHighlight from "../PackageOffer/PackageHighlight";
 import { useAuth } from "../../context/SecureAuthContext";
 import { useI18n } from "../../../lib/i18n";
 import LocaleSwitcher from "../LocaleSwitcher";
 
-const MOCK_TUTORS = [
-  { initials: 'MR', color: '#fdb61e', name: 'María Rodríguez', meta: 'Ing. Sistemas · Sem 6', rating: '4.9', reviews: 32, time: 'Hoy · 4:00 PM' },
-  { initials: 'JP', color: '#3b82f6', name: 'Juan Paredes', meta: 'Matemáticas · Sem 8', rating: '4.8', reviews: 18, time: 'Hoy · 6:30 PM' },
-];
-
-const STUDENT_STEPS = [
-  { num: '01', Icon: UserSearch, titleKey: 'landing.howItWorks.step1.title', descKey: 'landing.howItWorks.step1.description', delay: '0s' },
-  { num: '02', Icon: CreditCard, titleKey: 'landing.howItWorks.step2.title', descKey: 'landing.howItWorks.step2.description', delay: '0.08s' },
-  { num: '03', Icon: Star, titleKey: 'landing.howItWorks.step3.title', descKey: 'landing.howItWorks.step3.description', delay: '0.16s' },
-];
-
-const TUTOR_STEPS = [
-  { num: '01', Icon: ClipboardList, titleKey: 'landing.howItWorks.tutorStep1.title', descKey: 'landing.howItWorks.tutorStep1.description', delay: '0s' },
-  { num: '02', Icon: CalendarSync, titleKey: 'landing.howItWorks.tutorStep2.title', descKey: 'landing.howItWorks.tutorStep2.description', delay: '0.08s' },
-  { num: '03', Icon: CircleDollarSign, titleKey: 'landing.howItWorks.tutorStep3.title', descKey: 'landing.howItWorks.tutorStep3.description', delay: '0.16s' },
-];
+const STUDENT_STEPS = ['step1', 'step2', 'step3'];
+const TUTOR_STEPS = ['tutorStep1', 'tutorStep2', 'tutorStep3'];
+const HERO_COURSES = 4;
 
 const VIEW_BENEFITS = ['benefit1', 'benefit2', 'benefit3', 'benefit4'];
 
@@ -52,10 +30,7 @@ export default function Landing() {
 
   const [scrolled, setScrolled] = useState(false);
   const [view, setView] = useState('student');
-  const [subjectCategories, setSubjectCategories] = useState([]);
-  // Re-scan reveal targets when categories arrive — they mount post-fetch and
-  // would otherwise stay hidden behind the global `[data-reveal]` opacity.
-  const rootRef = useScrollReveal([subjectCategories]);
+  const [courses, setCourses] = useState([]);
   const { user, loading } = useAuth();
   const { t } = useI18n();
   const router = useRouter();
@@ -66,8 +41,8 @@ export default function Landing() {
     setHasToken(!!localStorage.getItem('calico_auth_token'));
   }, []);
 
-  // Fetch subjects/courses from the DB and group them by course-code prefix
-  // for the "Cobertura" section. Public endpoint — no auth needed.
+  // The real catalogue feeds both the hero card and the subjects section.
+  // Public endpoint — no auth needed.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -75,31 +50,21 @@ export default function Landing() {
         const res = await fetch('/api/courses');
         if (!res.ok) return;
         const json = await res.json();
-        const courses = Array.isArray(json?.courses) ? json.courses : [];
-        const OTHER = 'Otras materias';
-        const groups = new Map();
-        for (const c of courses) {
-          if (!c?.name) continue;
-          const prefix = String(c.code || '').match(/^[A-Za-z]+/)?.[0]?.toUpperCase() || OTHER;
-          if (!groups.has(prefix)) groups.set(prefix, []);
-          groups.get(prefix).push(c.name);
-        }
-        // Sort tags within each group; sort categories alphabetically but push
-        // "Otras materias" to the end.
-        const categories = Array.from(groups.entries())
-          .map(([title, tags]) => ({ title, tags: tags.slice().sort((a, b) => a.localeCompare(b, 'es')) }))
-          .sort((a, b) => {
-            if (a.title === OTHER) return 1;
-            if (b.title === OTHER) return -1;
-            return a.title.localeCompare(b.title, 'es');
-          });
-        if (!cancelled) setSubjectCategories(categories);
+        if (!cancelled) setCourses((json?.courses ?? []).filter((course) => course?.name));
       } catch (err) {
         console.error('[Landing] Failed to load subjects:', err);
       }
     })();
     return () => { cancelled = true; };
   }, []);
+
+  const heroCourses = useMemo(
+    () => courses
+      .filter((course) => course.approvedTutorCount > 0)
+      .sort((a, b) => b.approvedTutorCount - a.approvedTutorCount || a.name.localeCompare(b.name, 'es'))
+      .slice(0, HERO_COURSES),
+    [courses],
+  );
 
   // router is intentionally excluded from deps: useRouter() is stable and
   // including it caused the effect to re-run only on scroll-triggered re-renders.
@@ -125,12 +90,8 @@ export default function Landing() {
   if (hasToken && (loading || user.isLoggedIn)) return null;
 
   const isStudent = view === 'student';
-  const accentVars = isStudent
-    ? { '--accent': '#fdb61e', '--accent-dark': '#e8840a', '--accent-light': 'rgba(253,182,30,0.1)', '--accent-border': 'rgba(253,182,30,0.3)', '--accent-text': '#7a4a00' }
-    : { '--accent': '#3b82f6', '--accent-dark': '#2563eb', '--accent-light': 'rgba(59,130,246,0.1)', '--accent-border': 'rgba(59,130,246,0.3)', '--accent-text': '#fff' };
-
   return (
-    <div ref={rootRef} className={styles.landingRoot}>
+    <div className={styles.landingRoot}>
       <YarnPathOverlay isStudent={isStudent} />
 
       {/* ─── HEADER ──────────────────────────────── */}
@@ -180,101 +141,63 @@ export default function Landing() {
 
       {/* ─── HERO ────────────────────────────────── */}
       <section id="hero-section" className={styles.hero}>
-        <div className={styles.blobOrange} aria-hidden="true" />
-        <div className={styles.blobBlue} aria-hidden="true" />
-
         <div className={styles.heroInner}>
           <div className={styles.heroGrid}>
 
             {/* Left — copy */}
             <div className={styles.heroContent}>
               <h1 className={styles.heroTitle}>
-                {t('landing.hero.titleBefore')}{' '}
-                <span className={styles.heroAccent}>{t('landing.hero.titleAccent')}</span>
+                {t('landing.hero.titleBefore')} {t('landing.hero.titleAccent')}
               </h1>
               <p className={styles.heroSubtitle}>{t('landing.hero.subtitle')}</p>
-
-              {/* Social proof row */}
-              <div className={styles.socialProof}>
-                <div className={styles.socialLive}>
-                  <span className={styles.socialLiveDot} />
-                  <span>{t('landing.hero.social.live')}</span>
-                </div>
-                <div className={styles.socialDivider} />
-                <div className={styles.socialRating}>
-                  <Star className={styles.starIcon} aria-hidden />
-                  <span>4.9</span>
-                </div>
-                <div className={styles.socialDivider} />
-              </div>
 
               <div className={styles.heroCTAs}>
                 {/* Browse-first: el CTA principal muestra la oferta real sin
                     pedir cuenta; el registro se pide recién al reservar. */}
-                <Link className={styles.ctaPrimary} href={routes.SEARCH_TUTORS}>
-                  {t('landing.hero.cta.startLearning')}
-                  <span className={styles.ctaArrow} aria-hidden="true">→</span>
-                </Link>
-                <Link className={styles.ctaSecondary} href={routes.REGISTER}>
-                  {t('landing.hero.cta.becomeTutor')}
-                </Link>
+                <Button asChild variant="cta" size="xl">
+                  <Link href={routes.SEARCH_TUTORS}>{t('landing.hero.cta.startLearning')}</Link>
+                </Button>
+                <Button asChild variant="outline" size="xl">
+                  <Link href={routes.REGISTER}>{t('landing.hero.cta.becomeTutor')}</Link>
+                </Button>
               </div>
             </div>
 
-            {/* Right — tutor search card + floaters */}
-            <div className={styles.heroVisualArea}>
-
-              {/* Floating confirmation — top left */}
-              <div className={styles.floatConfirm}>
-                <CheckCircle className={styles.floatConfirmIcon} aria-hidden />
-                <span>{t('landing.hero.social.confirmed')}</span>
-              </div>
-
-              {/* Main tutor card */}
-              <div className={styles.tutorCard}>
-                <div className={styles.tutorCardHead}>
-                  <span className={styles.tutorCardSubject}>{t('landing.hero.card.subject')}</span>
-                  <span className={styles.tutorCardAvail}>{t('landing.hero.card.available')}</span>
+            {/* Right — the courses with more tutors, straight from the catalogue */}
+            {heroCourses.length > 0 && (
+              <div className={styles.heroVisualArea}>
+                <div className={styles.heroCard}>
+                  <h2 className={styles.heroCardTitle}>{t('landing.hero.card.title')}</h2>
+                  <ul className={styles.heroCourses}>
+                    {heroCourses.map((course) => (
+                      <li key={course.id}>
+                        <Link
+                          className={styles.heroCourse}
+                          href={`${routes.SEARCH_TUTORS}?search=${encodeURIComponent(course.name)}`}
+                        >
+                          <span className={styles.heroCourseText}>
+                            <span className={styles.heroCourseName}>{course.name}</span>
+                            <span className={styles.heroCourseCareer}>{course.career?.name}</span>
+                          </span>
+                          <span className={styles.heroCourseTutors}>
+                            {t(`landing.hero.card.${course.approvedTutorCount === 1 ? 'tutorsOne' : 'tutorsOther'}`, {
+                              count: course.approvedTutorCount,
+                            })}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                {MOCK_TUTORS.map((tutor) => (
-                  <div key={tutor.name} className={styles.tutorRow}>
-                    <div className={styles.tutorAvatar} style={{ background: tutor.color }}>
-                      {tutor.initials}
-                    </div>
-                    <div className={styles.tutorInfo}>
-                      <div className={styles.tutorName}>{tutor.name}</div>
-                      <div className={styles.tutorMeta}>{tutor.meta}</div>
-                      <div className={styles.tutorRatingRow}>
-                        <Star className={styles.tutorStar} aria-hidden />
-                        <span className={styles.tutorRatingNum}>{tutor.rating}</span>
-                        <span className={styles.tutorReviews}>({tutor.reviews})</span>
-                      </div>
-                    </div>
-                    <div className={styles.tutorRight}>
-                      <div className={styles.tutorTime}>{tutor.time}</div>
-                      <button
-                        className={styles.tutorBookBtn}
-                        onClick={() => router.push(routes.SEARCH_TUTORS)}
-                      >
-                        {t('landing.hero.card.book')}
-                      </button>
-                    </div>
-                  </div>
-                ))}
               </div>
-
-              {/* Floating sessions count — bottom right */}
-              <div className={styles.heroFloatBadge}>
-                <Users className={styles.heroFloatBadgeIcon} aria-hidden />
-                <span>{t('landing.hero.social.sessions')}</span>
-              </div>
-            </div>
+            )}
           </div>
+          <LandingStats />
         </div>
 
         <div className={styles.heroWave} aria-hidden="true">
           <svg viewBox="0 0 1440 80" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0,30 C240,80 480,0 720,40 C960,80 1200,8 1440,45 L1440,80 L0,80 Z" fill="#f9f7f4"/>
+            <path d="M0,30 C240,80 480,0 720,40 C960,80 1200,8 1440,45 L1440,80 L0,80 Z" style={{ fill: "var(--app-body-bg)" }}/>
           </svg>
         </div>
       </section>
@@ -285,9 +208,9 @@ export default function Landing() {
       </div>
 
       {/* ─── STUDENT / TUTOR TOGGLE ─────────────── */}
-      <section id="student-section" className={styles.toggleSection} style={accentVars}>
+      <section id="student-section" className={styles.toggleSection} data-view={view}>
         <div className={styles.toggleWrap}>
-          <div className={styles.toggleBar} data-reveal>
+          <div className={styles.toggleBar}>
             <button
               className={`${styles.toggleBtn} ${isStudent ? styles.toggleBtnStudentActive : ''}`}
               onClick={() => setView('student')}
@@ -304,9 +227,6 @@ export default function Landing() {
 
           <div key={view} className={styles.toggleContent}>
               <div className={styles.toggleTextSide}>
-                <span className={styles.toggleLabel}>
-                  {isStudent ? t('landing.forStudents.label') : t('landing.forTutors.label')}
-                </span>
                 <h2 className={styles.toggleHeading}>
                   {isStudent ? t('landing.forStudents.title') : t('landing.forTutors.title')}
                 </h2>
@@ -316,109 +236,85 @@ export default function Landing() {
                 <ul className={styles.benefitsList}>
                   {VIEW_BENEFITS.map((k) => (
                     <li key={`${view}-${k}`} className={styles.benefit}>
-                      <span className={styles.benefitCheck} aria-hidden="true" />
+                      <CheckCircle className={styles.benefitCheck} aria-hidden="true" />
                       <span>{t(`landing.${isStudent ? 'forStudents' : 'forTutors'}.${k}`)}</span>
                     </li>
                   ))}
                 </ul>
                 {/* "Buscar tutor ahora" lleva al catálogo real; ser tutor sí
                     exige cuenta desde el inicio. */}
-                <Link
-                  className={styles.toggleCTA}
-                  href={isStudent ? routes.SEARCH_TUTORS : routes.REGISTER}
-                >
-                  {isStudent ? t('landing.forStudents.cta') : t('landing.forTutors.cta')} →
-                </Link>
+                <Button asChild variant={isStudent ? 'cta' : 'tutor'} size="xl" className="self-start">
+                  <Link href={isStudent ? routes.SEARCH_TUTORS : routes.REGISTER}>
+                    {isStudent ? t('landing.forStudents.cta') : t('landing.forTutors.cta')}
+                  </Link>
+                </Button>
               </div>
 
               <div className={styles.toggleVisual}>
-                <div className={styles.toggleCard}>
-                  {isStudent ? (
-                    <TrendingUp size={36} className={styles.toggleCardIcon} />
-                  ) : (
-                    <Award size={36} className={styles.toggleCardIcon} />
-                  )}
-                  <p className={styles.toggleCardText}>
-                    {isStudent ? t('landing.toggle.student.card') : t('landing.toggle.tutor.card')}
-                  </p>
-                  <span className={styles.toggleCardCta}>
-                    {isStudent ? t('landing.forStudents.cta') : t('landing.forTutors.cta')} →
-                  </span>
-                </div>
+                <Image
+                  src="/happy-calico.png"
+                  alt=""
+                  width={320}
+                  height={320}
+                  className={styles.toggleMascot}
+                />
               </div>
           </div>
         </div>
       </section>
 
-      {/* wave: toggle (#fff) → how-it-works (#f9f7f4) */}
+      {/* wave: toggle (#fff) → how-it-works (cream) */}
       <div className={styles.waveDownWarm} aria-hidden="true">
         <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0,40 C480,0 960,60 1440,20 L1440,60 L0,60 Z" fill="#f9f7f4"/>
+          <path d="M0,40 C480,0 960,60 1440,20 L1440,60 L0,60 Z" style={{ fill: "var(--app-body-bg)" }}/>
         </svg>
       </div>
 
       {/* ─── HOW IT WORKS (students + tutors) ───── */}
       <section className={styles.howItWorks}>
         <div className={styles.sectionWrap}>
-          <span className={styles.sectionLabel} data-reveal>{t('landing.howItWorks.label')}</span>
-          <h2 className={styles.sectionHeading} data-reveal style={{ transitionDelay: '0.1s' }}>
+          <h2 className={styles.sectionHeading}>
             {t('landing.howItWorks.title')}
           </h2>
-          <p className={styles.sectionSub} data-reveal style={{ transitionDelay: '0.15s' }}>
+          <p className={styles.sectionSub}>
             {t('landing.howItWorks.subtitle')}
           </p>
         </div>
 
         <div className={styles.howItWorksGrid}>
-          <div className={styles.howItWorksColumn}>
+          <div>
             <h3 className={styles.howItWorksBlockTitle}>{t('landing.howItWorks.studentBlock')}</h3>
-            <div className={styles.stepsTrack}>
-              {STUDENT_STEPS.map(({ num, Icon, titleKey, descKey, delay }) => (
-                <div
-                  key={num}
-                  className={styles.stepRow}
-                  data-reveal
-                  style={{ transitionDelay: delay }}
-                >
-                  <div className={styles.stepNumBg}>{num}</div>
+            <ol className={styles.stepsTrack}>
+              {STUDENT_STEPS.map((step, index) => (
+                <li key={step} className={styles.stepRow}>
+                  <span className={styles.stepNum} aria-hidden="true">{index + 1}</span>
                   <div className={styles.stepBody}>
-                    <div className={styles.stepIconBox}>
-                      <Icon className={styles.stepIconSvg} strokeWidth={2} />
-                    </div>
-                    <h3 className={styles.stepTitle}>{t(titleKey)}</h3>
-                    <p className={styles.stepDesc}>{t(descKey)}</p>
+                    <h4 className={styles.stepTitle}>{t(`landing.howItWorks.${step}.title`)}</h4>
+                    <p className={styles.stepDesc}>{t(`landing.howItWorks.${step}.description`)}</p>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
 
-          <div className={`${styles.howItWorksColumn} ${styles.howItWorksColumnTutor}`}>
+          <div className={styles.howItWorksColumnTutor}>
             <h3 className={styles.howItWorksBlockTitle}>{t('landing.howItWorks.tutorBlock')}</h3>
-            <div className={styles.stepsTrack}>
-              {TUTOR_STEPS.map(({ num, Icon, titleKey, descKey, delay }) => (
-                <div
-                  key={num}
-                  className={`${styles.stepRow} ${styles.stepRowTutor}`}
-                  data-reveal
-                  style={{ transitionDelay: delay }}
-                >
-                  <div className={styles.stepNumBg}>{num}</div>
+            <ol className={styles.stepsTrack}>
+              {TUTOR_STEPS.map((step, index) => (
+                <li key={step} className={styles.stepRow}>
+                  <span className={styles.stepNum} aria-hidden="true">{index + 1}</span>
                   <div className={styles.stepBody}>
-                    <div className={styles.stepIconBox}>
-                      <Icon className={styles.stepIconSvg} strokeWidth={2} />
-                    </div>
-                    <h3 className={styles.stepTitle}>{t(titleKey)}</h3>
-                    <p className={styles.stepDesc}>{t(descKey)}</p>
+                    <h4 className={styles.stepTitle}>{t(`landing.howItWorks.${step}.title`)}</h4>
+                    <p className={styles.stepDesc}>{t(`landing.howItWorks.${step}.description`)}</p>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
         </div>
       </section>
 
-      {/* wave: how-it-works (#f9f7f4) → subjects (#fff) */}
+      {/* wave: how-it-works (cream) → subjects (#fff) */}
       <div className={styles.waveDownWhite} aria-hidden="true">
         <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M0,20 C360,60 1080,0 1440,50 L1440,60 L0,60 Z" fill="#fff"/>
@@ -428,39 +324,16 @@ export default function Landing() {
       {/* ─── SUBJECTS / COVERAGE ───────────────── */}
       <section className={styles.subjectsSection}>
         <div className={`${styles.sectionWrap} ${styles.subjectsSectionInner}`}>
-          <span className={styles.sectionLabel} data-reveal>{t('landing.subjects.label')}</span>
-          <h2 className={styles.sectionHeading} data-reveal style={{ transitionDelay: '0.1s' }}>
+          <h2 className={styles.sectionHeading}>
             {t('landing.subjects.title')}
           </h2>
-          <p className={styles.sectionSub} data-reveal style={{ transitionDelay: '0.2s' }}>
+          <p className={styles.sectionSub}>
             {t('landing.subjects.subtitle')}
           </p>
 
-          <div className={styles.subjectCategories}>
-            {subjectCategories.map(({ title, tags }, idx) => (
-              <div
-                key={title}
-                className={styles.subjectCategory}
-                data-reveal
-                style={{ transitionDelay: `${0.1 + idx * 0.08}s` }}
-              >
-                <h3 className={styles.subjectCategoryTitle}>{title}</h3>
-                <div className={styles.subjectTiles}>
-                  {tags.map((tag) => (
-                    <Link
-                      key={`${title}-${tag}`}
-                      className={styles.subjectTile}
-                      href={`${routes.SEARCH_TUTORS}?search=${encodeURIComponent(tag)}`}
-                    >
-                      {tag}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <SubjectsExplorer courses={courses} />
 
-          <p className={styles.subjectBreadthNote} data-reveal style={{ transitionDelay: '0.35s' }}>
+          <p className={styles.subjectBreadthNote}>
             {t('landing.subjects.breadthNote')}
           </p>
         </div>
@@ -470,11 +343,11 @@ export default function Landing() {
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
           <div className={styles.footerContent}>
-            <div className={styles.footerBrand} data-reveal>
+            <div className={styles.footerBrand}>
               <Image src={Logo} alt="Calico" className={styles.footerLogo} width={120} height={40} />
               <p className={styles.footerTagline}>{t('landing.footer.tagline')}</p>
             </div>
-            <div className={styles.footerLinks} data-reveal style={{ transitionDelay: '0.08s' }}>
+            <div className={styles.footerLinks}>
               <h4 className={styles.footerLinksTitle}>{t('landing.footer.links.title')}</h4>
               <ul className={styles.footerLinksList}>
                 <li>
@@ -514,7 +387,7 @@ export default function Landing() {
                 </li>
               </ul>
             </div>
-            <div className={styles.footerGetStarted} data-reveal style={{ transitionDelay: '0.16s' }}>
+            <div className={styles.footerGetStarted}>
               <h4 className={styles.footerLinksTitle}>{t('landing.footer.getStarted.title')}</h4>
               <ul className={styles.footerLinksList}>
                 <li>
@@ -535,7 +408,7 @@ export default function Landing() {
               </ul>
             </div>
           </div>
-          <div className={styles.footerBottom} data-reveal style={{ transitionDelay: '0.2s' }}>
+          <div className={styles.footerBottom}>
             <p className={styles.footerCopyright}>
               © 2026 Calico Tutorías. {t('landing.footer.rights')}
             </p>

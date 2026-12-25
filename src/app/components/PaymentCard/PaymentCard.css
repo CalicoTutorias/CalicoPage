@@ -25,7 +25,7 @@
 }
 
 .payment-card__amount {
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   font-weight: 700;
 }
 

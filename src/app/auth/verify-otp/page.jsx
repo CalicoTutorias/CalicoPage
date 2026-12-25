@@ -9,6 +9,7 @@ import routes from '../../../routes';
 import CalicoLogo from '../../../../public/CalicoLogo.png';
 import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
 import '../login/Login.css';
+import { Button } from '@/components/ui/button';
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_S = 120;
@@ -162,13 +163,13 @@ function VerifyOtpContent() {
 
             {error && <p className="text-red-500 text-sm text-center mt-3">{error}</p>}
 
-            <button
+            <Button
               type="submit"
-              className="login-btn w-full mt-6"
+              variant="cta" size="xl" className="w-full mt-6"
               disabled={!isComplete || loading}
             >
               {loading ? t('common.loading') : t('auth.verifyOtp.submitButton')}
-            </button>
+            </Button>
           </form>
 
           <div className="mt-4 text-center">

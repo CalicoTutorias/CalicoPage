@@ -19,6 +19,7 @@ import {
   PlusCircle,
   CheckCircle2
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import WelcomeBanner from "../Welcome/Welcome";
 // TEMPORAL (2026-11-20): noticias ocultas por decisión de Felipe. Para
 // volver a mostrarlas, descomentar este import y el <NewsFeed /> de abajo.
@@ -99,21 +100,18 @@ export default function TutorHome({ userName }) {
             { label: t('tutorHome.stats.earnings'), sub: t('tutorHome.stats.total'), value: loading ? null : formatCurrency(tutorStats.totalEarnings, 'COP'), icon: DollarSign },
             { label: t('tutorHome.stats.rating'), sub: t('tutorHome.stats.average'), value: loading ? null : (tutorStats.averageRating > 0 ? tutorStats.averageRating.toFixed(1) : t('tutorHome.stats.noRating')), icon: Star },
           ].map(({ label, sub, value, icon: Icon }) => (
-            <div key={`${label}-${sub}`} className="bg-white/95 backdrop-blur-sm rounded-2xl p-5 shadow-md shadow-sky-900/5 hover:shadow-lg hover:shadow-sky-900/10 transition-all duration-300 border border-sky-100/80 border-t-[3px] border-t-blue-600 ring-1 ring-white/60">
-              <div className="flex items-start justify-between">
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">{label}</p>
-                  {value === null ? (
-                    <div className="w-12 h-8 bg-gray-100 rounded animate-pulse my-1"></div>
-                  ) : (
-                    <p className="text-3xl font-bold text-blue-600 break-words">{value}</p>
-                  )}
-                  <p className="text-xs text-gray-400 mt-0.5">{sub}</p>
-                </div>
-                <div className="p-2.5 bg-blue-600/10 rounded-xl flex-shrink-0">
-                  <Icon className="w-5 h-5 text-blue-600" />
-                </div>
+            <div key={`${label}-${sub}`} className="rounded-2xl border border-[var(--calico-slate-200)] bg-white p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <p className="text-sm text-[var(--calico-body-muted)]">{label}</p>
+                <Icon className="w-5 h-5 flex-shrink-0 text-[var(--calico-blue-tutor)]" aria-hidden="true" />
               </div>
+              {value === null ? (
+                <div className="w-12 h-8 bg-gray-100 rounded animate-pulse my-1"></div>
+              ) : (
+                // Money must stay on one line on a phone: "$ 1.420.000" fits at this size.
+                <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-[var(--calico-ink)] whitespace-nowrap">{value}</p>
+              )}
+              <p className="text-xs text-[var(--calico-body-muted)] mt-0.5">{sub}</p>
             </div>
           ))}
         </div>
@@ -133,33 +131,32 @@ export default function TutorHome({ userName }) {
         */}
 
         {/* Courses Management */}
-        <div className="bg-white/95 backdrop-blur-sm rounded-3xl p-5 sm:p-7 shadow-lg shadow-sky-900/5 border border-sky-100/90 mb-6 sm:mb-8 ring-1 ring-white/50">
+        <div className="bg-white rounded-2xl p-5 sm:p-7 border border-[var(--calico-slate-200)] mb-6 sm:mb-8">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-3 flex-1 min-w-0">
-              <div className="p-2.5 bg-blue-600/10 rounded-xl flex-shrink-0">
-                <BookOpen className="w-5 h-5 text-blue-600" />
+              <div className="p-2.5 bg-[var(--calico-blue-tutor)]/10 rounded-xl flex-shrink-0">
+                <BookOpen className="w-5 h-5 text-[var(--calico-blue-tutor)]" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-xl sm:text-2xl font-bold text-[#003d66] break-words">
+                <h2 className="text-xl sm:text-2xl font-bold text-[var(--calico-ink)] break-words">
                   {t('tutorHome.coursesTitle')}
                 </h2>
                 <p className="text-sm text-gray-500 mt-0.5 break-words">{t('tutorHome.coursesDescription')}</p>
               </div>
             </div>
-            <Link
-              href={routes.TUTOR_COURSES}
-              className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl font-semibold transition-colors duration-200 text-sm whitespace-nowrap flex-shrink-0"
-            >
-              <PlusCircle className="w-4 h-4" />
-              {t('tutorHome.addCourse')}
-            </Link>
+            <Button asChild variant="tutor" size="lg">
+              <Link href={routes.TUTOR_COURSES}>
+                <PlusCircle aria-hidden="true" />
+                {t('tutorHome.addCourse')}
+              </Link>
+            </Button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {tutorCourses.length === 0 ? (
               <p className="text-sm text-gray-400 col-span-full py-4">
                 {t('tutorHome.noCourses')}{" "}
-                <Link href={routes.TUTOR_COURSES} className="text-blue-600 underline">
+                <Link href={routes.TUTOR_COURSES} className="text-[var(--calico-blue-tutor)] underline">
                   {t('tutorHome.addFirstCourse')}
                 </Link>
               </p>
@@ -185,7 +182,7 @@ export default function TutorHome({ userName }) {
             <div className="text-center mt-6">
               <Link
                 href={routes.TUTOR_COURSES}
-                className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-semibold transition-colors duration-200 text-sm"
+                className="inline-flex items-center gap-2 text-[var(--calico-blue-tutor)] hover:text-[var(--calico-blue-tutor-dark)] font-semibold transition-colors duration-200 text-sm"
               >
                 {t('tutorHome.viewAll')}
                 <ArrowRight className="w-4 h-4" />
@@ -197,12 +194,12 @@ export default function TutorHome({ userName }) {
         {/* Performance Insights */}
         <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-2">
           {/* Weekly Performance */}
-          <div className="bg-white/95 backdrop-blur-sm rounded-3xl p-5 sm:p-7 shadow-md border border-sky-100/80 ring-1 ring-white/50">
+          <div className="bg-white rounded-2xl p-5 sm:p-7 border border-[var(--calico-slate-200)]">
             <div className="flex items-center gap-3 mb-5">
-              <div className="p-2.5 bg-blue-600/10 rounded-xl flex-shrink-0">
-                <BarChart3 className="w-5 h-5 text-blue-600" />
+              <div className="p-2.5 bg-[var(--calico-blue-tutor)]/10 rounded-xl flex-shrink-0">
+                <BarChart3 className="w-5 h-5 text-[var(--calico-blue-tutor)]" />
               </div>
-              <h3 className="text-lg font-bold text-[#003d66]">{t('tutorHome.performance.title')}</h3>
+              <h3 className="text-lg font-bold text-[var(--calico-ink)]">{t('tutorHome.performance.title')}</h3>
             </div>
 
             {loading ? (
@@ -216,21 +213,21 @@ export default function TutorHome({ userName }) {
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="flex justify-between items-center p-4 bg-[#e8f4fc] rounded-xl">
+                <div className="flex justify-between items-center p-4 bg-[var(--tutor-app-bg-base)] rounded-xl">
                   <span className="font-medium text-gray-700 text-sm">{t('tutorHome.performance.weeklySessions')}</span>
-                  <span className="text-xl font-bold text-blue-600">{tutorStats.weeklySessions}</span>
+                  <span className="text-xl font-bold text-[var(--calico-blue-tutor)]">{tutorStats.weeklySessions}</span>
                 </div>
 
-                <div className="flex justify-between items-center p-4 bg-[#e8f4fc] rounded-xl">
+                <div className="flex justify-between items-center p-4 bg-[var(--tutor-app-bg-base)] rounded-xl">
                   <span className="font-medium text-gray-700 text-sm">{t('tutorHome.performance.weeklyEarnings')}</span>
-                  <span className="text-xl font-bold text-blue-600">
+                  <span className="text-xl font-bold text-[var(--calico-blue-tutor)]">
                     {formatCurrency(tutorStats.weeklyEarnings, 'COP')}
                   </span>
                 </div>
 
-                <div className="flex justify-between items-center p-4 bg-[#e8f4fc] rounded-xl">
+                <div className="flex justify-between items-center p-4 bg-[var(--tutor-app-bg-base)] rounded-xl">
                   <span className="font-medium text-gray-700 text-sm">{t('tutorHome.performance.studentRetention')}</span>
-                  <span className="text-xl font-bold text-blue-600">
+                  <span className="text-xl font-bold text-[var(--calico-blue-tutor)]">
                     {tutorStats.studentRetention == null ? '—' : `${tutorStats.studentRetention}%`}
                   </span>
                 </div>
@@ -239,7 +236,7 @@ export default function TutorHome({ userName }) {
           </div>
 
           {/* Achievement Banner */}
-          <div className="rounded-3xl bg-gradient-to-br from-[#002a47] via-[#003d66] to-blue-600 p-5 sm:p-7 text-white shadow-xl shadow-sky-900/25 ring-1 ring-white/10">
+          <div className="rounded-2xl bg-[var(--calico-blue-tutor)] p-5 sm:p-7 text-white">
             <div className="flex items-center gap-3 mb-4">
               <div className="p-2.5 bg-white/15 rounded-xl flex-shrink-0">
                 <Award className="w-6 h-6" />
@@ -254,7 +251,7 @@ export default function TutorHome({ userName }) {
               </div>
             ) : (
               <>
-                <p className="text-white/80 mb-5 text-sm leading-relaxed">
+                <p className="text-white mb-5 text-sm leading-relaxed">
                   {tutorStats.held > 0
                     ? t(tutorStats.averageRating > 0 ? 'tutorHome.achievement.summary' : 'tutorHome.achievement.summaryNoRating', {
                         count: tutorStats.held,
@@ -278,18 +275,18 @@ export default function TutorHome({ userName }) {
         </div>
       </div>
 
-      <footer className="border-t border-sky-200/60 bg-gradient-to-r from-sky-50/90 via-blue-50/80 to-sky-50/90">
+      <footer className="border-t border-[var(--calico-slate-200)]">
         <div className="page-container !py-5 text-center text-sm text-gray-500 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
           <Link
             href={routes.TERMS_AND_CONDITIONS}
-            className="text-blue-600 hover:text-blue-700 underline underline-offset-2 font-medium"
+            className="text-[var(--calico-blue-tutor)] hover:text-[var(--calico-blue-tutor-dark)] underline underline-offset-2 font-medium"
           >
             {t('landing.footer.links.termsAndConditions')}
           </Link>
           <span className="text-gray-400" aria-hidden>·</span>
           <Link
             href={routes.PRIVACY_POLICY}
-            className="text-blue-600 hover:text-blue-700 underline underline-offset-2 font-medium"
+            className="text-[var(--calico-blue-tutor)] hover:text-[var(--calico-blue-tutor-dark)] underline underline-offset-2 font-medium"
           >
             {t('landing.footer.links.privacyPolicy')}
           </Link>

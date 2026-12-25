@@ -5,6 +5,7 @@ import { useI18n } from "../../../lib/i18n";
 import { Clock, CheckCircle, XCircle, Info, Edit2, Save, BookPlus, PauseCircle, PlayCircle } from "lucide-react";
 import PageSectionHeader from "../../components/PageSectionHeader/PageSectionHeader";
 import { Button } from "../../../components/ui/button";
+import { useAuth } from "@/app/context/SecureAuthContext";
 import { authFetch } from "@/app/services/authFetch";
 import { TutorCourseService } from "@/app/services/core/TutorCourseService";
 import { CALICO_COMMISSION_PCT } from "@/shared/payments/fees";
@@ -56,6 +57,8 @@ const STATUS_CONFIG = {
 
 export default function TutorMaterias() {
   const { t } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = Boolean(user?.isAdmin);
 
   const [tutorCourses, setTutorCourses] = useState([]);
   const [allCourses, setAllCourses] = useState([]);
@@ -88,7 +91,7 @@ export default function TutorMaterias() {
     try {
       const [tutorRes, allRes] = await Promise.all([
         authFetch("/api/tutor/courses"),
-        authFetch("/api/courses"),
+        authFetch(isAdmin ? "/api/courses?includeTest=1" : "/api/courses"),
       ]);
       
       if (tutorRes.data?.success) {
@@ -118,7 +121,7 @@ export default function TutorMaterias() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
@@ -276,7 +279,7 @@ export default function TutorMaterias() {
           <p className="text-xs text-gray-500 mt-1">{t("tutorCourses.stats.pendingCourses")}</p>
         </div>
         <div className="bg-white rounded-xl p-4 shadow-sm text-center border border-sky-100">
-          <p className="text-2xl font-bold text-blue-600">{availableCourses.length}</p>
+          <p className="text-2xl font-bold text-[var(--calico-blue-tutor)]">{availableCourses.length}</p>
           <p className="text-xs text-gray-500 mt-1">{t("tutorCourses.stats.availableCourses")}</p>
         </div>
       </div>
@@ -289,7 +292,7 @@ export default function TutorMaterias() {
             onClick={() => setActiveTab(tab.key)}
             className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
               activeTab === tab.key
-                ? "bg-blue-600 text-white"
+                ? "bg-[var(--calico-blue-tutor)] text-white"
                 : "bg-white text-gray-600 border border-gray-200 hover:border-blue-300"
             }`}
           >
@@ -314,7 +317,7 @@ export default function TutorMaterias() {
         <div className="flex flex-col items-center justify-center py-16 text-gray-400">
           <p className="text-base">{emptyLabel()}</p>
           {activeTab === "approved" && availableCourses.length > 0 && (
-            <button onClick={openModal} className="mt-3 text-blue-600 underline text-sm">
+            <button onClick={openModal} className="mt-3 text-[var(--calico-blue-tutor)] underline text-sm">
               {t("tutorCourses.request.button")}
             </button>
           )}
@@ -386,7 +389,7 @@ export default function TutorMaterias() {
                       {!isEditing && (
                         <button
                           onClick={() => startEditExperience(tc.courseId, tc.experience)}
-                          className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                          className="text-xs text-[var(--calico-blue-tutor)] hover:text-[var(--calico-blue-tutor-dark)] flex items-center gap-1"
                         >
                           <Edit2 className="w-3 h-3" />
                           {t("tutorCourses.card.edit")}
@@ -407,7 +410,7 @@ export default function TutorMaterias() {
                           <button
                             onClick={() => saveExperience(tc.courseId)}
                             disabled={savingCourseId === tc.courseId}
-                            className="flex-1 flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-700 text-white text-xs py-1.5 rounded-lg font-medium transition-colors disabled:opacity-60"
+                            className="flex-1 flex items-center justify-center gap-1 bg-[var(--calico-blue-tutor)] hover:bg-[var(--calico-blue-tutor-dark)] text-white text-xs py-1.5 rounded-lg font-medium transition-colors disabled:opacity-60"
                           >
                             {savingCourseId === tc.courseId ? (
                               <>
@@ -446,7 +449,7 @@ export default function TutorMaterias() {
                     href={tc.workSampleUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-blue-600 underline truncate block mb-3"
+                    className="text-xs text-[var(--calico-blue-tutor)] underline truncate block mb-3"
                   >
                     {t("tutorCourses.card.viewEvidence")}
                   </a>

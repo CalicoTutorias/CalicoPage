@@ -45,7 +45,7 @@ export default function BookingSummary({ session, pricing = null, packageMinutes
                 </h3>
                 <div className="flex items-start gap-3">
                     <div className="w-10 h-10 bg-orange-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <BookOpen className="w-5 h-5 text-orange-500" />
+                        <BookOpen className="w-5 h-5 text-[var(--calico-orange-text)]" />
                     </div>
                     <p className="font-semibold text-gray-900 text-sm leading-snug pt-1.5 break-words min-w-0">
                         {session.course || '—'}
@@ -73,12 +73,12 @@ export default function BookingSummary({ session, pricing = null, packageMinutes
                 </h3>
                 <div className="flex items-start gap-3">
                     <div className="w-10 h-10 bg-orange-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <Calendar className="w-5 h-5 text-orange-500" />
+                        <Calendar className="w-5 h-5 text-[var(--calico-orange-text)]" />
                     </div>
                     <div className="min-w-0">
                         <p className="font-semibold text-gray-900 text-sm">{timeRange}</p>
                         {/* Only the first letter: "capitalize" would give "22 De Diciembre". */}
-                        <p className="text-xs text-[#FF8C00] first-letter:uppercase mt-0.5">{formattedDate}</p>
+                        <p className="text-xs text-[var(--calico-orange-text)] first-letter:uppercase mt-0.5">{formattedDate}</p>
                     </div>
                 </div>
             </div>

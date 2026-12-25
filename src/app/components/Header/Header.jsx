@@ -136,8 +136,8 @@ export default function Header() {
 
   const tutorNavItems = [
     { href: routes.TUTOR_INICIO, label: t('header.navigation.home'), icon: Home },
-    { href: routes.TUTOR_DISPONIBILIDAD, label: t('header.navigation.availability'), icon: Calendar },
-    { href: routes.TUTOR_STATISTICS, label: t('header.navigation.statistics'), icon: BarChart3 },
+    { href: routes.TUTOR_DISPONIBILIDAD, label: t('header.navigation.availability'), shortLabel: t('header.navigation.availabilityShort'), icon: Calendar },
+    { href: routes.TUTOR_STATISTICS, label: t('header.navigation.statistics'), shortLabel: t('header.navigation.statisticsShort'), icon: BarChart3 },
     { href: routes.TUTOR_COURSES, label: t('header.navigation.courses'), icon: BookOpen },
     { href: routes.TUTOR_EVENTOS, label: t('header.navigation.events'), icon: CalendarDays },
   ];
@@ -303,7 +303,7 @@ export default function Header() {
     </header>
     {/* Bottom mobile nav — fuera del header para evitar que backdrop-filter atrape position:fixed */}
     <nav className={`bottom-nav ${tutorMode ? 'bottom-nav-tutor' : 'bottom-nav-student'}`} aria-label="Mobile bottom navigation">
-      {(tutorMode ? tutorNavItems : studentNavItems).map(({ href, label, icon: IconComponent }) => (
+      {(tutorMode ? tutorNavItems : studentNavItems).map(({ href, label, shortLabel, icon: IconComponent }) => (
         <Link
           key={`bottom-${href}`}
           href={href}
@@ -316,7 +316,7 @@ export default function Header() {
               strokeWidth={isActiveRoute(href) ? 2.4 : 1.85}
             />
           </div>
-          <span className="bottom-nav-label">{label}</span>
+          <span className="bottom-nav-label">{shortLabel ?? label}</span>
         </Link>
       ))}
     </nav>

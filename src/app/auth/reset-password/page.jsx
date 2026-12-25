@@ -11,6 +11,7 @@ import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
 import { Eye, EyeOff, Check, X } from 'lucide-react';
 import { stripWhitespace, PASSWORD_MIN_LENGTH } from '@/shared/utils/validation';
 import '../login/Login.css';
+import { Button } from '@/components/ui/button';
 
 export default function ResetPasswordPage() {
   return (
@@ -156,13 +157,13 @@ function ResetPasswordContent() {
 
               {error && <p className="text-red-500 text-sm">{error}</p>}
 
-              <button
+              <Button
                 type="submit"
-                className="login-btn"
+                variant="cta" size="xl" className="mt-1"
                 disabled={!canSubmit}
               >
                 {loading ? t('common.loading') : t('auth.resetPassword.submitButton')}
-              </button>
+              </Button>
             </form>
           )}
         </div>

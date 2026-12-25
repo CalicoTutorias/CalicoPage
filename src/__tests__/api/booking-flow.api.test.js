@@ -15,6 +15,7 @@
 jest.mock('@/lib/prisma', () => ({
   __esModule: true,
   default: {
+    course: { findUnique: jest.fn().mockResolvedValue({ code: 'MATE1203' }) },
     user: { findMany: jest.fn(), findUnique: jest.fn() },
     session: { findMany: jest.fn(), count: jest.fn(), findUnique: jest.fn() },
     review: { findMany: jest.fn(), aggregate: jest.fn(), groupBy: jest.fn().mockResolvedValue([]) },

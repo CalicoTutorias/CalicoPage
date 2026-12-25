@@ -74,7 +74,7 @@ function PendingRow({ application, t, formatDate }) {
           </div>
         </div>
         <div className="flex-shrink-0">
-          <span className="inline-flex items-center gap-1.5 bg-orange-500 group-hover:bg-orange-600 text-white px-3 py-1.5 rounded-xl text-xs font-semibold transition">
+          <span className="inline-flex items-center gap-1.5 bg-[var(--calico-orange)] group-hover:bg-[var(--calico-orange-strong)] text-[var(--calico-on-orange)] px-3 py-1.5 rounded-xl text-xs font-semibold transition">
             {t('admin.tutors.row.review')}
             <ArrowRight className="w-3.5 h-3.5" />
           </span>

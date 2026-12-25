@@ -101,9 +101,9 @@ class AdminServiceClass {
     return { ok, status, ...(data || {}) };
   }
 
-  /** Course catalog (public GET /api/courses), for admin course filters. */
+  /** Course catalog with the test courses, for admin course filters. */
   async listCourses() {
-    const { ok, status, data } = await authFetch('/api/courses');
+    const { ok, status, data } = await authFetch('/api/courses?includeTest=1');
     return { ok, status, ...(data || {}) };
   }
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { BookPlus, CheckCircle2, Loader2, X } from "lucide-react";
 import { authFetch } from "../../services/authFetch";
 import { useI18n } from "../../../lib/i18n";
+import { Button } from '@/components/ui/button';
 
 const emptyForm = { code: "", name: "", notes: "" };
 
@@ -119,13 +120,13 @@ export default function SuggestCourseModal({ open, onClose }) {
             </label>
 
             <div className="flex justify-end gap-2 pt-1">
-              <button type="button" onClick={onClose} className="rounded-xl bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-700">
+              <Button type="button" onClick={onClose} variant="outline">
                 {t("common.cancel")}
-              </button>
-              <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white disabled:bg-orange-300">
+              </Button>
+              <Button type="submit" disabled={submitting} variant="cta">
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {t("courseSuggestion.submit")}
-              </button>
+              </Button>
             </div>
           </form>
         )}

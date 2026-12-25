@@ -154,7 +154,7 @@
 }
 
 .thank-you-text strong {
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   font-weight: var(--font-weight-extrabold);
 }
 
@@ -224,7 +224,7 @@
 }
 
 .detail-icon {
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   background: var(--calico-orange-soft);
   padding: 6px;
   border-radius: var(--radius-sm);
@@ -346,8 +346,8 @@
 }
 
 .close-modal-btn {
-  background: var(--calico-orange-gradient);
-  color: white;
+  background: var(--calico-orange);
+  color: var(--calico-on-orange);
   border: none;
   padding: 14px 32px;
   border-radius: var(--radius-lg);
@@ -361,7 +361,7 @@
 }
 
 .close-modal-btn:hover {
-  background: var(--calico-orange-gradient-strong);
+  background: var(--calico-orange-strong);
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(255, 149, 5, 0.4);
 }

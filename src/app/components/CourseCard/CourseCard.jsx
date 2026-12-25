@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { BookOpen, SearchX } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '../../../lib/i18n';
 import CourseLevelBadge from '../CourseLevelBadge/CourseLevelBadge';
 import NotifyMeButton from '../NotifyMeButton/NotifyMeButton';
@@ -44,18 +45,21 @@ export default function CourseCard({ course, tutorCount, onFindTutor }) {
                 <h3 className="course-card-name">{displayName}</h3>
                 <CourseLevelBadge level={normalizedCourse.complexity} className="mb-2" />
                 <p className="course-card-desc">
-                    {normalizedCourse?.description || t('courseCard.defaultDescription', { course: displayName.toLowerCase() })}
+                    {normalizedCourse?.description || normalizedCourse?.career?.name || t('courseCard.defaultDescription', { course: displayName.toLowerCase() })}
                 </p>
                 {!hasTutors ? (
                     <p className="course-card-unavailable-note">{unavailableLabel}</p>
                 ) : null}
             </div>
-            <button
-                className="course-card-btn"
+            <Button
+                type="button"
+                variant={hasTutors ? 'cta' : 'outline'}
+                size="lg"
+                className="w-full"
                 onClick={(e) => { e.stopPropagation(); onFindTutor(); }}
             >
                 {t('courseCard.findTutor')}
-            </button>
+            </Button>
             {!hasTutors ? (
                 <NotifyMeButton
                     courseId={courseId}

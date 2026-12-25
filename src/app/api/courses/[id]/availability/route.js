@@ -6,7 +6,8 @@
  * quiénes y con qué duraciones; los tutores van con su puntuación y su precio
  * por hora en ESA materia. Mismas reglas que el cobro: ver course-availability.service.js.
  * Con sesión iniciada se excluye al propio usuario (un tutor navegando como
- * estudiante no puede agendarse a sí mismo).
+ * estudiante no puede agendarse a sí mismo). Una materia de prueba solo le
+ * muestra horas a un administrador.
  *
  * Respuesta: { success, tutors: [{ id, name, profilePictureUrl, rating, reviewCount, pricePerHour, acceptsPackages }],
  *              slots: [{ startTimestamp, options: [{ tutorId, durations }] }] }
@@ -16,6 +17,8 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import { tryAuthenticateRequest } from '@/lib/auth/middleware';
+import { isCourseHiddenFrom } from '@/lib/auth/test-course-access';
+import * as academicService from '@/lib/services/academic.service';
 import * as courseAvailabilityService from '@/lib/services/course-availability.service';
 
 const MAX_ID_LENGTH = 100;
@@ -28,9 +31,10 @@ export async function GET(request, { params }) {
 
   try {
     const auth = await tryAuthenticateRequest(request);
-    const { tutors, slots } = await courseAvailabilityService.getCourseAvailability(id, {
-      viewerId: auth?.sub ?? null,
-    });
+    const hidden = await isCourseHiddenFrom(await academicService.getCourseCode(id), request);
+    const { tutors, slots } = hidden
+      ? { tutors: [], slots: [] }
+      : await courseAvailabilityService.getCourseAvailability(id, { viewerId: auth?.sub ?? null });
     return NextResponse.json(
       { success: true, tutors, slots },
       // Depends on who asks and changes with every booking.

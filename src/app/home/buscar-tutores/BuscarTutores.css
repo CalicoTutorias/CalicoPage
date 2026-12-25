@@ -232,16 +232,16 @@
 
 /* Active tab state */
 .tab-trigger[data-state="active"] {
-  background: var(--calico-orange-gradient) !important;
-  color: #FFFFFF !important;
+  background: var(--calico-orange) !important;
+  color: var(--calico-on-orange) !important;
   box-shadow: 0 2px 8px rgba(253, 174, 30, 0.35) !important;
   border: none !important;
   font-weight: 600 !important;
 }
 
 .tab-trigger[data-state="active"]:hover {
-  background: var(--calico-orange-gradient) !important;
-  color: #FFFFFF !important;
+  background: var(--calico-orange) !important;
+  color: var(--calico-on-orange) !important;
   box-shadow: 0 4px 12px rgba(253, 174, 30, 0.45) !important;
 }
 
@@ -804,16 +804,16 @@
 }
 
 [data-slot="tabs-trigger"][data-state="active"] {
-  background: var(--calico-orange-gradient) !important;
-  color: #FFFFFF !important;
+  background: var(--calico-orange) !important;
+  color: var(--calico-on-orange) !important;
   box-shadow: 0 2px 8px rgba(253, 174, 30, 0.35) !important;
   border: none !important;
   font-weight: 600 !important;
 }
 
 [data-slot="tabs-trigger"][data-state="active"]:hover {
-  background: var(--calico-orange-gradient) !important;
-  color: #FFFFFF !important;
+  background: var(--calico-orange) !important;
+  color: var(--calico-on-orange) !important;
   box-shadow: 0 4px 12px rgba(253, 174, 30, 0.45) !important;
 }
 

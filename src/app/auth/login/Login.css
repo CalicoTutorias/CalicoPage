@@ -57,7 +57,7 @@
 }
 
 .login-link {
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -97,27 +97,6 @@
   outline: none;
   border-color: var(--calico-orange);
   box-shadow: 0 0 0 3px rgba(255, 149, 5, 0.25);
-}
-
-.login-btn {
-  margin-top: var(--space-1);
-  padding: 0.65rem var(--space-2);
-  background: var(--calico-orange-strong);
-  color: var(--calico-ink);
-  font-weight: var(--font-weight-semibold);
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition:
-    background var(--duration-normal) var(--ease-standard),
-    box-shadow var(--duration-normal) var(--ease-standard);
-}
-.login-btn:hover {
-  background: var(--calico-orange);
-}
-.login-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(255, 149, 5, 0.4);
 }
 
 .login-divider {

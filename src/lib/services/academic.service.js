@@ -44,8 +44,9 @@ export async function addAvailableTutorCounts(tutorCourses) {
   return tutorCourses.map((tc, i) => ({ ...tc, course: courses[i] }));
 }
 
-export async function getAllCourses(limit) {
-  const courses = await academicRepository.findAllCourses(limit);
+/** The catalogue. `includeTest` adds the test courses, which only admins may see. */
+export async function getAllCourses(limit, { includeTest = false } = {}) {
+  const courses = await academicRepository.findAllCourses(limit, { includeTest });
   return withAvailableTutorCounts(courses);
 }
 
@@ -54,6 +55,10 @@ export async function getCourseById(id) {
   if (!course) return null;
   const [enriched] = await withAvailableTutorCounts([course]);
   return enriched;
+}
+
+export async function getCourseCode(id) {
+  return academicRepository.findCourseCode(id);
 }
 
 export async function getCourseByCode(code) {

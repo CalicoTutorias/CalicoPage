@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense, useCallback, useMemo, useRef } fr
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { TutorSearchService } from '../../services/utils/TutorSearchService';
 import { createCourseSearcher } from '../../services/utils/CourseSearch';
+import { useAuth } from '../../context/SecureAuthContext';
 import { useDebounce } from '../../hooks/useDebounce';
 import CourseCard from '../../components/CourseCard/CourseCard';
 import { Button } from '../../../components/ui/button';
@@ -20,6 +21,9 @@ import CourseAvailability from '../../components/CourseAvailability/CourseAvaila
 // que cae fuera del corte es ruido; sin término de búsqueda se lista todo el
 // catálogo para poder explorarlo.
 const MAX_SEARCH_RESULTS = 20;
+
+// The catalogue opens in batches: all of it at once was a 45,000px page on a phone.
+const COURSES_PER_BATCH = 12;
 
 function getCourseTutorCount(course) {
     return Number(course?.availableTutorCount ?? course?._count?.tutorCourses ?? course?.tutorCount ?? 0) || 0;
@@ -49,10 +53,8 @@ function getCourseComplexity(course) {
     return course?.complexity || null;
 }
 
-function getCourseAreaPrefix(course) {
-    const rawCode = course?.codigo || course?.code || '';
-    const match = String(rawCode).trim().match(/^[A-Za-z]+/);
-    return match ? match[0].toUpperCase() : null;
+function getCourseCareer(course) {
+    return course?.career?.name || null;
 }
 
 function sortCourses(courses, sortMode = 'availability') {
@@ -80,7 +82,7 @@ function filterCourses(courses, complexityFilter, careerFilter) {
         const matchesComplexity =
             complexityFilter === 'all' || getCourseComplexity(course) === complexityFilter;
         const matchesCareer =
-            careerFilter === 'all' || getCourseAreaPrefix(course) === careerFilter;
+            careerFilter === 'all' || getCourseCareer(course) === careerFilter;
 
         return matchesComplexity && matchesCareer;
     });
@@ -98,6 +100,9 @@ function BuscarTutoresContent() {
     const searchParams = useSearchParams();
     const pathname = usePathname();
     const { t } = useI18n();
+
+    const { user, loading: authLoading } = useAuth();
+    const isAdmin = Boolean(user?.isAdmin);
 
     const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || '');
     const debouncedSearch = useDebounce(searchTerm, 300);
@@ -117,17 +122,21 @@ function BuscarTutoresContent() {
     // materias corre en el cliente, así que re-pedirlo en cada tecleo solo
     // añadía ~1-2 s de espera durante los que se seguían viendo los resultados
     // anteriores. Guardamos también el índice de Fuse, que es lo caro de armar.
-    const coursesCacheRef = useRef(null);
-    const courseSearcherRef = useRef(null);
+    //
+    // An admin also gets the test courses, so the download belongs to who asked:
+    // when we learn the visitor is an admin, the public one is replaced.
+    const catalogueRef = useRef({ isAdmin: null, promise: null });
 
-    const getCoursesCached = useCallback(async () => {
-        if (!coursesCacheRef.current) {
-            const courses = await TutorSearchService.getMaterias();
-            coursesCacheRef.current = Array.isArray(courses) ? courses : [];
-            courseSearcherRef.current = createCourseSearcher(coursesCacheRef.current);
+    const getCatalogue = useCallback(() => {
+        if (catalogueRef.current.isAdmin !== isAdmin) {
+            const promise = TutorSearchService.getMaterias({ includeTest: isAdmin }).then((list) => {
+                const courses = Array.isArray(list) ? list : [];
+                return { courses, searcher: createCourseSearcher(courses) };
+            });
+            catalogueRef.current = { isAdmin, promise };
         }
-        return coursesCacheRef.current;
-    }, []);
+        return catalogueRef.current.promise;
+    }, [isAdmin]);
 
     const selectedCourseId = selectedCourse?.id || selectedCourse?.codigo || null;
     const selectedCourseName = getCourseName(selectedCourse);
@@ -137,16 +146,16 @@ function BuscarTutoresContent() {
     // the list must not reopen it.
     const [arrivingCourseId, setArrivingCourseId] = useState(() => searchParams.get('courseId'));
     useEffect(() => {
-        if (!arrivingCourseId) return;
+        if (!arrivingCourseId || authLoading) return;
         let active = true;
-        getCoursesCached().then((courses) => {
+        getCatalogue().then(({ courses }) => {
             if (!active) return;
             const course = courses.find((c) => c.id === arrivingCourseId || c.code === arrivingCourseId || c.codigo === arrivingCourseId);
             if (course) setSelectedCourse(course);
             setArrivingCourseId(null);
         });
         return () => { active = false; };
-    }, [arrivingCourseId, getCoursesCached]);
+    }, [arrivingCourseId, authLoading, getCatalogue]);
 
     // The joint view replaces the list: start it from the top, not from
     // wherever the student had scrolled to in the catalogue.
@@ -159,15 +168,15 @@ function BuscarTutoresContent() {
     const loadDefaultResults = useCallback(async () => {
         try {
             setLoading(true);
-            const courses = await getCoursesCached();
-            setResults(sortCourses(courses));
+            const { courses } = await getCatalogue();
+            if (catalogueRef.current.isAdmin === isAdmin) setResults(sortCourses(courses));
         } catch (error) {
             console.error('Error cargando materias:', error);
             setResults([]);
         } finally {
             setLoading(false);
         }
-    }, [getCoursesCached]);
+    }, [getCatalogue, isAdmin]);
 
     const performSearch = useCallback(async () => {
         if (!debouncedSearch) {
@@ -176,15 +185,15 @@ function BuscarTutoresContent() {
 
         try {
             setLoading(true);
-            await getCoursesCached();
-            setResults(courseSearcherRef.current?.search(debouncedSearch) ?? []);
+            const { searcher } = await getCatalogue();
+            if (catalogueRef.current.isAdmin === isAdmin) setResults(searcher.search(debouncedSearch) ?? []);
         } catch (error) {
             console.error('Error en búsqueda:', error);
             setResults([]);
         } finally {
             setLoading(false);
         }
-    }, [debouncedSearch, getCoursesCached]);
+    }, [debouncedSearch, getCatalogue, isAdmin]);
 
     // Búsqueda y resultados por defecto según el estado del buscador.
     // Depende solo del valor con debounce: con `searchTerm` en las deps cada
@@ -253,9 +262,17 @@ function BuscarTutoresContent() {
         results,
     ]);
 
+    // How many batches are open, remembered per list: another search or filter
+    // starts again from the first one.
+    const listKey = [debouncedSearch, courseComplexityFilter, courseCareerFilter, courseSortMode].join('|');
+    const [opened, setOpened] = useState({ key: '', batches: 1 });
+    const batches = opened.key === listKey ? opened.batches : 1;
+    const shownCourses = visibleCourseResults.slice(0, batches * COURSES_PER_BATCH);
+    const hiddenCourseCount = visibleCourseResults.length - shownCourses.length;
+
     const courseCareerOptions = useMemo(() => {
         const labels = results
-            .map(getCourseAreaPrefix)
+            .map(getCourseCareer)
             .filter(Boolean);
         return [...new Set(labels)].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
     }, [results]);
@@ -319,7 +336,6 @@ function BuscarTutoresContent() {
                         <Button
                             type="button"
                             variant="outline"
-                            className="border-[var(--calico-orange)] text-[var(--calico-orange-strong)] hover:bg-[var(--calico-orange)] hover:text-white"
                             onClick={() => setShowSuggestCourse(true)}
                         >
                             <BookPlus size={16} aria-hidden="true" />
@@ -437,8 +453,9 @@ function BuscarTutoresContent() {
                         <p className="empty-text">{searchTerm ? t('search.states.noResults') : t('search.states.start')}</p>
                     </div>
                 ) : (
+                    <>
                     <div className="course-cards-grid">
-                        {visibleCourseResults.map((course) => (
+                        {shownCourses.map((course) => (
                             <CourseCard
                                 key={getCourseKey(course)}
                                 course={course}
@@ -447,6 +464,19 @@ function BuscarTutoresContent() {
                             />
                         ))}
                     </div>
+                    {hiddenCourseCount > 0 && (
+                        <div className="mt-6 flex justify-center">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="lg"
+                                onClick={() => setOpened({ key: listKey, batches: batches + 1 })}
+                            >
+                                {t('search.showMore', { count: Math.min(hiddenCourseCount, COURSES_PER_BATCH) })}
+                            </Button>
+                        </div>
+                    )}
+                    </>
                 )}
             </div>
             <SuggestCourseModal
@@ -463,7 +493,7 @@ export default function BuscarTutores() {
             <div className="min-h-screen">
                 <div className="page-container !py-6 sm:!py-8">
                     <div className="text-center py-8 sm:py-12">
-                        <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-[#FF8C00] mx-auto"></div>
+                        <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-[color:var(--calico-orange)] mx-auto"></div>
                         <p className="mt-4 text-gray-600 text-sm sm:text-base">Cargando...</p>
                     </div>
                 </div>

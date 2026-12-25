@@ -37,7 +37,7 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  color: var(--calico-orange-strong);
+  color: var(--calico-orange-text);
 }
 
 .reviews-star-icon {
@@ -101,8 +101,8 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--calico-orange-gradient);
-  color: white;
+  background: var(--calico-orange);
+  color: var(--calico-on-orange);
   display: flex;
   align-items: center;
   justify-content: center;

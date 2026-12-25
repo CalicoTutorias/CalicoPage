@@ -89,7 +89,7 @@ export default function TutorCourseDetail() {
           <BookOpen className="w-16 h-16 text-gray-300 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-gray-600 mb-2">{t("tutorCourseDetail.notFound.title")}</h2>
           <p className="text-gray-500 mb-4">{t("tutorCourseDetail.notFound.description")}</p>
-          <Link href={routes.TUTOR_COURSES} className="text-blue-600 hover:underline">
+          <Link href={routes.TUTOR_COURSES} className="text-[var(--calico-blue-tutor)] hover:underline">
             {t("tutorCourseDetail.notFound.backLink")}
           </Link>
         </div>
@@ -101,7 +101,7 @@ export default function TutorCourseDetail() {
     <div className="page-container">
       <Link 
         href={routes.TUTOR_COURSES}
-        className="inline-flex items-center gap-2 text-gray-500 hover:text-blue-600 mb-6 transition-colors"
+        className="inline-flex items-center gap-2 text-gray-500 hover:text-[var(--calico-blue-tutor)] mb-6 transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         {t("common.goBack")}
@@ -121,12 +121,12 @@ export default function TutorCourseDetail() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div className="bg-white rounded-xl p-5 shadow-md border border-sky-100">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-blue-600/10 rounded-lg">
-              <Calendar className="w-5 h-5 text-blue-600" />
+            <div className="p-2.5 bg-[var(--calico-blue-tutor)]/10 rounded-lg">
+              <Calendar className="w-5 h-5 text-[var(--calico-blue-tutor)]" />
             </div>
             <div>
               <p className="text-xs text-gray-500 uppercase">{t("tutorCourseDetail.stats.sessions")}</p>
-              <p className="text-2xl font-bold text-blue-600">{sessions.length}</p>
+              <p className="text-2xl font-bold text-[var(--calico-blue-tutor)]">{sessions.length}</p>
             </div>
           </div>
         </div>
@@ -173,7 +173,7 @@ export default function TutorCourseDetail() {
           <h3 className="text-lg font-bold text-[#003d66]">{t("tutorCourseDetail.recentSessions.title")}</h3>
           <Link
             href={routes.TUTOR_MIS_TUTORIAS}
-            className="text-blue-600 hover:underline text-sm"
+            className="text-[var(--calico-blue-tutor)] hover:underline text-sm"
           >
             {t("tutorCourseDetail.recentSessions.viewAll")}
           </Link>

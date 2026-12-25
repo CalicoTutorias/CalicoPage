@@ -289,7 +289,7 @@ export default function TutoringDetailsModal({ isOpen, onClose, session, onSessi
               </div>
               <div>
                 <p className="font-semibold text-gray-900">{timeRange}</p>
-                <p className="text-sm text-[#FF8C00]">{formattedDate}</p>
+                <p className="text-sm text-[var(--calico-orange-text)]">{formattedDate}</p>
               </div>
             </div>
           </div>

@@ -493,11 +493,11 @@ export default function BookingForm({
                     placeholder="Ej: Necesito ayuda con las integrales definidas del capítulo 5 y el taller adjunto sobre series de Taylor..."
                     rows={5}
                     disabled={isPaymentInitiated}
-                    className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-400 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/30 focus:border-[#FF8C00] disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-400 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/30 focus:border-[color:var(--calico-orange)] disabled:opacity-50 disabled:cursor-not-allowed"
                 />
                 <p
                     className={`text-xs mt-1 text-right ${
-                        topicsToReview.length > TOPICS_MAX_LENGTH * 0.9 ? 'text-orange-500' : 'text-gray-400'
+                        topicsToReview.length > TOPICS_MAX_LENGTH * 0.9 ? 'text-[var(--calico-orange-text)]' : 'text-gray-400'
                     }`}
                 >
                     {topicsToReview.length}/{TOPICS_MAX_LENGTH}
@@ -619,7 +619,7 @@ export default function BookingForm({
                                 disabled={isPaymentInitiated || coupon.status === 'checking'}
                                 autoComplete="off"
                                 spellCheck={false}
-                                className="flex-1 min-w-0 px-3 py-2 bg-white border border-blue-200 rounded-lg text-sm font-mono uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/30 focus:border-[#FF8C00] disabled:opacity-50"
+                                className="flex-1 min-w-0 px-3 py-2 bg-white border border-blue-200 rounded-lg text-sm font-mono uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/30 focus:border-[color:var(--calico-orange)] disabled:opacity-50"
                             />
                             <button
                                 type="button"

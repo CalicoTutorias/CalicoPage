@@ -290,7 +290,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     const loadingContent = (
       <div className="flex items-center justify-center p-8">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-[#FF8C00]" />
+          <Loader2 className="w-8 h-8 animate-spin text-[var(--calico-orange-text)]" />
           <p className="text-sm text-gray-500">{t(`${NS}.loading`)}</p>
         </div>
       </div>
@@ -493,7 +493,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
               <div className="space-y-3">
                 {(session.participants || []).map((p) => (
                   <div key={p.studentId} className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-[#FF8C00]">
+                    <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-[var(--calico-orange-text)]">
                       <User className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
@@ -521,7 +521,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
               <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">{t(`${NS}.people.tutor`)}</h3>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-[#FF8C00]">
+                <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-[var(--calico-orange-text)]">
                   <GraduationCap className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
@@ -561,7 +561,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">{t(`${NS}.session`)}</h3>
             <div className="space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center text-[#FF8C00]">
+                <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center text-[var(--calico-orange-text)]">
                   <BookOpen className="w-4.5 h-4.5" />
                 </div>
                 <div>
@@ -571,14 +571,14 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center text-[#FF8C00]">
+                <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center text-[var(--calico-orange-text)]">
                   <Calendar className="w-4.5 h-4.5" />
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">
                     {sessionDate(session.startTimestamp)}
                   </p>
-                  <p className="text-sm text-[#FF8C00]">
+                  <p className="text-sm text-[var(--calico-orange-text)]">
                     {sessionTime(session.startTimestamp)} — {sessionTime(session.endTimestamp)}
                   </p>
                 </div>

@@ -59,7 +59,7 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                             >
                                 <div className="flex items-start gap-3 min-w-0 flex-1">
                                     <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                                        <BookOpen className="w-5 h-5 text-orange-500" />
+                                        <BookOpen className="w-5 h-5 text-[var(--calico-orange-text)]" />
                                     </div>
                                     <div className="min-w-0 flex-1">
                                         <p className="font-semibold text-gray-900 text-sm break-words">
@@ -69,7 +69,7 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                                             <p className="text-xs text-gray-400 mt-0.5">{subject.courseCode}</p>
                                         )}
                                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 text-xs">
-                                            <span className="inline-flex items-center gap-1 text-orange-500">
+                                            <span className="inline-flex items-center gap-1 text-[var(--calico-orange-text)]">
                                                 <Star className="w-3.5 h-3.5" fill="currentColor" />
                                                 <span className="font-semibold">
                                                     {hasRating ? subject.rating.toFixed(1) : t('tutorProfile.subjects.noReviews')}
@@ -94,7 +94,7 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                                     className={`inline-flex items-center gap-1 text-sm font-semibold flex-shrink-0 transition-colors ${
                                         isSelected
                                             ? 'text-orange-600'
-                                            : 'text-orange-500 group-hover:text-orange-600'
+                                            : 'text-[var(--calico-orange-text)] group-hover:text-orange-600'
                                     }`}
                                 >
                                     <Calendar className="w-4 h-4" />

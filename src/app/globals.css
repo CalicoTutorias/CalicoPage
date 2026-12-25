@@ -58,10 +58,6 @@ body {
   margin: 0;
   letter-spacing: var(--tracking-normal);
   background: var(--app-body-bg);
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, var(--app-body-gradient-top), transparent),
-    radial-gradient(ellipse 60% 40% at 100% 50%, var(--app-body-gradient-side), transparent);
-  background-attachment: fixed;
   animation: fadeIn 0.6s ease-out both;
 }
 
@@ -101,8 +97,8 @@ body.dark-mode {
 
 /* Legacy utility palette — maps to brand; prefer tokens in new code */
 .PrimaryBackground {
-  background: #f5f0e5;
-  color: #7d7d7d;
+  background: var(--app-body-bg);
+  color: var(--calico-body-muted);
 }
 .PrimaryText {
   color: #000000;

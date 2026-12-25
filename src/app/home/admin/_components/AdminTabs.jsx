@@ -80,7 +80,7 @@ export default function AdminTabs({ items, active, onChange, ariaLabel, mode = '
             onClick={() => onChange(key)}
             className={`${size === 'sm' ? 'h-7 px-3 text-xs' : 'h-8 px-4 text-sm'} rounded-[var(--radius-lg)] font-medium whitespace-nowrap shadow-none ${
               selected
-                ? 'bg-[var(--calico-orange)] text-white hover:bg-[var(--calico-orange)] hover:text-white'
+                ? 'bg-[var(--calico-orange)] text-[var(--calico-on-orange)] hover:bg-[var(--calico-orange)] hover:text-[var(--calico-on-orange)]'
                 : 'text-[var(--calico-slate-700)] hover:bg-[var(--calico-orange-soft)] hover:text-[var(--calico-orange-text)]'
             }`}
           >

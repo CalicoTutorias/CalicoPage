@@ -222,7 +222,7 @@
       "endDate": "Fecha fin"
     },
     "table": {
-      "title": "Historial de tutorías (Elige una tutoría completada para dejar tu reseña)",
+      "title": "Historial de tutorías",
       "date": "Fecha",
       "course": "Materia",
       "tutor": "Tutor",
@@ -247,6 +247,7 @@
     "selectRefundMethod": "Seleccionar método de reembolso"
   },
   "search": {
+    "showMore": "Ver {count} materias más",
     "header": {
       "title": "Agenda una tutoría",
       "subtitle": "Elige tu materia y mira a qué horas te pueden ayudar."
@@ -891,7 +892,7 @@
   },
   "welcome": {
     "greeting": "Bienvenido",
-    "greetingWithName": "Bienvenidx, {name}",
+    "greetingWithName": "Hola, {name}",
     "findTutor": "Encuentra el tutor para ti",
     "badge": " Nueva Plataforma",
     "tutorSubtitle": "Tu espacio para gestionar tutorías, estudiantes y disponibilidad.",
@@ -959,6 +960,8 @@
       "favorites": "Favoritos",
       "history": "Historial",
       "availability": "Disponibilidad",
+      "availabilityShort": "Horarios",
+      "statisticsShort": "Ingresos",
       "statistics": "Estadísticas",
       "courses": "Materias",
       "profile": "Perfil",
@@ -1370,6 +1373,12 @@
     "close": "Cerrar"
   },
   "landing": {
+    "stats": {
+      "students": "estudiantes en tutorías y repasos",
+      "rating": "de 5, el promedio de {count} reseñas",
+      "tutors": "tutores aprobados",
+      "courses": "materias con tutor"
+    },
     "header": {
       "viewProfile": "Ver Perfil",
       "signUp": "Regístrate",
@@ -1388,27 +1397,20 @@
         "startLearning": "Comienza a aprender",
         "becomeTutor": "Únete como tutor"
       },
-      "social": {
-        "live": "150+ sesiones activas",
-        "verified": "Verificado ",
-        "sessions": "150+ sesiones confirmadas hoy",
-        "confirmed": "Sesión confirmada · Álgebra Lineal"
-      },
       "card": {
-        "subject": "Cálculo Diferencial",
-        "available": "12 disponibles",
-        "book": "Reservar"
+        "title": "Materias con más tutores",
+        "tutorsOne": "{count} tutor",
+        "tutorsOther": "{count} tutores"
       }
     },
     "howItWorks": {
-      "label": "Cómo funciona",
-      "title": "Calico en tres pasos — de cada lado",
+      "title": "Calico en tres pasos",
       "subtitle": "Misma plataforma: tú eliges si buscas apoyo o si quieres ofrecerlo. Sin coordinar por fuera ni perder el hilo de pagos y horarios.",
       "studentBlock": "Si buscas tutorías",
       "tutorBlock": "Si quieres ser tutor",
       "step1": {
         "title": "Explora cursos y tutores en Calico",
-        "description": "Filtra por materia y ve perfiles reales con reseñas de otros estudiantes de  — todo centralizado aquí."
+        "description": "Filtra por materia y ve perfiles reales con reseñas de otros estudiantes."
       },
       "step2": {
         "title": "Paga en la app y agenda con calendario",
@@ -1428,21 +1430,19 @@
       },
       "tutorStep3": {
         "title": "Acepta sesiones, enseña y recibe el pago",
-        "description": "Gestiona solicitudes desde el panel, imparte la tutoría y deja constancia en la app — ingresos alineados con sesiones completadas."
+        "description": "Gestiona solicitudes desde el panel, imparte la tutoría y deja constancia en la app: te pagamos por cada sesión completada."
       }
     },
     "forStudents": {
-      "label": "Para estudiantes",
       "title": "Sube tus notas con apoyo de pares",
       "subtitle": "Regístrate gratis, busca el tutor para tu materia y agenda tu primera sesión en menos de 5 minutos.",
-      "benefit1": "tutores verificados y calificados de ",
+      "benefit1": "Tutores verificados y calificados por otros estudiantes",
       "benefit2": "Agenda sesiones en el horario que más te convenga",
       "benefit3": "Elige sesión individual o únete a grupos pequeños",
       "benefit4": "Paga solo por lo que usas, sin compromisos",
       "cta": "Buscar tutor ahora"
     },
     "forTutors": {
-      "label": "Para tutores",
       "title": "Comparte tu conocimiento y crece",
       "subtitle": "Completa tu perfil, define tu disponibilidad semanal y empieza a recibir solicitudes de sesión de tus compañeros.",
       "benefit1": "Genera ingresos adicionales con tu conocimiento",
@@ -1453,19 +1453,15 @@
     },
     "toggle": {
       "studentTab": "Soy estudiante",
-      "tutorTab": "Soy tutor",
-      "student": {
-        "card": "\"Pasé de 3.0 a 4.5 en Cálculo en un semestre. Calico me conectó con el tutor perfecto.\""
-      },
-      "tutor": {
-        "card": "\"Comparto lo que sé, ayudo a mis compañeros y genero ingresos en mi tiempo libre.\""
-      }
+      "tutorTab": "Soy tutor"
     },
     "subjects": {
-      "label": "Cobertura",
+      "careers": "Carreras",
+      "showAll": "Ver las {count} materias",
+      "showLess": "Ver menos",
       "title": "Muchas áreas, un mismo lugar",
       "subtitle": "Exactas, ingeniería, administración, humanidades, idiomas y más: sumamos cursos y tutores para acercarnos a tener apoyo en todo tipo de materias.",
-      "breadthNote": "¿No aparece la tuya? Al registrarte puedes dejar sugerencias — priorizamos nuevas áreas según la demanda de la comunidad.",
+      "breadthNote": "¿No aparece la tuya? Al registrarte puedes sugerirla: priorizamos las que más pide la comunidad.",
       "categories": {
         "stem": {
           "title": "Exactas, ingeniería y computación",
@@ -1562,7 +1558,7 @@
       },
       "getStarted": {
         "title": "Empieza hoy",
-        "register": "Crear cuenta gratis →",
+        "register": "Crear cuenta gratis",
         "findTutors": "Explorar tutores",
         "becomeTutor": "Convertirme en tutor"
       },

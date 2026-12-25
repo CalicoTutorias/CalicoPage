@@ -10,6 +10,7 @@ import routes from '../../../routes';
 import CalicoLogo from '../../../../public/CalicoLogo.png';
 import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
 import '../login/Login.css';
+import { Button } from '@/components/ui/button';
 
 export default function ForgotPasswordPage() {
   return (
@@ -105,13 +106,13 @@ function ForgotPasswordContent() {
 
             {error && <p className="text-red-500 text-sm">{error}</p>}
 
-            <button
+            <Button
               type="submit"
-              className="login-btn"
+              variant="cta" size="xl" className="mt-1"
               disabled={loading || !email}
             >
               {loading ? t('common.loading') : t('auth.forgotPassword.submitButton')}
-            </button>
+            </Button>
           </form>
 
           <p className="login-text">

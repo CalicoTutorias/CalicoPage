@@ -71,7 +71,7 @@ export default function AttachmentList({ attachments = [], loading = false, erro
             className="flex items-center gap-3 rounded-lg border border-gray-100 bg-white p-3 shadow-sm"
           >
             {/* File type icon */}
-            <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-orange-50 text-[#FF8C00] shrink-0">
+            <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-orange-50 text-[var(--calico-orange-text)] shrink-0">
               <Icon className="w-4.5 h-4.5" />
             </div>
 
@@ -90,7 +90,7 @@ export default function AttachmentList({ attachments = [], loading = false, erro
               href={att.downloadUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-[#FF8C00] bg-orange-50 hover:bg-orange-100 transition-colors shrink-0"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-[var(--calico-orange-text)] bg-orange-50 hover:bg-orange-100 transition-colors shrink-0"
             >
               <Download className="w-4 h-4" />
               <span className="hidden sm:inline">{t('attachmentList.download')}</span>

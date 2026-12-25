@@ -37,7 +37,7 @@ function Avatar({ name, profilePictureUrl, size = 'lg', isTutor = false }) {
 
   const sizeClass = size === 'xl' ? 'w-28 h-28 text-4xl' : size === 'lg' ? 'w-20 h-20 text-2xl' : 'w-10 h-10 text-sm';
   const ringClass = isTutor ? 'ring-blue-100' : 'ring-orange-100';
-  const fallbackBg = isTutor ? 'bg-blue-600' : 'bg-orange-500';
+  const fallbackBg = isTutor ? 'bg-[var(--calico-blue-tutor)] text-white' : 'bg-[var(--calico-orange)] text-[var(--calico-on-orange)]';
 
   if (profilePictureUrl) {
     return (
@@ -50,7 +50,7 @@ function Avatar({ name, profilePictureUrl, size = 'lg', isTutor = false }) {
   }
 
   return (
-    <div className={`${sizeClass} rounded-full ring-4 ${ringClass} ${fallbackBg} flex items-center justify-center font-bold text-white flex-shrink-0`}>
+    <div className={`${sizeClass} rounded-full ring-4 ${ringClass} ${fallbackBg} flex items-center justify-center font-bold flex-shrink-0`}>
       {initials}
     </div>
   );
@@ -145,9 +145,9 @@ function ProfilePictureUploader({ name, profilePictureUrl, isTutor, t, onUploade
 
   const ringClass = isTutor ? 'ring-blue-100' : 'ring-orange-100';
   const triggerBg = isTutor
-    ? 'bg-blue-600 hover:bg-blue-700'
-    : 'bg-orange-500 hover:bg-orange-600';
-  const fallbackBg = isTutor ? 'bg-blue-600' : 'bg-orange-500';
+    ? 'bg-[var(--calico-blue-tutor)] hover:bg-[var(--calico-blue-tutor-dark)] text-white'
+    : 'bg-[var(--calico-orange)] hover:bg-[var(--calico-orange-strong)] text-[var(--calico-on-orange)]';
+  const fallbackBg = isTutor ? 'bg-[var(--calico-blue-tutor)] text-white' : 'bg-[var(--calico-orange)] text-[var(--calico-on-orange)]';
 
   // Initials are computed here (mirroring <Avatar>) because we render our own
   // larger circle and don't go through the shared component.
@@ -180,7 +180,7 @@ function ProfilePictureUploader({ name, profilePictureUrl, isTutor, t, onUploade
             />
           </ProfilePictureViewer>
         ) : (
-          <div className={`${sizeClasses} rounded-full ring-4 ${ringClass} ${fallbackBg} flex items-center justify-center font-bold text-white ${textSizeClass}`}>
+          <div className={`${sizeClasses} rounded-full ring-4 ${ringClass} ${fallbackBg} flex items-center justify-center font-bold ${textSizeClass}`}>
             {initials}
           </div>
         )}
@@ -209,7 +209,7 @@ function ProfilePictureUploader({ name, profilePictureUrl, isTutor, t, onUploade
         onClick={handleTriggerClick}
         disabled={uploading}
         aria-label={t('profile.picture.change')}
-        className={`absolute bottom-1 right-1 sm:bottom-2 sm:right-2 ${triggerBg} text-white p-2.5 lg:p-3 rounded-full shadow-lg ring-2 ring-white transition disabled:opacity-60 disabled:cursor-not-allowed`}
+        className={`absolute bottom-1 right-1 sm:bottom-2 sm:right-2 ${triggerBg} p-2.5 lg:p-3 rounded-full shadow-lg ring-2 ring-white transition disabled:opacity-60 disabled:cursor-not-allowed`}
       >
         <Camera className="w-4 h-4 lg:w-5 lg:h-5" />
       </button>
@@ -271,7 +271,7 @@ function EditProfileModal({ open, onClose, userData, onSave, t, isTutor = false 
   if (!open) return null;
 
   const focusRing = isTutor ? 'focus:ring-blue-400' : 'focus:ring-orange-400';
-  const saveBtn = isTutor ? 'bg-blue-600 hover:bg-blue-700' : 'bg-orange-500 hover:bg-orange-600';
+  const saveBtn = isTutor ? 'bg-[var(--calico-blue-tutor)] hover:bg-[var(--calico-blue-tutor-dark)] text-white' : 'bg-[var(--calico-orange)] hover:bg-[var(--calico-orange-strong)] text-[var(--calico-on-orange)]';
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
@@ -355,7 +355,7 @@ function EditProfileModal({ open, onClose, userData, onSave, t, isTutor = false 
                 setSaving(false);
               }
             }}
-            className={`flex-1 ${saveBtn} text-white py-2.5 rounded-xl text-sm font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed`}
+            className={`flex-1 ${saveBtn} py-2.5 rounded-xl text-sm font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed`}
           >
             {saving ? t('profile.security.saving') : t('profile.editModal.save')}
           </button>
@@ -420,10 +420,10 @@ function ChangePasswordModal({ open, onClose, t, isTutor = false }) {
 
   const focusRing = isTutor ? 'focus:ring-blue-400' : 'focus:ring-orange-400';
   const submitBtn = isTutor
-    ? 'bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300'
-    : 'bg-orange-500 hover:bg-orange-600 disabled:bg-orange-300';
+    ? 'bg-[var(--calico-blue-tutor)] hover:bg-[var(--calico-blue-tutor-dark)] disabled:opacity-60 text-white'
+    : 'bg-[var(--calico-orange)] hover:bg-[var(--calico-orange-strong)] disabled:opacity-60 text-[var(--calico-on-orange)]';
   const lockWrap = isTutor ? 'bg-blue-100' : 'bg-orange-100';
-  const lockIcon = isTutor ? 'text-blue-600' : 'text-orange-600';
+  const lockIcon = isTutor ? 'text-[var(--calico-blue-tutor)]' : 'text-orange-600';
 
   const PasswordField = ({ field, label, placeholder }) => (
     <div>
@@ -480,7 +480,7 @@ function ChangePasswordModal({ open, onClose, t, isTutor = false }) {
               <button
                 type="submit"
                 disabled={saving}
-                className={`flex-1 ${submitBtn} text-white py-2.5 rounded-xl text-sm font-semibold transition`}
+                className={`flex-1 ${submitBtn} py-2.5 rounded-xl text-sm font-semibold transition`}
               >
                 {saving ? t('profile.security.saving') : t('profile.security.save')}
               </button>
@@ -506,7 +506,7 @@ function StatCard({ icon: Icon, value, label }) {
   return (
     <div className="bg-white rounded-2xl shadow-sm px-3 py-4 sm:px-4 sm:py-5 flex flex-col items-center text-center">
       <div className="p-2 bg-orange-50 rounded-xl mb-2">
-        <Icon className="w-4 h-4 text-orange-500" />
+        <Icon className="w-4 h-4 text-[var(--calico-orange-text)]" />
       </div>
       <p className="text-xl sm:text-2xl font-bold text-gray-900 leading-none">{value}</p>
       <p className="text-[11px] sm:text-xs text-gray-500 mt-1 leading-tight">{label}</p>
@@ -783,7 +783,7 @@ const Profile = () => {
           <div className="w-full lg:w-96 flex-shrink-0 flex flex-col" data-reveal>
             <div className="bg-white rounded-2xl shadow-sm overflow-hidden flex flex-col flex-1">
               {/* Banner — taller now to balance the larger centered avatar */}
-              <div className={isTutor ? 'h-32 lg:h-56 bg-gradient-to-br from-blue-700 via-blue-500 to-blue-400' : 'h-32 lg:h-56 bg-gradient-to-br from-orange-500 via-orange-400 to-amber-300'} />
+              <div className={isTutor ? 'h-32 lg:h-56 bg-gradient-to-br from-[#003d66] to-[var(--calico-blue-tutor)]' : 'h-32 lg:h-56 bg-gradient-to-br from-[var(--calico-orange)] to-[var(--calico-orange-strong)]'} />
 
               {/* Centered identity stack — avatar dominates, info flows below */}
               <div className="px-6 pb-8 flex flex-col flex-1 items-center text-center">
@@ -854,7 +854,7 @@ const Profile = () => {
                   onClick={() => setEditModalOpen(true)}
                   className={
                     isTutor
-                      ? 'profile-action-btn mt-5 flex items-center gap-1.5 text-blue-700 bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-xl transition'
+                      ? 'profile-action-btn mt-5 flex items-center gap-1.5 text-[var(--calico-blue-tutor-dark)] bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-xl transition'
                       : 'profile-action-btn mt-5 flex items-center gap-1.5 text-orange-600 bg-orange-50 hover:bg-orange-100 px-4 py-2 rounded-xl transition'
                   }
                 >
@@ -933,7 +933,7 @@ const Profile = () => {
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 bg-orange-50 rounded-lg">
-                      <Calendar className="w-4 h-4 text-orange-500" />
+                      <Calendar className="w-4 h-4 text-[var(--calico-orange-text)]" />
                     </div>
                     <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-widest">{t('profile.nextSession.title')}</h2>
                   </div>
@@ -1048,7 +1048,7 @@ const Profile = () => {
                 <div className="px-6 py-6 lg:py-8 flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="p-2 bg-orange-50 rounded-xl flex-shrink-0">
-                      <GraduationCap className="w-4 h-4 text-orange-500" />
+                      <GraduationCap className="w-4 h-4 text-[var(--calico-orange-text)]" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-medium text-gray-800">{t('profile.becomeTutorTitle')}</p>
@@ -1071,7 +1071,7 @@ const Profile = () => {
               <div className="px-6 py-6 lg:py-8 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className={isTutor ? 'p-2 bg-blue-50 rounded-xl flex-shrink-0' : 'p-2 bg-orange-50 rounded-xl flex-shrink-0'}>
-                    <Shield className={isTutor ? 'w-4 h-4 text-blue-600' : 'w-4 h-4 text-orange-500'} />
+                    <Shield className={isTutor ? 'w-4 h-4 text-[var(--calico-blue-tutor)]' : 'w-4 h-4 text-[var(--calico-orange-text)]'} />
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-gray-800">{t('profile.security.title')}</p>

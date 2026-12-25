@@ -10,6 +10,7 @@
 import { NextResponse } from 'next/server';
 import { tryAuthenticateRequest } from '@/lib/auth/middleware';
 import prisma from '@/lib/prisma';
+import { isTestCourse } from '@/lib/repositories/metrics-exclusions';
 import * as reviewService from '@/lib/services/review.service';
 import { acceptsPackages } from '@/shared/payments/package-math';
 import { tutorPricePerHour } from '@/shared/payments/tutor-price';
@@ -66,7 +67,16 @@ export async function GET(request, { params }) {
       select: { maxGroupSize: true, acceptsPackages: true },
     });
 
-    const courseIds = tutorProfile.tutorCourses.map((tc) => tc.course.id);
+    // Determine whether the caller can see sensitive financial/contact data
+    const auth = await tryAuthenticateRequest(request);
+    const callerId = auth ? String(auth.sub ?? '') : null;
+    const isAdmin = auth?.role === 'ADMIN';
+    const isOwner = callerId && callerId === tutorUserId;
+    const showSensitive = isOwner || isAdmin;
+
+    // Test courses are only for the admins (and the tutor who teaches them).
+    const tutorCourses = tutorProfile.tutorCourses.filter((tc) => showSensitive || !isTestCourse(tc.course));
+    const courseIds = tutorCourses.map((tc) => tc.course.id);
     const ratingByCourse = await reviewService.getRatingByCourseMap(tutorUserId, courseIds);
 
     let overallRating = parseFloat(tutorProfile.review) || 0;
@@ -77,14 +87,7 @@ export async function GET(request, { params }) {
       overallCount = fallback.count;
     }
 
-    // Determine whether the caller can see sensitive financial/contact data
-    const auth = await tryAuthenticateRequest(request);
-    const callerId = auth ? String(auth.sub ?? '') : null;
-    const isAdmin = auth?.role === 'ADMIN';
-    const isOwner = callerId && callerId === tutorUserId;
-    const showSensitive = isOwner || isAdmin;
-
-    const subjects = tutorProfile.tutorCourses.map((tc) => {
+    const subjects = tutorCourses.map((tc) => {
       const agg = ratingByCourse.get(tc.course.id) ?? { average: 0, count: 0 };
       return {
         courseId: tc.course.id,

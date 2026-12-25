@@ -222,7 +222,7 @@
       "endDate": "End date"
     },
     "table": {
-      "title": "Tutoring History (Select a completed session to review)",
+      "title": "Tutoring history",
       "date": "Date",
       "course": "Course",
       "tutor": "Tutor",
@@ -247,6 +247,7 @@
     "selectRefundMethod": "Select refund method"
   },
   "search": {
+    "showMore": "Show {count} more courses",
     "header": {
       "title": "Book a session",
       "subtitle": "Pick your course and see when someone can help you."
@@ -891,7 +892,7 @@
   },
   "welcome": {
     "greeting": "Welcome",
-    "greetingWithName": "Welcome, {name}",
+    "greetingWithName": "Hi, {name}",
     "findTutor": "Find the right tutor for you",
     "badge": "New Platform ",
     "tutorSubtitle": "Your space to manage tutoring, students, and availability.",
@@ -959,6 +960,8 @@
       "favorites": "Favorites",
       "history": "History",
       "availability": "Availability",
+      "availabilityShort": "Schedule",
+      "statisticsShort": "Earnings",
       "statistics": "Statistics",
       "courses": "Courses",
       "profile": "Profile",
@@ -1370,6 +1373,12 @@
     "close": "Close"
   },
   "landing": {
+    "stats": {
+      "students": "students in tutoring and review sessions",
+      "rating": "out of 5, the average of {count} reviews",
+      "tutors": "approved tutors",
+      "courses": "courses with a tutor"
+    },
     "header": {
       "viewProfile": "View Profile",
       "signUp": "Sign Up",
@@ -1388,27 +1397,20 @@
         "startLearning": "Start learning",
         "becomeTutor": "Join as a tutor"
       },
-      "social": {
-        "live": "150+ active sessions",
-        "verified": "Verified ",
-        "sessions": "150+ sessions confirmed today",
-        "confirmed": "Session confirmed · Linear Algebra"
-      },
       "card": {
-        "subject": "Differential Calculus",
-        "available": "12 available",
-        "book": "Book"
+        "title": "Courses with the most tutors",
+        "tutorsOne": "{count} tutor",
+        "tutorsOther": "{count} tutors"
       }
     },
     "howItWorks": {
-      "label": "How it works",
-      "title": "Three steps with Calico — for both sides",
+      "title": "Three steps with Calico",
       "subtitle": "One platform whether you need help or want to offer it: fewer loose chats, clearer scheduling, and payments that stay on Calico.",
       "studentBlock": "If you want tutoring",
       "tutorBlock": "If you want to tutor",
       "step1": {
         "title": "Browse courses and tutors in Calico",
-        "description": "Filter by subject and read real profiles with reviews from other  students — all in one place."
+        "description": "Filter by subject and read real profiles with reviews from other students."
       },
       "step2": {
         "title": "Pay in the app and book with Calendar",
@@ -1428,21 +1430,19 @@
       },
       "tutorStep3": {
         "title": "Accept sessions, teach, and get paid",
-        "description": "Handle requests from your dashboard, run the session, and keep everything on-platform — income tied to completed work."
+        "description": "Handle requests from your dashboard, run the session, and keep everything in the app: you get paid for each completed session."
       }
     },
     "forStudents": {
-      "label": "For students",
       "title": "Boost your grades with peer support",
       "subtitle": "Sign up for free, find a tutor for your subject, and book your first session in under 5 minutes.",
-      "benefit1": "Verified, rated tutors from ",
+      "benefit1": "Verified tutors, rated by other students",
       "benefit2": "Book sessions whenever it fits your schedule",
       "benefit3": "Choose individual or small group sessions",
       "benefit4": "Pay only per session — no commitments",
       "cta": "Find a tutor now"
     },
     "forTutors": {
-      "label": "For tutors",
       "title": "Share your knowledge and grow",
       "subtitle": "Complete your profile, set your weekly availability, and start receiving session requests from your peers.",
       "benefit1": "Earn extra income sharing what you know",
@@ -1453,19 +1453,15 @@
     },
     "toggle": {
       "studentTab": "I'm a student",
-      "tutorTab": "I'm a tutor",
-      "student": {
-        "card": "\"I went from 3.0 to 4.5 in Calculus in one semester. Calico connected me with the perfect tutor.\""
-      },
-      "tutor": {
-        "card": "\"I share what I know, help my classmates, and earn income in my free time.\""
-      }
+      "tutorTab": "I'm a tutor"
     },
     "subjects": {
-      "label": "Coverage",
+      "careers": "Majors",
+      "showAll": "See all {count} courses",
+      "showLess": "See less",
       "title": "Broad subject areas, one home",
       "subtitle": "STEM, engineering, business, humanities, languages, and more — we keep adding courses and tutors so you can find help across many kinds of classes.",
-      "breadthNote": "Don't see yours yet? After you sign up you can suggest areas — we prioritize what the community asks for most.",
+      "breadthNote": "Don't see yours yet? After you sign up you can suggest it: we prioritize what the community asks for most.",
       "categories": {
         "stem": {
           "title": "STEM, engineering & computing",
@@ -1562,7 +1558,7 @@
       },
       "getStarted": {
         "title": "Get started today",
-        "register": "Create free account →",
+        "register": "Create free account",
         "findTutors": "Browse tutors",
         "becomeTutor": "Become a tutor"
       },

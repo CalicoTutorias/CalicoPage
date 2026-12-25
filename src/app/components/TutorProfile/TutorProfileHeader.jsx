@@ -21,7 +21,7 @@ export default function TutorProfileHeader({ tutor }) {
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             {/* Banner */}
-            <div className="h-24 sm:h-32 bg-gradient-to-br from-orange-500 via-orange-400 to-amber-300" />
+            <div className="h-24 sm:h-32 bg-gradient-to-br from-[var(--calico-orange)] to-[var(--calico-orange-strong)]" />
 
             <div className="px-5 sm:px-8 pb-6">
                 {/* Avatar overlapping the banner */}
@@ -36,7 +36,7 @@ export default function TutorProfileHeader({ tutor }) {
                                 />
                             </ProfilePictureViewer>
                         ) : (
-                            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-orange-500 flex items-center justify-center text-white text-3xl font-bold">
+                            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[var(--calico-orange)] flex items-center justify-center text-[var(--calico-on-orange)] text-3xl font-bold">
                                 {getInitials(tutor?.name)}
                             </div>
                         )}

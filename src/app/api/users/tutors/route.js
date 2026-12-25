@@ -16,6 +16,8 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import { tryAuthenticateRequest } from '@/lib/auth/middleware';
+import { isAdminViewer, isCourseHiddenFrom } from '@/lib/auth/test-course-access';
+import * as academicService from '@/lib/services/academic.service';
 import * as userService from '@/lib/services/user.service';
 
 export async function GET(request) {
@@ -25,9 +27,11 @@ export async function GET(request) {
 
   let result;
   if (courseId) {
-    result = await userService.getTutorsByCourse(courseId, limit);
+    // A test course only has tutors for an admin.
+    const hidden = await isCourseHiddenFrom(await academicService.getCourseCode(courseId), request);
+    result = hidden ? { success: true, tutors: [] } : await userService.getTutorsByCourse(courseId, limit);
   } else {
-    result = await userService.getAllTutors(limit);
+    result = await userService.getAllTutors(limit, { includeTest: await isAdminViewer(request) });
   }
 
   const auth = await tryAuthenticateRequest(request);

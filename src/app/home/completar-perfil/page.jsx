@@ -29,6 +29,7 @@ import {
   isValidPhoneLocal,
   PHONE_MAX_DIGITS,
 } from '@/shared/utils/validation';
+import { Button } from '@/components/ui/button';
 
 export default function CompleteProfilePage() {
   // Suspense boundary required by useSearchParams under static rendering.
@@ -128,7 +129,7 @@ function CompleteProfileContent() {
     <main className="min-h-full flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
         <div className="flex flex-col items-center text-center mb-6">
-          <span className="flex items-center justify-center w-12 h-12 rounded-full bg-orange-50 text-orange-500 mb-3">
+          <span className="flex items-center justify-center w-12 h-12 rounded-full bg-orange-50 text-[var(--calico-orange-text)] mb-3">
             <GraduationCap className="w-6 h-6" />
           </span>
           <h1 className="text-2xl font-bold text-gray-800">
@@ -188,13 +189,13 @@ function CompleteProfileContent() {
             <p className="text-red-500 text-sm mb-3 text-center">{error}</p>
           )}
 
-          <button
+          <Button
             type="submit"
             disabled={saving}
-            className="w-full py-2.5 rounded-lg bg-orange-500 text-white font-semibold hover:bg-orange-600 transition disabled:opacity-60"
+            variant="cta" size="lg" className="w-full"
           >
             {saving ? t('auth.completeProfile.saving') : t('auth.completeProfile.submit')}
-          </button>
+          </Button>
 
           <button
             type="button"

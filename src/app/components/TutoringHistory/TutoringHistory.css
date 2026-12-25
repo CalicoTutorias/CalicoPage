@@ -68,7 +68,7 @@
   justify-content: center;
   border-radius: var(--radius-lg);
   background: var(--calico-orange);
-  color: #fff;
+  color: var(--calico-on-orange);
 }
 
 .history-stat-card__body {
@@ -285,10 +285,6 @@
     }
   }
 
-  .apply-filters-btn {
-    transition: all 0.2s ease;
-  }
-
   .course-input,
   .date-input {
     transition: all 0.2s ease;
@@ -316,23 +312,6 @@
   outline: none;
   border-color: var(--calico-orange);
   box-shadow: 0 0 0 3px rgba(255, 149, 5, 0.1);
-}
-
-.apply-filters-btn {
-  width: 100%;
-  background: var(--calico-orange);
-  border: none;
-  color: #ffffff;
-  padding: 0.75rem 1rem;
-  border-radius: var(--radius-xs);
-  font-size: var(--type-label);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.apply-filters-btn:hover {
-  background: var(--calico-orange-strong);
 }
 
 /* Sección de resultados */
@@ -456,7 +435,7 @@
 .clear-filters-link {
   background: none;
   border: none;
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   text-decoration: underline;
   cursor: pointer;
   font-size: var(--type-label);
@@ -521,7 +500,7 @@
 
 .retry-btn {
   background: var(--calico-orange);
-  color: #ffffff;
+  color: var(--calico-on-orange);
   border: none;
   padding: 0.75rem 1.5rem;
   border-radius: var(--radius-xs);
@@ -722,11 +701,6 @@
     font-size: var(--type-caption);
   }
 
-  .apply-filters-btn {
-    padding: 0.6rem 1rem;
-    font-size: var(--type-caption);
-  }
-
   .table-row {
     padding: 0.75rem;
     margin-bottom: 0.75rem;
@@ -797,11 +771,6 @@
     font-size: var(--type-caption);
   }
 
-  .apply-filters-btn {
-    padding: 0.5rem 0.75rem;
-    font-size: var(--type-caption);
-  }
-
   .table-row {
     padding: 0.5rem;
     margin-bottom: 0.5rem;
@@ -843,18 +812,9 @@
     background: var(--calico-slate-100);
   }
 
-  .apply-filters-btn:active {
-    transform: scale(0.98);
-    transition: transform 0.1s ease;
-  }
-
   /* Aumentar área táctil para inputs */
   .course-input,
   .date-input {
-    min-height: 44px;
-  }
-
-  .apply-filters-btn {
     min-height: 44px;
   }
 }
@@ -904,7 +864,7 @@
 .filters-toggle {
   background: #ffffff;
   border: 2px solid var(--calico-orange-strong);
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   padding: 0.75rem 1.5rem;
   border-radius: var(--radius-lg);
   font-size: var(--type-body);
@@ -926,7 +886,7 @@
 
 .filters-toggle.active {
   background: var(--calico-orange);
-  color: #ffffff;
+  color: var(--calico-on-orange);
 }
 
 .active-filters-indicator {
@@ -974,7 +934,7 @@
 }
 
 .filter-label svg {
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
 }
 
 .date-range {
@@ -1085,7 +1045,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--calico-on-orange);
   flex-shrink: 0;
 }
 
@@ -1135,7 +1095,7 @@
 
 .filter-chip {
   background: var(--calico-orange);
-  color: #ffffff;
+  color: var(--calico-on-orange);
   padding: 0.25rem 0.75rem;
   border-radius: var(--radius-xl);
   font-size: var(--type-caption);
@@ -1206,7 +1166,7 @@
 
 .retry-btn {
   background: var(--calico-orange);
-  color: #ffffff;
+  color: var(--calico-on-orange);
   border: none;
   padding: 0.75rem 1.5rem;
   border-radius: var(--radius-sm);
@@ -1234,7 +1194,7 @@
 }
 
 .empty-icon {
-  color: var(--calico-orange-strong);
+  color: var(--calico-orange-text);
   margin-bottom: 1rem;
 }
 
@@ -1368,39 +1328,6 @@
   line-height: 1.45;
 }
 
-.history-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1.25rem;
-}
-
-.history-tab {
-  border: 1px solid rgba(255, 149, 5, 0.35);
-  background: #ffffff;
-  color: var(--calico-slate-700);
-  font-weight: 600;
-  font-size: var(--type-label);
-  padding: 0.45rem 1rem;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-  font-family: inherit;
-}
-
-.history-tab:hover {
-  border-color: rgba(255, 149, 5, 0.65);
-  background: var(--student-app-bg);
-  color: #c2410c;
-}
-
-.history-tab--active {
-  background: var(--calico-orange);
-  color: #fff;
-  border-color: #ea580c;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-}
-
 .history-cards {
   display: grid;
   /* One full-width card per row — cleaner and symmetric. minmax(0, 1fr) (NOT
@@ -1438,18 +1365,54 @@
   cursor: default;
 }
 
+.history-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .history-card__course {
   font-weight: 700;
   color: var(--calico-ink);
-  font-size: var(--type-caption);
-  margin-top: 0.3rem;
+  font-size: var(--type-body);
+  min-width: 0;
+}
+
+/* Status chip: same phases and colours as SessionsPanel. */
+.history-card__status {
+  flex-shrink: 0;
+  padding: 0.125rem var(--space-1);
+  border-radius: 9999px;
+  font-size: var(--type-xs);
+  font-weight: var(--font-weight-semibold);
+  background: var(--calico-slate-100);
+  color: var(--calico-slate-700);
+}
+
+.history-card__status--scheduled {
+  background: var(--calico-orange-soft);
+  color: var(--calico-orange-text);
+}
+
+.history-card__status--pending {
+  background: var(--calico-warning-soft);
+  color: var(--calico-warning-text);
+}
+
+.history-card__status--live {
+  background: var(--calico-green-success-soft);
+  color: var(--calico-green-success-dark);
+}
+
+.history-card__status--canceled {
+  background: var(--calico-danger-soft);
+  color: var(--calico-danger-strong);
 }
 
 .history-card__tutor {
-  font-size: var(--type-label);
-  color: var(--calico-ink);
-  font-weight: 700;
-  margin-bottom: 0.2rem;
+  font-size: var(--type-caption);
+  color: var(--calico-body-muted);
 }
 
 .history-card__date {
@@ -1473,7 +1436,7 @@
   display: block;
   margin-top: 0.3rem;
   font-size: 0.65rem;
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   font-weight: 600;
 }
 
@@ -1486,7 +1449,7 @@
 .history-card__amount {
   font-size: var(--type-caption);
   font-weight: 700;
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
   margin-top: 0.2rem;
 }
 
@@ -1501,7 +1464,7 @@
 .history-card__rate-btn {
   padding: 0.5rem 1rem;
   background: var(--calico-orange);
-  color: #fff;
+  color: var(--calico-on-orange);
   border: none;
   border-radius: var(--radius-xs);
   font-size: var(--type-caption);
@@ -1569,7 +1532,7 @@
 }
 
 .session-attachments__toggle:hover {
-  color: var(--calico-orange);
+  color: var(--calico-orange-text);
 }
 
 .session-attachments__body {
@@ -1620,15 +1583,6 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-  }
-
-  /* Tab buttons: que quepan y se vean bien al wrappear */
-  .tab-btn {
-    flex: 1 1 auto;
-    min-width: 0;
-    white-space: nowrap;
-    font-size: var(--type-caption) !important;
-    padding: 7px 10px !important;
   }
 
   /* Stat cards: 2x2 explícito (auto-fit ya lo hace, pero forzamos 2 cols) */

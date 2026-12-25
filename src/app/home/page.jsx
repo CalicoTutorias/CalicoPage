@@ -33,7 +33,7 @@ export default function Home() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-[#FF7A7A]"></div>
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-[color:var(--calico-orange)]"></div>
           <p className="mt-4 text-gray-600">{t('home.loading')}</p>
         </div>
       </div>

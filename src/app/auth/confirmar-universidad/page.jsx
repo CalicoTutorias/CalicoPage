@@ -11,6 +11,7 @@ import routes from '../../../routes';
 import CalicoLogo from '../../../../public/CalicoLogo.png';
 import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
 import '../login/Login.css';
+import { Button } from '@/components/ui/button';
 
 /**
  * Landing of the university-email link. Verifying needs an explicit click
@@ -84,18 +85,18 @@ function ConfirmUniversityContent() {
           )}
 
           {token && !result ? (
-            <button
+            <Button
               type="button"
               onClick={handleConfirm}
               disabled={submitting}
-              className="login-btn w-full mt-6 disabled:opacity-50 disabled:cursor-not-allowed"
+              variant="cta" size="xl" className="w-full mt-6"
             >
               {submitting ? t('university.confirm.confirming') : t('university.confirm.button')}
-            </button>
+            </Button>
           ) : (
-            <button type="button" onClick={() => router.push(nextHref)} className="login-btn w-full mt-6">
+            <Button type="button" onClick={() => router.push(nextHref)} variant="cta" size="xl" className="w-full mt-6">
               {user?.isLoggedIn ? t('university.confirm.goProfile') : t('university.confirm.goLogin')}
-            </button>
+            </Button>
           )}
         </div>
       </section>

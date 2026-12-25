@@ -122,7 +122,7 @@
 
 .closeButtonFooter {
   background-color: var(--calico-orange);
-  color: white;
+  color: var(--calico-on-orange);
   border: none;
   padding: 0.6rem 1.8rem;
   border-radius: var(--radius-sm);

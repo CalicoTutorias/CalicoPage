@@ -150,7 +150,7 @@
   border: none;
   border-radius: var(--radius-sm);
   background: var(--primary, #ff9505);
-  color: #fff;
+  color: var(--calico-on-orange);
   font-size: var(--type-body-sm);
   font-weight: 600;
   cursor: pointer;

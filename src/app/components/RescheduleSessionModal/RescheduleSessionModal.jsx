@@ -216,7 +216,7 @@ export default function RescheduleSessionModal({
 
             {loading ? (
               <div className="text-center py-8">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#FF8C00] mx-auto"></div>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[color:var(--calico-orange)] mx-auto"></div>
                 <p className="text-sm text-gray-500 mt-2">{t('rescheduleModal.loading')}</p>
               </div>
             ) : Object.keys(groupedSlots).length === 0 ? (
@@ -252,7 +252,7 @@ export default function RescheduleSessionModal({
                           className={`
                             p-3 rounded-lg border-2 text-left transition-all
                             ${selectedSlot?.id === slot.id 
-                              ? 'border-[#FF8C00] bg-orange-50' 
+                              ? 'border-[color:var(--calico-orange)] bg-orange-50' 
                               : 'border-gray-200 hover:border-gray-300 bg-white'
                             }
                           `}
@@ -260,7 +260,7 @@ export default function RescheduleSessionModal({
                           <div className="flex items-center gap-2">
                             <div className={`
                               w-4 h-4 rounded-full border-2 flex items-center justify-center
-                              ${selectedSlot?.id === slot.id ? 'border-[#FF8C00]' : 'border-gray-300'}
+                              ${selectedSlot?.id === slot.id ? 'border-[color:var(--calico-orange)]' : 'border-gray-300'}
                             `}>
                               {selectedSlot?.id === slot.id && (
                                 <div className="w-2 h-2 rounded-full bg-[#FF8C00]"></div>

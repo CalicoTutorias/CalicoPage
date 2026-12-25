@@ -45,7 +45,7 @@
 
 .close-modal-btn {
   background: var(--calico-orange);
-  color: white;
+  color: var(--calico-on-orange);
   padding: 10px 18px;
   border-radius: var(--radius-sm);
   border: none;

@@ -66,7 +66,7 @@ export default function AdminShell({ children }) {
   const { t } = useI18n();
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#f7f6f1]">
+    <div className="min-h-[calc(100vh-4rem)] bg-[var(--app-body-bg)]">
       {/* Bottom padding is deliberately larger on mobile: the fixed bottom-nav
           (Header.css .bottom-nav) overlays the viewport there, and the global
           .app-shell-content reserve is only the bar's own height — this adds a
@@ -115,7 +115,7 @@ export default function AdminShell({ children }) {
                         href={href}
                         className={`${base} ${
                           isActive
-                            ? 'bg-orange-500 text-white shadow-sm'
+                            ? 'bg-[var(--calico-orange)] text-[var(--calico-on-orange)] shadow-sm'
                             : 'text-gray-700 hover:bg-orange-50'
                         }`}
                       >

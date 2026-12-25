@@ -3,7 +3,7 @@
 
 .container {
   min-height: 100vh;
-  background: var(--calico-slate-50);
+  background: var(--app-body-bg);
 }
 
 /* ─── Top bar ───────────────────────────────────── */
@@ -269,7 +269,7 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: var(--calico-orange-gradient);
+  background: var(--calico-orange);
   color: var(--primary-foreground);
 }
 
