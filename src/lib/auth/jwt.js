@@ -59,7 +59,11 @@ export function signToken(user, { audience } = {}) {
 }
 
 /**
- * Verify and decode a JWT token.
+ * Verify and decode a session token.
+ *
+ * Only what signToken issues is a session. Other JWTs share JWT_SECRET (the
+ * Google Calendar `state` travels in URLs, see oauth-state.js): they carry a
+ * `purpose` and no `tokenVersion`, and must never log anyone in.
  *
  * @param {string} token - The JWT to verify
  * @returns {{ success: true, payload: object } | { success: false, error: string, code: string }}
@@ -70,7 +74,10 @@ export function verifyToken(token) {
   }
 
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    if (payload.purpose !== undefined || !Number.isInteger(payload.tokenVersion)) {
+      return { success: false, error: 'Invalid token', code: 'TOKEN_INVALID' };
+    }
     return { success: true, payload };
   } catch (error) {
     if (error.name === 'TokenExpiredError') {

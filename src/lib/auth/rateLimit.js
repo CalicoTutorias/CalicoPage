@@ -7,76 +7,13 @@
  * swap the Map for a shared store (Redis / Upstash). Until then this limiter
  * stops the easy cases: runaway scripts, accidental floods, and single-origin
  * brute-force on a single instance.
- *
- * IP EXTRACTION: reads x-real-ip first (set by Vercel/nginx at the edge and
- * cannot be spoofed by clients), then falls back to the rightmost entry in
- * X-Forwarded-For that was added by our trusted proxy tier (controlled by
- * TRUSTED_PROXY_COUNT env var, default 1). This prevents a client from faking
- * the IP by prepending arbitrary values to XFF.
- *
- * BEHIND THE FRONT'S PROXY: front and admin are separate deployments that
- * forward `/api/*` here, so the edge headers above may carry the proxy's IP
- * instead of the visitor's (every user would then share one bucket). On the
- * IP-limited routes their proxy sends the visitor's IP in `x-calico-client-ip`
- * together with `x-calico-proxy-secret`; it is trusted only when that secret
- * equals PROXY_SHARED_SECRET. Without the env var the headers are ignored.
  */
 
-import { createHash } from 'crypto';
 import { NextResponse } from 'next/server';
 
+export { getClientIp, PROXY_SECRET_HEADER, PROXY_CLIENT_IP_HEADER } from './client-ip';
+
 const buckets = new Map();
-
-// Number of trusted reverse-proxy hops in front of the app.
-// Vercel adds exactly one hop, so the default of 1 is correct for production.
-const TRUSTED_PROXY_COUNT = Math.max(1, parseInt(process.env.TRUSTED_PROXY_COUNT || '1', 10));
-
-export const PROXY_SECRET_HEADER = 'x-calico-proxy-secret';
-export const PROXY_CLIENT_IP_HEADER = 'x-calico-client-ip';
-
-const digest = (value) => createHash('sha256').update(value).digest('hex');
-
-/**
- * The visitor's IP as reported by our own front/admin proxy, or null when the
- * request does not come from it (no secret configured, missing or wrong).
- * @param {Request} request
- * @returns {string | null}
- */
-function trustedProxyClientIp(request) {
-  const secret = process.env.PROXY_SHARED_SECRET;
-  if (!secret) return null;
-  const provided = request.headers.get(PROXY_SECRET_HEADER);
-  // Compare digests so the check takes the same time whatever the input.
-  if (!provided || digest(provided) !== digest(secret)) return null;
-  const ip = request.headers.get(PROXY_CLIENT_IP_HEADER)?.trim();
-  return ip || null;
-}
-
-/**
- * Return the best-effort client IP, resistant to XFF spoofing.
- * @param {Request} request
- * @returns {string}
- */
-export function getClientIp(request) {
-  const forwarded = trustedProxyClientIp(request);
-  if (forwarded) return forwarded;
-
-  // x-real-ip is injected by the edge (Vercel/nginx) and cannot be spoofed.
-  const realIp = request.headers.get('x-real-ip');
-  if (realIp) return realIp.trim();
-
-  // X-Forwarded-For format: client, proxy1, proxy2 (each proxy appends its own IP).
-  // Our trusted proxy tier occupies the last TRUSTED_PROXY_COUNT slots.
-  // The actual client IP is at ips[length - TRUSTED_PROXY_COUNT - 1], but clamped to 0.
-  const xff = request.headers.get('x-forwarded-for');
-  if (xff) {
-    const ips = xff.split(',').map((ip) => ip.trim()).filter(Boolean);
-    const idx = Math.max(0, ips.length - TRUSTED_PROXY_COUNT - 1);
-    if (ips[idx]) return ips[idx];
-  }
-
-  return 'unknown';
-}
 
 /**
  * Apply a token-bucket rate limit for a given key.
@@ -98,7 +35,7 @@ export function rateLimit(key, { max = 30, windowMs = 60_000 } = {}) {
   const entry = buckets.get(key);
 
   if (!entry || now - entry.start > windowMs) {
-    buckets.set(key, { count: 1, start: now });
+    buckets.set(key, { count: 1, start: now, windowMs });
     return null;
   }
 
@@ -125,10 +62,10 @@ export function rateLimit(key, { max = 30, windowMs = 60_000 } = {}) {
   return null;
 }
 
-// Purge expired buckets periodically so the Map doesn't grow unbounded.
+// Purge buckets whose own window has passed, so the Map doesn't grow unbounded.
 setInterval(() => {
   const now = Date.now();
   for (const [k, v] of buckets.entries()) {
-    if (now - v.start > 5 * 60_000) buckets.delete(k);
+    if (now - v.start > v.windowMs) buckets.delete(k);
   }
 }, 60_000).unref?.();

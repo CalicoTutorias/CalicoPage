@@ -123,7 +123,7 @@ All protected routes require `Authorization: Bearer <token>`.
 
 | Route | Method | Auth | Description |
 |---|---|---|---|
-| `/api/auth/register` | POST | — | Create account + send verification email. No JWT issued |
+| `/api/auth/register` | POST | — | Create account + send verification email. No JWT issued. On an address still unverified, the new data replaces the old: the last link sent activates the last password. The name cannot contain links |
 | `/api/auth/login` | POST | — | Email + password → JWT. Rejects if `!isEmailVerified` |
 | `/api/auth/me` | GET | ✓ | Validate token, return user profile. Refreshes `lastSeenAt` (throttled 30 min) |
 | `/api/auth/verify-email` | POST | — | Validate token → mark verified (requires explicit user click) |
@@ -133,9 +133,9 @@ All protected routes require `Authorization: Bearer <token>`.
 | `/api/auth/forgot-password` | POST | — | Send password reset link via Brevo |
 | `/api/auth/reset-password` | POST | — | Validate reset token → set new password |
 | `/api/auth/check-verification` | GET | — | Check if email is verified |
-| `/api/auth/change-password` | POST | ✓ | Change password (authenticated) |
-| `/api/auth/verify-otp` | POST | — | OTP verification |
-| `/api/auth/google` | POST | — | Verify Google ID token → create/link user → JWT |
+| `/api/auth/change-password` | POST | ✓ | Change password. 5 attempts / 15 min per user. Closes the other sessions and renews this one's cookie. `409 PASSWORD_NOT_SET` for Google accounts |
+| `/api/auth/logout` | POST | — | Clears the cookie and revokes the user's tokens on every device |
+| `/api/auth/google` | POST | — | Verify Google ID token → create/link user → JWT. Linking an account whose email was never verified drops its password |
 
 ### Sessions (`/api/sessions/`)
 
@@ -573,7 +573,7 @@ UI: `/home/admin/audit?tab=integrations`.
 | `/api/users/tutors` | GET | List tutors **visible to students**: approved + active + profile photo (since 2026-12-22) + at least `MIN_LISTING_HOURS` (3) free hours in the next 7 days (`listingCandidateWhere` pre-filter in DB, then `tutor-listing.service.filterListedTutors`; `limit` applies after filtering). A tutor without a photo, with no schedule, or under the minimum, is not returned. Public (no login): `findAllTutors`/`findTutorsByCourse` use an explicit `LISTED_TUTOR_SELECT` whitelist (name, photo, bio, ratings, offered courses, `verifiedUniversity`) — never the whole row (until 2026-11-21 it leaked email, phone, `llave` and earnings) |
 | `/api/tutors/[id]` | GET | Single tutor public profile. `subjects[].price` is what this tutor charges per hour; `subjects[].complexity` is the course's difficulty |
 | `/api/schedules/me` | GET/PUT | My schedule preferences. `maxSessionMinutes` (60 / 90 / 120, default 120) = longest session the tutor accepts; `acceptsPackages` (boolean) = agrees with the discount of the hours packages; `maxHoursPerDay` (1–12, column `max_sessions_per_day`) = max **hours** of tutoring per day; `maxGroupSize` (1–6, default 6) = people accepted per session, 1 = no group sessions (also exposed as `maxGroupSize` in the public `GET /api/tutors/[id]`) |
-| `/api/courses` | GET | All courses |
+| `/api/courses` | GET | All courses. `?tutorId=` → only that tutor's approved courses, public fields |
 | `/api/courses/[id]` | GET | Single course |
 | `/api/courses/[id]/availability` | GET | **Course calendar** (public; plan F8.6, `course-availability.service.js`): every start in the next 60 days at which some visible tutor of the course can teach it, with who and for how long — `{ tutors: [{ id, name, profilePictureUrl, rating, reviewCount, pricePerHour }], slots: [{ startTimestamp, options: [{ tutorId, durations }] }] }`. `rating`/`reviewCount` are for that course; tutors best rated first, and each start's options follow that order. Same rules as create-intent's pre-charge check (`buildManualSessionSlots`: published blocks, buffer, `maxHoursPerDay`, plus each tutor's `maxSessionMinutes`), and the 6 h notice `STUDENT_BOOKING_NOTICE_MINUTES` (the charge itself does not enforce the notice yet). The logged-in caller is left out. A fixed number of queries whatever the number of tutors (max 50): the listing rule and ratings, then blocks, schedules and sessions in bulk. `Cache-Control: private, no-store` |
 | `/api/landing/stats` | GET | Real figures of the landing: students, tutors, courses, average rating and reviews. Cached 1 h. |
@@ -738,6 +738,11 @@ CRON_SECRET=
 # limiter trusts that IP only if the secret matches. Unset = headers ignored.
 # Check what the limiter sees with GET /api/health/client-ip (x-admin-secret).
 PROXY_SHARED_SECRET=
+
+# Behind a proxy that is not Vercel (EC2 + nginx/ALB): own proxies that append to
+# X-Forwarded-For (default 1), and `true` only if the proxy overwrites X-Real-IP
+TRUSTED_PROXY_COUNT=
+TRUST_X_REAL_IP=
 
 # Origin of the API for code that runs on the front's server (generateMetadata).
 # Unset = NEXT_PUBLIC_APP_URL.
@@ -1015,7 +1020,7 @@ Service: `src/lib/s3.js`. Presigned URLs for direct browser → S3 uploads.
 - Upload: presign (tag `status=unconfirmed`) → browser PUT → the application names the key, which must be the caller's own (tag → `confirmed`).
 
 **Session attachments flow:**
-- S3 key layout: `session-attachments/{subject-slug}/{YYYY-MM}/{batchId}/{filename}`
+- S3 key layout: `session-attachments/{userId}/{subject-slug}/{YYYY-MM}/{batchId}/{filename}` (`src/lib/attachments/attachment-key.js`). Booking or registering a file whose key carries someone else's id → `400` (`ATTACHMENT_INVALID` when booking)
 - Two upload entry points share the same layout: booking flow uses subject-scoped URLs; history flow uses session-scoped URLs
 - Both register files via `/api/sessions/[id]/attachments/register`
 - Client upload goes through `useFileUpload` hook — `uploadFiles()` returns fresh metadata; **do not read `uploadedFiles` right after awaiting an upload** (stale-closure trap)

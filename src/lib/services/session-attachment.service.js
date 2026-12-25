@@ -11,6 +11,7 @@
 import { randomUUID } from 'crypto';
 import { PutObjectTaggingCommand } from '@aws-sdk/client-s3';
 import { generateUploadUrl, generateDownloadUrl, deleteObject, buildS3Client } from '../s3';
+import { buildAttachmentKey, isAttachmentKey, isOwnAttachmentKey } from '../attachments/attachment-key';
 import * as attachmentRepo from '../repositories/session-attachment.repository';
 import * as sessionRepo from '../repositories/session.repository';
 
@@ -104,13 +105,13 @@ export async function generateSessionUploadUrls(sessionId, userId, files) {
   // The Session has no `subject` column — derive it from the course so the S3
   // key path is meaningful (and non-empty, which generateUploadUrls requires).
   const subject = session.course?.name || session.course?.code || 'tutoria';
-  return generateUploadUrls(files, { subject });
+  return generateUploadUrls(files, { subject, userId });
 }
 
 /**
  * Register attachment records in the DB after the client has uploaded them.
  * Verifies the requester is a participant (student) of the session and that
- * every s3Key belongs to the expected session-attachments/ prefix.
+ * every file was uploaded by that same person (see attachment-key.js).
  *
  * @param {string} sessionId
  * @param {number} userId - ID of the requesting user (from JWT)
@@ -125,7 +126,7 @@ export async function registerSessionAttachments(sessionId, userId, attachments)
     throw err;
   }
 
-  const invalidKey = attachments.find((a) => !a.s3Key.startsWith('session-attachments/'));
+  const invalidKey = attachments.find((a) => !isOwnAttachmentKey(a.s3Key, userId));
   if (invalidKey) {
     const err = new Error(`Clave S3 inválida: ${invalidKey.s3Key}`);
     err.code = 'VALIDATION_ERROR';
@@ -142,13 +143,15 @@ export async function registerSessionAttachments(sessionId, userId, attachments)
  * Each file is uploaded with tag `status=unconfirmed` so S3 lifecycle rules
  * can clean up orphaned files if the payment is never completed.
  *
- * Key layout: session-attachments/{subject-slug}/{YYYY-MM}/{batchId}/{sanitized-name}
+ * Key layout: session-attachments/{userId}/{subject-slug}/{YYYY-MM}/{batchId}/{sanitized-name}
  *
  * @param {{ fileName: string, mimeType: string, fileSize: number }[]} files
- * @param {{ subject: string }} options
+ * @param {{ subject: string, userId: string }} options - userId: who is uploading, from the JWT
  * @returns {{ batchId: string, urls: { s3Key: string, uploadUrl: string, fileName: string }[] }}
  */
-export async function generateUploadUrls(files, { subject } = {}) {
+export async function generateUploadUrls(files, { subject, userId } = {}) {
+  if (!userId) throw new Error('generateUploadUrls needs the uploader\'s userId');
+
   if (!files?.length) {
     const err = new Error('Debes enviar al menos un archivo');
     err.code = 'VALIDATION_ERROR';
@@ -187,7 +190,7 @@ export async function generateUploadUrls(files, { subject } = {}) {
   const urls = await Promise.all(
     files.map(async (file) => {
       const safeName = sanitizeFileName(file.fileName);
-      const s3Key = `session-attachments/${subjectSlug}/${yearMonth}/${batchId}/${safeName}`;
+      const s3Key = buildAttachmentKey({ userId, subjectSlug, yearMonth, batchId, fileName: safeName });
 
       // Generate presigned PUT URL with:
       //   - ContentLength: binds declared fileSize so client can't upload larger files
@@ -212,13 +215,21 @@ export async function generateUploadUrls(files, { subject } = {}) {
 
 /**
  * Register attachment records in the DB and confirm them in S3 (update tag to confirmed).
- * Called after successful payment creates the session.
+ * Called after successful payment creates the session. Whose files they are was
+ * checked when the booking started; here, that none is from another folder of the
+ * bucket.
  *
  * @param {string} sessionId
  * @param {{ s3Key: string, fileName: string, fileSize: number, mimeType: string }[]} attachmentsMeta
  */
 export async function registerAttachments(sessionId, attachmentsMeta) {
   if (!attachmentsMeta?.length) return [];
+
+  if (!attachmentsMeta.every((a) => isAttachmentKey(a.s3Key))) {
+    const err = new Error('Clave S3 fuera de session-attachments/');
+    err.code = 'VALIDATION_ERROR';
+    throw err;
+  }
 
   // Create DB records
   const records = await attachmentRepo.createMany(sessionId, attachmentsMeta);

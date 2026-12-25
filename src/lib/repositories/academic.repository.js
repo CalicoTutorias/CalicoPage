@@ -168,10 +168,21 @@ const TUTOR_COURSE_INCLUDE = {
   course: true,
 };
 
-export async function findTutorCourses(tutorId, limit = 50) {
+/**
+ * The courses a tutor offers today, as anyone may see them (no login needed).
+ * An explicit whitelist: the whole row carries the tutor's application video
+ * and the requests under review or rejected.
+ */
+export async function findPublicTutorCourses(tutorId, limit = 50) {
   return prisma.tutorCourse.findMany({
-    where: { tutorId },
-    include: TUTOR_COURSE_INCLUDE,
+    where: { tutorId, status: 'Approved' },
+    select: {
+      courseId: true,
+      experience: true,
+      pricePerHour: true,
+      status: true,
+      course: { select: { id: true, name: true, code: true, basePrice: true, complexity: true, careerId: true } },
+    },
     take: limit,
   });
 }

@@ -5,6 +5,11 @@ import { rateLimit, getClientIp } from './rateLimit';
 import { INTEGRATION_KEY_PREFIX } from '@/shared/integrations/scopes';
 import prisma from '../prisma';
 
+const sha256 = (value) => createHash('sha256').update(value).digest('hex');
+
+/** Compare digests, so the check takes the same time whatever the input. */
+const sameSecret = (provided, expected) => sha256(provided) === sha256(expected);
+
 /**
  * Verify the request carries the correct admin secret header.
  * Requires ADMIN_SECRET env var and `x-admin-secret: <value>` in the request.
@@ -24,7 +29,7 @@ export function requireAdminSecret(request) {
   }
 
   const provided = request.headers.get('x-admin-secret');
-  if (!provided || provided !== secret) {
+  if (!provided || !sameSecret(provided, secret)) {
     return NextResponse.json({ success: false, error: 'UNAUTHORIZED' }, { status: 401 });
   }
 
@@ -47,9 +52,7 @@ export function requireCronSecret(request) {
   }
 
   const provided = request.headers.get('authorization') ?? '';
-  // Compare digests so the check takes the same time whatever the input.
-  const digest = (value) => createHash('sha256').update(value).digest('hex');
-  if (digest(provided) !== digest(`Bearer ${secret}`)) {
+  if (!sameSecret(provided, `Bearer ${secret}`)) {
     return NextResponse.json({ success: false, error: 'UNAUTHORIZED' }, { status: 401 });
   }
 
@@ -136,7 +139,7 @@ export const CONTENT_TOKEN_PREFIX = 'cct_';
 
 /** SHA-256 of a token: the only thing stored in `content_creator_tokens`. */
 export function hashContentToken(token) {
-  return createHash('sha256').update(token).digest('hex');
+  return sha256(token);
 }
 
 const TOKEN_TOUCH_MS = 60_000; // lastUsedAt se escribe como mucho una vez por minuto
@@ -196,7 +199,7 @@ export async function requireContentCreator(request) {
 
 /** SHA-256 of an integration key: the only thing stored in `integration_keys`. */
 export function hashIntegrationKey(key) {
-  return createHash('sha256').update(key).digest('hex');
+  return sha256(key);
 }
 
 /**

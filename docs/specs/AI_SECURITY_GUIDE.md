@@ -69,7 +69,7 @@ Authentication (who is this user) is never sufficient by itself. Every privilege
 
 **Allowed:**
 ```javascript
-// src/app/api/payments/[id]/route.js (PUT)
+// src/app/api/admin/payments/reconcile/route.js
 const admin = await requireAdminUser(request);
 if (admin instanceof NextResponse) return admin;
 ```
@@ -79,8 +79,8 @@ if (admin instanceof NextResponse) return admin;
 // Authenticating is not authorizing:
 const user = await authenticateRequest(request);
 if (user instanceof NextResponse) return user;
-// missing: is this user allowed to change a payment's status?
-await paymentRepo.updateStatus(id, status);
+// missing: is this user allowed to change this payment?
+await paymentRepo.recordExternalCharge({ paymentId, wompiId });
 ```
 
 ### 3. Always validate ownership
@@ -167,7 +167,7 @@ Mandatory rules:
 1. **Never trust JWT claims alone when the decision is security-relevant.** The JWT payload (`role`, `isTutorApproved`, etc.) reflects the state at the time the token was issued. For any privileged action, re-read the relevant flag from the database.
 2. **Every request must go through `authenticateRequest()` (or `tryAuthenticateRequest()` for optional auth) before any other logic runs.** Do not parse `Authorization` headers manually in a route.
 3. **Session freshness must be validated against the database on every request**, not only at login. This project does so via `checkSessionFreshness()` inside `authenticateRequest()` / `tryAuthenticateRequest()`, which checks two things from the DB: `isActive` and `tokenVersion`.
-4. **Password changes and resets must invalidate previously issued tokens.** This is implemented by incrementing `User.tokenVersion` (see `bumpTokenVersion` calls in `change-password` and `reset-password` routes). A token whose `tokenVersion` claim does not match the current DB value must be rejected with `TOKEN_REVOKED`.
+4. **Password changes and resets must invalidate previously issued tokens.** `setPassword` (`user.service.js`) saves the hash and increments `User.tokenVersion` in one update, so both happen or the request fails; logout calls `revokeSessions`, which closes the user's sessions on every device. A token whose `tokenVersion` claim does not match the current DB value must be rejected with `TOKEN_REVOKED`.
 5. **Suspending a user (`isActive = false`) must immediately deny all further requests with their existing tokens.** Do not wait for token expiry.
 
 ### Authentication middleware — implementation reference
@@ -644,7 +644,7 @@ console.log('User payload', user); // may include passwordHash if not sanitized 
 **Allowed** — generic error response, no stack trace:
 ```javascript
 } catch (error) {
-  console.error('[PUT /api/payments/[id]]:', error.message); // server-side detail
+  console.error('[GET /api/payments/[id]]:', error.message); // server-side detail
   return Response.json({ success: false, error: 'Internal server error' }, { status: 500 }); // generic to the client
 }
 ```
@@ -712,7 +712,7 @@ const fileSchema = z.object({
 if (fileName.endsWith('.pdf') || fileName.endsWith('.jpg')) { /* accept */ }
 ```
 
-**Allowed** — S3 key namespaced so files cannot collide or be guessed across unrelated resources, plus ownership of the parent session checked before issuing the URL (`session-attachment.service.js`): key layout is `session-attachments/{subject-slug}/{YYYY-MM}/{batchId}/{sanitized-name}`, where `batchId` is generated server-side and the route verifies the caller is a participant of the target session before this function is ever called.
+**Allowed** — S3 key namespaced so files cannot collide or be guessed across unrelated resources, plus ownership of the parent session checked before issuing the URL (`session-attachment.service.js`): key layout is `session-attachments/{userId}/{subject-slug}/{YYYY-MM}/{batchId}/{sanitized-name}`: the uploader's id comes from the JWT, and a key the browser sends back is accepted only if it carries the caller's id (`isOwnAttachmentKey`), where `batchId` is generated server-side and the route verifies the caller is a participant of the target session before this function is ever called.
 
 **Prohibited:**
 ```javascript

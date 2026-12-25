@@ -111,4 +111,12 @@ describe('name helpers', () => {
     expect(isValidName('x'.repeat(101))).toBe(false);
     expect(isValidName(null)).toBe(false);
   });
+
+  it.each(['Ma. Fernanda', 'Ma.Fernanda', 'J.R. Pérez', "Ana O'Neill", 'José-Luis Ñáñez', 'Juan Pérez Jr.'])(
+    'isValidName accepts %j', (name) => expect(isValidName(name)).toBe(true),
+  );
+
+  it.each(['https://malo.com', 'Entra a malo.com', 'www.x.co', 'ana@x.co', 'x.co/gana', 'malo。com', 'mailto:ana'])(
+    'isValidName rejects %j: a mail client would link it', (name) => expect(isValidName(name)).toBe(false),
+  );
 });

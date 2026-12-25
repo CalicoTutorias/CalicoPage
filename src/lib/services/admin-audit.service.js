@@ -7,6 +7,7 @@
  * entry is bad, but blocking a legitimate approval is worse.
  */
 
+import { getClientIp } from '../auth/client-ip';
 import * as adminAuditRepository from '../repositories/admin-audit.repository';
 
 /**
@@ -76,17 +77,11 @@ export const ADMIN_ACTIONS = {
   INTEGRATION_KEY_REVOKE: 'INTEGRATION_KEY_REVOKE',
 };
 
-/**
- * Extract IP and user-agent from a Next.js Request, falling back through the
- * common reverse-proxy headers used by Vercel / Nginx / Cloudflare.
- */
+/** IP (the same one the rate limiter trusts) and user-agent of a request. */
 function extractRequestMetadata(request) {
   if (!request) return { ipAddress: null, userAgent: null };
-  const ipAddress =
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip') ||
-    request.headers.get('cf-connecting-ip') ||
-    null;
+  const ip = getClientIp(request);
+  const ipAddress = ip === 'unknown' ? null : ip;
   const userAgent = request.headers.get('user-agent') || null;
   return { ipAddress, userAgent };
 }

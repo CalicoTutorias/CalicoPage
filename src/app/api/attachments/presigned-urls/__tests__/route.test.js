@@ -187,7 +187,8 @@ describe('POST /api/attachments/presigned-urls', () => {
       // Verify the service got the subject from the body
       expect(attachmentService.generateUploadUrls).toHaveBeenCalledWith(
         expect.any(Array),
-        { subject: 'Cálculo Diferencial' },
+        // Who uploads comes from the JWT, never from the body.
+        { subject: 'Cálculo Diferencial', userId: 1 },
       );
     });
 

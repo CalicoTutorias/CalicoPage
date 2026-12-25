@@ -18,12 +18,13 @@ export async function findById(id) {
   });
 }
 
-export async function findBySession(sessionId) {
+/** A session's reviews, or only one student's. Never anyone's email: students read this. */
+export async function findBySession(sessionId, { studentId } = {}) {
   return prisma.review.findMany({
-    where: { sessionId },
+    where: { sessionId, ...(studentId && { studentId }) },
     include: {
-      student: { select: { id: true, name: true, email: true, profilePictureUrl: true, verifiedUniversity: true } },
-      tutor: { select: { id: true, name: true, email: true, profilePictureUrl: true } },
+      student: { select: { id: true, name: true, profilePictureUrl: true, verifiedUniversity: true } },
+      tutor: { select: { id: true, name: true, profilePictureUrl: true } },
     },
     orderBy: { id: 'desc' }, // Temporary: using id instead of createdAt until DB migration completes
   });

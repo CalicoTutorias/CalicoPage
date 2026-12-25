@@ -211,20 +211,6 @@ export async function searchContacts(query, limit) {
 }
 
 /**
- * Fetch the OTP verification state for a user by email. Returns the raw
- * (un-sanitized) OTP fields — which the generic `findByEmail` strips — so the
- * password-reset OTP flow can compare the code and enforce its attempt counter.
- * @param {string} email
- * @returns {Promise<{ id: string, otpCode: string|null, otpCodeExpiry: Date|null, otpAttempts: number }|null>}
- */
-export async function findOtpStateByEmail(email) {
-  return prisma.user.findUnique({
-    where: { email },
-    select: { id: true, otpCode: true, otpCodeExpiry: true, otpAttempts: true },
-  });
-}
-
-/**
  * Create a new user
  * @param {Object} data - User fields (must include email, passwordHash, name)
  * @returns {Promise<Object>} Created user (sanitized)

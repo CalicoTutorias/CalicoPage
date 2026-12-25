@@ -41,7 +41,7 @@ import * as sessionCheckout from '@/lib/services/session-checkout.service';
 import * as sessionService from '@/lib/services/session.service';
 import { BOOKING_REFUSAL_CODES, isBookingRefusal } from '@/lib/payments/booking-refusals';
 import { authenticateRequest } from '@/lib/auth/middleware';
-import { BOOKING_TOPICS_MAX, sanitizeBookingAttachments } from '@/lib/http/booking-input';
+import { BOOKING_TOPICS_MAX, ownsBookingAttachments, sanitizeBookingAttachments } from '@/lib/http/booking-input';
 import { resolveSessionAmount } from '@/lib/payments/pricing';
 import { noCouponPricing, withSurcharge, isFreePricing, COUPON_CODE_MAX_LENGTH } from '@/shared/payments/coupon-math';
 import { GROUP_MAX_SIZE, cleanInviteEmails } from '@/shared/sessions/group-session';
@@ -83,6 +83,9 @@ export async function POST(request) {
     // Keep only the fields the registration step needs, capped at 5 files,
     // so we don't bloat the Wompi metadata with arbitrary client input.
     const sanitizedAttachments = sanitizeBookingAttachments(attachments);
+    if (!ownsBookingAttachments(sanitizedAttachments, authenticatedStudentId)) {
+      return Response.json({ success: false, error: 'ATTACHMENT_INVALID' }, { status: 400 });
+    }
 
     // Always use the authenticated user's ID as studentId — never trust user input
     const studentId = authenticatedStudentId;

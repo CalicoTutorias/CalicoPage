@@ -4,7 +4,7 @@
  * Auth: Required. Access is restricted to:
  *   - The student who created the session (via SessionParticipant).
  *   - The tutor assigned to the session.
- *   - Admin users (role = 'ADMIN' in the JWT).
+ *   - Admin users (role = 'ADMIN' in the DB, never the JWT's claim).
  *
  * Role-scoped enrichment:
  *   - Tutor: participants[].student.studentRating (average only, null = "Nuevo";
@@ -17,6 +17,7 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { isAdmin as isAdminUser } from '@/lib/auth/guards';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import * as sessionService from '@/lib/services/session.service';
 import prisma from '@/lib/prisma';
@@ -31,7 +32,7 @@ export async function GET(request, { params }) {
     const session = await sessionService.getSessionById(id);
 
     const callerId = String(auth.sub ?? '');
-    const isAdmin = auth.role === 'ADMIN';
+    const isAdmin = await isAdminUser(callerId);
     const isTutor = session.tutorId === callerId;
     const isStudent = session.participants?.some(
       (p) => String(p.studentId) === callerId,

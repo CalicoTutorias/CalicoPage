@@ -1,5 +1,7 @@
 /** What a student types when booking, shared by the Wompi checkout and the package booking. */
 
+import { isOwnAttachmentKey } from '@/lib/attachments/attachment-key';
+
 export const BOOKING_TOPICS_MAX = 2000;
 const MAX_ATTACHMENTS = 5;
 
@@ -15,4 +17,9 @@ export function sanitizeBookingAttachments(attachments) {
       fileSize: Number(a.fileSize) || 0,
       mimeType: a.mimeType,
     }));
+}
+
+/** Whether every file was uploaded by this user: the keys come from the browser. */
+export function ownsBookingAttachments(attachments, userId) {
+  return attachments.every((a) => isOwnAttachmentKey(a.s3Key, userId));
 }

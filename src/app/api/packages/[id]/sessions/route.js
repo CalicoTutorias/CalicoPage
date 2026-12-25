@@ -12,7 +12,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import { rateLimit } from '@/lib/auth/rateLimit';
-import { BOOKING_TOPICS_MAX, sanitizeBookingAttachments } from '@/lib/http/booking-input';
+import { BOOKING_TOPICS_MAX, ownsBookingAttachments, sanitizeBookingAttachments } from '@/lib/http/booking-input';
 import { isBookingRefusal } from '@/lib/payments/booking-refusals';
 import * as packageBookingService from '@/lib/services/package-booking.service';
 
@@ -41,11 +41,15 @@ export async function POST(request, { params }) {
   const { id } = await params;
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ success: false, error: 'INVALID_BODY' }, { status: 400 });
+  const attachments = sanitizeBookingAttachments(parsed.data.attachments);
+  if (!ownsBookingAttachments(attachments, auth.sub)) {
+    return NextResponse.json({ success: false, error: 'ATTACHMENT_INVALID' }, { status: 400 });
+  }
 
   try {
     const booking = await packageBookingService.bookWithPackage({
       ...parsed.data,
-      attachments: sanitizeBookingAttachments(parsed.data.attachments),
+      attachments,
       packageId: id,
       studentId: auth.sub,
     });

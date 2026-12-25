@@ -2,7 +2,9 @@
  * GET /api/health/db
  * Verifies database connectivity and connection pool health.
  *
- * Returns 200 { ok: true, latencyMs } on success, 503 { ok: false, error } on failure.
+ * Returns 200 { ok: true, latencyMs } on success, 503 { ok: false, error: 'DB_UNAVAILABLE' }
+ * on failure. The route is public: the reason (which names the DB host) only goes
+ * to the log and Sentry.
  */
 
 import { NextResponse } from 'next/server';
@@ -30,6 +32,6 @@ export async function GET() {
       extra: { latencyMs, reason },
     });
 
-    return NextResponse.json({ ok: false, error: reason, latencyMs }, { status: 503 });
+    return NextResponse.json({ ok: false, error: 'DB_UNAVAILABLE', latencyMs }, { status: 503 });
   }
 }

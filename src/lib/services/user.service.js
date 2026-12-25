@@ -4,6 +4,7 @@
  */
 
 import crypto from 'crypto';
+import bcrypt from 'bcrypt';
 import { isTestCourse } from '../repositories/metrics-exclusions';
 import * as userRepository from '../repositories/user.repository';
 import * as reviewRepository from '../repositories/review.repository';
@@ -104,15 +105,18 @@ const VERIFICATION_TOKEN_EXPIRY_HOURS = 24;
  * Generate a cryptographically secure verification token and persist it
  * with a 24-hour expiry.
  * @param {string} userId
+ * @param {Object} [data] - other fields to save in the same update, so the link
+ *   being sent and the data it activates can never belong to different requests
  * @returns {Promise<string>} The generated token
  */
-export async function createVerificationToken(userId) {
+export async function createVerificationToken(userId, data = {}) {
   const token = crypto.randomBytes(32).toString('hex');
   const verificationTokenExpiry = new Date(
     Date.now() + VERIFICATION_TOKEN_EXPIRY_HOURS * 60 * 60 * 1000,
   );
   // Persist only the hash; the raw token travels in the email and is never stored.
   await userRepository.update(userId, {
+    ...data,
     verificationToken: hashToken(token),
     verificationTokenExpiry,
     isEmailVerified: false,
@@ -203,70 +207,27 @@ export async function validateResetToken(token) {
 }
 
 /**
- * Clear all reset-related fields after a successful password change.
+ * Set a new password and revoke every session opened with the old one, in a
+ * single update: either both happen or the call fails.
  * @param {string} userId
+ * @param {string} newPassword - already validated against the password policy
+ * @returns {Promise<Object>} the updated user, with its new tokenVersion
  */
-export async function clearResetFields(userId) {
-  await userRepository.update(userId, {
+export async function setPassword(userId, newPassword) {
+  return userRepository.update(userId, {
+    passwordHash: await bcrypt.hash(newPassword, 10),
+    tokenVersion: { increment: 1 },
     resetToken: null,
     resetTokenExpiry: null,
-    otpCode: null,
-    otpCodeExpiry: null,
   });
 }
 
-// Max failed OTP guesses allowed against a single issued code before it's
-// invalidated. Combined with the per-email/IP rate limit on the route, this
-// makes brute-forcing a 6-digit OTP infeasible even across multiple instances
-// (the counter lives in the DB, not in per-process memory).
-const MAX_OTP_ATTEMPTS = 5;
-
 /**
- * Increment tokenVersion to invalidate all previously-issued JWTs for this user.
- * Guarded with try-catch: safe to call before the tokenVersion migration has run.
+ * Invalidate every JWT issued to this user so far.
  * @param {string} userId
  */
-export async function bumpTokenVersion(userId) {
-  try {
-    await userRepository.update(userId, { tokenVersion: { increment: 1 } });
-  } catch (err) {
-    // Column may not exist yet (migration pending) — log but don't fail the caller.
-    console.warn('[bumpTokenVersion] Could not increment tokenVersion:', err?.message);
-  }
-}
-
-/**
- * Verify OTP code and create a reset token for password reset flow.
- * @param {string} email - User email
- * @param {string} otpCode - 6-digit OTP code
- * @returns {Promise<{ valid: boolean, resetToken?: string, locked?: boolean }>}
- */
-export async function verifyOtp(email, otpCode) {
-  const user = await userRepository.findOtpStateByEmail(email);
-
-  // No user, or no OTP currently issued → nothing to verify.
-  if (!user || !user.otpCode) {
-    return { valid: false };
-  }
-
-  // A missing expiry is treated as already expired — never accept null-expiry OTPs.
-  const now = new Date();
-  if (!user.otpCode || user.otpCode !== otpCode) {
-    return { valid: false };
-  }
-  if (!user.otpCodeExpiry || user.otpCodeExpiry < now) {
-    return { valid: false };
-  }
-
-  // Success: issue the reset token and clear all OTP state.
-  const resetToken = await createResetToken(user.id);
-  await userRepository.update(user.id, {
-    otpCode: null,
-    otpCodeExpiry: null,
-    otpAttempts: 0,
-  });
-
-  return { valid: true, resetToken };
+export async function revokeSessions(userId) {
+  await userRepository.update(userId, { tokenVersion: { increment: 1 } });
 }
 
 // ---------------------------------------------------------------------------

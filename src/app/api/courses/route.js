@@ -1,5 +1,6 @@
 /**
  * GET  /api/courses — Get all courses (public, read-only)
+ *      `?tutorId=` returns only what that tutor offers today, public fields only.
  *      `?includeTest=1` adds the test courses for an admin. It is a separate URL
  *      because the public answer is cached by the CDN, the same for everybody.
  * POST /api/courses — Create course (admin only)
@@ -26,7 +27,7 @@ export async function GET(request) {
     const includeTest = asksForTest && await isAdminViewer(request);
 
     const courses = tutorId
-      ? (await academicService.getTutorCourses(tutorId)).filter((tc) => includeTest || !isTestCourse(tc.course))
+      ? (await academicService.getPublicTutorCourses(tutorId)).filter((tc) => includeTest || !isTestCourse(tc.course))
       : await academicService.getAllCourses(undefined, { includeTest });
 
     return NextResponse.json(

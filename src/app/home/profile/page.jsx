@@ -407,8 +407,12 @@ function ChangePasswordModal({ open, onClose, t, isTutor = false }) {
       setTimeout(handleClose, 2000);
     } catch (err) {
       const msg = err.message || '';
-      if (msg.includes('INVALID_CREDENTIALS') || msg.includes('incorrect')) {
+      if (msg === 'CURRENT_PASSWORD_INCORRECT') {
         setError(t('profile.security.errorWrongPassword'));
+      } else if (msg === 'PASSWORD_NOT_SET') {
+        setError(t('profile.security.errorNoPassword'));
+      } else if (msg === 'RATE_LIMITED') {
+        setError(t('profile.security.errorTooMany'));
       } else {
         setError(t('profile.security.errorGeneric'));
       }

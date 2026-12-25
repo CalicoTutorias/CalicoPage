@@ -80,6 +80,7 @@ export async function POST(request) {
     // 3. Generate presigned URLs
     const result = await attachmentService.generateUploadUrls(parsed.data.files, {
       subject: parsed.data.subject,
+      userId: auth.sub,
     });
 
     return NextResponse.json({

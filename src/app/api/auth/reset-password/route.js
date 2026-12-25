@@ -5,10 +5,7 @@
 
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import bcrypt from 'bcrypt';
 import * as userService from '@/lib/services/user.service';
-import * as userRepository from '@/lib/repositories/user.repository';
-import { bumpTokenVersion } from '@/lib/services/user.service';
 import { rateLimit, getClientIp } from '@/lib/auth/rateLimit';
 import { sendPasswordChangeConfirmation } from '@/lib/services/email.service';
 import { isValidPassword, PASSWORD_MIN_LENGTH } from '@/shared/utils/validation';
@@ -51,10 +48,7 @@ export async function POST(request) {
       );
     }
 
-    const newHash = await bcrypt.hash(newPassword, 10);
-    await userRepository.update(user.id, { passwordHash: newHash });
-    await userService.clearResetFields(user.id);
-    await bumpTokenVersion(user.id);
+    await userService.setPassword(user.id, newPassword);
 
     sendPasswordChangeConfirmation(user.email, user.name || user.email).catch((err) => {
       console.error('[ResetPassword] Failed to send confirmation email:', err);

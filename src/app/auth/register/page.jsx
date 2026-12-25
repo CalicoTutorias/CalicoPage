@@ -26,6 +26,8 @@ import {
   stripWhitespace,
   PASSWORD_MIN_LENGTH,
   isValidPassword,
+  hasLinkLikeText,
+  isValidName,
   sanitizeName,
   PHONE_MAX_DIGITS,
   NAME_MAX_LENGTH,
@@ -41,7 +43,7 @@ const SERVER_FIELD_ERROR_KEYS = {
   email: 'auth.register.errors.invalidEmail',
   phoneNumber: 'auth.register.errors.invalidPhone',
   terms: 'auth.register.errors.termsNotAccepted',
-  name: 'auth.register.errors.nameRequired',
+  name: 'auth.register.errors.invalidName',
 };
 
 function getRegisterErrorKey(err) {
@@ -558,6 +560,11 @@ const Register = () => {
 
     if (!name || !email || !password || !confirmPassword || !selectedCareerId) {
       setError(t('auth.register.errors.allFieldsRequired'));
+      return;
+    }
+
+    if (!isValidName(name)) {
+      setError(t(`auth.register.errors.${hasLinkLikeText(name) ? 'invalidName' : 'nameRequired'}`));
       return;
     }
 

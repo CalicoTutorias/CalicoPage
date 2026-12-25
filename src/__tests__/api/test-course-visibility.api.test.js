@@ -10,7 +10,7 @@ jest.mock('@/lib/auth/middleware', () => ({ tryAuthenticateRequest: jest.fn() })
 jest.mock('@/lib/auth/guards', () => ({ requireAdminUser: jest.fn() }));
 jest.mock('@/lib/services/academic.service', () => ({
   getAllCourses: jest.fn(),
-  getTutorCourses: jest.fn(),
+  getPublicTutorCourses: jest.fn(),
   getCourseById: jest.fn(),
   getCourseCode: jest.fn(),
 }));

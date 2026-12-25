@@ -141,11 +141,11 @@ y añadir los hosts `*.ingest.*.sentry.io` a `connect-src`.
 
 **Fix:** load the ids under the payouts `READY_FILTER`, refuse the batch if any id is missing, and wrap in `prisma.$transaction`.
 
-### Tutor balances are gross and `totalEarning` can double count
+### Tutor balances are gross
 
-**What:** `TutorProfile.nextPayment` / `totalEarning` accumulate 100 % of the payout base (not the tutor's share), while `admin-users` / payouts / tutor statistics show the share stored on each payment. `totalEarning` is incremented both by `completeSession` and by `PUT /api/payments/[id]` → double count when an admin marks a completed session's payment paid. Since the coupons feature both fields are fed with `tutor_payout_base` (consistent base), but the 85 % semantics and the double count remain.
+**What:** `TutorProfile.nextPayment` / `totalEarning` accumulate 100 % of the payout base (not the tutor's share), while `admin-users` / payouts / tutor statistics show the share stored on each payment. Since the coupons feature both fields are fed with `tutor_payout_base` (consistent base), but the semantics remain. (The double count is gone: `PUT /api/payments/[id]` was removed on 2026-12-25.)
 
-**Fix:** decide one definition (store the tutor's share, or keep the base and always read `tutorOwedFor()` when displaying) and remove one of the two increment paths.
+**Fix:** decide one definition (store the tutor's share, or keep the base and always read `tutorOwedFor()` when displaying).
 
 ### Coupon use is not released when a paid session is cancelled
 
@@ -194,14 +194,6 @@ See `email.service.js` lines ~16–29 for the exact params sent.
 **Risk:** Low for existing code (handlers are thin, services are pure); medium for future modifications where a regression could go undetected.
 
 **Fix:** Dedicate a focused sprint to mock Prisma + audit + email in Jest and cover the admin service layer. Estimated: 1–2 days.
-
----
-
-### Rate-limit cleanup ignores `windowMs`
-
-**What:** the purge interval in `src/lib/auth/rateLimit.js` deletes every bucket older than 5 minutes regardless of its `windowMs`, so limits with longer windows (register 5/hour, login 15 min) effectively reset after ~5 minutes. Found while designing events (Oct 2026).
-
-**Fix:** store `windowMs` on the bucket and purge only when `now - start > windowMs`.
 
 ---
 

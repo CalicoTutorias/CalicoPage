@@ -127,10 +127,10 @@ export async function createReview(sessionId, studentId, { tutorId, rating, comm
 }
 
 /**
- * Get all reviews for a specific session.
+ * Reviews of a specific session; with `studentId`, only the ones they wrote.
  */
-export async function getSessionReviews(sessionId) {
-  return reviewRepo.findBySession(sessionId);
+export async function getSessionReviews(sessionId, { studentId } = {}) {
+  return reviewRepo.findBySession(sessionId, { studentId });
 }
 
 /**

@@ -223,25 +223,6 @@ export async function findByStatus(status, limit = 50) {
 }
 
 /**
- * Update payment status and wompi_id
- */
-export async function updateStatus(id, status, wompiId = null) {
-  return prisma.payment.update({
-    where: { id },
-    data: {
-      status,
-      ...(wompiId && { wompiId }),
-      updatedAt: new Date(),
-    },
-    include: {
-      session: true,
-      student: { select: { id: true, name: true, email: true } },
-      tutor: { select: { id: true, name: true, email: true } },
-    },
-  });
-}
-
-/**
  * Check if payment already exists for a given Wompi transaction
  * @returns {boolean} True if payment already exists
  */
@@ -297,19 +278,6 @@ export async function markManualPaymentPaid(paymentId, { tutorId, tutorPayoutBas
       data: { nextPayment: { increment: tutorPayoutBase } },
     });
     return tx.payment.findUnique({ where: { id: paymentId } });
-  });
-}
-
-/**
- * Move amount from next_payment to total_earning when tutor is manually paid
- */
-export async function moveTutorPaymentToEarning(tutorId, amount) {
-  return prisma.tutorProfile.update({
-    where: { userId: String(tutorId) },
-    data: {
-      nextPayment: { decrement: amount },
-      totalEarning: { increment: amount },
-    },
   });
 }
 

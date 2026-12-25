@@ -883,6 +883,7 @@
       "errorEmpty": "All fields are required.",
       "errorMinLength": "New password must be at least 12 characters.",
       "errorMismatch": "Passwords do not match.",
+      "errorNoPassword": "Your account signs in with Google and has no password yet. To create one, log out and use “Forgot your password?”.",
       "errorWrongPassword": "Current password is incorrect.",
       "errorTooMany": "Too many attempts. Try again later.",
       "errorWeakPassword": "Password is too weak. Use at least 12 characters.",
@@ -1979,6 +1980,7 @@
         "invalidEmail": "Invalid email address.",
         "invalidPhone": "Enter a valid phone number (7 to 15 digits).",
         "termsNotAccepted": "You must accept the terms and conditions to register.",
+        "invalidName": "Enter only your name, without links or emails.",
         "nameRequired": "Enter your name.",
         "tooManyAttempts": "Too many registration attempts. Wait a few minutes and try again."
       },
@@ -2048,15 +2050,6 @@
       "backToLogin": "Back to login",
       "emailRequired": "Please enter your email.",
       "genericError": "Failed to send code. Please try again."
-    },
-    "verifyOtp": {
-      "title": "Security code",
-      "description": "Enter the 6-digit code we sent to:",
-      "submitButton": "Verify code",
-      "resendButton": "Resend code",
-      "invalidCode": "Invalid or expired code. Please try again.",
-      "resendError": "Failed to resend code.",
-      "genericError": "Failed to verify code. Please try again."
     },
     "resetPassword": {
       "title": "New password",
@@ -2311,6 +2304,7 @@
       "lockedCta": "Payment received",
       "freeCta": "Book without paying",
       "freeBooked": "Booking confirmed: your coupon covered the whole session.",
+      "attachmentInvalid": "We could not use your files. Remove them, upload them again and retry.",
       "freeError": "We could not register the session. Please try again in a moment.",
       "pendingTitle": "Your payment is being processed by your bank.",
       "pendingBody": "Do not pay again. As soon as your bank approves it, the session will show up in your profile and we will let you know. If you don't see it within 30 minutes, write to us on WhatsApp with this reference.",
@@ -6454,6 +6448,7 @@
       "PACKAGE_EXPIRED": "Your package expires before that date.",
       "PACKAGE_HOURS_EXCEEDED": "You don't have enough hours in the package.",
       "PACKAGE_DURATION_NOT_ALLOWED": "With that length you would have 30 minutes left that you couldn't use. Choose another length.",
+      "ATTACHMENT_INVALID": "We could not use your files. Remove them, upload them again and retry.",
       "PACKAGE_STARTED": "You already booked or used hours of this package, so it can't be returned."
     }
   },

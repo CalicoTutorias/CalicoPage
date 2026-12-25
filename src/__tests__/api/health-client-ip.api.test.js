@@ -11,9 +11,11 @@ const req = (headers) => new Request('http://localhost/api/health/client-ip', { 
 
 beforeEach(() => {
   process.env.ADMIN_SECRET = 'admin-secret';
+  process.env.VERCEL = '1';
 });
 afterEach(() => {
   delete process.env.ADMIN_SECRET;
+  delete process.env.VERCEL;
   delete process.env.PROXY_SHARED_SECRET;
 });
 

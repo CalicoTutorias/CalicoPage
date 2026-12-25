@@ -883,6 +883,7 @@
       "errorEmpty": "Todos los campos son obligatorios.",
       "errorMinLength": "La nueva contraseña debe tener al menos 12 caracteres.",
       "errorMismatch": "Las contraseñas no coinciden.",
+      "errorNoPassword": "Tu cuenta entra con Google y aún no tiene contraseña. Para crear una, cierra sesión y usa «¿Olvidaste tu contraseña?».",
       "errorWrongPassword": "La contraseña actual es incorrecta.",
       "errorTooMany": "Demasiados intentos. Intenta de nuevo más tarde.",
       "errorWeakPassword": "La contraseña es muy débil. Usa al menos 12 caracteres.",
@@ -1979,6 +1980,7 @@
         "invalidEmail": "Correo electrónico inválido.",
         "invalidPhone": "Ingresa un número de teléfono válido (7 a 15 dígitos).",
         "termsNotAccepted": "Debes aceptar los términos y condiciones para poder registrarte.",
+        "invalidName": "Escribe solo tu nombre, sin enlaces ni correos.",
         "nameRequired": "Escribe tu nombre.",
         "tooManyAttempts": "Demasiados intentos de registro. Espera unos minutos e intenta de nuevo."
       },
@@ -2049,15 +2051,6 @@
       "emailRequired": "Ingresa tu correo electrónico.",
       "genericError": "Error al enviar el código. Intenta de nuevo."
     },
-    "verifyOtp": {
-      "title": "Código de seguridad",
-      "description": "Ingresa el código de 6 dígitos que enviamos a:",
-      "submitButton": "Verificar código",
-      "resendButton": "Reenviar código",
-      "invalidCode": "Código incorrecto o expirado. Intenta de nuevo.",
-      "resendError": "Error al reenviar el código.",
-      "genericError": "Error al verificar el código. Intenta de nuevo."
-    },
     "resetPassword": {
       "title": "Nueva contraseña",
       "description": "Crea una nueva contraseña para tu cuenta.",
@@ -2125,6 +2118,7 @@
       "lockedCta": "Pago recibido",
       "freeCta": "Reservar sin pago",
       "freeBooked": "Reserva confirmada: tu cupón cubrió el total de la sesión.",
+      "attachmentInvalid": "No pudimos usar tus archivos. Quítalos, súbelos de nuevo e intenta otra vez.",
       "freeError": "No pudimos registrar la sesión. Intenta de nuevo en un momento.",
       "pendingTitle": "Tu pago está en proceso con tu banco.",
       "pendingBody": "No vuelvas a pagar. Apenas el banco lo apruebe, la tutoría quedará registrada en tu perfil y te avisaremos. Si en 30 minutos no la ves, escríbenos por WhatsApp con esta referencia.",
@@ -6454,6 +6448,7 @@
       "PACKAGE_EXPIRED": "Tu paquete vence antes de esa fecha.",
       "PACKAGE_HOURS_EXCEEDED": "No te alcanzan las horas del paquete.",
       "PACKAGE_DURATION_NOT_ALLOWED": "Con esa duración te quedarían 30 minutos que no podrías usar. Elige otra duración.",
+      "ATTACHMENT_INVALID": "No pudimos usar tus archivos. Quítalos, súbelos de nuevo e intenta otra vez.",
       "PACKAGE_STARTED": "Ya agendaste o usaste horas de este paquete, así que no se puede devolver."
     }
   },

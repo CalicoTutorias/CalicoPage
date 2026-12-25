@@ -80,7 +80,17 @@ export function sanitizeName(value) {
   return String(value ?? '').trim().replace(/\s+/g, ' ');
 }
 
+// Names are printed in emails Calico sends, and mail clients turn anything that
+// looks like an address into a link. A dot between words is a domain only after
+// 3+ characters: "Ma.Fernanda" and "J.R. Pérez" are names, "malo.com" is not.
+const LINK_LIKE = /[/\\@<>]|:\S|www\.|[\p{L}\p{N}-]{3,}[.\u3002\uFF0E\uFF61]\p{L}{2,}/iu;
+
+/** Whether a name carries something a mail client could turn into a link. */
+export function hasLinkLikeText(value) {
+  return LINK_LIKE.test(String(value ?? '').normalize('NFKC'));
+}
+
 export function isValidName(value) {
   const n = sanitizeName(value);
-  return n.length >= 1 && n.length <= NAME_MAX_LENGTH;
+  return n.length >= 1 && n.length <= NAME_MAX_LENGTH && !hasLinkLikeText(n);
 }

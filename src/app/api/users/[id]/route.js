@@ -17,9 +17,11 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { isAdmin } from '@/lib/auth/guards';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import * as userService from '@/lib/services/user.service';
 import * as academicService from '@/lib/services/academic.service';
+import { isValidName, NAME_MAX_LENGTH } from '@/shared/utils/validation';
 
 function parseUserIdParam(id) {
   if (id == null || typeof id !== 'string') return null;
@@ -44,7 +46,9 @@ const updateUserBodySchema = z
       .string()
       .trim()
       .min(1, 'El nombre no puede estar vacío')
-      .max(120, 'El nombre no puede exceder 120 caracteres')
+      .max(NAME_MAX_LENGTH, `El nombre no puede exceder ${NAME_MAX_LENGTH} caracteres`)
+      // The name travels in emails Calico sends: no links in it.
+      .refine(isValidName, 'El nombre no puede contener enlaces')
       .optional(),
     phoneNumber: z
       .union([z.string().max(30, 'El teléfono no puede exceder 30 caracteres'), z.null()])
@@ -82,10 +86,10 @@ export async function GET(request, { params }) {
 
   const callerId = String(auth.sub ?? '');
   const isOwner = callerId === String(userId);
-  const isAdmin = auth.role === 'ADMIN';
 
-  // Owner and admins receive the full profile; everyone else gets only public fields
-  const payload = isOwner || isAdmin ? user : toPublicProfile(user);
+  // Owner and admins (role read from the DB, not the JWT) receive the full
+  // profile; everyone else gets only public fields
+  const payload = isOwner || await isAdmin(callerId) ? user : toPublicProfile(user);
 
   return NextResponse.json({ success: true, user: payload });
 }

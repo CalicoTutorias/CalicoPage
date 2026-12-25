@@ -42,6 +42,7 @@ import {
   generateUploadUrls,
   generateSessionUploadUrls,
   registerAttachments,
+  registerSessionAttachments,
   getAuthorizedDownloadUrls,
   cleanupOrphanedFiles,
   deleteSessionAttachments,
@@ -58,7 +59,7 @@ const VALID_FILES = [
   { fileName: 'diagram.png', mimeType: 'image/png', fileSize: 2000 },
 ];
 
-const VALID_OPTS = { subject: 'Cálculo Diferencial' };
+const VALID_OPTS = { subject: 'Cálculo Diferencial', userId: 'student-1' };
 
 function mockSession({ tutorId = 10, status = 'Pending', participants = [] } = {}) {
   return {
@@ -91,7 +92,7 @@ describe('session-attachment.service', () => {
       const result = await generateSessionUploadUrls('session-1', 'student-1', VALID_FILES);
 
       // Key path uses the course-name slug, proving the subject was derived.
-      expect(result.urls[0].s3Key).toMatch(/^session-attachments\/algebra-lineal\//);
+      expect(result.urls[0].s3Key).toMatch(/^session-attachments\/student-1\/algebra-lineal\//);
       expect(generateUploadUrl).toHaveBeenCalledTimes(2);
     });
 
@@ -100,7 +101,7 @@ describe('session-attachment.service', () => {
       sessionRepo.isStudentInSession.mockResolvedValue(true);
 
       const result = await generateSessionUploadUrls('session-1', 'student-1', VALID_FILES);
-      expect(result.urls[0].s3Key).toMatch(/^session-attachments\/alg101\//);
+      expect(result.urls[0].s3Key).toMatch(/^session-attachments\/student-1\/alg101\//);
     });
 
     it('rejects with FORBIDDEN when the requester is not the session student', async () => {
@@ -152,10 +153,10 @@ describe('session-attachment.service', () => {
       );
     });
 
-    it('builds key with subject-slug / YYYY-MM / batchId / sanitized-name structure', async () => {
+    it('builds key with subject-slug / YYYY-MM / batchId / sanitized-name structure under the uploader', async () => {
       const result = await generateUploadUrls(
         [{ fileName: 'Taller 1.pdf', mimeType: 'application/pdf', fileSize: 100 }],
-        { subject: 'Cálculo Diferencial' },
+        VALID_OPTS,
       );
 
       const s3Key = result.urls[0].s3Key;
@@ -164,12 +165,12 @@ describe('session-attachment.service', () => {
         return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
       })();
 
-      // Pattern: session-attachments/calculo-diferencial/YYYY-MM/{uuid}/Taller_1-XXXXXX.pdf
+      // Pattern: session-attachments/student-1/calculo-diferencial/YYYY-MM/{uuid}/Taller_1-XXXXXX.pdf
       const pattern = new RegExp(
-        `^session-attachments/calculo-diferencial/${yearMonth}/[0-9a-f-]{36}/Taller_1-[a-f0-9]{6}\\.pdf$`,
+        `^session-attachments/student-1/calculo-diferencial/${yearMonth}/[0-9a-f-]{36}/Taller_1-[a-f0-9]{6}\\.pdf$`,
       );
       expect(s3Key).toMatch(pattern);
-      expect(s3Key.split('/')[3]).toBe(result.batchId);
+      expect(s3Key.split('/')[4]).toBe(result.batchId);
     });
 
     it('sanitizes filenames in S3 keys (path traversal)', async () => {
@@ -205,8 +206,8 @@ describe('session-attachment.service', () => {
     });
 
     it('rejects missing subject', async () => {
-      await expect(generateUploadUrls(VALID_FILES, {})).rejects.toThrow('materia');
-      await expect(generateUploadUrls(VALID_FILES, { subject: '   ' })).rejects.toThrow('materia');
+      await expect(generateUploadUrls(VALID_FILES, { userId: 'student-1' })).rejects.toThrow('materia');
+      await expect(generateUploadUrls(VALID_FILES, { subject: '   ', userId: 'student-1' })).rejects.toThrow('materia');
     });
 
     it('rejects disallowed MIME type', async () => {
@@ -226,7 +227,7 @@ describe('session-attachment.service', () => {
 
   describe('registerAttachments', () => {
     it('creates DB records and triggers S3 tag confirmation', async () => {
-      const meta = [{ s3Key: 'key-1', fileName: 'file.pdf', fileSize: 1024, mimeType: 'application/pdf' }];
+      const meta = [{ s3Key: 'session-attachments/student-1/algebra/2026-12/b/key-1.pdf', fileName: 'file.pdf', fileSize: 1024, mimeType: 'application/pdf' }];
 
       const result = await registerAttachments('session-1', meta);
 
@@ -235,10 +236,30 @@ describe('session-attachment.service', () => {
       expect(result[0].id).toBe('att-1');
     });
 
+    it('refuses a file from another folder of the bucket', async () => {
+      const meta = [{ s3Key: 'event-materials/x/guia.pdf', fileName: 'guia.pdf', fileSize: 1, mimeType: 'application/pdf' }];
+      await expect(registerAttachments('session-1', meta)).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+      expect(attachmentRepo.createMany).not.toHaveBeenCalled();
+    });
+
     it('returns empty array when no attachments provided', async () => {
       const result = await registerAttachments('session-1', []);
       expect(result).toEqual([]);
       expect(attachmentRepo.createMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('registerSessionAttachments', () => {
+    const register = async (userId, s3Key) => registerSessionAttachments('session-1', userId, [
+      { s3Key, fileName: 'a.pdf', fileSize: 1, mimeType: 'application/pdf' },
+    ]);
+
+    it('registers a file the same student uploaded, and refuses it to anyone else', async () => {
+      sessionRepo.isStudentInSession.mockResolvedValue(true);
+      const { urls: [{ s3Key }] } = await generateUploadUrls(VALID_FILES, VALID_OPTS);
+
+      await expect(register('student-1', s3Key)).resolves.toHaveLength(1);
+      await expect(register('student-2', s3Key)).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
     });
   });
 

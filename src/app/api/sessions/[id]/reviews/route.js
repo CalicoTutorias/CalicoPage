@@ -1,6 +1,7 @@
 /**
  * POST /api/sessions/:id/reviews — Create a review for a completed session
- * GET  /api/sessions/:id/reviews — Get all reviews for a session
+ * GET  /api/sessions/:id/reviews — The session's reviews: all of them for its tutor
+ *      and admins; only their own for a student (group sessions have several).
  */
 
 export const dynamic = 'force-dynamic';
@@ -102,7 +103,10 @@ export async function GET(request, { params }) {
     }
   }
 
-  const reviews = await reviewService.getSessionReviews(sessionId);
+  const reviews = await reviewService.getSessionReviews(
+    sessionId,
+    isStudent && !isTutor ? { studentId: callerId } : {},
+  );
 
   return NextResponse.json({ success: true, reviews, count: reviews.length });
 }

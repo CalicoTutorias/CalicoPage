@@ -585,20 +585,3 @@ export async function healthCheck() {
     clearTimeout(timeout);
   }
 }
-
-/**
- * Simulate a Wompi payment for testing
- * In production, this would not be exposed
- */
-export async function simulateWompiPayment(intentId, metadata) {
-  const mockTransactionData = {
-    id: `txn_${Date.now()}`,
-    reference: intentId,
-    amount_in_cents: Math.round(metadata.amount * 100),
-    status: 'APPROVED',
-    customer_email: `student_${metadata.studentId}@calico.local`,
-    metadata,
-  };
-
-  return processSuccessfulPayment(mockTransactionData);
-}

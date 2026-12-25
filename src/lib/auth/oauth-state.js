@@ -38,7 +38,7 @@ export function createOAuthState(userId) {
 export function verifyOAuthState(state, expectedNonce) {
   if (!state || !expectedNonce) return null;
   try {
-    const payload = jwt.verify(state, secret());
+    const payload = jwt.verify(state, secret(), { algorithms: ['HS256'] });
     if (payload?.purpose !== PURPOSE || payload.nonce !== expectedNonce || !payload.sub) {
       return null;
     }

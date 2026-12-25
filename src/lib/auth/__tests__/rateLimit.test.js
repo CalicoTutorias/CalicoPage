@@ -81,16 +81,47 @@ describe('rateLimit', () => {
   });
 });
 
+describe('periodic purge', () => {
+  it('keeps a counter until its own window ends, not for 5 minutes', () => {
+    jest.useFakeTimers();
+    try {
+      jest.isolateModules(() => {
+        const { rateLimit: limiter } = require('@/lib/auth/rateLimit');
+        const opts = { max: 1, windowMs: 15 * 60_000 };
+        const start = Date.now();
+        limiter('login', opts);
+
+        jest.spyOn(Date, 'now').mockImplementation(() => start + 14 * 60_000);
+        jest.advanceTimersByTime(60_000); // the purge runs
+        expect(limiter('login', opts)).not.toBeNull();
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
 describe('getClientIp', () => {
   const req = (headers) => new Request('http://localhost/', { headers });
 
-  it('uses the first IP from x-forwarded-for and trims it', () => {
-    expect(getClientIp(req({ 'x-forwarded-for': '203.0.113.7, 70.41.3.18' })))
-      .toBe('203.0.113.7');
+  afterEach(() => {
+    delete process.env.VERCEL;
+    delete process.env.TRUST_X_REAL_IP;
   });
 
-  it('falls back to x-real-ip when x-forwarded-for is absent', () => {
-    expect(getClientIp(req({ 'x-real-ip': '198.51.100.5' }))).toBe('198.51.100.5');
+  it('takes the entry our proxy appended, not the one the client prepended', () => {
+    expect(getClientIp(req({ 'x-forwarded-for': '1.2.3.4,  203.0.113.7 ' }))).toBe('203.0.113.7');
+    expect(getClientIp(req({ 'x-forwarded-for': '203.0.113.7' }))).toBe('203.0.113.7');
+  });
+
+  it.each([['VERCEL', '1'], ['TRUST_X_REAL_IP', 'true']])('reads x-real-ip when %s says the edge sets it', (name, value) => {
+    process.env[name] = value;
+    expect(getClientIp(req({ 'x-real-ip': '198.51.100.5', 'x-forwarded-for': '1.2.3.4' }))).toBe('198.51.100.5');
+  });
+
+  it('ignores x-real-ip anywhere else: the client could have sent it', () => {
+    expect(getClientIp(req({ 'x-real-ip': '1.2.3.4', 'x-forwarded-for': '203.0.113.7' }))).toBe('203.0.113.7');
+    expect(getClientIp(req({ 'x-real-ip': '1.2.3.4' }))).toBe('unknown');
   });
 
   it('falls back to "unknown" when no IP headers are present', () => {
@@ -98,6 +129,9 @@ describe('getClientIp', () => {
   });
 
   describe('behind our own front/admin proxy', () => {
+    beforeEach(() => {
+      process.env.VERCEL = '1';
+    });
     const proxied = { 'x-real-ip': '10.0.0.1', 'x-calico-client-ip': ' 203.0.113.9 ' };
     afterEach(() => {
       delete process.env.PROXY_SHARED_SECRET;

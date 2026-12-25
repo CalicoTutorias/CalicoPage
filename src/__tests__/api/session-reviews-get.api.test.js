@@ -65,12 +65,14 @@ describe('GET /api/sessions/:id/reviews', () => {
     authenticateRequest.mockResolvedValue({ sub: 'tutor1' });
     const res = await route.GET(req(), ctx);
     expect(res.status).toBe(200);
+    expect(reviewService.getSessionReviews).toHaveBeenCalledWith('s1', {});
   });
 
-  it('allows a participant student', async () => {
+  it('gives a participant student only their own review', async () => {
     authenticateRequest.mockResolvedValue({ sub: 'student1' });
     const res = await route.GET(req(), ctx);
     expect(res.status).toBe(200);
+    expect(reviewService.getSessionReviews).toHaveBeenCalledWith('s1', { studentId: 'student1' });
   });
 
   it('allows an admin by DB role', async () => {

@@ -1,7 +1,7 @@
 /**
  * POST /api/auth/register
- * Creates a new user with hashed password, sends verification email,
- * and returns a JWT for immediate sign-in.
+ * Creates a new user with hashed password and sends the verification email.
+ * No JWT is issued: the email must be verified first.
  */
 
 import { NextResponse } from 'next/server';
@@ -11,13 +11,15 @@ import * as userRepository from '@/lib/repositories/user.repository';
 import * as userService from '@/lib/services/user.service';
 import { sendVerificationEmail } from '@/lib/services/email.service';
 import { rateLimit, getClientIp } from '@/lib/auth/rateLimit';
-import { isValidPassword, sanitizeName, PASSWORD_MIN_LENGTH } from '@/shared/utils/validation';
+import { isValidName, isValidPassword, sanitizeName, NAME_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@/shared/utils/validation';
 
 const PASSWORD_POLICY_MSG =
   `Password must be at least ${PASSWORD_MIN_LENGTH} characters, with one uppercase letter, one special character and no spaces`;
 
 const registerSchema = z.object({
-  name: z.string().trim().min(1, 'Name is required').max(100).transform(sanitizeName),
+  name: z.string().trim().min(1, 'Name is required').max(NAME_MAX_LENGTH).transform(sanitizeName)
+    // The name travels in emails Calico sends: no links in it.
+    .refine(isValidName, 'Name cannot contain links'),
   email: z.string().trim().toLowerCase().email('Invalid email'),
   password: z
     .string()
@@ -79,9 +81,19 @@ export async function POST(request) {
           { status: 409 },
         );
       }
-      // Unverified account — regenerate token and resend email
-      const verificationToken = await userService.createVerificationToken(existing.id);
-      sendVerificationEmail(email, existing.name, verificationToken, { returnTo }).catch((err) => {
+      // Unverified account: nobody has proven they own the address, so the
+      // latest registration replaces the earlier one. Its data is saved together
+      // with the new token: the last link sent activates the last password typed.
+      const verificationToken = await userService.createVerificationToken(existing.id, {
+        name,
+        passwordHash: await bcrypt.hash(password, 10),
+        terms: terms === true,
+        ...(careerId && { careerId }),
+        // A phone the team saved for a manual-session student is not replaced
+        // by someone who has not verified the email yet.
+        ...(phoneNumber && !(existing.kind === 'ExternalTemporary' && existing.phoneNumber) && { phoneNumber }),
+      });
+      sendVerificationEmail(email, name, verificationToken, { returnTo }).catch((err) => {
         console.error('[Register] Failed to resend verification email:', err);
       });
       return NextResponse.json({ success: true, resent: true }, { status: 200 });

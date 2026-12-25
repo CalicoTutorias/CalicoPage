@@ -106,6 +106,15 @@ export async function POST(request) {
         authProvider: 'Google',
         profilePictureUrl: existingUser.profilePictureUrl || picture || null,
         isEmailVerified: true, // Google emails are pre-verified
+        // Nobody had proven they own this address, so whoever registered it may
+        // be someone else: what they typed (password, name) does not survive.
+        ...(!existingUser.isEmailVerified && {
+          name,
+          passwordHash: null,
+          verificationToken: null,
+          verificationTokenExpiry: null,
+          tokenVersion: { increment: 1 },
+        }),
       });
       if (usesGooglePicture) copyGooglePictureToS3(existingUser.id, picture);
       // Google already verified the address: a university one earns the badge.

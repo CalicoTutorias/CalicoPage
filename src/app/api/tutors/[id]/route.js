@@ -8,6 +8,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { isAdmin } from '@/lib/auth/guards';
 import { tryAuthenticateRequest } from '@/lib/auth/middleware';
 import prisma from '@/lib/prisma';
 import { isTestCourse } from '@/lib/repositories/metrics-exclusions';
@@ -70,9 +71,9 @@ export async function GET(request, { params }) {
     // Determine whether the caller can see sensitive financial/contact data
     const auth = await tryAuthenticateRequest(request);
     const callerId = auth ? String(auth.sub ?? '') : null;
-    const isAdmin = auth?.role === 'ADMIN';
     const isOwner = callerId && callerId === tutorUserId;
-    const showSensitive = isOwner || isAdmin;
+    // Role read from the DB: a token issued before a demotion still says ADMIN.
+    const showSensitive = isOwner || await isAdmin(callerId);
 
     // Test courses are only for the admins (and the tutor who teaches them).
     const tutorCourses = tutorProfile.tutorCourses.filter((tc) => showSensitive || !isTestCourse(tc.course));

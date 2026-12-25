@@ -74,8 +74,9 @@ export async function createCourse(data) {
 
 // ===== TUTOR COURSES =====
 
-export async function getTutorCourses(tutorId, limit = 50) {
-  return academicRepository.findTutorCourses(tutorId, limit);
+/** A tutor's offered courses, with public fields only. */
+export async function getPublicTutorCourses(tutorId, limit = 50) {
+  return academicRepository.findPublicTutorCourses(tutorId, limit);
 }
 
 export async function getTutorCoursesByStatus(tutorId, status, limit = 50) {

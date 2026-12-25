@@ -99,6 +99,7 @@ describe('POST /api/auth/google', () => {
         id: 'user-1',
         email: GOOGLE_USER.email,
         isActive: true,
+        isEmailVerified: true,
         profilePictureUrl: S3_AVATAR,
       });
 
@@ -128,6 +129,7 @@ describe('POST /api/auth/google', () => {
         id: 'user-1',
         email: GOOGLE_USER.email,
         isActive: true,
+        isEmailVerified: true,
         profilePictureUrl: OLD_GOOGLE,
       });
 
@@ -143,6 +145,7 @@ describe('POST /api/auth/google', () => {
         id: 'user-1',
         email: GOOGLE_USER.email,
         isActive: true,
+        isEmailVerified: true,
         profilePictureUrl: null,
       });
 
@@ -158,6 +161,7 @@ describe('POST /api/auth/google', () => {
         id: 'user-1',
         email: GOOGLE_USER.email,
         isActive: true,
+        isEmailVerified: true,
         profilePictureUrl: null,
       });
       verifyGoogleToken.mockResolvedValue({ ...GOOGLE_USER, picture: null });
@@ -184,6 +188,29 @@ describe('POST /api/auth/google', () => {
       expect(body.error).toBe('ACCOUNT_DISABLED');
       // Critical: must NOT have touched the user row in any way.
       expect(userRepository.update).not.toHaveBeenCalled();
+    });
+
+    it('drops what was typed at registration when nobody had verified the address', async () => {
+      userRepository.findByEmailWithPassword.mockResolvedValue({
+        id: 'user-1',
+        email: GOOGLE_USER.email,
+        name: 'Someone else',
+        isActive: true,
+        isEmailVerified: false,
+        passwordHash: 'hash-of-whoever-registered-it',
+        profilePictureUrl: null,
+      });
+
+      const res = await POST(buildRequest({ idToken: 'valid-token' }));
+
+      expect(res.status).toBe(200);
+      expect(userRepository.update).toHaveBeenCalledWith('user-1', expect.objectContaining({
+        isEmailVerified: true,
+        name: GOOGLE_USER.name,
+        passwordHash: null,
+        verificationToken: null,
+        tokenVersion: { increment: 1 },
+      }));
     });
   });
 

@@ -93,6 +93,24 @@ describe('verifyToken', () => {
   });
 });
 
+describe('verifyToken only accepts sessions', () => {
+  const signed = (payload, options) => jwt.sign(payload, 'test-secret-key', { expiresIn: '1h', ...options });
+
+  it('rejects the Google Calendar state, signed with the same secret', () => {
+    const { createOAuthState } = require('@/lib/auth/oauth-state');
+    const { state } = createOAuthState('user-123');
+    expect(verifyToken(state)).toMatchObject({ success: false, code: 'TOKEN_INVALID' });
+  });
+
+  it.each([
+    ['without a tokenVersion', { sub: 'user-123' }, {}],
+    ['issued for another purpose', { sub: 'user-123', tokenVersion: 0, purpose: 'x' }, {}],
+    ['signed with another algorithm', { sub: 'user-123', tokenVersion: 0 }, { algorithm: 'HS512' }],
+  ])('rejects a token %s', (_name, payload, options) => {
+    expect(verifyToken(signed(payload, options))).toMatchObject({ success: false, code: 'TOKEN_INVALID' });
+  });
+});
+
 describe('missing JWT_SECRET configuration', () => {
   it('throws on sign and verify when JWT_SECRET is unset', () => {
     jest.isolateModules(() => {

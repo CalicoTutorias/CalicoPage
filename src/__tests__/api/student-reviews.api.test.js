@@ -36,6 +36,7 @@ jest.mock('@/lib/auth/guards', () => ({
   requireTutor: jest.fn(),
   // GET /api/sessions?role=tutor reads the approval from the DB.
   isApprovedTutor: jest.fn(async () => true),
+  isAdmin: jest.fn(async () => false),
 }));
 
 jest.mock('@/lib/auth/middleware', () => ({

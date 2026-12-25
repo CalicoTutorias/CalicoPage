@@ -418,6 +418,8 @@ export default function BookingForm({
                 // create-intent refused the slot BEFORE charging (or a free
                 // 100 % coupon booking was refused): nothing was paid.
                 setError(t(err.code === 'SESSION_CONFLICT' ? 'booking.slotGone.message' : 'booking.slotGone.unbookable'));
+            } else if (err?.code === 'ATTACHMENT_INVALID') {
+                setError(t('booking.payment.attachmentInvalid'));
             } else if (isFreeBooking) {
                 setError(t('booking.payment.freeError'));
             } else {

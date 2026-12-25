@@ -36,7 +36,8 @@ export async function POST(request) {
     const { email, password } = parsed.data;
 
     const user = await userRepository.findByEmailWithPassword(email);
-    if (!user) {
+    // Accounts created with Google have no password: same answer as a wrong one.
+    if (!user?.passwordHash) {
       return NextResponse.json(
         { success: false, error: 'INVALID_CREDENTIALS' },
         { status: 401 },
