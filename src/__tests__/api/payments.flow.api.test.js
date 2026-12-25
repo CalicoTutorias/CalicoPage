@@ -5,6 +5,10 @@
  *   POST /api/payments/create-intent -> POST /api/payments/confirm-payment
  */
 
+// The course being booked: an ordinary one, not a test course.
+jest.mock('@/lib/services/academic.service', () => ({
+  getCourseCode: jest.fn(async () => ({ code: 'MATE1203' })),
+}));
 jest.mock('@/lib/services/event-checkout.service', () => ({ fulfilPaidRegistration: jest.fn() }));
 // Slot pre-check before charging — bookable by default; see the INVALID_TIMES test.
 jest.mock('@/lib/services/session.service', () => ({

@@ -1,7 +1,8 @@
 /**
  * Who may see the test courses (TEST123): only admins. The team uses them to
  * try the booking flow with real payments; students and tutors must not find
- * them in the catalogue, in a tutor's profile or by opening a link.
+ * them in the catalogue, in a tutor's profile or by opening a link, nor pay for
+ * one.
  */
 
 import prisma from '../prisma';

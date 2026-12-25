@@ -10,6 +10,10 @@
  * reach and freeze the group into the intent.
  */
 
+// The course being booked: an ordinary one, not a test course.
+jest.mock('@/lib/services/academic.service', () => ({
+  getCourseCode: jest.fn(async () => ({ code: 'MATE1203' })),
+}));
 jest.mock('@/lib/services/session.service', () => ({
   assertSlotBookable: jest.fn().mockResolvedValue({}),
 }));

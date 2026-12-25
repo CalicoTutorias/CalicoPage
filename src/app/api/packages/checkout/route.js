@@ -14,6 +14,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import { rateLimit } from '@/lib/auth/rateLimit';
+import { isCourseHiddenFrom } from '@/lib/auth/test-course-access';
+import * as academicService from '@/lib/services/academic.service';
 import * as packageCheckoutService from '@/lib/services/package-checkout.service';
 
 const bodySchema = z.object({
@@ -44,6 +46,10 @@ export async function POST(request) {
   if (!parsed.success) return NextResponse.json({ success: false, error: 'INVALID_BODY' }, { status: 400 });
 
   try {
+    // Test courses (TEST123) are only for admins.
+    if (await isCourseHiddenFrom(await academicService.getCourseCode(parsed.data.courseId), request)) {
+      return NextResponse.json({ success: false, error: 'COURSE_NOT_FOUND' }, { status: 404 });
+    }
     const checkout = await packageCheckoutService.startPurchase({ ...parsed.data, studentId: auth.sub });
     return NextResponse.json({ success: true, checkout });
   } catch (err) {

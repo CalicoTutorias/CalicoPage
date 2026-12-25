@@ -9,6 +9,10 @@
  * coupon is rejected, and release the hold if the intent cannot be created.
  */
 
+// The course being booked: an ordinary one, not a test course.
+jest.mock('@/lib/services/academic.service', () => ({
+  getCourseCode: jest.fn(async () => ({ code: 'MATE1203' })),
+}));
 // Slot pre-check before charging — bookable by default; see the INVALID_TIMES test.
 jest.mock('@/lib/services/session.service', () => ({
   assertSlotBookable: jest.fn().mockResolvedValue({}),

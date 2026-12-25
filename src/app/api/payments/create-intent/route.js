@@ -45,6 +45,8 @@ import { BOOKING_TOPICS_MAX, sanitizeBookingAttachments } from '@/lib/http/booki
 import { resolveSessionAmount } from '@/lib/payments/pricing';
 import { noCouponPricing, withSurcharge, isFreePricing, COUPON_CODE_MAX_LENGTH } from '@/shared/payments/coupon-math';
 import { GROUP_MAX_SIZE, cleanInviteEmails } from '@/shared/sessions/group-session';
+import { isCourseHiddenFrom } from '@/lib/auth/test-course-access';
+import * as academicService from '@/lib/services/academic.service';
 import * as userRepo from '@/lib/repositories/user.repository';
 
 /** Booking refusals a free checkout reports to the student (409) instead of 500. */
@@ -132,6 +134,11 @@ export async function POST(request) {
         { success: false, error: 'Start timestamp must be before end timestamp' },
         { status: 400 }
       );
+    }
+
+    // Test courses (TEST123) are only for admins, whatever link they come from.
+    if (await isCourseHiddenFrom(await academicService.getCourseCode(courseId), request)) {
+      return Response.json({ success: false, error: 'Course not found' }, { status: 404 });
     }
 
     // The slot must be bookable BEFORE the student is charged: fulfilment runs
