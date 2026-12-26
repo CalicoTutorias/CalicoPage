@@ -608,14 +608,14 @@ describe('listPastEvents', () => {
   beforeEach(() => {
     eventRepo.findPastPublic.mockResolvedValue({ events: [past()], total: 13 });
     eventRepo.publicResultsByEvent.mockResolvedValue(
-      new Map([['e1', { registered: 35, attended: 33, ratingSum: 153, ratingCount: 33 }]]),
+      new Map([['e1', { registered: 35, ratingSum: 153, ratingCount: 33 }]]),
     );
   });
 
-  it('gives each event its attendance and its average rating, without the meeting link or the seats', async () => {
+  it('gives each event its sign-ups and its average rating, without the meeting link or the seats', async () => {
     const { events, total, hasMore } = await service.listPastEvents({ now: NOW });
 
-    expect(events[0].results).toEqual({ registered: 35, attended: 33, ratingCount: 33, ratingAverage: 4.6 });
+    expect(events[0].results).toEqual({ registered: 35, ratingCount: 33, ratingAverage: 4.6 });
     expect(events[0].earlyBird).toBeNull();
     expect(JSON.stringify(events)).not.toContain(MEET);
     expect(total).toBe(13);
@@ -624,12 +624,12 @@ describe('listPastEvents', () => {
 
   it('hides the average below 3 ratings but keeps the count', async () => {
     eventRepo.publicResultsByEvent.mockResolvedValue(
-      new Map([['e1', { registered: 2, attended: 2, ratingSum: 10, ratingCount: 2 }]]),
+      new Map([['e1', { registered: 2, ratingSum: 10, ratingCount: 2 }]]),
     );
 
     const { events } = await service.listPastEvents({ now: NOW });
 
-    expect(events[0].results).toEqual({ registered: 2, attended: 2, ratingCount: 2, ratingAverage: null });
+    expect(events[0].results).toEqual({ registered: 2, ratingCount: 2, ratingAverage: null });
   });
 
   it('asks for the page it is given', async () => {
@@ -647,7 +647,7 @@ describe('getEventResults', () => {
   beforeEach(() => {
     eventRepo.findPublicBySlug.mockResolvedValue(pastStored());
     eventRepo.publicResultsByEvent.mockResolvedValue(
-      new Map([['e1', { registered: 22, attended: 20, ratingSum: 94, ratingCount: 20 }]]),
+      new Map([['e1', { registered: 22, ratingSum: 94, ratingCount: 20 }]]),
     );
     eventRepo.findPublicComments.mockResolvedValue({
       items: [
@@ -669,7 +669,7 @@ describe('getEventResults', () => {
     const result = await service.getEventResults({ slug: 'repaso-x', now: NOW });
 
     expect(result.ended).toBe(true);
-    expect(result.results).toEqual({ registered: 22, attended: 20, ratingCount: 20, ratingAverage: 4.7 });
+    expect(result.results).toEqual({ registered: 22, ratingCount: 20, ratingAverage: 4.7 });
     expect(result.comments).toEqual([
       {
         id: 'rv1',

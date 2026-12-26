@@ -239,30 +239,26 @@ export async function findPastPublic({ now, take, skip = 0 }) {
 }
 
 /**
- * Results of each event, one query: confirmed sign-ups, people who said they
- * attended (at least one session, on a multi-day repaso), and the sum and count
- * of every survey rating (one per answered session). Every requested id is
- * present (zeros when nobody answered).
+ * Results of each event, one query: confirmed sign-ups, and the sum and count of
+ * the survey ratings, one per person: whoever rated several days of a multi-day
+ * repaso counts once, with the average of their days. So there are never more
+ * ratings than sign-ups. Every requested id is present (zeros when nobody answered).
  */
 export async function publicResultsByEvent(eventIds) {
-  const empty = () => ({ registered: 0, attended: 0, ratingSum: 0, ratingCount: 0 });
+  const empty = () => ({ registered: 0, ratingSum: 0, ratingCount: 0 });
   const map = new Map(eventIds.map((id) => [id, empty()]));
   if (eventIds.length === 0) return map;
 
   const rows = await prisma.$queryRaw`
     SELECT
       r.event_id,
-      COUNT(*) FILTER (WHERE r.status = 'Confirmed')::int                            AS registered,
-      COUNT(*) FILTER (WHERE r.status = 'Confirmed' AND s.attended)::int             AS attended,
-      COALESCE(SUM(s.rating_sum) FILTER (WHERE r.status = 'Confirmed'), 0)::int      AS rating_sum,
-      COALESCE(SUM(s.rating_count) FILTER (WHERE r.status = 'Confirmed'), 0)::int    AS rating_count
+      COUNT(*) FILTER (WHERE r.status = 'Confirmed')::int                         AS registered,
+      COALESCE(SUM(s.rating) FILTER (WHERE r.status = 'Confirmed'), 0)::float8    AS rating_sum,
+      COUNT(s.rating) FILTER (WHERE r.status = 'Confirmed')::int                  AS rating_count
     FROM event_registrations r
     -- One row per registration, whatever the number of sessions it answered.
     LEFT JOIN LATERAL (
-      SELECT
-        BOOL_OR(x.attended)       AS attended,
-        SUM(x.event_rating)       AS rating_sum,
-        COUNT(x.event_rating)     AS rating_count
+      SELECT AVG(x.event_rating) AS rating
       FROM event_survey_responses x
       WHERE x.registration_id = r.id
     ) s ON true
@@ -272,7 +268,6 @@ export async function publicResultsByEvent(eventIds) {
   for (const row of rows) {
     map.set(row.event_id, {
       registered: Number(row.registered),
-      attended: Number(row.attended),
       ratingSum: Number(row.rating_sum),
       ratingCount: Number(row.rating_count),
     });

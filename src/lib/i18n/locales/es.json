@@ -5953,7 +5953,8 @@
     },
     "past": {
       "youAttended": "Asististe",
-      "attendance": "{attended} asistieron de {registered} inscritos",
+      "registered_one": "{count} inscrito",
+      "registered_other": "{count} inscritos",
       "rating_one": "{average} ({count} opinión)",
       "rating_other": "{average} ({count} opiniones)",
       "fewRatings": "Pocas calificaciones ({count})",
@@ -5967,9 +5968,8 @@
     "results": {
       "title": "Cómo le fue a este evento",
       "registered": "Inscritos",
-      "attended": "Asistieron",
       "rating": "Calificación",
-      "note": "La asistencia y la calificación salen de la encuesta que responde cada inscrito. El promedio se muestra desde 3 calificaciones.",
+      "note": "La calificación sale de la encuesta que responden los inscritos. El promedio se muestra desde 3 opiniones.",
       "commentsTitle": "Comentarios ({count})",
       "noComments": "Todavía no hay comentarios.",
       "moreComments": "Ver más comentarios",

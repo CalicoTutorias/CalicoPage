@@ -9,8 +9,9 @@ import styles from './events.module.css';
 
 /**
  * One past event of the public history: when, which course, who taught it,
- * how many attended out of how many signed up, and its rating. The whole card
- * opens the event page, where the comments are.
+ * how many signed up, and its rating. The whole card opens the event page,
+ * where the comments are. Attendance is not shown: it is only known for those
+ * who answered the survey.
  */
 export default function PastEventCard({ event, attended = false }) {
   const { t, locale } = useI18n();
@@ -36,7 +37,7 @@ export default function PastEventCard({ event, attended = false }) {
       <div className={styles.pastCardStats}>
         <span className={styles.pastStat}>
           <Users aria-hidden="true" />
-          {t('events.past.attendance', { attended: results.attended, registered: results.registered })}
+          {t(results.registered === 1 ? 'events.past.registered_one' : 'events.past.registered_other', { count: results.registered })}
         </span>
         <span className={styles.pastStat}>
           <Star aria-hidden="true" className={styles.pastStar} />

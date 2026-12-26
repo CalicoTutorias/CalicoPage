@@ -5953,7 +5953,8 @@
     },
     "past": {
       "youAttended": "You attended",
-      "attendance": "{attended} attended out of {registered} signed up",
+      "registered_one": "{count} signed up",
+      "registered_other": "{count} signed up",
       "rating_one": "{average} ({count} rating)",
       "rating_other": "{average} ({count} ratings)",
       "fewRatings": "Few ratings ({count})",
@@ -5967,9 +5968,8 @@
     "results": {
       "title": "How this event went",
       "registered": "Signed up",
-      "attended": "Attended",
       "rating": "Rating",
-      "note": "Attendance and rating come from the survey each attendee answers. The average shows from 3 ratings.",
+      "note": "The rating comes from the survey answered by those who signed up. The average shows from 3 ratings.",
       "commentsTitle": "Comments ({count})",
       "noComments": "No comments yet.",
       "moreComments": "See more comments",
