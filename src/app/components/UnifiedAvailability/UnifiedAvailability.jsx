@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { Calendar as CalendarIcon, Bell, Clock, RefreshCw, Repeat, CalendarDays, CheckCircle, HelpCircle, X, ChevronDown, CalendarCheck, CalendarX, ShieldCheck, Info, TriangleAlert } from "lucide-react";
+import { Calendar as CalendarIcon, Bell, Clock, RefreshCw, Repeat, CalendarDays, CheckCircle, HelpCircle, X, ChevronDown, CalendarCheck, CalendarX, ShieldCheck, Layers, TriangleAlert } from "lucide-react";
 import "./UnifiedAvailability.css";
 import { AvailabilityService } from "../../services/core/AvailabilityService";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
@@ -12,6 +12,7 @@ import {
   AVAILABILITY_SOURCE_MANUAL,
   CALENDAR_SYNC_MODE_BUSY,
   getBlockSource,
+  syncCalendarIdsOf,
 } from "@/shared/availability/bookable-blocks";
 import GoogleCalendarButton from "../GoogleCalendarButton/GoogleCalendarButton";
 import CalendarPickerModal from "../CalendarPickerModal/CalendarPickerModal";
@@ -47,6 +48,18 @@ function startOfWeekSunday(d) {
   x.setDate(x.getDate() - day);
   x.setHours(0, 0, 0, 0);
   return x;
+}
+
+/** Hours a week in the tutor's own weekly blocks, not counting Google's. */
+function weeklyManualHours(blocks) {
+  const minutes = (time) => {
+    const [h, m] = String(time).split(":").map(Number);
+    return h * 60 + m;
+  };
+  const total = blocks
+    .filter((b) => getBlockSource(b) === AVAILABILITY_SOURCE_MANUAL && b.recurring !== false)
+    .reduce((sum, b) => sum + minutes(b.endTime) - minutes(b.startTime), 0);
+  return Math.round(total / 6) / 10;
 }
 
 function toLocalISODate(d) {
@@ -86,8 +99,10 @@ export default function UnifiedAvailability() {
   const [validationErrors, setValidationErrors] = useState([]);
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState(null);
+  // Where the sync was started: its result shows up there, not off screen.
+  const [syncOrigin, setSyncOrigin] = useState('button'); // 'button' | 'setup'
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [calendarConfig, setCalendarConfig] = useState({ id: null, name: null, mode: 'available' });
+  const [calendarConfig, setCalendarConfig] = useState({ ids: [], names: [], mode: 'available' });
   const [calendarHelpOpen, setCalendarHelpOpen] = useState(false);
   const [blockColors, setBlockColors] = useState({ recurring: null, onetime: null });
 
@@ -146,12 +161,13 @@ export default function UnifiedAvailability() {
       const rawBlocks = availabilityResult.blocks;
 
       if (schedule) {
-        // La base solo guarda el ID del calendario (un hash técnico o el
+        // La base solo guarda el ID de cada calendario (un hash técnico o el
         // correo del tutor); el nombre legible se conoce al elegirlo en el
         // modal o al sincronizar, nunca se muestra el ID en la UI.
+        const ids = syncCalendarIdsOf(schedule);
         setCalendarConfig((prev) => ({
-          id:   schedule.calendarSyncId ?? null,
-          name: prev.id === schedule.calendarSyncId ? prev.name : null,
+          ids,
+          names: prev.ids.join() === ids.join() ? prev.names : [],
           mode: schedule.calendarSyncMode ?? 'available',
         }));
       }
@@ -190,13 +206,14 @@ export default function UnifiedAvailability() {
     }
   }, [tutorKey, user?.uid, user?.email]);
 
-  // El handler lee el calendario seleccionado desde un ref: si estuviera en las
+  // El handler lee si ya hay calendario elegido desde un ref: si estuviera en las
   // deps del efecto, el propio `loadData` (que fija `calendarConfig`) volvía a
   // disparar el efecto y toda la carga se hacía dos veces por visita.
-  const calendarConfigIdRef = useRef(calendarConfig.id);
+  const hasCalendars = calendarConfig.ids.length > 0;
+  const hasCalendarsRef = useRef(hasCalendars);
   useEffect(() => {
-    calendarConfigIdRef.current = calendarConfig.id;
-  }, [calendarConfig.id]);
+    hasCalendarsRef.current = hasCalendars;
+  }, [hasCalendars]);
 
   useEffect(() => {
     if (!tutorKey) {
@@ -208,7 +225,7 @@ export default function UnifiedAvailability() {
     const handleCalendarUpdate = async (e) => {
       await loadData();
       // After a fresh OAuth connect, open picker if no calendar has been selected yet
-      if (e?.detail?.connected && !calendarConfigIdRef.current) {
+      if (e?.detail?.connected && !hasCalendarsRef.current) {
         setPickerOpen(true);
       }
     };
@@ -317,7 +334,8 @@ export default function UnifiedAvailability() {
     setIsModalOpen(true);
   };
 
-  const handleSyncCalendar = async () => {
+  const handleSyncCalendar = async (origin = 'button') => {
+    setSyncOrigin(origin);
     const tutorId = user?.uid || user?.id || user?.email;
 
     if (!tutorId || !isConnected) {
@@ -336,26 +354,23 @@ export default function UnifiedAvailability() {
         30
       );
 
-      if (!result.success) {
-        throw new Error(result.error || result.message || t('tutorAvailability.syncError'));
-      }
-      ok = true;
+      ok = result.success;
+      if (ok) setCalendarConfig((prev) => ({ ...prev, names: result.calendarNames }));
 
-      if (result.calendarName) {
-        setCalendarConfig((prev) => ({ ...prev, name: result.calendarName }));
-      }
-
-      if (result.mode === CALENDAR_SYNC_MODE_BUSY && result.warning === 'NO_BASE_BLOCKS') {
+      if (!ok) {
+        setSyncResult({
+          type: 'error',
+          message: result.code === 'CALENDAR_READ_FAILED'
+            ? t('tutorAvailability.syncReadFailed')
+            : `${t('tutorAvailability.syncFailed')}: ${result.error}`,
+        });
+      } else if (result.mode === CALENDAR_SYNC_MODE_BUSY && result.warning === 'NO_BASE_BLOCKS') {
         // Nada que restar: sin bloques base el modo «ocupado» no produce disponibilidad.
         setSyncResult({ type: 'warning', message: t('tutorAvailability.syncBusyNoBase') });
       } else if (result.mode === CALENDAR_SYNC_MODE_BUSY) {
-        setSyncResult({
-          type: 'success',
-          message: t('tutorAvailability.syncBusySuccess', {
-            total: result.total || 0,
-            base: result.baseBlocks || 0,
-          }),
-        });
+        setSyncResult(result.total > 0
+          ? { type: 'success', message: t('tutorAvailability.syncBusySuccess') }
+          : { type: 'warning', message: t('tutorAvailability.syncBusyAllTaken') });
       } else {
         setSyncResult({
           type: 'success',
@@ -486,6 +501,26 @@ export default function UnifiedAvailability() {
     }
   }
 
+  const syncNotice = syncResult && (
+    <div
+      className={`sync-result-notice sync-result-notice--${syncResult.type}`}
+      role="status"
+    >
+      <small>{syncResult.message}</small>
+    </div>
+  );
+
+  let calendarSummary = t('tutorAvailability.calendarConfigNotSelected');
+  if (syncing) {
+    calendarSummary = t('tutorAvailability.syncing');
+  } else if (calendarConfig.names.length > 0) {
+    calendarSummary = t('tutorAvailability.calendarConfigSelected', { name: calendarConfig.names.join(', ') });
+  } else if (hasCalendars) {
+    calendarSummary = calendarConfig.ids.length === 1
+      ? t('tutorAvailability.calendarConfigOne')
+      : t('tutorAvailability.calendarConfigMany', { count: calendarConfig.ids.length });
+  }
+
   return (
     <div className="unified-availability unified-availability--page" style={colorVars}>
       <PageSectionHeader
@@ -549,7 +584,12 @@ export default function UnifiedAvailability() {
       {!loading && busyModeHintKey && (
         <div className="calendar-connected-hint calendar-connected-hint--warning" role="status">
           <TriangleAlert size={16} aria-hidden="true" />
-          <p>{t(busyModeHintKey, { count: baseBlockCount })}</p>
+          <p>{t(busyModeHintKey)}</p>
+          {busyModeHintKey === 'tutorAvailability.busyModeNoBaseHint' && (
+            <Button type="button" size="sm" onClick={() => setPickerOpen(true)}>
+              {t('tutorAvailability.busyModeNoBaseCta')}
+            </Button>
+          )}
         </div>
       )}
 
@@ -558,14 +598,8 @@ export default function UnifiedAvailability() {
         <div className="cal-config-strip">
           <div className="cal-config-strip__info">
             <CalendarDays size={15} aria-hidden="true" />
-            <span>
-              {!calendarConfig.id
-                ? t('tutorAvailability.calendarConfigNotSelected')
-                : calendarConfig.name
-                  ? t('tutorAvailability.calendarConfigSelected', { name: calendarConfig.name })
-                  : t('tutorAvailability.calendarConfigSelectedUnnamed')}
-            </span>
-            {calendarConfig.id && (
+            <span>{calendarSummary}</span>
+            {hasCalendars && (
               <span className="cal-config-strip__mode-badge">
                 {calendarConfig.mode === 'busy'
                   ? t('tutorAvailability.calendarModeBusy')
@@ -578,24 +612,28 @@ export default function UnifiedAvailability() {
             className="cal-config-strip__change"
             onClick={() => setPickerOpen(true)}
           >
-            {calendarConfig.id ? t('tutorAvailability.calendarConfigChange') : t('tutorAvailability.calendarConfigSetup')}
+            {hasCalendars ? t('tutorAvailability.calendarConfigChange') : t('tutorAvailability.calendarConfigSetup')}
           </button>
         </div>
       )}
 
+      {syncOrigin === 'setup' && syncNotice && (
+        <div className="mb-4">{syncNotice}</div>
+      )}
+
       {/* Calendar picker modal */}
-      <CalendarPickerModal
-        isOpen={pickerOpen}
+      {pickerOpen && <CalendarPickerModal
         onClose={() => setPickerOpen(false)}
-        currentId={calendarConfig.id}
+        currentIds={calendarConfig.ids}
         currentMode={calendarConfig.mode}
-        onSaved={({ calendarId, calendarName, mode }) => {
-          setCalendarConfig({ id: calendarId, name: calendarName, mode });
+        weeklyHours={weeklyManualHours(weeklyRawBlocks)}
+        onSaved={(config) => {
+          setCalendarConfig(config);
           // Aplicar la configuración de inmediato: sin esto el cambio de
           // calendario o de modo no se notaba hasta pulsar «Sincronizar».
-          if (isConnected) handleSyncCalendar();
+          if (isConnected) handleSyncCalendar('setup');
         }}
-      />
+      />}
 
       {/* Collapsible calendar help */}
       <div className="cal-help">
@@ -645,11 +683,11 @@ export default function UnifiedAvailability() {
 
               <div className="cal-help__card">
                 <span className="cal-help__card-icon cal-help__card-icon--purple">
-                  <Info size={16} aria-hidden="true" />
+                  <Layers size={16} aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="cal-help__card-title">{t('calendarHelp.noCalendarTitle')}</p>
-                  <p className="cal-help__card-body">{t('calendarHelp.noCalendarDesc')}</p>
+                  <p className="cal-help__card-title">{t('calendarHelp.manyCalendarsTitle')}</p>
+                  <p className="cal-help__card-body">{t('calendarHelp.manyCalendarsDesc')}</p>
                 </div>
               </div>
 
@@ -727,7 +765,8 @@ export default function UnifiedAvailability() {
                 id="sync-calendar-btn"
                 size="pill"
                 className="sync-calendar-btn"
-                onClick={handleSyncCalendar}
+                // Without a choice it would read the main calendar as it comes: ask first.
+                onClick={() => (hasCalendars ? handleSyncCalendar() : setPickerOpen(true))}
                 disabled={syncing || !isConnected}
                 title={!isConnected ? t('tutorAvailability.connectCalendarFirst') : t('tutorAvailability.syncCalendarTitle')}
               >
@@ -736,14 +775,7 @@ export default function UnifiedAvailability() {
               </Button>
             </div>
 
-            {syncResult && (
-              <div
-                className={`sync-result-notice sync-result-notice--${syncResult.type}`}
-                role="status"
-              >
-                <small>{syncResult.message}</small>
-              </div>
-            )}
+            {syncOrigin === 'button' && syncNotice}
 
             {/* Selected Day Slots */}
             <div className="selected-day-slots">

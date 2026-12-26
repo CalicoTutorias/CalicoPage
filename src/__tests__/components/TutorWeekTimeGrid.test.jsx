@@ -23,6 +23,7 @@ const LABELS = {
   'tutorAvailability.removingBlock': 'Quitando...',
   'tutorAvailability.baseBlockBadge': 'Base',
   'tutorAvailability.syncedBlockBadge': 'Google',
+  'tutorAvailability.publishedBlockBadge': 'Publicado',
   'tutorAvailability.onceBlockBadge': 'Única vez',
   'tutorAvailability.editBlockAria': 'Editar bloque',
   'tutorAvailability.removeBlock': 'Quitar bloque',
@@ -81,21 +82,32 @@ describe('TutorWeekTimeGrid — modo «eventos = disponible»', () => {
   });
 });
 
+describe('TutorWeekTimeGrid — horas de la izquierda', () => {
+  const zone = process.env.TZ;
+  afterEach(() => { process.env.TZ = zone; });
+
+  it('la primera fila dice 6:00 también en un navegador en Colombia', () => {
+    process.env.TZ = 'America/Bogota';
+    const { container } = renderGrid();
+    expect(container.querySelector('.tutor-week-time-grid__hour-label')).toHaveTextContent('6:00');
+  });
+});
+
 describe('TutorWeekTimeGrid — modo «eventos = ocupado»', () => {
   it('pinta el manual como base editable y el sincronizado como calculado de solo lectura', () => {
     const { container } = renderGrid({ syncMode: 'busy' });
 
     const base = screen.getByText('Base').closest('.tutor-week-time-grid__block');
-    const derived = screen.getByText('Google').closest('.tutor-week-time-grid__block');
+    const derived = screen.getByText('Publicado').closest('.tutor-week-time-grid__block');
 
     expect(base).toHaveClass('tutor-week-time-grid__block--base');
     expect(base).toHaveTextContent('08:00–12:00');
     expect(derived).toHaveClass('tutor-week-time-grid__block--derived');
     expect(derived).toHaveClass('tutor-week-time-grid__block--synced');
     expect(derived).toHaveTextContent('10:00–12:00');
-    // El tooltip vive en la etiqueta «Google»: el bloque entero no captura el
+    // El tooltip vive en la etiqueta «Publicado»: el bloque entero no captura el
     // puntero para no tapar los controles de la base que tiene debajo.
-    expect(screen.getByText('Google')).toHaveAttribute('title', 'Calculado desde Google Calendar');
+    expect(screen.getByText('Publicado')).toHaveAttribute('title', 'Calculado desde Google Calendar');
 
     // Solo la base se edita/borra; la franja calculada no tiene controles.
     expect(screen.getAllByLabelText('Editar bloque')).toHaveLength(1);
@@ -130,7 +142,7 @@ describe('TutorWeekTimeGrid — bloques superpuestos en carriles', () => {
     renderGrid({ syncMode: 'busy' });
 
     const base = screen.getByText('Base').closest('.tutor-week-time-grid__block');
-    const derived = screen.getByText('Google').closest('.tutor-week-time-grid__block');
+    const derived = screen.getByText('Publicado').closest('.tutor-week-time-grid__block');
     expect(base.style.getPropertyValue('--lanes')).toBe('');
     expect(derived.style.getPropertyValue('--lanes')).toBe('');
     expect(base).not.toHaveClass('tutor-week-time-grid__block--narrow');

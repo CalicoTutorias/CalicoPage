@@ -16,7 +16,9 @@ import {
   blockAppliesToDate,
   getBlockSource,
   selectBookableBlocks,
+  syncCalendarIdsOf,
 } from '@/shared/availability/bookable-blocks';
+import { workingHoursError } from '@/shared/availability/working-hours';
 import { maxSessionMinutesOf } from '@/shared/sessions/session-duration';
 
 // ===== SERIALIZE @db.Time() FOR JSON =====
@@ -353,9 +355,11 @@ export async function replaceAvailabilityForDay(userId, dayOfWeek, blocks) {
  * Sync availability from the tutor's Google Calendar.
  *
  * Calendar resolution (fallback chain):
- *  1. Use schedules.calendarSyncId if the tutor has selected a calendar
+ *  1. Every calendar the tutor selected (`syncCalendarIdsOf`)
  *  2. Search for a calendar named "Disponibilidad" (case-insensitive)
  *  3. Fall back to the primary Google Calendar
+ *
+ * If any of them cannot be read, nothing changes (CALENDAR_READ_FAILED).
  *
  * Mode (schedules.calendarSyncMode):
  *  - "available" (default): events = slots the tutor IS free → imported as availability blocks
@@ -370,7 +374,7 @@ export async function replaceAvailabilityForDay(userId, dayOfWeek, blocks) {
  * `CalendarAuthError`.
  *
  * @param {string} userId
- * @returns {Promise<{ synced, removed, skipped, total, calendarName, mode, baseBlocks, warning }>}
+ * @returns {Promise<{ synced, removed, skipped, total, calendarNames, mode, baseBlocks, warning }>}
  *   baseBlocks — number of manual blocks used as base (busy mode only, else null)
  *   warning    — 'NO_BASE_BLOCKS' when busy mode has nothing to subtract from
  */
@@ -408,43 +412,38 @@ async function _recordSyncOutcome(userId, ok) {
   }
 }
 
-async function _syncAvailabilityFromCalendar(userId) {
-  // 1. Access token vigente (renovado y persistido si hacía falta)
-  const { accessToken: validToken } = await calendarCredentialService.getAccessToken(userId);
-
-  // 2. Resolve which calendar to use (fallback chain)
-  const schedule = await availabilityRepo.findScheduleByUserId(userId);
-  const mode = schedule?.calendarSyncMode ?? 'available';
-
-  const calendars = await calendarService.listCalendars(validToken);
-  let targetCalendar = null;
-
-  if (schedule?.calendarSyncId) {
-    // Tutor explicitly selected a calendar — use it directly
-    targetCalendar = calendars.find((c) => c.id === schedule.calendarSyncId)
-      ?? { id: schedule.calendarSyncId, summary: schedule.calendarSyncId };
+/**
+ * The calendars the tutor chose or, without a choice, the one named
+ * "Disponibilidad" and then the primary one.
+ */
+function _resolveTargetCalendars(calendars, chosenIds) {
+  if (chosenIds.length > 0) {
+    // One missing from the list may only be hidden in Google: it is still read.
+    return chosenIds.map((id) => calendars.find((c) => c.id === id) ?? { id });
   }
 
-  if (!targetCalendar) {
-    // Fallback 1: look for "disponibilidad" by name
-    targetCalendar = calendars.find(
-      (c) => c.summary?.trim().toLowerCase() === 'disponibilidad',
-    ) ?? null;
-  }
-
-  if (!targetCalendar) {
-    // Fallback 2: use primary calendar
-    targetCalendar = calendars.find((c) => c.primary === true)
-      ?? calendars.find((c) => c.id === 'primary')
-      ?? calendars[0]
-      ?? null;
-  }
-
-  if (!targetCalendar) {
+  const fallback = calendars.find((c) => c.summary?.trim().toLowerCase() === 'disponibilidad')
+    ?? calendars.find((c) => c.primary === true)
+    ?? calendars[0];
+  if (!fallback) {
     const err = new Error('No se encontró ningún calendario en tu cuenta de Google.');
     err.code = 'CALENDAR_NOT_FOUND';
     throw err;
   }
+  return [fallback];
+}
+
+async function _syncAvailabilityFromCalendar(userId) {
+  // 1. Access token vigente (renovado y persistido si hacía falta)
+  const { accessToken: validToken } = await calendarCredentialService.getAccessToken(userId);
+
+  // 2. Resolve which calendars to read
+  const schedule = await availabilityRepo.findScheduleByUserId(userId);
+  const mode = schedule?.calendarSyncMode ?? 'available';
+  const targets = _resolveTargetCalendars(
+    await calendarService.listCalendars(validToken),
+    syncCalendarIdsOf(schedule),
+  );
 
   // 3. Fetch events for the sync window. Google expresses them in the tutor's
   //    timezone so the wall-clock hours line up with the availability blocks
@@ -454,15 +453,19 @@ async function _syncAvailabilityFromCalendar(userId) {
   const timeMin = now.toISOString();
   const timeMax = new Date(now.getTime() + SYNC_WINDOW_DAYS * MS_PER_DAY).toISOString();
 
-  const events = await calendarService.listEvents(
-    validToken,
-    targetCalendar.id,
-    timeMin,
-    timeMax,
-    { timeZone },
-  );
+  // All or nothing: skipping a calendar that fails would publish as free the
+  // hours it says are taken. The previous availability stays as it was.
+  const eventsByCalendar = await Promise.all(targets.map(async (calendar) => {
+    try {
+      return await calendarService.listEvents(validToken, calendar.id, timeMin, timeMax, { timeZone });
+    } catch (cause) {
+      const err = new Error('No se pudo leer uno de tus calendarios de Google.', { cause });
+      err.code = 'CALENDAR_READ_FAILED';
+      throw err;
+    }
+  }));
 
-  const activeEvents = events.filter((e) => e.status !== 'cancelled');
+  const activeEvents = eventsByCalendar.flat().filter((e) => e.status !== 'cancelled');
 
   const allBlocks = await availabilityRepo.findAvailabilityByUserId(userId);
   const currentSyncedBlocks = allBlocks.filter(
@@ -471,7 +474,7 @@ async function _syncAvailabilityFromCalendar(userId) {
 
   let newBlocks;
   let baseBlocks = null;
-  const calendarName = targetCalendar.summary ?? targetCalendar.id;
+  const calendarNames = targets.map((c) => c.summary ?? c.id);
 
   if (mode === CALENDAR_SYNC_MODE_BUSY) {
     const manualBlocks = allBlocks.filter(
@@ -522,7 +525,7 @@ async function _syncAvailabilityFromCalendar(userId) {
     removed:      removed.length,
     skipped,
     total:        newBlocks.length,
-    calendarName,
+    calendarNames,
     mode,
     baseBlocks,
     warning: mode === CALENDAR_SYNC_MODE_BUSY && baseBlocks === 0 ? 'NO_BASE_BLOCKS' : null,
@@ -534,7 +537,8 @@ async function _syncAvailabilityFromCalendar(userId) {
  * Recurring event instances are deduplicated to a single weekly pattern.
  */
 function _buildBlocksFromAvailableEvents(events) {
-  const recurringSeenKeys = new Set();
+  // The same event can be in two of the chosen calendars: one block each.
+  const seenKeys = new Set();
   const blocks = [];
 
   for (const event of events) {
@@ -558,8 +562,8 @@ function _buildBlocksFromAvailableEvents(events) {
 
     if (isRecurring) {
       const key = `${dayOfWeek}-${startTime}-${endTime}`;
-      if (recurringSeenKeys.has(key)) continue;
-      recurringSeenKeys.add(key);
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
       blocks.push({
         dayOfWeek,
         startTime:    new Date(`1970-01-01T${startTime}:00.000Z`),
@@ -569,6 +573,9 @@ function _buildBlocksFromAvailableEvents(events) {
         source:       'calendar_sync',
       });
     } else {
+      const key = `${startStr.substring(0, 10)}-${startTime}-${endTime}`;
+      if (seenKeys.has(key)) continue;
+      seenKeys.add(key);
       const specificDate = new Date(year, month - 1, day);
       blocks.push({
         dayOfWeek,
@@ -705,6 +712,20 @@ export function collectBusyIntervalsByDate(events) {
   return byDate;
 }
 
+/**
+ * Join the intervals that overlap: a one-time block on top of the weekly hours
+ * must not publish the same hour twice. Back-to-back ones stay separate.
+ */
+function mergeOverlapping(intervals) {
+  const merged = [];
+  for (const interval of [...intervals].sort((a, b) => a.start - b.start)) {
+    const last = merged.at(-1);
+    if (last && interval.start < last.end) last.end = Math.max(last.end, interval.end);
+    else merged.push({ ...interval });
+  }
+  return merged;
+}
+
 /** Subtract a list of busy intervals from a base interval (minutes). */
 function subtractBusyIntervals(base, busyList) {
   let free = [{ start: base.start, end: base.end }];
@@ -784,16 +805,15 @@ export function deriveFreeBlocksFromBusyEvents({
     const iso = cursor.toISOString().substring(0, 10);
     const dayOfWeek = cursor.getUTCDay();
     const busy = busyByDate.get(iso) ?? [];
-
-    for (const block of baseBlocks) {
-      if (!blockAppliesToDate(block, iso, dayOfWeek)) continue;
-
-      const base = {
+    const dayBase = baseBlocks
+      .filter((block) => blockAppliesToDate(block, iso, dayOfWeek))
+      .map((block) => ({
         start: blockTimeToMinutes(block.startTime),
         end: blockTimeToMinutes(block.endTime),
-      };
-      if (Number.isNaN(base.start) || Number.isNaN(base.end) || base.end <= base.start) continue;
+      }))
+      .filter((base) => base.end > base.start); // also drops NaN
 
+    for (const base of mergeOverlapping(dayBase)) {
       for (const interval of subtractBusyIntervals(base, busy)) {
         const snapped = snapIntervalToSlotMarks(interval);
         if (!snapped) continue;
@@ -855,6 +875,56 @@ export async function getFreeAvailabilityByUserId(userId) {
     // Longest session this tutor accepts (60 / 90 / 120): the calendar offers up to it.
     maxSessionMinutes: maxSessionMinutesOf(schedule),
   };
+}
+
+/** Weekly manual blocks are the hours the events are subtracted from. */
+function hasWeeklyHours(blocks) {
+  return blocks.some(
+    (b) => getBlockSource(b) === AVAILABILITY_SOURCE_MANUAL && b.recurring !== false,
+  );
+}
+
+/**
+ * Save what the calendar window asks: which calendars, what their events mean
+ * and, the first time in "busy" mode, the hours the tutor could teach. Hours
+ * the tutor already has are never overwritten: they edit them in the grid.
+ *
+ * @param {string} userId
+ * @param {{ calendarIds: string[], mode: 'available'|'busy', workingHours?: { days: number[], startTime: string, endTime: string }|null }} settings
+ * @throws Error with code WORKING_HOURS_REQUIRED | INVALID_WORKING_HOURS
+ */
+export async function saveCalendarSettings(userId, { calendarIds, mode, workingHours = null }) {
+  const needsHours = mode === CALENDAR_SYNC_MODE_BUSY
+    && !hasWeeklyHours(await availabilityRepo.findAvailabilityByUserId(userId));
+
+  if (needsHours && !workingHours) {
+    const err = new Error('Dinos entre qué horas podrías dar tutorías.');
+    err.code = 'WORKING_HOURS_REQUIRED';
+    throw err;
+  }
+  if (needsHours && workingHoursError(workingHours)) {
+    const err = new Error('Elige al menos un día y una hora de fin posterior a la de inicio.');
+    err.code = 'INVALID_WORKING_HOURS';
+    throw err;
+  }
+
+  const ids = [...new Set(calendarIds)];
+  // The mode goes first: in "busy" the hours are not published on their own,
+  // so a failure in between never shows them with the events still in.
+  await availabilityRepo.upsertSchedule(userId, {
+    calendarSyncId: ids[0],
+    calendarSyncIds: ids,
+    calendarSyncMode: mode,
+    calendarConnectedAt: new Date(),
+  });
+
+  if (needsHours) {
+    await availabilityRepo.createWeeklyBlocks(userId, {
+      days: [...new Set(workingHours.days)],
+      startTime: new Date(`1970-01-01T${workingHours.startTime}:00.000Z`),
+      endTime: new Date(`1970-01-01T${workingHours.endTime}:00.000Z`),
+    });
+  }
 }
 
 export async function upsertSchedule(userId, data) {

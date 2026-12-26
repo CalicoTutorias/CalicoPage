@@ -477,7 +477,7 @@ class AvailabilityServiceClass {
   }
 
   /**
-   * Sync availability from the tutor's "Disponibilidad" Google Calendar.
+   * Sync availability from the Google calendars the tutor chose.
    * Calls POST /api/availabilities/sync-from-calendar; the Google token is
    * resolved server-side from the tutor's persisted credential.
    *
@@ -502,11 +502,11 @@ class AvailabilityServiceClass {
         mode:       data.mode ?? 'available',
         baseBlocks: data.baseBlocks ?? null,
         warning:    data.warning ?? null,
-        calendarName: data.calendarName ?? null,
+        calendarNames: data.calendarNames ?? [],
       };
     }
 
-    return { success: false, error: data?.error || 'Error al sincronizar el calendario.' };
+    return { success: false, code: data?.code, error: data?.error || 'Error al sincronizar el calendario.' };
   }
 }
 

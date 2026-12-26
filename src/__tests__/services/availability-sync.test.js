@@ -14,6 +14,7 @@ jest.mock('@/lib/repositories/availability.repository', () => ({
   findScheduleByUserId: jest.fn(),
   replaceCalendarSyncedAvailability: jest.fn(),
   upsertSchedule: jest.fn(),
+  createWeeklyBlocks: jest.fn(),
 }));
 
 jest.mock('@/lib/services/calendar-credential.service', () => ({
@@ -39,6 +40,7 @@ const calendarService = require('@/lib/services/calendar.service');
 const calendarCredentialService = require('@/lib/services/calendar-credential.service');
 const {
   syncAvailabilityFromCalendar,
+  saveCalendarSettings,
   deriveFreeBlocksFromBusyEvents,
   collectBusyIntervalsByDate,
   snapIntervalToSlotMarks,
@@ -206,6 +208,19 @@ describe('deriveFreeBlocksFromBusyEvents', () => {
     expect(SYNC_WINDOW_DAYS).toBe(60);
   });
 
+  it('un bloque de una sola vez encima del semanal no publica dos veces la misma hora', () => {
+    const blocks = deriveFreeBlocksFromBusyEvents({
+      baseBlocks: [
+        manualBlock(),
+        manualBlock({ id: 'once', startTime: time('11:00'), endTime: time('14:00'), recurring: false, specificDate: new Date('2026-09-07T00:00:00.000Z') }),
+      ],
+      events: [],
+      now: NOW,
+      days: 7,
+    });
+    expect(blocks.map(describeBlock)).toEqual(['2026-09-07 08:00-14:00']);
+  });
+
   it('un bloque base de una sola vez solo produce disponibilidad en su fecha', () => {
     const blocks = deriveFreeBlocksFromBusyEvents({
       baseBlocks: [manualBlock({
@@ -273,7 +288,7 @@ describe('syncAvailabilityFromCalendar', () => {
       synced: 10,
       removed: 1,
       warning: null,
-      calendarName: 'Personal',
+      calendarNames: ['Personal'],
     });
     expect(availabilityRepo.upsertSchedule).toHaveBeenCalledWith(
       USER,
@@ -330,5 +345,111 @@ describe('syncAvailabilityFromCalendar', () => {
     expect(saved).toHaveLength(1);
     expect(saved[0].startTime.toISOString().substring(11, 16)).toBe('14:20');
     expect(saved[0].endTime.toISOString().substring(11, 16)).toBe('17:00');
+  });
+
+  describe('varios calendarios', () => {
+    const schedule = (mode) => ({
+      userId: USER, calendarSyncId: 'cal-1', calendarSyncIds: ['cal-1', 'cal-2'], calendarSyncMode: mode, timezone: 'America/Bogota',
+    });
+    const answer = (byCalendar) => calendarService.listEvents.mockImplementation((_token, id) => byCalendar[id]());
+
+    beforeEach(() => {
+      calendarService.listCalendars.mockResolvedValue([
+        { id: 'cal-1', summary: 'Personal', primary: true },
+        { id: 'cal-2', summary: 'Recursos' },
+      ]);
+    });
+
+    it('modo ocupado: una hora queda libre solo si lo está en todos', async () => {
+      availabilityRepo.findScheduleByUserId.mockResolvedValue(schedule('busy'));
+      availabilityRepo.findAvailabilityByUserId.mockResolvedValue([manualBlock()]);
+      answer({
+        'cal-1': async () => [timedEvent('2026-09-07T08:00:00', '2026-09-07T09:00:00')],
+        'cal-2': async () => [timedEvent('2026-09-07T11:00:00', '2026-09-07T12:00:00')],
+      });
+
+      const result = await syncAvailabilityFromCalendar(USER);
+
+      const [, saved] = availabilityRepo.replaceCalendarSyncedAvailability.mock.calls[0];
+      expect(describeBlock(saved[0])).toBe('2026-09-07 09:00-11:00');
+      expect(result.calendarNames).toEqual(['Personal', 'Recursos']);
+    });
+
+    it('si uno no se puede leer, no cambia nada y la sincronización queda como fallida', async () => {
+      availabilityRepo.findScheduleByUserId.mockResolvedValue(schedule('busy'));
+      availabilityRepo.findAvailabilityByUserId.mockResolvedValue([manualBlock()]);
+      answer({
+        'cal-1': async () => [],
+        'cal-2': async () => { throw new Error('Failed to list events'); },
+      });
+
+      await expect(syncAvailabilityFromCalendar(USER)).rejects.toMatchObject({ code: 'CALENDAR_READ_FAILED' });
+
+      expect(availabilityRepo.replaceCalendarSyncedAvailability).not.toHaveBeenCalled();
+      expect(availabilityRepo.upsertSchedule).toHaveBeenCalledWith(
+        USER, expect.objectContaining({ calendarLastSyncOk: false }),
+      );
+    });
+
+    it('modo disponible: el mismo evento en dos calendarios es un solo bloque', async () => {
+      availabilityRepo.findScheduleByUserId.mockResolvedValue(schedule('available'));
+      availabilityRepo.findAvailabilityByUserId.mockResolvedValue([]);
+      const same = async () => [timedEvent('2026-09-09T14:00:00', '2026-09-09T16:00:00')];
+      answer({ 'cal-1': same, 'cal-2': same });
+
+      expect((await syncAvailabilityFromCalendar(USER)).total).toBe(1);
+    });
+  });
+});
+
+// ─── La ventana de configuración ──────────────────────────────────────────
+
+describe('saveCalendarSettings', () => {
+  const workingHours = { days: [1, 2, 3, 4, 5], startTime: '08:00', endTime: '20:00' };
+  const save = (settings) => saveCalendarSettings(USER, { calendarIds: ['cal-1', 'cal-2', 'cal-1'], mode: 'busy', ...settings });
+
+  beforeEach(() => {
+    availabilityRepo.findAvailabilityByUserId.mockResolvedValue([]);
+    availabilityRepo.upsertSchedule.mockResolvedValue({});
+  });
+
+  it('la primera vez en modo ocupado guarda los calendarios y crea las horas', async () => {
+    await save({ workingHours });
+
+    expect(availabilityRepo.upsertSchedule).toHaveBeenCalledWith(USER, expect.objectContaining({
+      calendarSyncId: 'cal-1', calendarSyncIds: ['cal-1', 'cal-2'], calendarSyncMode: 'busy',
+    }));
+    expect(availabilityRepo.createWeeklyBlocks).toHaveBeenCalledWith(USER, {
+      days: [1, 2, 3, 4, 5], startTime: time('08:00'), endTime: time('20:00'),
+    });
+  });
+
+  it('nunca toca las horas semanales que el tutor ya tenía', async () => {
+    availabilityRepo.findAvailabilityByUserId.mockResolvedValue([manualBlock()]);
+    await save({ workingHours });
+    expect(availabilityRepo.createWeeklyBlocks).not.toHaveBeenCalled();
+  });
+
+  it('un bloque de una sola vez o de Google no cuenta como horas semanales', async () => {
+    availabilityRepo.findAvailabilityByUserId.mockResolvedValue([
+      manualBlock({ recurring: false }), manualBlock({ source: 'calendar_sync' }),
+    ]);
+    await save({ workingHours });
+    expect(availabilityRepo.createWeeklyBlocks).toHaveBeenCalled();
+  });
+
+  it('en modo disponible no pide ni crea horas', async () => {
+    await save({ mode: 'available' });
+    expect(availabilityRepo.createWeeklyBlocks).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['sin horas', null, 'WORKING_HOURS_REQUIRED'],
+    ['sin días', { ...workingHours, days: [] }, 'INVALID_WORKING_HOURS'],
+    ['con menos de una hora', { ...workingHours, endTime: '08:30' }, 'INVALID_WORKING_HOURS'],
+    ['con una hora que no es de la lista', { ...workingHours, startTime: '08:17' }, 'INVALID_WORKING_HOURS'],
+  ])('modo ocupado %s: no guarda nada', async (_case, hours, code) => {
+    await expect(save({ workingHours: hours })).rejects.toMatchObject({ code });
+    expect(availabilityRepo.upsertSchedule).not.toHaveBeenCalled();
   });
 });

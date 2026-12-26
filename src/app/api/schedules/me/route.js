@@ -25,8 +25,7 @@ const updateScheduleSchema = z.object({
   // Whether they agree with the discount of the hours packages.
   acceptsPackages: z.boolean().optional(),
   bufferTime: z.number().int().min(0).optional(),
-  calendarSyncId: z.string().nullable().optional(),
-  calendarSyncMode: z.enum(['available', 'busy']).optional(),
+  // The Google Calendar settings are saved with PUT /api/calendar/sync-settings.
 });
 
 export async function GET(request) {

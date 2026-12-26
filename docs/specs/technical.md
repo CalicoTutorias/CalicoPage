@@ -606,9 +606,8 @@ Two separate auth mechanisms serve different purposes.
 | `/api/calendar/create-event` | POST | Create event on the tutor's calendar |
 | `/api/calendar/delete-event` | DELETE | Delete event from tutor's calendar |
 | `/api/calendar/diagnostics` | GET | Disabled — returns 404 (same as `/api/calendar/auth` and `/api/calendar/exchange-token`) |
-| `/api/calendar/select-calendar` | POST | Save `schedules.calendarSyncId` (which calendar to sync from) |
-| `/api/calendar/set-sync-mode` | POST | Save `schedules.calendarSyncMode`: `available` (events = free slots) or `busy` (events are subtracted from the manual base blocks) |
-| `/api/availabilities/sync-from-calendar` | POST | ✓ tutor | Read the selected calendar (fallback: `disponibilidad`, then primary) in the tutor's timezone and bulk-replace the `calendar_sync` blocks; manual blocks untouched |
+| `/api/calendar/sync-settings` | PUT | ✓ tutor. Save the calendar window: `calendarIds` (1–10 → `schedules.calendarSyncIds`, the first also in `calendarSyncId`), `mode` (`available`: events = free slots; `busy`: events are subtracted from the manual base blocks) and `workingHours` (`days`, `startTime`, `endTime`), required in `busy` without weekly manual blocks and ignored otherwise. 400 `WORKING_HOURS_REQUIRED` / `INVALID_WORKING_HOURS` |
+| `/api/availabilities/sync-from-calendar` | POST | ✓ tutor | Read the selected calendars (fallback: `disponibilidad`, then primary) in the tutor's timezone and bulk-replace the `calendar_sync` blocks; manual blocks untouched. 502 `CALENDAR_READ_FAILED` (nothing changes) if one cannot be read |
 
 Scopes requested: `calendar.events` (create/update/delete) + `calendar.readonly` (list calendars and events).
 
@@ -738,7 +737,9 @@ ADMIN_SECRET=
 # Vercel Cron (vercel.json): Vercel sends it as `Authorization: Bearer <CRON_SECRET>`.
 # GET /api/cron/complete-sessions runs daily at 11:00 UTC (06:00 Bogotá) and completes
 # the Accepted sessions that ended over an hour ago, and tells the admins about the repasos
-# that start within 48 h with fewer than 11 students. Without it the route answers 500.
+# that start within 48 h with fewer than 11 students. GET /api/cron/sync-calendars runs daily
+# at 10:00 UTC (05:00 Bogotá) and re-reads the Google calendars of the connected tutors.
+# Without it both routes answer 500.
 CRON_SECRET=
 
 # Front and admin proxy (optional). When they run as separate deployments and
@@ -936,7 +937,7 @@ de sincronización:
 
 | Columna | Se escribe en |
 |---|---|
-| `calendar_connected_at` | `POST /api/calendar/select-calendar` (y primer sync correcto); se pone a `NULL` en `POST /api/calendar/disconnect` |
+| `calendar_connected_at` | `PUT /api/calendar/sync-settings` (y primer sync correcto); se pone a `NULL` en `POST /api/calendar/disconnect` |
 | `calendar_last_synced_at` | cada `syncAvailabilityFromCalendar`, con éxito o sin él |
 | `calendar_last_sync_ok` | ídem, con el resultado |
 

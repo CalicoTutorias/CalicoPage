@@ -141,6 +141,7 @@ function formatHourLabel(h, locale) {
     hour: "numeric",
     minute: "2-digit",
     hour12: locale === "en",
+    timeZone: "UTC", // `d` is built in UTC: in local time Colombia read 5 h less
   });
 }
 
@@ -610,6 +611,7 @@ export default function TutorWeekTimeGrid({
                   const isDerived = syncMode === "busy" && isSynced;
                   let badge = null;
                   if (isBase) badge = t("tutorAvailability.baseBlockBadge");
+                  else if (isDerived) badge = t("tutorAvailability.publishedBlockBadge");
                   else if (isSynced) badge = t("tutorAvailability.syncedBlockBadge");
                   else if (!isRecurring) badge = t("tutorAvailability.onceBlockBadge");
                   const { style: lane, narrow } = laneStyle(dow, `block:${block.id}`);

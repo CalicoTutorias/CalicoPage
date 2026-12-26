@@ -22,6 +22,7 @@ import * as notificationService from './notification.service';
 import * as calicoCalendar from './calico-calendar.service';
 import * as emailService from './email.service';
 import * as sessionAttachmentService from './session-attachment.service';
+import { refreshBeforeBooking } from './calendar-auto-sync.service';
 import { hideOtherEmails } from './session-privacy';
 import { blockAppliesToDate, selectBookableBlocks } from '@/shared/availability/bookable-blocks';
 import {
@@ -442,9 +443,13 @@ async function validateBookingRequest(studentId, { tutorId, courseId, startTimes
  * paying the same slot at the same time still race, and the loser surfaces
  * as SESSION_CONFLICT at fulfilment ("paid but not booked").
  *
+ * First it re-reads the tutor's Google Calendar, so an event added since the
+ * last sync is not booked over.
+ *
  * @throws {Error} with `code` in BOOKING_REFUSAL_CODES
  */
 export async function assertSlotBookable(studentId, { tutorId, courseId, startTimestamp, endTimestamp, groupSize = 1 }) {
+  await refreshBeforeBooking(tutorId); // never throws
   const { start, end, bufferMinutes } = await validateBookingRequest(
     studentId,
     { tutorId, courseId, startTimestamp, endTimestamp, groupSize },

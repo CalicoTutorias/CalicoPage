@@ -133,36 +133,22 @@ class CalendarServiceClass {
   }
 
   /**
-   * Save the tutor's selected Google Calendar ID.
-   * @param {string} calendarId
-   * @param {string} calendarName
+   * Save the calendar window: calendars to read, what their events mean and,
+   * the first time in 'busy' mode, the hours the tutor could teach.
+   * @param {{ calendarIds: string[], mode: 'available'|'busy', workingHours?: { days: number[], startTime: string, endTime: string }|null }} settings
+   * @returns {Promise<{ success: boolean, code?: string }>}
    */
-  async selectCalendar(calendarId, calendarName) {
-    const { ok, data } = await authFetch(`${API_BASE_URL}/calendar/select-calendar`, {
-      method: 'POST',
+  async saveSyncSettings(settings) {
+    const { ok, data } = await authFetch(`${API_BASE_URL}/calendar/sync-settings`, {
+      method: 'PUT',
       credentials: 'include',
-      body: JSON.stringify({ calendarId, calendarName }),
+      body: JSON.stringify(settings),
     });
-    if (ok && data) return data;
-    return null;
+    return { success: Boolean(ok && data?.success), code: data?.code };
   }
 
   /**
-   * Save the tutor's calendar sync mode.
-   * @param {'available'|'busy'} mode
-   */
-  async setSyncMode(mode) {
-    const { ok, data } = await authFetch(`${API_BASE_URL}/calendar/set-sync-mode`, {
-      method: 'POST',
-      credentials: 'include',
-      body: JSON.stringify({ mode }),
-    });
-    if (ok && data) return data;
-    return null;
-  }
-
-  /**
-   * Get the tutor's current schedule config (includes calendarSyncId and calendarSyncMode).
+   * Get the tutor's current schedule config (includes calendarSyncIds and calendarSyncMode).
    */
   async getSchedule() {
     const { ok, data } = await authFetch(`${API_BASE_URL}/schedules/me`, {

@@ -78,6 +78,23 @@
   margin-top: 20px;
 }
 
+.cal-picker-fieldset {
+  border: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.cal-picker-hint {
+  font-size: var(--type-xs);
+  color: var(--calico-body-muted);
+  margin: 0 0 var(--space-1);
+}
+
+.cal-picker-hint--after {
+  margin: var(--space-1) 0 0;
+}
+
 .cal-picker-loading {
   font-size: var(--type-caption, 0.875rem);
   color: var(--color-text-muted, #6b7280);
@@ -85,9 +102,6 @@
 
 /* Calendar list */
 .cal-picker-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -114,6 +128,11 @@
   background: #f0f7ff;
 }
 
+.cal-picker-item input[type='checkbox'] {
+  accent-color: var(--calico-blue-tutor);
+  flex-shrink: 0;
+}
+
 .cal-picker-item__dot {
   width: 12px;
   height: 12px;
@@ -136,11 +155,6 @@
   color: #0369a1;
   padding: 1px 6px;
   border-radius: 999px;
-}
-
-.cal-picker-item__check {
-  color: var(--calico-blue-tutor, #006bb3);
-  flex-shrink: 0;
 }
 
 /* Mode toggle */
@@ -173,7 +187,10 @@
 }
 
 .cal-picker-mode__label {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   font-size: var(--type-caption, 0.875rem);
   font-weight: 600;
   color: var(--color-text-primary, #111827);
@@ -186,13 +203,77 @@
   margin-top: 2px;
 }
 
+/* Next to the buttons: the body scrolls and an error there goes unseen. */
 .cal-picker-error {
-  font-size: var(--type-caption, 0.875rem);
-  color: #b91c1c;
-  margin-top: 12px;
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--type-caption);
+  color: var(--calico-danger-strong);
+}
+
+/* Hours the tutor could teach */
+.cal-picker-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.cal-picker-day {
+  min-height: var(--control-h-md);
+  padding: 0;
+  border: 1.5px solid var(--calico-slate-200);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--calico-body-muted);
+  font-size: var(--type-caption);
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.cal-picker-day--active {
+  border-color: var(--calico-blue-tutor);
+  background: var(--calico-blue-tutor);
+  color: var(--calico-slate-50);
+  font-weight: var(--font-weight-semibold);
+}
+
+.cal-picker-hours {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.cal-picker-hours__field label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--type-xs);
+  color: var(--calico-body-muted);
+}
+
+.cal-picker-hours__field select {
+  width: 100%;
+  height: var(--control-h-md);
+  padding: 0 var(--space-2);
+  border: 1.5px solid var(--calico-slate-200);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--calico-ink);
+  font-size: var(--type-label);
 }
 
 /* Color pickers */
+.cal-picker-colors {
+  margin-top: var(--space-4);
+}
+
+.cal-picker-colors summary {
+  margin-bottom: var(--space-1);
+  font-size: var(--type-caption);
+  color: var(--calico-body-muted);
+  cursor: pointer;
+}
+
 .cal-picker-colors-desc {
   font-size: var(--type-xs, 0.75rem);
   color: var(--color-text-muted, #6b7280);
@@ -247,6 +328,7 @@
 /* Footer */
 .cal-picker-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   padding: 14px 20px;
@@ -258,7 +340,7 @@
     max-height: 95vh;
   }
 
-  .cal-picker-footer {
-    flex-direction: column-reverse;
+  .cal-picker-footer button {
+    flex: 1;
   }
 }

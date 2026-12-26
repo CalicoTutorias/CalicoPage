@@ -34,6 +34,18 @@ export function isBusySyncMode(schedule) {
   return schedule?.calendarSyncMode === CALENDAR_SYNC_MODE_BUSY;
 }
 
+/**
+ * Calendarios de Google que el tutor eligió, en orden. Quien eligió antes de
+ * que se pudieran marcar varios solo tiene `calendarSyncId`.
+ *
+ * @param {{ calendarSyncIds?: string[]|null, calendarSyncId?: string|null }|null|undefined} schedule
+ * @returns {string[]}
+ */
+export function syncCalendarIdsOf(schedule) {
+  if (schedule?.calendarSyncIds?.length) return schedule.calendarSyncIds;
+  return schedule?.calendarSyncId ? [schedule.calendarSyncId] : [];
+}
+
 /** Fuente efectiva de un bloque; las filas anteriores a la columna cuentan como manuales. */
 export function getBlockSource(block) {
   return block?.source ?? AVAILABILITY_SOURCE_MANUAL;

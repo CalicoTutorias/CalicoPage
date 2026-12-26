@@ -278,31 +278,34 @@ Tutors can optionally connect their personal Google account so Calico can read t
 **Setup flow:**
 1. Tutor clicks "Conectar Google Calendar" on the Disponibilidad page
 2. Google OAuth consent screen opens (users may see "Google hasn't verified this app" — expected during verification; click "Continuar" to proceed)
-3. On return: connection status updates automatically; tokens stored in secure httpOnly cookies. The "Configura tu Google Calendar" picker opens: the tutor chooses **which calendar** to sync from and **what their events mean** (see modes below). Saving the picker runs a sync immediately.
-4. Afterwards the tutor clicks "Sincronizar calendario" whenever their Google Calendar changes (there is no background sync)
+3. On return: connection status updates automatically; tokens stored in secure httpOnly cookies. The "Configura tu Google Calendar" window opens and asks **what their events mean** (see modes below; `busy` is recommended and preselected), **which calendars** to read (one or several) and, in `busy` mode without weekly hours yet, **between what hours they could teach** (Monday to Friday, 8:00 a. m. to 8:00 p. m. by default). "Guardar y publicar" saves everything (`PUT /api/calendar/sync-settings`) and syncs: the schedule is published with no further step.
+4. From then on the availability follows Google by itself (see "When it syncs"); "Sincronizar calendario" applies a change right away
 
-**Which calendar is read:** the one selected in the picker (`schedules.calendarSyncId`). If none is selected, Calico looks for a calendar named `disponibilidad` (case-insensitive) and otherwise falls back to the primary calendar. Only the next 60 days are read, and only event **times** — titles, descriptions and other metadata are never stored. Events are read in the tutor's timezone (`schedules.timezone`).
+**When it syncs:** when the window is saved, when a manual block changes in `busy` mode, with the button, **once a day** for every connected tutor (`GET /api/cron/sync-calendars`, 05:00 Bogotá) and **right before a booking is charged** if the last good sync is over 2 minutes old (`refreshBeforeBooking`, used by Wompi checkouts and package bookings). That last one waits for Google 6 s at most: if it fails, the booking is checked against the last availability known. A tutor whose Google connection was revoked is not synced until they reconnect.
+
+**Which calendars are read:** the ones selected in the window (`schedules.calendarSyncIds`; `syncCalendarIdsOf` also covers tutors who chose one before several were possible). In `busy` mode an hour is free only if it is free in all of them. If one cannot be read, the sync fails and the published availability stays as it was (`CALENDAR_READ_FAILED`). Calendars of another Google account must be shared with the connected one. If none is selected the sync button opens the window; on the server, Calico looks for a calendar named `disponibilidad` (case-insensitive) and otherwise falls back to the primary calendar. Only the next 60 days are read, and only event **times** — titles, descriptions and other metadata are never stored. Events are read in the tutor's timezone (`schedules.timezone`).
 
 **Sync modes (`schedules.calendarSyncMode`):**
 
-- **`available` — "Mis eventos = estoy disponible"** (default). Every event in the selected calendar is imported as an availability block (recurring event instances become one weekly block; single events become one-time blocks on their date). Manual blocks stay as they are and are published alongside.
-- **`busy` — "Mis eventos = estoy ocupado"**. The tutor's **manual blocks are the base** (working hours). The sync subtracts the Google events from that base for each of the next 60 days and stores the remaining free time as one-time `calendar_sync` blocks. **The base is not published on its own**: students, booking validation, the course calendar and the admin availability status only see the computed blocks. Consequences:
-  - Without manual blocks the sync publishes nothing and the UI shows a warning ("agrega tus horas base").
+- **`available` — "Solo agéndenme en los eventos que yo cree"** (column default). Every event in the selected calendar is imported as an availability block (recurring event instances become one weekly block; single events become one-time blocks on their date). Manual blocks stay as they are and are published alongside.
+- **`busy` — "No me agenden cuando tenga eventos"** (recommended). The tutor's **manual blocks are the base** (working hours); the window creates the weekly ones the first time and never overwrites them, and the server refuses this mode without them. The sync subtracts the Google events from that base for each of the next 60 days and stores the remaining free time as one-time `calendar_sync` blocks. **The base is not published on its own**: students, booking validation, the course calendar and the admin availability status only see the computed blocks. Consequences:
+  - Without manual blocks (the tutor deleted them) the sync publishes nothing and the UI shows a warning with a button that opens the window.
   - Creating, editing or deleting a manual block re-runs the sync automatically so the published availability follows the new base.
   - Free remainders are snapped to the slot rules (start/end on an allowed minute mark, at least 1 h); shorter gaps are dropped.
   - Events marked "Free" in Google (`transparency: transparent`) and invitations the tutor declined are ignored; all-day events block the whole day; events crossing midnight block both days.
-  - In the tutor's grid the base is drawn hatched grey with a "Base" badge and the computed blocks are drawn on top with a "Google" badge (read-only: change the base or the calendar instead).
+  - In the tutor's grid the base is drawn hatched grey with a "Tus horas" badge and the computed blocks are drawn on top with a "Publicado" badge (read-only: change the base or the calendar instead).
   - Disconnecting Google Calendar resets the mode to `available` so the manual blocks become visible again, and deletes the tutor's `calendar_sync` blocks: without a connection nothing can refresh them, and they would linger as stale availability duplicating the manual blocks.
   - Overlap validation only compares blocks of the same `source`: a manual block never collides with its own synced copy (in `available` mode) or with a block derived from it (in `busy` mode).
   - In the tutor's week grid, blocks that overlap at the same time are laid out side by side in lanes (like Google Calendar) so none of them is hidden under another; only the busy-mode computed blocks are drawn full-width over their base, and they do not capture clicks. Every editable block can also be removed from its edit modal.
   - The tutor's week grid shows 06:00–22:00 by default and widens automatically to fit any block outside that range.
 
 **What sync does:**
-- Reads the events of the selected calendar
+- Reads the events of the selected calendars
 - Atomically replaces the tutor's `calendar_sync` blocks; manual blocks are never touched
 - Returns: new blocks added, blocks removed, unchanged blocks, total, mode, and (busy mode) how many base blocks were used
 
 **Error states handled in the UI (inline, no browser alerts):**
+- `CALENDAR_READ_FAILED`: one of the calendars could not be read; the schedule did not change
 - `CALENDAR_NOT_FOUND`: shown inline — tutor is told to create a calendar named "disponibilidad"
 - Token expired: non-blocking banner with "Reconectar" CTA replaces popup confirms
 - OAuth denied / callback failure: redirect to `/calendar-error` with error details

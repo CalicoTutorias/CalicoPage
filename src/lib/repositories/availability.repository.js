@@ -195,28 +195,40 @@ export async function deleteCalendarSyncedAvailability(userId) {
 /**
  * Replace only calendar-synced blocks (source='calendar_sync') for a user,
  * leaving manually-created blocks (source='manual') untouched.
+ *
+ * The lock serializes syncs of the same tutor (their own click, the daily cron
+ * and the check before a booking can coincide): without it, both would delete
+ * the old rows and both would insert, leaving every block twice.
+ *
+ * @returns {Promise<number>} Number of blocks written
  */
 export async function replaceCalendarSyncedAvailability(userId, blocks) {
-  const createOps = (blocks ?? []).map((b) =>
-    prisma.availability.create({
-      data: {
-        userId,
-        dayOfWeek:    b.dayOfWeek,
-        startTime:    b.startTime,
-        endTime:      b.endTime,
-        recurring:    b.recurring ?? false,
-        specificDate: b.specificDate ?? null,
-        source:       'calendar_sync',
-      },
-    })
-  );
+  const rows = (blocks ?? []).map((b) => ({
+    userId,
+    dayOfWeek:    b.dayOfWeek,
+    startTime:    b.startTime,
+    endTime:      b.endTime,
+    recurring:    b.recurring ?? false,
+    specificDate: b.specificDate ?? null,
+    source:       'calendar_sync',
+  }));
 
-  const results = await prisma.$transaction([
+  await prisma.$transaction([
+    prisma.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`calendar_sync:${userId}`}))`,
     prisma.availability.deleteMany({ where: { userId, source: 'calendar_sync' } }),
-    ...createOps,
+    prisma.availability.createMany({ data: rows }),
   ]);
 
-  return results.slice(1);
+  return rows.length;
+}
+
+/** Weekly manual blocks with the same hours on several days (first-time setup). */
+export async function createWeeklyBlocks(userId, { days, startTime, endTime }) {
+  await prisma.availability.createMany({
+    data: days.map((dayOfWeek) => ({
+      userId, dayOfWeek, startTime, endTime, recurring: true, specificDate: null, source: 'manual',
+    })),
+  });
 }
 
 // ===== SCHEDULE (tutor configuration) =====
@@ -231,6 +243,28 @@ export async function findSchedulesByUserIds(userIds) {
   return prisma.schedule.findMany({ where: { userId: { in: userIds } } });
 }
 
+/**
+ * Approved, active tutors whose Google connection is alive and who chose what
+ * to sync. The ones synced longest ago go first.
+ *
+ * @returns {Promise<string[]>} user ids
+ */
+export async function findTutorIdsToSync() {
+  const schedules = await prisma.schedule.findMany({
+    where: {
+      OR: [{ calendarSyncId: { not: null } }, { calendarSyncIds: { isEmpty: false } }],
+      user: {
+        isTutorApproved: true,
+        isActive: true,
+        googleCalendarCredential: { is: { revokedAt: null } },
+      },
+    },
+    select: { userId: true },
+    orderBy: { calendarLastSyncedAt: { sort: 'asc', nulls: 'first' } },
+  });
+  return schedules.map((s) => s.userId);
+}
+
 export async function upsertSchedule(userId, data) {
   const updateFields = {};
   if (data.timezone !== undefined)          updateFields.timezone = data.timezone;
@@ -242,6 +276,7 @@ export async function upsertSchedule(userId, data) {
   if (data.acceptsPackages !== undefined)   updateFields.acceptsPackages = data.acceptsPackages;
   if (data.bufferTime !== undefined)        updateFields.bufferTime = data.bufferTime;
   if (data.calendarSyncId !== undefined)    updateFields.calendarSyncId = data.calendarSyncId;
+  if (data.calendarSyncIds !== undefined)   updateFields.calendarSyncIds = data.calendarSyncIds;
   if (data.calendarSyncMode !== undefined)  updateFields.calendarSyncMode = data.calendarSyncMode;
   if (data.calendarConnectedAt !== undefined)  updateFields.calendarConnectedAt = data.calendarConnectedAt;
   if (data.calendarLastSyncedAt !== undefined) updateFields.calendarLastSyncedAt = data.calendarLastSyncedAt;
@@ -261,6 +296,7 @@ export async function upsertSchedule(userId, data) {
       acceptsPackages:   data.acceptsPackages ?? true,
       bufferTime:        data.bufferTime ?? 15,
       calendarSyncId:    data.calendarSyncId ?? null,
+      calendarSyncIds:   data.calendarSyncIds ?? [],
       calendarSyncMode:  data.calendarSyncMode ?? 'available',
       calendarConnectedAt:  data.calendarConnectedAt ?? null,
       calendarLastSyncedAt: data.calendarLastSyncedAt ?? null,
