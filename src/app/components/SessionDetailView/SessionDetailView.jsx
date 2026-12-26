@@ -32,7 +32,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
-  BookOpen,
   Calendar,
   Clock,
   User,
@@ -568,7 +567,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             <div className="space-y-3">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center text-[var(--calico-orange-text)]">
-                  <BookOpen className="w-4.5 h-4.5" />
+                  <GraduationCap className="w-4.5 h-4.5" />
                 </div>
                 <div>
                   <p className="font-semibold text-gray-900">{session.course?.name}</p>

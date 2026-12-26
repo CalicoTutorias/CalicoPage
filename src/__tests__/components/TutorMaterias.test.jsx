@@ -30,7 +30,7 @@ jest.mock('lucide-react', () => ({
   Info: () => <div data-testid="icon-info" />,
   Edit2: () => <div data-testid="icon-edit2" />,
   Save: () => <div data-testid="icon-save" />,
-  BookPlus: () => <div data-testid="icon-book-plus" />,
+  Lightbulb: () => <div data-testid="icon-lightbulb" />,
   PauseCircle: () => <div data-testid="icon-pause" />,
   PlayCircle: () => <div data-testid="icon-play" />,
   ArrowLeft: () => <div data-testid="icon-arrow-left" />,

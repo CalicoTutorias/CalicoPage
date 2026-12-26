@@ -1,7 +1,8 @@
 "use client";
 
 import React from 'react';
-import { BookOpen, User, Calendar } from 'lucide-react';
+import CourseArt from '@/app/components/CourseArt/CourseArt';
+import { User, Calendar } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
 import { formatPackageHours } from '../../components/PackageOffer/packageFormat';
 
@@ -44,9 +45,7 @@ export default function BookingSummary({ session, pricing = null, packageMinutes
                     {t('availability.confirmationModal.course')}
                 </h3>
                 <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 bg-orange-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <BookOpen className="w-5 h-5 text-[var(--calico-orange-text)]" />
-                    </div>
+                    <CourseArt name={session.course} className="size-10 rounded-lg" />
                     <p className="font-semibold text-gray-900 text-sm leading-snug pt-1.5 break-words min-w-0">
                         {session.course || '—'}
                     </p>

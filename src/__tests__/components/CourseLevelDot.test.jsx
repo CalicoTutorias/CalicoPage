@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import CourseLevelBadge from '@/app/components/CourseLevelBadge/CourseLevelBadge';
+import { fireEvent, render, screen } from '@testing-library/react';
+import CourseLevelDot from '@/app/components/CourseLevelDot/CourseLevelDot';
 import CourseCard from '@/app/components/CourseCard/CourseCard';
 import TutorSubjectsSection from '@/app/home/buscar-tutores/tutor/[tutorId]/TutorSubjectsSection';
 import { COURSE_LEVELS } from '@/shared/payments/course-level-pricing';
@@ -13,18 +13,19 @@ jest.mock('@/lib/i18n', () => {
 });
 jest.mock('@/app/components/NotifyMeButton/NotifyMeButton', () => ({ __esModule: true, default: () => null }));
 
-describe('CourseLevelBadge', () => {
+describe('CourseLevelDot', () => {
   it.each([
     ['Introductory', 'Fácil'],
     ['Foundational', 'Intermedio'],
     ['Challenging', 'Difícil'],
   ])('%s se muestra como %s', (level, label) => {
-    render(<CourseLevelBadge level={level} />);
-    expect(screen.getByText(label)).toHaveTextContent(`Dificultad: ${label}`);
+    render(<CourseLevelDot level={level} />);
+    expect(screen.getByText(`Dificultad: ${label}`)).toBeInTheDocument();
+    expect(screen.getByText(label)).toHaveClass('course-level-dot__tooltip');
   });
 
   it.each([undefined, null, 'Hard'])('sin nivel válido (%s) no muestra nada', (level) => {
-    const { container } = render(<CourseLevelBadge level={level} />);
+    const { container } = render(<CourseLevelDot level={level} />);
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -40,6 +41,15 @@ describe('dónde la ve el estudiante', () => {
   it('en la tarjeta de la búsqueda', () => {
     render(<CourseCard course={{ id: 'c1', name: 'Cálculo', complexity: 'Challenging' }} tutorCount={2} onFindTutor={() => {}} />);
     expect(screen.getByText('Difícil')).toBeInTheDocument();
+  });
+
+  it('tocar el punto muestra la dificultad sin abrir la materia', () => {
+    const onFindTutor = jest.fn();
+    const { container } = render(<CourseCard course={{ id: 'c1', name: 'Cálculo', complexity: 'Challenging' }} tutorCount={2} onFindTutor={onFindTutor} />);
+    const dot = container.querySelector('[data-level="Challenging"]');
+    fireEvent.click(dot);
+    expect(dot).toHaveAttribute('data-open');
+    expect(onFindTutor).not.toHaveBeenCalled();
   });
 
   it('en cada materia del perfil del tutor', () => {

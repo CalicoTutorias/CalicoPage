@@ -50,8 +50,10 @@ it.each([[[false, true], 1], [[false, false], 0]])('the course page offers packa
   expect(screen.queryAllByTestId('package-offer')).toHaveLength(count);
 });
 
-it.each([[true, ['Elegir materia', 'Cómo funcionan']], [false, ['Elegir materia']]])('the first screen shows the best discount; link to the rules: %s', (showRules, links) => {
+it.each([[true, 'Ver paquetes', '/home/paquetes'], [false, 'Elegir materia', '/home/buscar-tutores']])('the first screen shows the discounts and one way forward: %s', (showRules, name, href) => {
   render(<PackageHighlight showRules={showRules} />);
-  expect(screen.getByRole('heading')).toHaveTextContent('Paga hasta 20 % menos por hora');
-  expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(links);
+  expect(screen.getByRole('heading')).toHaveTextContent('Paquetes de horas: ahorra hasta 20 %');
+  expect(rows()).toEqual(['3 a 5 h: 10 %', '6 a 11 h: 15 %', '12 h o más: 20 %']);
+  expect(screen.getAllByRole('link')).toHaveLength(1);
+  expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
 });

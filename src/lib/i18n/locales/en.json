@@ -97,6 +97,7 @@
   },
   "courseSuggestion": {
     "open": "Suggest course",
+    "hint": "Can't find the course you want?",
     "title": "Suggest a course",
     "subtitle": "Tell us which course is missing so the team can review it and add it to the catalog.",
     "submit": "Send suggestion",
@@ -427,7 +428,6 @@
     },
     "courseSummary": {
       "sectionTitle": "About this course",
-      "complexity": "Difficulty",
       "pricePerHour": "Price per hour",
       "priceRange": "{min} to {max}",
       "tutorsTeaching": "On Calico",
@@ -988,9 +988,8 @@
       "events": "Events"
     },
     "roles": {
-      "student": "STUDENT",
-      "tutor": "TUTOR",
-      "switchLabel": "Tutor mode",
+      "student": "Student",
+      "tutor": "Tutor",
       "switchToTutor": "Switch to tutor",
       "switchToStudent": "Switch to student",
       "tutorOnlyVerified": "Only accounts registered as tutors can use the tutor dashboard."
@@ -6445,10 +6444,10 @@
   },
   "packages": {
     "highlight": {
-      "title": "Pay up to {percent}% less per hour",
-      "text": "Buy a package of hours of one course with your tutor and book them when you need them.",
+      "title": "Hour packages: save up to {percent}%",
+      "tier": "{hours}: {percent}%",
+      "see": "See packages",
       "choose": "Choose a course",
-      "how": "How they work",
       "tierOff": "{percent}% off"
     },
     "page": {

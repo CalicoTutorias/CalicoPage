@@ -9,7 +9,7 @@ import { useDebounce } from '../../hooks/useDebounce';
 import CourseCard from '../../components/CourseCard/CourseCard';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
-import { BookPlus, Search, SlidersHorizontal } from 'lucide-react';
+import { Lightbulb, Search, SlidersHorizontal } from 'lucide-react';
 import './BuscarTutores.css';
 import { useI18n } from '../../../lib/i18n';
 import PageSectionHeader from '../../components/PageSectionHeader/PageSectionHeader';
@@ -336,14 +336,17 @@ function BuscarTutoresContent() {
                     title={t('search.header.title')}
                     subtitle={t('search.header.subtitle')}
                     actions={
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => setShowSuggestCourse(true)}
-                        >
-                            <BookPlus size={16} aria-hidden="true" />
-                            {t('courseSuggestion.open')}
-                        </Button>
+                        <div className="flex flex-col items-start gap-1.5 md:items-end">
+                            <p className="text-xs text-[var(--calico-body-muted)]">{t('courseSuggestion.hint')}</p>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setShowSuggestCourse(true)}
+                            >
+                                <Lightbulb size={16} aria-hidden="true" />
+                                {t('courseSuggestion.open')}
+                            </Button>
+                        </div>
                     }
                 />
                 {/* Búsqueda */}

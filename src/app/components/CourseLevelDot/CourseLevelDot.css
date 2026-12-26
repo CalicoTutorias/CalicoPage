@@ -1,0 +1,52 @@
+.course-level-dot {
+  --dot-size: 0.75rem;
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  cursor: help;
+}
+.course-level-dot[data-level='Introductory'] { background: var(--calico-green-success); }
+.course-level-dot[data-level='Foundational'] { background: var(--calico-orange-strong); }
+.course-level-dot[data-level='Challenging'] { background: var(--calico-danger); }
+
+/* Easier to hover or tap than the dot itself. */
+.course-level-dot::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--space-2) * -1);
+}
+
+.course-level-dot__tooltip {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  z-index: 10;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--calico-ink);
+  color: var(--card);
+  font-size: var(--type-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-snug);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-50%);
+  transition: opacity var(--duration-normal) var(--ease-standard);
+}
+
+.course-level-dot[data-open] .course-level-dot__tooltip,
+:focus-visible > * .course-level-dot__tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+@media (hover: hover) {
+  .course-level-dot:hover .course-level-dot__tooltip {
+    opacity: 1;
+    visibility: visible;
+  }
+}

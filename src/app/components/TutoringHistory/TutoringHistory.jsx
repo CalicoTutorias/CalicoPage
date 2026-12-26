@@ -19,7 +19,7 @@ import SessionMaterials from "../SessionMaterials/SessionMaterials";
 import { sessionPhase } from "../SessionsPanel/classifySessions";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "../../../lib/i18n";
-import { CalendarDays, CalendarClock, History, BookOpen, AlertCircle, MessageSquare, Star } from "lucide-react";
+import { CalendarDays, CalendarClock, History, GraduationCap, AlertCircle, MessageSquare, Star } from "lucide-react";
 import CalicoCat from "@/app/components/BrandMotion/CalicoCat";
 import YarnLoader from "@/app/components/BrandMotion/YarnLoader";
 
@@ -433,7 +433,7 @@ const TutoringHistory = () => {
           </div>
           <div className="history-stat-card">
             <div className="history-stat-card__icon" aria-hidden>
-              <BookOpen size={22} strokeWidth={2} />
+              <GraduationCap size={22} strokeWidth={2} />
             </div>
             <div className="history-stat-card__body">
               <span className="history-stat-card__value">{sessionStats.coursesCount}</span>

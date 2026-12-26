@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { 
   ArrowLeft, 
-  BookOpen, 
+  GraduationCap, 
   Users, 
   Calendar, 
   Clock, 
@@ -87,7 +87,7 @@ export default function TutorCourseDetail() {
     return (
       <div className="page-container">
         <div className="text-center py-12">
-          <BookOpen className="w-16 h-16 text-gray-300 mx-auto mb-4" />
+          <GraduationCap className="w-16 h-16 text-gray-300 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-gray-600 mb-2">{t("tutorCourseDetail.notFound.title")}</h2>
           <p className="text-gray-500 mb-4">{t("tutorCourseDetail.notFound.description")}</p>
           <Link href={routes.TUTOR_COURSES} className="text-[var(--calico-blue-tutor)] hover:underline">
@@ -112,7 +112,7 @@ export default function TutorCourseDetail() {
         titleClassName="page-section-title--inline"
         title={
           <>
-            <BookOpen className="page-section-header__title-icon" size={26} />
+            <GraduationCap className="page-section-header__title-icon" size={26} />
             {course.name}
           </>
         }

@@ -8,7 +8,7 @@ import {
   ChevronLeft,
   MessageCircle,
   Bug,
-  BookOpen,
+  GraduationCap,
   Mail,
   ExternalLink,
 } from "lucide-react";
@@ -188,7 +188,7 @@ export default function SupportFAB() {
                   onClick={() => openExternal(faqUrl)}
                 >
                   <span className="support-fab-menu-icon support-fab-menu-icon--faq">
-                    <BookOpen size={18} aria-hidden />
+                    <GraduationCap size={18} aria-hidden />
                   </span>
                   <span className="support-fab-menu-text">
                     <span className="support-fab-menu-label">

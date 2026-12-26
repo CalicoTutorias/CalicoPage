@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpen, ArrowRight } from "lucide-react";
+import { GraduationCap, ArrowRight } from "lucide-react";
 import { useI18n } from "../../../lib/i18n";
 
 const BoxNewCourse = ({ name, detail, number, tone = "default", note = null }) => {
@@ -19,7 +19,7 @@ const BoxNewCourse = ({ name, detail, number, tone = "default", note = null }) =
     <div className={`group flex items-center justify-between bg-white border ${border} rounded-xl px-4 py-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5`}>
       <div className="flex items-center gap-3 min-w-0">
         <div className={`p-2 ${iconWrap} rounded-lg flex-shrink-0 transition-colors`}>
-          <BookOpen className={`w-4 h-4 ${iconColor}`} />
+          <GraduationCap className={`w-4 h-4 ${iconColor}`} />
         </div>
         <div className="min-w-0">
           <p className={`font-semibold ${titleColor} text-sm leading-tight truncate`}>{name}</p>

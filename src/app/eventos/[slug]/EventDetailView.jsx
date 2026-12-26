@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  AlertTriangle, Ban, BookOpen, CalendarCheck, CalendarDays, CalendarX2, CheckCircle2,
+  AlertTriangle, Ban, GraduationCap, CalendarCheck, CalendarDays, CalendarX2, CheckCircle2,
   ChevronRight, Hourglass, Lock, MapPin, MessageCircle, MessageSquareHeart, Video, X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -484,7 +484,7 @@ export default function EventDetailView({ slug }) {
             )}
             {event.course && (
               <span className={styles.chip}>
-                <BookOpen aria-hidden="true" />
+                <GraduationCap aria-hidden="true" />
                 {event.course.name}
                 {event.course.code && <span className={styles.chipCode}>{event.course.code}</span>}
               </span>

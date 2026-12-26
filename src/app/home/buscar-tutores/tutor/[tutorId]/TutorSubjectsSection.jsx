@@ -1,9 +1,10 @@
 "use client";
 
 import React from 'react';
-import { BookOpen, Star, Calendar, ChevronRight } from 'lucide-react';
+import { Star, Calendar, ChevronRight } from 'lucide-react';
 import { useI18n } from '../../../../../lib/i18n';
-import CourseLevelBadge from '../../../../components/CourseLevelBadge/CourseLevelBadge';
+import CourseArt from '@/app/components/CourseArt/CourseArt';
+import CourseLevelDot from '@/app/components/CourseLevelDot/CourseLevelDot';
 import { courseDetail } from '@/shared/courses/course-detail';
 
 /**
@@ -59,13 +60,14 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                                 }`}
                             >
                                 <div className="flex items-start gap-3 min-w-0 flex-1">
-                                    <div className="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center flex-shrink-0">
-                                        <BookOpen className="w-5 h-5 text-[var(--calico-orange-text)]" />
-                                    </div>
+                                    <CourseArt name={subject.courseName} code={subject.courseCode} className="size-12 rounded-lg" />
                                     <div className="min-w-0 flex-1">
-                                        <p className="font-semibold text-gray-900 text-sm break-words">
-                                            {subject.courseName}
-                                        </p>
+                                        <div className="flex items-center gap-2">
+                                            <p className="font-semibold text-gray-900 text-sm break-words min-w-0">
+                                                {subject.courseName}
+                                            </p>
+                                            <CourseLevelDot level={subject.complexity} />
+                                        </div>
                                         {courseDetail({ code: subject.courseCode, career: { name: subject.courseCareer } }) && (
                                             <p className="text-xs text-gray-400 mt-0.5">{courseDetail({ code: subject.courseCode, career: { name: subject.courseCareer } })}</p>
                                         )}
@@ -86,7 +88,6 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                                                     ${subject.price.toLocaleString(priceLocale)} COP
                                                 </span>
                                             )}
-                                            <CourseLevelBadge level={subject.complexity} />
                                         </div>
                                     </div>
                                 </div>

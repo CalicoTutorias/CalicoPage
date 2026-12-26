@@ -36,21 +36,26 @@
   flex: 1;
 }
 
-.course-card-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  margin-bottom: var(--space-2);
+.course-card-art {
+  height: 6rem;
+  margin-bottom: var(--space-3);
   border-radius: var(--radius-md);
-  color: var(--calico-orange-text);
-  background: color-mix(in srgb, var(--calico-orange) 13%, var(--page-section-surface-bg));
 }
 
-.course-card--unavailable .course-card-icon {
-  color: color-mix(in srgb, var(--calico-orange-text) 45%, var(--calico-body-muted));
-  background: color-mix(in srgb, var(--calico-orange) 7%, var(--calico-slate-100));
+.course-card--unavailable .course-card-art {
+  opacity: 0.55;
+}
+
+.course-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* Centered on the first line of the name. */
+.course-card-level {
+  margin-top: 0.4em;
 }
 
 .course-card-name {

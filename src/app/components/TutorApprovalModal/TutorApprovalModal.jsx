@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Calendar, Clock, MapPin, User, BookOpen, MessageSquare, AlertTriangle, CheckCircle, Star } from "lucide-react";
+import { X, Calendar, Clock, MapPin, User, GraduationCap, MessageSquare, AlertTriangle, CheckCircle, Star } from "lucide-react";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import SessionBookedModal from "../SessionBookedModal/SessionBookedModal";
 import "./TutorApprovalModal.css";
@@ -140,7 +140,7 @@ export default function TutorApprovalModal({
               </div>
 
               <div className="info-item">
-                <BookOpen className="info-icon" size={16} />
+                <GraduationCap className="info-icon" size={16} />
                 <div className="info-content">
                   <span className="info-label">Materia</span>
                   <span className="info-value">{courseName}</span>

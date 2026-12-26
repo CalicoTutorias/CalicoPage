@@ -16,7 +16,7 @@ import {
   Star,
   BadgeCheck,
   Users,
-  BookPlus,
+  Lightbulb,
 } from "lucide-react";
 import { NotificationService } from "../../services/core/NotificationService";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
@@ -202,7 +202,7 @@ export default function NotificationDropdown() {
       return <BadgeCheck size={16} className="text-[var(--calico-green-success-dark)]" />;
     }
     if (type === COURSE_RECRUIT_TYPE) {
-      return <BookPlus size={16} className="text-[var(--calico-blue-tutor)]" />;
+      return <Lightbulb size={16} className="text-[var(--calico-blue-tutor)]" />;
     }
     if (isTutor) {
       switch (type) {

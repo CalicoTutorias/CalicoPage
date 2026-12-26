@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  BookOpen,
+  GraduationCap,
   Calendar,
   Layers,
   TrendingUp,
@@ -107,7 +107,7 @@ export default function StudentHome({ userName }) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
           {[
             { label: t('studentHome.stats.sessionsThisWeek'), value: stats?.sessionsThisWeek, icon: Calendar },
-            { label: t('studentHome.stats.activeCourses'), value: stats?.activeCoursesCount, icon: BookOpen },
+            { label: t('studentHome.stats.activeCourses'), value: stats?.activeCoursesCount, icon: GraduationCap },
             { label: t('studentHome.stats.totalSessions'), value: stats?.totalCompleted, icon: TrendingUp },
           ].map(({ label, value, icon: Icon }) => (
             <div

@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { BookOpen, Layers, Tag, Users } from 'lucide-react';
+import { Tag, Users } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
-import CourseLevelBadge from '../CourseLevelBadge/CourseLevelBadge';
+import CourseArt from '../CourseArt/CourseArt';
+import CourseLevelDot from '../CourseLevelDot/CourseLevelDot';
 import { courseDetail } from '@/shared/courses/course-detail';
 import './CourseAvailabilitySummary.css';
 
@@ -148,11 +149,12 @@ export default function CourseAvailabilitySummary({
       ) : (
         <div className="course-availability-summary__card">
           <div className="course-availability-summary__hero">
-            <div className="course-availability-summary__hero-icon" aria-hidden>
-              <BookOpen size={26} strokeWidth={2} />
-            </div>
+            <CourseArt name={displayName} code={course?.code} className="size-14 rounded-[var(--radius-md)]" />
             <div className="course-availability-summary__hero-text">
-              <p className="course-availability-summary__name">{displayName}</p>
+              <div className="flex items-start gap-2">
+                <p className="course-availability-summary__name">{displayName}</p>
+                <CourseLevelDot level={course?.complexity} className="mt-1.5" />
+              </div>
               {courseDetail(course) ? (
                 <p className="course-availability-summary__code">
                   {courseDetail(course)}
@@ -168,16 +170,6 @@ export default function CourseAvailabilitySummary({
           ) : null}
 
           <dl className="course-availability-summary__meta">
-            {course?.complexity ? (
-              <div className="course-availability-summary__meta-row">
-                <dt>
-                  <Layers size={16} aria-hidden />
-                  {t('availability.courseSummary.complexity')}
-                </dt>
-                <dd><CourseLevelBadge level={course.complexity} srLabel={false} /></dd>
-              </div>
-            ) : null}
-
             {priceLabel ? (
               <div className="course-availability-summary__meta-row">
                 <dt>

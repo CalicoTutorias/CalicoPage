@@ -10,7 +10,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Calendar, ArrowRight, BookOpen, Clock, Video, ChevronRight } from "lucide-react";
+import { Calendar, ArrowRight, GraduationCap, Clock, Video, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import { useAuth } from "../../context/SecureAuthContext";
@@ -167,7 +167,7 @@ export default function SessionsPanel({ role = "tutor" }) {
 
       {!loading && !error && rows.length === 0 && (
         <div className="text-center py-8">
-          <BookOpen className={`w-7 h-7 mx-auto mb-2 ${accent.text}`} />
+          <GraduationCap className={`w-7 h-7 mx-auto mb-2 ${accent.text}`} />
           <p className="text-sm text-gray-500">{t(`sessionsPanel.empty.${role}.${activeTab}`)}</p>
         </div>
       )}

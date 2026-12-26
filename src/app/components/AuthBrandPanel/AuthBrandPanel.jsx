@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BookOpen, Calculator, Calendar, Cat, GraduationCap, Lightbulb, PawPrint, Pencil, Sigma, Star,
+  Calculator, Calendar, Cat, GraduationCap, Lightbulb, PawPrint, Pencil, Sigma, Star,
 } from "lucide-react";
 import AnimatedLogo from "../BrandMotion/AnimatedLogo";
 import BrandPrint from "../BrandMotion/BrandPrint";
@@ -16,7 +16,6 @@ const BENEFITS = [
 /** The print behind the panel (see BrandPrint). */
 const STAMPS = [
   { Icon: PawPrint, x: 6, y: 7, size: 36, tilt: -18 },
-  { Icon: BookOpen, x: 46, y: 5, size: 36, tilt: 8 },
   { Icon: Sigma, x: 84, y: 12, size: 38, tilt: 10 },
   { Icon: Calculator, x: 4, y: 46, size: 36, tilt: -10 },
   { Icon: Pencil, x: 88, y: 50, size: 34, tilt: -24 },
