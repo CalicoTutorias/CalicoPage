@@ -9,7 +9,8 @@
   position: fixed;
   right: clamp(16px, 3vw, 28px);
   bottom: calc(var(--support-fab-base-bottom) + var(--support-fab-bottom-clearance) + env(safe-area-inset-bottom, 0px));
-  z-index: 900;
+  /* Above the bottom nav (30), below every window (50 and up). */
+  z-index: var(--z-sticky-elevated);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -374,7 +375,21 @@
   font-size: var(--type-caption);
 }
 
+/* An open window has the screen to itself: the button would sit on its fields
+   and actions. Every window must carry aria-modal="true" for this
+   (src/__tests__/lib/modal-windows.test.js checks it). */
+body:has([aria-modal="true"]) .support-fab-root {
+  display: none;
+}
+
 /* ====== RESPONSIVE ====== */
+/* On phones the notifications cover the page like a window. */
+@media (max-width: 768px) {
+  body:has(.notification-dropdown) .support-fab-root {
+    display: none;
+  }
+}
+
 /* Mobile: lift the FAB above the fixed bottom-nav (--bottom-nav-height, see
    design-tokens.css / Header.css) only when a .bottom-nav is actually
    rendered in the page. Pages without it (landing, login, etc.) keep the

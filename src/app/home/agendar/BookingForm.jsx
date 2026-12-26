@@ -771,8 +771,8 @@ export default function BookingForm({
                         if (e.target === e.currentTarget) setShowNoFilesConfirm(false);
                     }}
                 >
-                    <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
-                        <h3 className="text-lg font-bold text-gray-900 mb-2">¿Continuar sin material?</h3>
+                    <div role="dialog" aria-modal="true" aria-labelledby="no-files-title" className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+                        <h3 id="no-files-title" className="text-lg font-bold text-gray-900 mb-2">¿Continuar sin material?</h3>
                         <p className="text-sm text-gray-600 mb-1">
                             No has adjuntado ningún archivo de apoyo.
                         </p>

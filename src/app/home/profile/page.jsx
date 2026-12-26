@@ -276,7 +276,7 @@ function EditProfileModal({ open, onClose, userData, onSave, t, isTutor = false 
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
+      <div role="dialog" aria-modal="true" aria-label={t('profile.editModal.title')} className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-semibold text-gray-800">{t('profile.editModal.title')}</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
@@ -454,7 +454,7 @@ function ChangePasswordModal({ open, onClose, t, isTutor = false }) {
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
+      <div role="dialog" aria-modal="true" aria-label={t('profile.security.changePassword')} className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2.5">
             <div className={`p-1.5 ${lockWrap} rounded-lg`}>

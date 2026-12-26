@@ -156,7 +156,7 @@ export default function RescheduleSessionModal({
         WebkitBackdropFilter: 'blur(4px)' 
       }}
     >
-      <div className="bg-[#FEF9F6] rounded-2xl shadow-xl max-w-3xl w-full overflow-hidden">
+      <div role="dialog" aria-modal="true" className="bg-[#FEF9F6] rounded-2xl shadow-xl max-w-3xl w-full overflow-hidden">
         {/* Header */}
         <div className="bg-white px-6 py-4 flex items-center justify-between border-b border-gray-100">
           <div className="flex items-center">

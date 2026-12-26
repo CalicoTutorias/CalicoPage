@@ -857,7 +857,7 @@ export default function UnifiedAvailability() {
   {/* Modal para agregar horario */}
       {showAddModal && (
         <div className="modal-overlay" onClick={() => { resetNewSlot(); setShowAddModal(false); }}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label={t('tutorAvailability.addAvailabilitySlot')} className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h3>{t('tutorAvailability.addAvailabilitySlot')}</h3>
 
             {/* Recurring toggle */}

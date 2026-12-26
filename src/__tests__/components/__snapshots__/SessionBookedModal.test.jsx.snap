@@ -6,7 +6,10 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_stu
     class="session-booked-overlay"
   >
     <div
+      aria-label="¡Tutoría reservada!"
+      aria-modal="true"
       class="session-booked-modal"
+      role="dialog"
     >
       <div
         class="session-booked-content"
@@ -121,7 +124,10 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_tut
     class="session-booked-overlay"
   >
     <div
+      aria-label="¡Tutoría aprobada!"
+      aria-modal="true"
       class="session-booked-modal"
+      role="dialog"
     >
       <div
         class="session-booked-content"

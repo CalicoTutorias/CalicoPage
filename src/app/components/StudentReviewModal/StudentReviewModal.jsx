@@ -117,7 +117,7 @@ export default function StudentReviewModal({ session, onClose, onSubmitted }) {
     <>
       {!showSuccess && (
         <div className="student-review-overlay" onClick={onClose}>
-          <div className="student-review-modal" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" className="student-review-modal" onClick={(e) => e.stopPropagation()}>
             <h2 className="student-review-title">
               {singleStudent
                 ? t("studentReview.titleSingle", { name: singleStudent.name || t("studentReview.fallbackStudent") })

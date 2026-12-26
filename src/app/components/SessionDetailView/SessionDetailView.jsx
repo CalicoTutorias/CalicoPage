@@ -797,7 +797,9 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           if (e.target === e.currentTarget && onClose) onClose();
         }}
       >
-        <div 
+        <div
+          role="dialog"
+          aria-modal="true"
           className="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >

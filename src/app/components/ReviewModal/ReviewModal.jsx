@@ -140,7 +140,7 @@ export default function ReviewModal({ session, onClose, currentUser = null, allo
       {/* Show review modal only when success modal is not showing */}
       {!showSuccess && (
         <div className="modal-overlay" onClick={onClose}>
-          <div className="modal-content large" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" className="modal-content large" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-xl font-bold mb-4">
               {hasExistingReview
                 ? t("review.updateTitle")

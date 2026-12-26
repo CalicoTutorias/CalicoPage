@@ -39,7 +39,7 @@ export default function SessionBookedModal({
 
   return (
     <div className="session-booked-overlay" onClick={onClose}>
-      <div className="session-booked-modal" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className="session-booked-modal" onClick={(e) => e.stopPropagation()}>
         <div className="session-booked-content">
           <div className="session-booked-header">
             <h1 className="session-booked-title">{title}</h1>

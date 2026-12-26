@@ -387,7 +387,7 @@ export default function TutorsList({ mode }) {
       {/* Confirmación del recordatorio masivo */}
       {reminderModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+          <div role="dialog" aria-modal="true" aria-label={t('admin.tutors.reminder.confirmTitle')} className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
             <h3 className="text-base font-bold text-gray-900 mb-2">
               {t('admin.tutors.reminder.confirmTitle')}
             </h3>

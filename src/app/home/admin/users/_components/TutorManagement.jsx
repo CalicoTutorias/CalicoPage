@@ -62,7 +62,7 @@ function ActionModal({ open, title, body, confirmLabel, confirmTone, onConfirm, 
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
+      <div role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
         <div className="flex items-start justify-between mb-4">
           <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
@@ -161,7 +161,7 @@ function AssignCoursesModal({ open, onClose, onConfirm, busy, alreadyAssignedIds
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl p-6 w-full max-w-lg shadow-xl flex flex-col max-h-[80vh]">
+      <div role="dialog" aria-modal="true" aria-label={t('admin.tutorDetail.modals.assign.title')} className="bg-white rounded-2xl p-6 w-full max-w-lg shadow-xl flex flex-col max-h-[80vh]">
         <div className="flex items-start justify-between mb-3">
           <div>
             <h3 className="text-lg font-semibold text-gray-800">{t('admin.tutorDetail.modals.assign.title')}</h3>

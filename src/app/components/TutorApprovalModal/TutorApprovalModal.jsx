@@ -86,7 +86,7 @@ export default function TutorApprovalModal({
 
   return (
     <div className="tutor-approval-modal-overlay">
-      <div className="tutor-approval-modal">
+      <div role="dialog" aria-modal="true" className="tutor-approval-modal">
         <div className="modal-header">
           <h2>Solicitud de Tutoría</h2>
           <button 
