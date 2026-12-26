@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { Calendar as CalendarIcon, Bell, Clock, RefreshCw, Repeat, CalendarDays, CheckCircle, HelpCircle, X, ChevronDown, CalendarCheck, CalendarX, ShieldCheck, Layers, TriangleAlert } from "lucide-react";
+import { Calendar as CalendarIcon, Bell, Clock, RefreshCw, CalendarDays, CheckCircle, HelpCircle, X, ChevronDown, CalendarCheck, CalendarX, ShieldCheck, Layers, TriangleAlert } from "lucide-react";
 import "./UnifiedAvailability.css";
 import { AvailabilityService } from "../../services/core/AvailabilityService";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
@@ -18,6 +18,7 @@ import GoogleCalendarButton from "../GoogleCalendarButton/GoogleCalendarButton";
 import CalendarPickerModal from "../CalendarPickerModal/CalendarPickerModal";
 import SessionDetailView from "../SessionDetailView/SessionDetailView";
 import TutorWeekTimeGrid from "../TutorWeekTimeGrid/TutorWeekTimeGrid";
+import AddAvailabilityModal from "../AddAvailabilityModal/AddAvailabilityModal";
 import PageSectionHeader from "../PageSectionHeader/PageSectionHeader";
 import { Button } from "../../../components/ui/button";
 import CalendarService from "../../services/integrations/CalendarService";
@@ -86,17 +87,8 @@ export default function UnifiedAvailability() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   
   // Availability management
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newSlot, setNewSlot] = useState({
-    label:      "",
-    recurring:  true,
-    dayOfWeek:  new Date().getDay(), // used when recurring=true
-    date:       "",                  // used when recurring=false (YYYY-MM-DD)
-    startTime:  "",
-    endTime:    "",
-  });
-  const [creatingEvent, setCreatingEvent] = useState(false);
-  const [validationErrors, setValidationErrors] = useState([]);
+  // What the new block starts with ({ dayOfWeek, date, startTime?, endTime? }); null = window closed.
+  const [newBlock, setNewBlock] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState(null);
   // Where the sync was started: its result shows up there, not off screen.
@@ -135,21 +127,15 @@ export default function UnifiedAvailability() {
     setHintDismissed(true);
   }, []);
 
-  const dayOptions = useMemo(() => {
-    const localeStr = locale === "en" ? "en-US" : "es-ES";
-    return [0, 1, 2, 3, 4, 5, 6].map((dow) => {
-      const d = new Date(2024, 0, 7 + dow);
-      return { value: dow, label: d.toLocaleDateString(localeStr, { weekday: "long" }) };
-    });
-  }, [locale]);
-
-  const loadData = useCallback(async () => {
+  // `silent`: after a change made here, without swapping the page for the loader
+  // (it would lose the scroll and the week the tutor is filling in).
+  const loadData = useCallback(async ({ silent = false } = {}) => {
     if (!tutorKey) {
       setLoading(false);
       return;
     }
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError(null);
 
       // `getAvailabilityWithFallback` ya consulta /availabilities/me y devuelve
@@ -276,58 +262,7 @@ export default function UnifiedAvailability() {
     filterSlotsForSelectedDay(date);
   }, [availabilitySlots, date, filterSlotsForSelectedDay]);
 
-  const resetNewSlot = () =>
-    setNewSlot({
-      label: "", recurring: true, dayOfWeek: new Date().getDay(), date: "", startTime: "", endTime: "",
-    });
-
-  const handleAddSlot = async () => {
-    const errors = [];
-    if (!newSlot.startTime) errors.push(t('tutorAvailability.validationStartRequired'));
-    if (!newSlot.endTime)   errors.push(t('tutorAvailability.validationEndRequired'));
-    if (!newSlot.recurring && !newSlot.date) errors.push(t('tutorAvailability.validationSpecificDateRequired'));
-    if (newSlot.startTime && newSlot.endTime && newSlot.startTime >= newSlot.endTime)
-      errors.push(t('tutorAvailability.validationEndAfterStart'));
-    if (!newSlot.recurring && newSlot.date) {
-      const today = new Date(); today.setHours(0, 0, 0, 0);
-      if (new Date(`${newSlot.date}T12:00:00`) < today)
-        errors.push(t('tutorAvailability.validationNoPast'));
-    }
-    if (errors.length) { setValidationErrors(errors); return; }
-
-    try {
-      setCreatingEvent(true);
-      setValidationErrors([]);
-
-      const blockData = {
-        recurring:  newSlot.recurring,
-        startTime:  newSlot.startTime,
-        endTime:    newSlot.endTime,
-        label:      newSlot.label?.trim() || undefined,
-      };
-      if (newSlot.recurring) {
-        blockData.dayOfWeek = Number(newSlot.dayOfWeek);
-      } else {
-        blockData.specificDate = newSlot.date;
-      }
-
-      const result = await AvailabilityService.createAvailability(blockData);
-
-      if (!result.success) {
-        setValidationErrors([result.error || t('tutorAvailability.errorCreatingEvent')]);
-        return;
-      }
-
-      resetNewSlot();
-      setShowAddModal(false);
-      await handleBlocksChanged();
-    } catch (error) {
-      console.error('Error creating availability:', error);
-      setValidationErrors([error.message || t('tutorAvailability.errorCreatingEvent')]);
-    } finally {
-      setCreatingEvent(false);
-    }
-  };
+  const closeAddModal = useCallback(() => setNewBlock(null), []);
 
   const handleSessionClick = (session) => {
     setSelectedSession(session);
@@ -386,7 +321,7 @@ export default function UnifiedAvailability() {
 
     // Recargar también si falló: una sincronización fallida no debe ocultar
     // los cambios de bloques hechos justo antes.
-    await loadData();
+    await loadData({ silent: true });
     return ok;
   };
 
@@ -400,7 +335,7 @@ export default function UnifiedAvailability() {
       await handleSyncCalendar(); // recarga al terminar
       return;
     }
-    await loadData();
+    await loadData({ silent: true });
   };
 
   const getUpcomingSessions = useMemo(() => {
@@ -442,15 +377,12 @@ export default function UnifiedAvailability() {
     };
   };
 
+  /** From the grid: the «+» of a day, or the hours clicked or dragged on it. */
   const handleAddForDay = useCallback(
-    (dayOfWeek) => {
-      const ws = startOfWeekSunday(date);
-      const target = new Date(ws);
-      target.setDate(ws.getDate() + dayOfWeek);
-      const iso = toLocalISODate(target);
-      setNewSlot((prev) => ({ ...prev, dayOfWeek, date: iso, label: "" }));
-      setValidationErrors([]);
-      setShowAddModal(true);
+    (dayOfWeek, hours = {}) => {
+      const target = startOfWeekSunday(date);
+      target.setDate(target.getDate() + dayOfWeek);
+      setNewBlock({ dayOfWeek, date: toLocalISODate(target), ...hours });
     },
     [date]
   );
@@ -748,7 +680,7 @@ export default function UnifiedAvailability() {
                 id="add-slot-btn"
                 size="pill"
                 className="add-slot-btn"
-                onClick={() => setShowAddModal(true)}
+                onClick={() => handleAddForDay(date.getDay())}
               >
                 {t('tutorAvailability.addSlot')}
               </Button>
@@ -886,125 +818,8 @@ export default function UnifiedAvailability() {
         </div>
       </div>
 
-  {/* Modal para agregar horario */}
-      {showAddModal && (
-        <div className="modal-overlay" onClick={() => { resetNewSlot(); setShowAddModal(false); }}>
-          <div role="dialog" aria-modal="true" aria-label={t('tutorAvailability.addAvailabilitySlot')} className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3>{t('tutorAvailability.addAvailabilitySlot')}</h3>
-
-            {/* Recurring toggle */}
-            <div className="form-group">
-              <span className="form-label">{t('tutorAvailability.recurringTypeLabel')}</span>
-              <div className="recurring-toggle">
-                <button
-                  type="button"
-                  className={`recurring-toggle__option${newSlot.recurring ? ' recurring-toggle__option--active' : ''}`}
-                  onClick={() => setNewSlot((s) => ({ ...s, recurring: true }))}
-                >
-                  <Repeat size={14} />
-                  {t('tutorAvailability.recurringOption')}
-                </button>
-                <button
-                  type="button"
-                  className={`recurring-toggle__option${!newSlot.recurring ? ' recurring-toggle__option--active recurring-toggle__option--once' : ''}`}
-                  onClick={() => setNewSlot((s) => ({ ...s, recurring: false }))}
-                >
-                  <CalendarDays size={14} />
-                  {t('tutorAvailability.onceOption')}
-                </button>
-              </div>
-            </div>
-
-            {/* Day picker — condicional según tipo */}
-            {newSlot.recurring ? (
-              <div className="form-group">
-                <label htmlFor="slot-dow">{t('tutorAvailability.editDayOfWeekLabel')}</label>
-                <select
-                  id="slot-dow"
-                  value={newSlot.dayOfWeek}
-                  onChange={(e) => setNewSlot((s) => ({ ...s, dayOfWeek: Number(e.target.value) }))}
-                >
-                  {dayOptions.map((d) => (
-                    <option key={d.value} value={d.value}>{d.label}</option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              <div className="form-group">
-                <label htmlFor="slot-date">{t('tutorAvailability.specificDateLabel')}</label>
-                <input
-                  id="slot-date"
-                  type="date"
-                  value={newSlot.date}
-                  min={toLocalISODate(new Date())}
-                  onChange={(e) => setNewSlot((s) => ({ ...s, date: e.target.value }))}
-                />
-              </div>
-            )}
-
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="slot-start-time">{t('tutorAvailability.startTimeLabel')}</label>
-                <input
-                  id="slot-start-time"
-                  type="time"
-                  value={newSlot.startTime}
-                  onChange={(e) => setNewSlot((s) => ({ ...s, startTime: e.target.value }))}
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="slot-end-time">{t('tutorAvailability.endTimeLabel')}</label>
-                <input
-                  id="slot-end-time"
-                  type="time"
-                  value={newSlot.endTime}
-                  onChange={(e) => setNewSlot((s) => ({ ...s, endTime: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="slot-label">
-                {t('tutorAvailability.blockLabelLabel')}{' '}
-                <span className="form-label--optional">{t('tutorAvailability.blockLabelOptional')}</span>
-              </label>
-              <input
-                id="slot-label"
-                type="text"
-                maxLength={160}
-                value={newSlot.label}
-                onChange={(e) => setNewSlot((s) => ({ ...s, label: e.target.value }))}
-                placeholder={t('tutorAvailability.blockLabelPlaceholder')}
-              />
-            </div>
-
-            {validationErrors.length > 0 && (
-              <div className="validation-errors">
-                {validationErrors.map((error, index) => (
-                  <p key={index} className="error-text">{error}</p>
-                ))}
-              </div>
-            )}
-
-            <div className="modal-actions">
-              <Button
-                id="cancel-slot-btn"
-                variant="outline"
-                onClick={() => { resetNewSlot(); setShowAddModal(false); }}
-              >
-                {t('tutorAvailability.cancel')}
-              </Button>
-              <Button
-                id="save-slot-btn"
-                variant="success"
-                onClick={handleAddSlot}
-                disabled={creatingEvent}
-              >
-                {creatingEvent ? t('tutorAvailability.creating') : t('tutorAvailability.save')}
-              </Button>
-            </div>
-          </div>
-        </div>
+      {newBlock && (
+        <AddAvailabilityModal initial={newBlock} onClose={closeAddModal} onCreated={handleBlocksChanged} />
       )}
 
       {/* Session Details Modal */}

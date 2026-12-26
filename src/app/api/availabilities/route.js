@@ -1,6 +1,6 @@
 /**
  * GET  /api/availabilities?userId={id} — Public: list availability blocks for a tutor
- * POST /api/availabilities              — Tutor: create a single availability block
+ * POST /api/availabilities              — Tutor: create a block, or the same weekly block on several days
  */
 
 import { NextResponse } from 'next/server';
@@ -12,15 +12,17 @@ const createSchema = z
   .object({
     recurring:    z.boolean().default(true),
     dayOfWeek:    z.number().int().min(0).max(6).optional(),
+    daysOfWeek:   z.array(z.number().int().min(0).max(6)).min(1).max(7).optional(),
     specificDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Format YYYY-MM-DD').optional(),
     startTime:    z.string().regex(/^\d{2}:\d{2}$/, 'Format HH:MM'),
     endTime:      z.string().regex(/^\d{2}:\d{2}$/, 'Format HH:MM'),
+    label:        z.string().max(160).optional(),
   })
   .refine(
-    (d) => (d.recurring ? d.dayOfWeek !== undefined : d.specificDate !== undefined),
+    (d) => (d.recurring ? (d.daysOfWeek ?? d.dayOfWeek) !== undefined : d.specificDate !== undefined),
     {
       message:
-        'dayOfWeek es requerido para bloques recurrentes; specificDate es requerido para bloques no recurrentes',
+        'dayOfWeek o daysOfWeek es requerido para bloques recurrentes; specificDate es requerido para bloques no recurrentes',
     },
   );
 
@@ -69,17 +71,25 @@ export async function POST(request) {
     );
   }
 
+  const { recurring, daysOfWeek, dayOfWeek, specificDate, label } = parsed.data;
+  const block = {
+    userId:    auth.sub,
+    startTime: timeStringToDate(parsed.data.startTime),
+    endTime:   timeStringToDate(parsed.data.endTime),
+    label,
+  };
+
   try {
-    const block = await availabilityService.createAvailability({
-      userId:       auth.sub,
-      recurring:    parsed.data.recurring,
-      dayOfWeek:    parsed.data.dayOfWeek,
-      specificDate: parsed.data.specificDate ?? null,
-      startTime:    timeStringToDate(parsed.data.startTime),
-      endTime:      timeStringToDate(parsed.data.endTime),
+    if (recurring && daysOfWeek) {
+      const { createdDays, skippedDays } = await availabilityService.createWeeklyAvailability({ ...block, daysOfWeek });
+      return NextResponse.json({ success: true, createdDays, skippedDays }, { status: 201 });
+    }
+
+    const created = await availabilityService.createAvailability({
+      ...block, recurring, dayOfWeek, specificDate: specificDate ?? null,
     });
 
-    return NextResponse.json({ success: true, availability: block }, { status: 201 });
+    return NextResponse.json({ success: true, availability: created }, { status: 201 });
   } catch (err) {
     if (err.code === 'OVERLAP') {
       return NextResponse.json(

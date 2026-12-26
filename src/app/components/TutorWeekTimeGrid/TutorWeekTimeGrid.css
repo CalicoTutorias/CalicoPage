@@ -246,6 +246,26 @@
   position: relative;
   border-left: 1px solid #e8eaed;
   flex-shrink: 0;
+  /* Free hours: click or drag to create a block. */
+  cursor: cell;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The block while it is being dragged. */
+.tutor-week-time-grid__draft {
+  position: absolute;
+  inset-inline: 2px;
+  z-index: 4;
+  padding: 2px 4px;
+  overflow: hidden;
+  border: 1.5px solid var(--calico-blue-tutor);
+  border-radius: var(--radius-xs);
+  background: var(--calico-blue-tutor-soft);
+  color: var(--calico-blue-tutor-dark);
+  font-size: 0.65rem;
+  font-weight: 700;
+  pointer-events: none;
 }
 
 .tutor-week-time-grid__col-bg {

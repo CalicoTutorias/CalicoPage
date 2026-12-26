@@ -5,13 +5,13 @@ import { X, CalendarDays } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
 import CalendarService from '../../services/integrations/CalendarService';
 import { Button } from '../../../components/ui/button';
+import WeekDayPicker from '../WeekDayPicker/WeekDayPicker';
 import {
   CALENDAR_SYNC_MODE_AVAILABLE,
   CALENDAR_SYNC_MODE_BUSY,
 } from '@/shared/availability/bookable-blocks';
 import {
   DEFAULT_WORKING_HOURS,
-  WEEK_DAYS,
   WORKING_HOUR_OPTIONS,
   WORKING_HOURS_ERROR,
   workingHoursError,
@@ -68,12 +68,6 @@ const MODES = [
   { value: CALENDAR_SYNC_MODE_AVAILABLE, key: 'modeAvailable' },
 ];
 
-/** Full weekday name of a `dayOfWeek` (0 = Sunday). */
-function dayName(dayOfWeek, locale) {
-  // 7 January 2024 was a Sunday.
-  return new Date(2024, 0, 7 + dayOfWeek).toLocaleDateString(locale === 'en' ? 'en-US' : 'es-CO', { weekday: 'long' });
-}
-
 function hourLabel(hhmm, locale) {
   const [h, m] = hhmm.split(':').map(Number);
   return new Date(2024, 0, 7, h, m).toLocaleTimeString(locale === 'en' ? 'en-US' : 'es-CO', {
@@ -85,11 +79,6 @@ function hourLabel(hhmm, locale) {
 function WorkingHoursFields({ value, onChange }) {
   const { t, locale } = useI18n();
   const uid = useId();
-
-  const toggleDay = (day) => onChange({
-    ...value,
-    days: value.days.includes(day) ? value.days.filter((d) => d !== day) : [...value.days, day],
-  });
 
   const hourSelect = (field, label) => (
     <div className="cal-picker-hours__field">
@@ -108,24 +97,11 @@ function WorkingHoursFields({ value, onChange }) {
 
   return (
     <>
-      <div className="cal-picker-days" role="group" aria-label={t('calendarPicker.hoursDays')}>
-        {WEEK_DAYS.map((day) => {
-          const name = dayName(day, locale);
-          const active = value.days.includes(day);
-          return (
-            <button
-              key={day}
-              type="button"
-              className={`cal-picker-day${active ? ' cal-picker-day--active' : ''}`}
-              aria-pressed={active}
-              aria-label={name}
-              onClick={() => toggleDay(day)}
-            >
-              {name.slice(0, 3)}
-            </button>
-          );
-        })}
-      </div>
+      <WeekDayPicker
+        label={t('calendarPicker.hoursDays')}
+        value={value.days}
+        onChange={(days) => onChange({ ...value, days })}
+      />
       <div className="cal-picker-hours">
         {hourSelect('startTime', t('calendarPicker.hoursFrom'))}
         {hourSelect('endTime', t('calendarPicker.hoursTo'))}

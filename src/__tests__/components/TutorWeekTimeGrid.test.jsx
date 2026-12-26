@@ -226,3 +226,66 @@ describe('TutorWeekTimeGrid — borrar desde el modal de edición', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
+
+describe('TutorWeekTimeGrid — crear un bloque sobre la cuadrícula', () => {
+  // jsdom has no PointerEvent: a MouseEvent with the pointer fields does.
+  const pointer = (type, el, y, pointerType = 'mouse') => {
+    const event = new MouseEvent(type, { bubbles: true, button: 0, clientY: y });
+    Object.assign(event, { pointerType, pointerId: 1 });
+    fireEvent(el, event);
+  };
+  // The grid starts at 6:00 and jsdom puts every column at y = 0.
+  const at = (hour) => (hour - 6) * 48;
+  const setup = () => {
+    const onAddForDay = jest.fn();
+    const { container } = renderGrid({ blocks: [manualRecurring], onAddForDay });
+    const columns = container.querySelectorAll('.tutor-week-time-grid__col');
+    return { onAddForDay, container, monday: columns[1], tuesday: columns[2] };
+  };
+
+  it('arrastrar con el mouse dibuja el bloque y al soltar entrega día y horas', () => {
+    const { onAddForDay, container, tuesday } = setup();
+    pointer('pointerdown', tuesday, at(14) + 5);
+    pointer('pointermove', tuesday, at(16) - 5);
+    expect(container.querySelector('.tutor-week-time-grid__draft')).toHaveTextContent('14:00–16:00');
+    pointer('pointerup', tuesday, at(17) - 5);
+    fireEvent.click(tuesday); // the browser sends it after the release
+
+    expect(onAddForDay).toHaveBeenCalledTimes(1);
+    expect(onAddForDay).toHaveBeenCalledWith(2, { startTime: '14:00', endTime: '17:00' });
+    expect(container.querySelector('.tutor-week-time-grid__draft')).toBeNull();
+  });
+
+  it('un clic crea una hora; un toque también, pero arrastrar con el dedo no dibuja nada', () => {
+    const { onAddForDay, container, tuesday } = setup();
+    pointer('pointerdown', tuesday, at(9) + 2);
+    pointer('pointerup', tuesday, at(9) + 2);
+    expect(onAddForDay).toHaveBeenLastCalledWith(2, { startTime: '09:00', endTime: '10:00' });
+
+    pointer('pointerdown', tuesday, at(15), 'touch');
+    pointer('pointermove', tuesday, at(18), 'touch');
+    expect(container.querySelector('.tutor-week-time-grid__draft')).toBeNull();
+    pointer('pointercancel', tuesday, at(18), 'touch'); // it became a scroll: no click
+    expect(onAddForDay).toHaveBeenCalledTimes(1);
+
+    pointer('pointerdown', tuesday, at(15), 'touch');
+    pointer('pointerup', tuesday, at(15), 'touch');
+    pointer('click', tuesday, at(15), 'touch');
+    expect(onAddForDay).toHaveBeenLastCalledWith(2, { startTime: '15:00', endTime: '16:00' });
+  });
+
+  it('no pasa por encima de un bloque, ni empieza sobre él, y Escape cancela', () => {
+    const { onAddForDay, monday } = setup(); // lunes 8:00–12:00
+    pointer('pointerdown', monday, at(15));
+    pointer('pointerup', monday, at(7));
+    expect(onAddForDay).toHaveBeenLastCalledWith(1, { startTime: '12:00', endTime: '15:30' });
+
+    onAddForDay.mockClear();
+    pointer('pointerdown', screen.getByLabelText('Editar bloque'), at(9));
+    pointer('pointerup', monday, at(10));
+    pointer('pointerdown', monday, at(13));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    pointer('pointerup', monday, at(14));
+    expect(onAddForDay).not.toHaveBeenCalled();
+  });
+});

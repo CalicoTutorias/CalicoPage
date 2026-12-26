@@ -216,7 +216,7 @@ Max 5 files per session, ≤10 MB each, types: PDF/PNG/JPG/DOC/DOCX.
 
 | Route | Method | Auth | Description |
 |---|---|---|---|
-| `/api/availabilities` | POST | ✓ tutor | Create weekly block |
+| `/api/availabilities` | POST | ✓ tutor | Create a block (`dayOfWeek`, or `recurring: false` + `specificDate`), or the same weekly block on several days (`daysOfWeek`): days with a manual block crossing those hours are left alone and returned in `skippedDays`; 409 `OVERLAP` if none is free |
 | `/api/availabilities` | GET | — | List all blocks |
 | `/api/availabilities/[id]` | GET/PUT/DELETE | ✓ | Single block CRUD |
 | `/api/availabilities/me` | GET | ✓ | My availability blocks |

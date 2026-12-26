@@ -193,8 +193,9 @@ class AvailabilityServiceClass {
   }
 
   /**
-   * Create a new availability block
-   * @param {{ dayOfWeek: number, startTime: string, endTime: string }} blockData
+   * Create an availability block, or the same weekly one on several days: a
+   * day with a block crossing those hours is skipped and comes in `skippedDays`.
+   * @param {{ recurring?: boolean, dayOfWeek?: number, daysOfWeek?: number[], specificDate?: string, startTime: string, endTime: string, label?: string }} blockData
    */
   async createAvailability(blockData) {
     const { ok, data } = await authFetch(`${this.apiBase}/availabilities`, {
@@ -203,9 +204,9 @@ class AvailabilityServiceClass {
     });
     if (ok && data) {
       this._notifyAvailabilityChanged();
-      return { success: true, availability: data.availability };
+      return { success: true, availability: data.availability, skippedDays: data.skippedDays ?? [] };
     }
-    return { success: false, error: data?.error || 'Failed to create availability' };
+    return { success: false, error: data?.error || 'Failed to create availability', code: data?.code };
   }
 
   /**

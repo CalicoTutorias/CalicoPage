@@ -212,31 +212,6 @@
 }
 
 /* Hours the tutor could teach */
-.cal-picker-days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
-}
-
-.cal-picker-day {
-  min-height: var(--control-h-md);
-  padding: 0;
-  border: 1.5px solid var(--calico-slate-200);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--calico-body-muted);
-  font-size: var(--type-caption);
-  text-transform: capitalize;
-  cursor: pointer;
-}
-
-.cal-picker-day--active {
-  border-color: var(--calico-blue-tutor);
-  background: var(--calico-blue-tutor);
-  color: var(--calico-slate-50);
-  font-weight: var(--font-weight-semibold);
-}
-
 .cal-picker-hours {
   display: grid;
   grid-template-columns: 1fr 1fr;

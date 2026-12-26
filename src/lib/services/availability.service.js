@@ -124,6 +124,11 @@ function validateBlockTimes(startTime, endTime) {
   }
 }
 
+/** The name a tutor gives a block: trimmed, 160 characters at most, empty = none. */
+function normalizeLabel(label) {
+  return String(label ?? '').trim().slice(0, 160) || null;
+}
+
 // ===== AVAILABILITY BLOCKS =====
 
 export async function getAvailabilityByUserId(userId) {
@@ -144,7 +149,7 @@ export async function getAvailabilityByDay(userId, dayOfWeek) {
  *
  * @throws Error with code OVERLAP | INVALID_TIMES
  */
-export async function createAvailability({ userId, dayOfWeek, startTime, endTime, recurring = true, specificDate = null }) {
+export async function createAvailability({ userId, dayOfWeek, startTime, endTime, recurring = true, specificDate = null, label = null }) {
   let resolvedDayOfWeek = dayOfWeek;
   let resolvedSpecificDate = null;
 
@@ -191,9 +196,42 @@ export async function createAvailability({ userId, dayOfWeek, startTime, endTime
     endTime,
     recurring,
     specificDate: resolvedSpecificDate,
+    label: normalizeLabel(label),
   });
   await triggerNotifyMeEvaluation(userId, 'createAvailability');
   return serializeAvailabilityRow(created);
+}
+
+/**
+ * The same weekly block on several days. A day that already has a manual block
+ * crossing those hours is left as it was, and the rest are created.
+ *
+ * @param {{ userId: string, daysOfWeek: number[], startTime: Date, endTime: Date, label?: string|null }} block
+ * @returns {Promise<{ createdDays: number[], skippedDays: number[] }>}
+ * @throws Error with code INVALID_TIMES, or OVERLAP when no day is free
+ */
+export async function createWeeklyAvailability({ userId, daysOfWeek, startTime, endTime, label = null }) {
+  validateBlockTimes(startTime, endTime);
+
+  const days = [...new Set(daysOfWeek)];
+  const overlaps = await Promise.all(days.map((day) => availabilityRepo.findOverlap(
+    userId, day, startTime, endTime, null,
+    { recurring: true, specificDate: null, source: AVAILABILITY_SOURCE_MANUAL },
+  )));
+  const createdDays = days.filter((_, i) => !overlaps[i]);
+  const skippedDays = days.filter((_, i) => overlaps[i]);
+
+  if (createdDays.length === 0) {
+    const err = new Error('El horario se cruza con un bloque existente');
+    err.code = 'OVERLAP';
+    throw err;
+  }
+
+  await availabilityRepo.createWeeklyBlocks(userId, {
+    days: createdDays, startTime, endTime, label: normalizeLabel(label),
+  });
+  await triggerNotifyMeEvaluation(userId, 'createWeeklyAvailability');
+  return { createdDays, skippedDays };
 }
 
 /**
@@ -275,12 +313,7 @@ export async function updateAvailability(id, userId, data) {
   };
   if (data.startTime !== undefined) patch.startTime = data.startTime;
   if (data.endTime !== undefined) patch.endTime = data.endTime;
-  if (data.label !== undefined) {
-    patch.label =
-      data.label === null || data.label === ''
-        ? null
-        : String(data.label).trim().slice(0, 160) || null;
-  }
+  if (data.label !== undefined) patch.label = normalizeLabel(data.label);
 
   const updated = await availabilityRepo.updateAvailability(id, patch);
   await triggerNotifyMeEvaluation(userId, 'updateAvailability');

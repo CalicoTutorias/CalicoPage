@@ -64,7 +64,7 @@
 .status-message        { grid-area: status; }
 .cat-illustration      { grid-area: cat; }
 .thank-you-message     { grid-area: thanks; }
-.modal-actions         { grid-area: actions; }
+.session-booked-content .modal-actions         { grid-area: actions; }
 
 /* ====== HEADER ====== */
 .session-booked-header {
@@ -334,7 +334,7 @@
 }
 
 /* ====== ACTIONS ====== */
-.modal-actions {
+.session-booked-content .modal-actions {
   animation: fadeInUp 0.6s var(--ease-standard) 1.4s both;
 }
 
@@ -391,7 +391,7 @@
     margin: 8px 0;
   }
 
-  .modal-actions {
+  .session-booked-content .modal-actions {
     display: flex;
     justify-content: center;
   }

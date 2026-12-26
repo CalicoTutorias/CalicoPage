@@ -101,6 +101,7 @@ export async function createAvailability(data) {
       endTime:      data.endTime,
       recurring:    data.recurring ?? true,
       specificDate: data.specificDate ?? null,
+      label:        data.label ?? null,
     },
   });
 }
@@ -222,11 +223,11 @@ export async function replaceCalendarSyncedAvailability(userId, blocks) {
   return rows.length;
 }
 
-/** Weekly manual blocks with the same hours on several days (first-time setup). */
-export async function createWeeklyBlocks(userId, { days, startTime, endTime }) {
+/** Weekly manual blocks with the same hours on several days. */
+export async function createWeeklyBlocks(userId, { days, startTime, endTime, label = null }) {
   await prisma.availability.createMany({
     data: days.map((dayOfWeek) => ({
-      userId, dayOfWeek, startTime, endTime, recurring: true, specificDate: null, source: 'manual',
+      userId, dayOfWeek, startTime, endTime, label, recurring: true, specificDate: null, source: 'manual',
     })),
   });
 }

@@ -1,0 +1,24 @@
+.week-day-picker {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.week-day-picker__day {
+  min-height: var(--control-h-md);
+  padding: 0;
+  border: 1.5px solid var(--calico-slate-200);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--calico-body-muted);
+  font-size: var(--type-caption);
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+.week-day-picker__day--active {
+  border-color: var(--calico-blue-tutor);
+  background: var(--calico-blue-tutor);
+  color: var(--calico-slate-50);
+  font-weight: var(--font-weight-semibold);
+}

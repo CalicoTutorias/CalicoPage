@@ -241,6 +241,8 @@ Main page: week view (left) + pending/upcoming requests (right).
 
 Per block: day of week, start time, end time (end must be after start). Blocks can be deleted at any time.
 
+**Creating blocks.** On the week grid: with a mouse, a click on a free hour or a drag over several; with a finger, a tap (dragging keeps scrolling the page). The hours snap to half hours, last at least 1 h and stop at the blocks already there. The window then opens with the day and hours filled in, to confirm or change. The "+" of each day and "Agregar horario" open the same window without hours. A weekly block can be created on several days at once: a day that already has a manual block crossing those hours is left as it was and the window says which; if no day is free, nothing is saved.
+
 Students can only book within published availability blocks. Tutors should keep availability updated.
 
 **Visibility warning.** A tutor is only listed to students with a profile photo and at least 3 free hours in the next 7 days (see §2.1). While hidden, the tutor sees a large red alert "Tu perfil no aparece para los estudiantes" at the top of every `/tutor/*` page (except the availability page itself) and at the top of their profile (`/home/profile`, in both student and tutor mode). The alert says why: a missing photo ("Te falta la foto de perfil…", with a "Subir mi foto" button that jumps to the photo on `/home/profile`), no schedule published, or "only X h free, minimum is 3 h" (with a button to the availability page); when both are missing it shows both. It disappears, without reloading, as soon as the photo is uploaded and the saved schedule reaches the minimum. Between 3 h and the recommended 10 h a thinner amber bar nudges the tutor to publish more.

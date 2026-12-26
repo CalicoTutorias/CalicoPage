@@ -3,6 +3,7 @@
 import { useMemo, useCallback, useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, Trash2, Plus, Repeat, CalendarDays } from "lucide-react";
 import { AvailabilityService } from "../../services/core/AvailabilityService";
+import { useBlockDrawing } from "./useBlockDrawing";
 import "./TutorWeekTimeGrid.css";
 
 /* Rango visible por defecto. Si algún bloque empieza antes o termina después,
@@ -183,6 +184,7 @@ export default function TutorWeekTimeGrid({
   locale,
   t,
   onReload,
+  /** (dayOfWeek, { startTime, endTime }?) — with hours when clicked or dragged on the grid */
   onAddForDay,
   onSelectDay,
   /** Ocultar título/hint propios cuando el padre (UnifiedAvailability) ya muestra cabecera de columna */
@@ -388,6 +390,25 @@ export default function TutorWeekTimeGrid({
     };
   }, [lanesByColumn]);
 
+  const { draft, drawHandlers } = useBlockDrawing({
+    grid: { start: startHour * 60, end: hourRange.end * 60 },
+    pixelsPerHour: PIXELS_PER_HOUR,
+    busyOf: (dow) => [
+      ...blocksByColumn.get(dow).map((b) => ({
+        start: timeToMinutesSinceMidnightUTC(b.startTime),
+        end: timeToMinutesSinceMidnightUTC(b.endTime),
+      })),
+      ...datedByColumn.get(dow).map((slot) => ({
+        start: hhmmToMinutes(slot.startTime),
+        end: hhmmToMinutes(slot.endTime),
+      })),
+    ],
+    onDraw: (dow, { start, end }) => onAddForDay?.(dow, {
+      startTime: minutesToHHMM(start),
+      endTime: minutesToHHMM(end),
+    }),
+  });
+
   const [editModal, setEditModal] = useState(null);
   const [editSaving, setEditSaving] = useState(false);
   const [editDeleting, setEditDeleting] = useState(false);
@@ -589,8 +610,21 @@ export default function TutorWeekTimeGrid({
                 key={dow}
                 className="tutor-week-time-grid__col"
                 style={{ height: bodyHeightPx }}
+                {...drawHandlers(dow)}
               >
                 <div className="tutor-week-time-grid__col-bg" aria-hidden />
+                {draft?.dow === dow && (
+                  <div
+                    className="tutor-week-time-grid__draft"
+                    style={{
+                      top: ((draft.start - startHour * 60) / 60) * PIXELS_PER_HOUR,
+                      height: ((draft.end - draft.start) / 60) * PIXELS_PER_HOUR,
+                    }}
+                    aria-hidden
+                  >
+                    {`${minutesToHHMM(draft.start)}–${minutesToHHMM(draft.end)}`}
+                  </div>
+                )}
                 {(blocksByColumn.get(dow) || []).map((block) => {
                   const { topPx, heightPx } = layoutBlock(block);
                   const start = timeToMinutesSinceMidnightUTC(block.startTime);
