@@ -25,17 +25,22 @@ export const ONBOARDING_STEP = Object.freeze({
 export const ONBOARDING_STEPS = Object.freeze(Object.values(ONBOARDING_STEP));
 
 /**
- * WHERE THE VIDEOS GO: one YouTube link per video, here and nowhere else.
+ * WHERE THE VIDEOS GO: one link per video, here and nowhere else. Calico's own
+ * are on Google Drive, shared with anyone who has the link.
  *   - howToUse:   how to use the page: connect the calendar or write the
  *                 schedule, set up the profile, accept a session, get paid.
  *   - principles: Calico's principles: how a session is given.
- * PROVISIONAL: the team has not recorded theirs yet, so these are public videos
- * by others (a Google Meet tutorial and advice for tutors). Replace each link
- * with Calico's own; a null one is not shown and is not a step.
+ * A null link is not shown and is not a step.
  */
 export const ONBOARDING_VIDEOS = Object.freeze({
-  howToUse: 'https://www.youtube.com/watch?v=IjcZnouXvNE',
-  principles: 'https://www.youtube.com/watch?v=_vE4c28qioE',
+  howToUse: 'https://drive.google.com/file/d/1HLcINjfRwU6cz8yQMNTKZh_f-S5XrGH4/view?usp=sharing',
+  principles: 'https://drive.google.com/file/d/1SajX24DVFRZ3zPyS_9D74iSNEEezZmyW/view?usp=sharing',
+});
+
+/** Cover shown on the step, for the videos that have one (files in /public). */
+export const ONBOARDING_VIDEO_COVERS = Object.freeze({
+  howToUse: '/onboarding/como-usar-la-pagina.webp',
+  principles: '/onboarding/principios.webp',
 });
 
 /**
