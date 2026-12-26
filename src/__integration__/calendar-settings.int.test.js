@@ -8,6 +8,7 @@
  */
 import prisma from '@/lib/prisma';
 import { PUT as saveSettings } from '@/app/api/calendar/sync-settings/route';
+import { POST as disconnect } from '@/app/api/calendar/disconnect/route';
 import { syncAvailabilityFromCalendar } from '@/lib/services/availability.service';
 import { findTutorIdsToSync } from '@/lib/repositories/availability.repository';
 import { assertSlotBookable } from '@/lib/services/session.service';
@@ -112,4 +113,47 @@ it('the daily job takes connected tutors only, the longest without a sync first'
 
   const ids = await findTutorIdsToSync();
   expect(ids.filter((id) => [old, recent, revoked, unconnected].some((t) => t.id === id))).toEqual([old.id, recent.id]);
+});
+
+describe('disconnecting and connecting again', () => {
+  const leave = (tutor) => disconnect(new Request('http://localhost/api/calendar/disconnect', { method: 'POST', headers: authHeaders(tutor) }));
+  const modeOf = async (tutor) => (await prisma.schedule.findUnique({ where: { userId: tutor.id } })).calendarSyncMode;
+
+  it('«busy» comes back with its first sync: the events never become hours to book', async () => {
+    const { tutor, student, course } = await createParties();
+    await connect(tutor);
+    events.personal = [event('09:00', '10:00'), event('21:00', '22:00')];
+    await put(tutor, { calendarIds: ['personal'], mode: 'busy', workingHours: HOURS });
+    await syncAvailabilityFromCalendar(tutor.id);
+
+    // Without Google the weekly hours are published as they are.
+    expect(await (await leave(tutor)).json()).toMatchObject({ success: true, removedSyncedBlocks: expect.any(Number) });
+    expect(await synced(tutor)).toEqual([]);
+    await expect(assertSlotBookable(student.id, slot(tutor, course, '09:00', '10:00'))).resolves.toBeTruthy();
+    await leave(tutor); // twice: a second click loses nothing
+
+    await connect(tutor);
+    // Google fails on the way back: still as disconnected, not without hours.
+    calendarService.listEvents.mockRejectedValueOnce(new Error('down'));
+    await expect(syncAvailabilityFromCalendar(tutor.id)).rejects.toMatchObject({ code: 'CALENDAR_READ_FAILED' });
+    await expect(assertSlotBookable(student.id, slot(tutor, course, '11:00', '12:00'))).resolves.toBeTruthy();
+
+    expect(await syncAvailabilityFromCalendar(tutor.id)).toMatchObject({ mode: 'busy', warning: null });
+    expect(await modeOf(tutor)).toBe('busy');
+    await expect(assertSlotBookable(student.id, slot(tutor, course, '11:00', '12:00'))).resolves.toBeTruthy();
+    for (const [start, end] of [['09:00', '10:00'], ['21:00', '22:00']]) {
+      await expect(assertSlotBookable(student.id, slot(tutor, course, start, end))).rejects.toMatchObject({ code: 'OUTSIDE_AVAILABILITY' });
+    }
+  });
+
+  it('«available» stays «available»', async () => {
+    const { tutor } = await createParties();
+    await connect(tutor);
+    events.personal = [event('09:00', '10:00')];
+    await put(tutor, { calendarIds: ['personal'], mode: 'available' });
+    await leave(tutor);
+    await connect(tutor);
+    expect(await syncAvailabilityFromCalendar(tutor.id)).toMatchObject({ mode: 'available', total: 1 });
+    expect(await modeOf(tutor)).toBe('available');
+  });
 });

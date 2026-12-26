@@ -1095,7 +1095,6 @@
     "connectCalendarRequired": "Debes conectar tu Google Calendar para crear eventos",
     "syncSuccessful": "Sincronización exitosa",
     "errorCreatingEvent": "Error al crear evento",
-    "mustBeConnectedToSync": "Debes estar conectado a Google Calendar para sincronizar",
     "syncSuccess": "¡Sincronización exitosa!",
     "eventsProcessed": "Eventos procesados",
     "newEvents": "Nuevos eventos",

@@ -22,6 +22,12 @@
 
 export const CALENDAR_SYNC_MODE_AVAILABLE = 'available';
 export const CALENDAR_SYNC_MODE_BUSY = 'busy';
+/**
+ * Chose «ocupado» and then disconnected Google. With nothing to subtract, the
+ * manual blocks are published as in «disponible»; the first sync after
+ * reconnecting puts the tutor back in «ocupado».
+ */
+export const CALENDAR_SYNC_MODE_BUSY_PAUSED = 'busy_paused';
 
 export const AVAILABILITY_SOURCE_MANUAL = 'manual';
 export const AVAILABILITY_SOURCE_CALENDAR_SYNC = 'calendar_sync';
@@ -32,6 +38,19 @@ export const AVAILABILITY_SOURCE_CALENDAR_SYNC = 'calendar_sync';
  */
 export function isBusySyncMode(schedule) {
   return schedule?.calendarSyncMode === CALENDAR_SYNC_MODE_BUSY;
+}
+
+/**
+ * What the tutor chose their events to mean, connected or not. To know what is
+ * published right now use `isBusySyncMode`.
+ *
+ * @param {{ calendarSyncMode?: string|null }|null|undefined} schedule
+ * @returns {'available'|'busy'}
+ */
+export function chosenSyncMode(schedule) {
+  return isBusySyncMode(schedule) || schedule?.calendarSyncMode === CALENDAR_SYNC_MODE_BUSY_PAUSED
+    ? CALENDAR_SYNC_MODE_BUSY
+    : CALENDAR_SYNC_MODE_AVAILABLE;
 }
 
 /**

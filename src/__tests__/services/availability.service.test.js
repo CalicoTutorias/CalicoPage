@@ -342,17 +342,6 @@ describe('availabilityService.deleteAvailability', () => {
   });
 });
 
-describe('availabilityService.clearCalendarSyncedAvailability', () => {
-  it('delegates to the repository and returns the deleted count', async () => {
-    availabilityRepo.deleteCalendarSyncedAvailability.mockResolvedValue(52);
-
-    const count = await availabilityService.clearCalendarSyncedAvailability('user-123');
-
-    expect(count).toBe(52);
-    expect(availabilityRepo.deleteCalendarSyncedAvailability).toHaveBeenCalledWith('user-123');
-  });
-});
-
 describe('availabilityService overlap scope by source', () => {
   it('validates a synced block only against other synced blocks when updating it', async () => {
     const userId = 'user-123';

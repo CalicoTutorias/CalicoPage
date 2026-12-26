@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { Roboto } from 'next/font/google';
 import { useI18n } from '../../../lib/i18n';
 import CalendarService from '../../services/integrations/CalendarService';
@@ -20,7 +19,6 @@ const robotoMedium = Roboto({
 
 export default function GoogleCalendarButton() {
   const { t } = useI18n();
-  const searchParams = useSearchParams();
   const [connectionStatus, setConnectionStatus] = useState('checking');
   const [isLoading, setIsLoading] = useState(false);
   const [lastChecked, setLastChecked] = useState(null);
@@ -116,21 +114,6 @@ export default function GoogleCalendarButton() {
       window.removeEventListener('calendar-status-update', handleCalendarUpdate);
     };
   }, [checkConnectionStatus]);
-
-  useEffect(() => {
-    if (searchParams?.get('calendar_connected') !== 'true') return;
-    const timer = setTimeout(() => {
-      checkConnectionStatus();
-    }, 1200);
-    if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      urlParams.delete('calendar_connected');
-      const newUrl =
-        window.location.pathname + (urlParams.toString() ? `?${urlParams.toString()}` : '');
-      window.history.replaceState({}, '', newUrl);
-    }
-    return () => clearTimeout(timer);
-  }, [searchParams, checkConnectionStatus]);
 
   const getButtonContent = () => {
     if (isLoading) {

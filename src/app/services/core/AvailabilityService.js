@@ -486,7 +486,7 @@ class AvailabilityServiceClass {
    *   In "busy" mode `baseBlocks` is how many manual blocks were used as the
    *   base and `warning` is 'NO_BASE_BLOCKS' when there was nothing to subtract from.
    */
-  async intelligentSync(_tutorId, _calendarName, _daysAhead) {
+  async intelligentSync() {
     const { ok, data } = await authFetch(
       `${this.apiBase}/availabilities/sync-from-calendar`,
       { method: 'POST', credentials: 'include' },

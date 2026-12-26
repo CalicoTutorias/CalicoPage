@@ -454,6 +454,7 @@ model Schedule {
   // Leer con syncCalendarIdsOf (src/shared/availability/bookable-blocks.js).
   calendarSyncId    String? @map("calendar_sync_id")
   calendarSyncIds   String[] @default([]) @map("calendar_sync_ids")
+  // available | busy | busy_paused (src/shared/availability/bookable-blocks.js)
   calendarSyncMode  String? @default("available") @map("calendar_sync_mode")
 
   // Estado de la integración con Google Calendar. Los tokens OAuth viven solo

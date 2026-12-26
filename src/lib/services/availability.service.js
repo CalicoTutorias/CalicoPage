@@ -12,8 +12,11 @@ import { DEFAULT_TIMEZONE } from '@/shared/config/availability';
 import {
   AVAILABILITY_SOURCE_CALENDAR_SYNC,
   AVAILABILITY_SOURCE_MANUAL,
+  CALENDAR_SYNC_MODE_AVAILABLE,
   CALENDAR_SYNC_MODE_BUSY,
+  CALENDAR_SYNC_MODE_BUSY_PAUSED,
   blockAppliesToDate,
+  chosenSyncMode,
   getBlockSource,
   selectBookableBlocks,
   syncCalendarIdsOf,
@@ -341,13 +344,22 @@ export async function deleteAvailability(id, userId) {
 }
 
 /**
- * Drop every `calendar_sync` block of a tutor. Called on Google Calendar
- * disconnect: the synced rows are a mirror of the calendar and, once the
- * connection is gone, nothing can refresh them again.
+ * What stays after disconnecting Google Calendar: the manual blocks, published.
+ * The `calendar_sync` ones go: nobody would refresh them. The calendars and the
+ * mode the tutor chose are kept for when they connect again.
  *
- * @returns {Promise<number>} Deleted rows
+ * @returns {Promise<number>} number of synced blocks removed
  */
-export async function clearCalendarSyncedAvailability(userId) {
+export async function pauseCalendarSync(userId) {
+  const schedule = await availabilityRepo.findScheduleByUserId(userId);
+  await availabilityRepo.upsertSchedule(userId, {
+    calendarConnectedAt: null,
+    calendarLastSyncedAt: null,
+    calendarLastSyncOk: null,
+    calendarSyncMode: chosenSyncMode(schedule) === CALENDAR_SYNC_MODE_BUSY
+      ? CALENDAR_SYNC_MODE_BUSY_PAUSED
+      : CALENDAR_SYNC_MODE_AVAILABLE,
+  });
   return availabilityRepo.deleteCalendarSyncedAvailability(userId);
 }
 
@@ -472,7 +484,7 @@ async function _syncAvailabilityFromCalendar(userId) {
 
   // 2. Resolve which calendars to read
   const schedule = await availabilityRepo.findScheduleByUserId(userId);
-  const mode = schedule?.calendarSyncMode ?? 'available';
+  const mode = chosenSyncMode(schedule);
   const targets = _resolveTargetCalendars(
     await calendarService.listCalendars(validToken),
     syncCalendarIdsOf(schedule),
@@ -549,6 +561,11 @@ async function _syncAvailabilityFromCalendar(userId) {
 
   // 5. Replace only calendar_sync blocks; manual blocks are untouched
   await availabilityRepo.replaceCalendarSyncedAvailability(userId, newBlocks);
+  // Back from a disconnection. After the blocks: in «busy» only they are
+  // published, so the tutor is never left with nothing in between.
+  if (schedule?.calendarSyncMode === CALENDAR_SYNC_MODE_BUSY_PAUSED) {
+    await availabilityRepo.upsertSchedule(userId, { calendarSyncMode: mode });
+  }
   if (newBlocks.length > 0) {
     await triggerNotifyMeEvaluation(userId, 'syncAvailabilityFromCalendar');
   }

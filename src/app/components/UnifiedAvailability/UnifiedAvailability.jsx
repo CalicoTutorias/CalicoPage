@@ -11,6 +11,7 @@ import {
   AVAILABILITY_SOURCE_CALENDAR_SYNC,
   AVAILABILITY_SOURCE_MANUAL,
   CALENDAR_SYNC_MODE_BUSY,
+  chosenSyncMode,
   getBlockSource,
   syncCalendarIdsOf,
 } from "@/shared/availability/bookable-blocks";
@@ -129,10 +130,11 @@ export default function UnifiedAvailability() {
 
   // `silent`: after a change made here, without swapping the page for the loader
   // (it would lose the scroll and the week the tutor is filling in).
+  // Returns the connection as loaded: the state is not readable yet by then.
   const loadData = useCallback(async ({ silent = false } = {}) => {
     if (!tutorKey) {
       setLoading(false);
-      return;
+      return null;
     }
     try {
       if (!silent) setLoading(true);
@@ -146,11 +148,11 @@ export default function UnifiedAvailability() {
       ]);
       const rawBlocks = availabilityResult.blocks;
 
+      const ids = syncCalendarIdsOf(schedule);
       if (schedule) {
         // La base solo guarda el ID de cada calendario (un hash técnico o el
         // correo del tutor); el nombre legible se conoce al elegirlo en el
         // modal o al sincronizar, nunca se muestra el ID en la UI.
-        const ids = syncCalendarIdsOf(schedule);
         setCalendarConfig((prev) => ({
           ids,
           names: prev.ids.join() === ids.join() ? prev.names : [],
@@ -180,6 +182,7 @@ export default function UnifiedAvailability() {
         }
       );
       setSessions(sortedSessions);
+      return { connected: availabilityResult.connected, hasCalendars: ids.length > 0 };
     } catch (error) {
       console.error('Error loading unified data:', error);
       setError(error.message);
@@ -187,37 +190,46 @@ export default function UnifiedAvailability() {
       setWeeklyRawBlocks([]);
       setUsingMockData(true);
       setIsConnected(false);
+      return null;
     } finally {
       setLoading(false);
     }
   }, [tutorKey, user?.uid, user?.email]);
 
-  // El handler lee si ya hay calendario elegido desde un ref: si estuviera en las
-  // deps del efecto, el propio `loadData` (que fija `calendarConfig`) volvía a
-  // disparar el efecto y toda la carga se hacía dos veces por visita.
   const hasCalendars = calendarConfig.ids.length > 0;
-  const hasCalendarsRef = useRef(hasCalendars);
-  useEffect(() => {
-    hasCalendarsRef.current = hasCalendars;
-  }, [hasCalendars]);
+  const syncRef = useRef(null); // the latest handleSyncCalendar, for the effect below
+  const backFromGoogleRef = useRef(false);
 
   useEffect(() => {
     if (!tutorKey) {
       setLoading(false);
-      return;
+      return undefined;
     }
-    loadData();
 
-    const handleCalendarUpdate = async (e) => {
-      await loadData();
-      // After a fresh OAuth connect, open picker if no calendar has been selected yet
-      if (e?.detail?.connected && !hasCalendarsRef.current) {
-        setPickerOpen(true);
-      }
+    // Back from Google's consent screen (/api/calendar/callback). The mark is
+    // removed so that reloading the page does not count as connecting again.
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('calendar_connected') === 'true') {
+      backFromGoogleRef.current = true;
+      url.searchParams.delete('calendar_connected');
+      window.history.replaceState(null, '', url);
+    }
+
+    const start = async () => {
+      const connection = await loadData();
+      if (!connection || !backFromGoogleRef.current) return;
+      backFromGoogleRef.current = false;
+      if (!connection.connected) return;
+      // Connecting is enough: publish with what they had chosen, or ask it now
+      // (saving the window syncs too).
+      if (connection.hasCalendars) syncRef.current('setup');
+      else setPickerOpen(true);
     };
+    start();
 
+    // Disconnected with the button at the top.
+    const handleCalendarUpdate = () => loadData();
     window.addEventListener('calendar-status-update', handleCalendarUpdate);
-
     return () => {
       window.removeEventListener('calendar-status-update', handleCalendarUpdate);
       AvailabilityService.stopAutoSync();
@@ -269,25 +281,15 @@ export default function UnifiedAvailability() {
     setIsModalOpen(true);
   };
 
+  /** Only with Google connected: whoever calls it checks. */
   const handleSyncCalendar = async (origin = 'button') => {
     setSyncOrigin(origin);
-    const tutorId = user?.uid || user?.id || user?.email;
-
-    if (!tutorId || !isConnected) {
-      setSyncResult({ type: 'error', message: t('tutorAvailability.mustBeConnectedToSync') });
-      return false;
-    }
-
     let ok = false;
     try {
       setSyncing(true);
       setSyncResult(null);
 
-      const result = await AvailabilityService.intelligentSync(
-        tutorId,
-        'Disponibilidad',
-        30
-      );
+      const result = await AvailabilityService.intelligentSync();
 
       ok = result.success;
       if (ok) setCalendarConfig((prev) => ({ ...prev, names: result.calendarNames }));
@@ -324,6 +326,10 @@ export default function UnifiedAvailability() {
     await loadData({ silent: true });
     return ok;
   };
+
+  useEffect(() => {
+    syncRef.current = handleSyncCalendar;
+  });
 
   /**
    * Tras crear, editar o borrar un bloque. En modo «eventos = ocupado» los
@@ -418,6 +424,7 @@ export default function UnifiedAvailability() {
   // solos) y las franjas sincronizadas son la disponibilidad real. Estos avisos
   // guían al tutor cuando falta alguno de los dos ingredientes.
   const isBusyMode = calendarConfig.mode === CALENDAR_SYNC_MODE_BUSY;
+  const chosenMode = chosenSyncMode({ calendarSyncMode: calendarConfig.mode });
   const baseBlockCount = weeklyRawBlocks.filter(
     (b) => getBlockSource(b) === AVAILABILITY_SOURCE_MANUAL,
   ).length;
@@ -506,14 +513,14 @@ export default function UnifiedAvailability() {
         </button>
       )}
 
-      {!loading && isConnected && !isBusyMode && weeklyRawBlocks.length === 0 && (
+      {!syncing && isConnected && !isBusyMode && weeklyRawBlocks.length === 0 && (
         <div className="calendar-connected-hint" role="status">
           <CheckCircle size={16} aria-hidden="true" />
           <p>{t("tutorAvailability.calendarConnectedNoBlocks")}</p>
         </div>
       )}
 
-      {!loading && busyModeHintKey && (
+      {!syncing && busyModeHintKey && (
         <div className="calendar-connected-hint calendar-connected-hint--warning" role="status">
           <TriangleAlert size={16} aria-hidden="true" />
           <p>{t(busyModeHintKey)}</p>
@@ -533,7 +540,7 @@ export default function UnifiedAvailability() {
             <span>{calendarSummary}</span>
             {hasCalendars && (
               <span className="cal-config-strip__mode-badge">
-                {calendarConfig.mode === 'busy'
+                {chosenMode === CALENDAR_SYNC_MODE_BUSY
                   ? t('tutorAvailability.calendarModeBusy')
                   : t('tutorAvailability.calendarModeAvailable')}
               </span>
@@ -557,7 +564,7 @@ export default function UnifiedAvailability() {
       {pickerOpen && <CalendarPickerModal
         onClose={() => setPickerOpen(false)}
         currentIds={calendarConfig.ids}
-        currentMode={calendarConfig.mode}
+        currentMode={chosenMode}
         weeklyHours={weeklyManualHours(weeklyRawBlocks)}
         onSaved={(config) => {
           setCalendarConfig(config);

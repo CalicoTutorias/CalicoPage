@@ -1096,7 +1096,6 @@
     "syncSuccessful": "Sync successful",
     "syncSuccess": "Sync successful!",
     "errorCreatingEvent": "Error creating event",
-    "mustBeConnectedToSync": "You must be connected to Google Calendar to sync",
     "eventsProcessed": "Events processed",
     "newEvents": "New events",
     "updatedEvents": "Updated",

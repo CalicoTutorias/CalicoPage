@@ -9,7 +9,6 @@ import "./globals.css";
 // critical CSS so it's ready before the first paint.
 import "./components/Header/Header.css";
 import AuthWrapper from "./context/AuthWrapper";
-import CalendarConnectionHandler from "./components/CalendarConnectionHandler";
 import NotificationLoader from "./components/NotificationLoader/NotificationLoader";
 import SupportFAB from "./components/SupportFAB/SupportFAB";
 import { NotificationProvider } from "./context/NotificationContext";
@@ -56,8 +55,6 @@ export default function RootLayout({ children }) {
               {children}
             </NotificationProvider>
           </AuthWrapper>
-          {/* Componente seguro para manejar la conexión de Google Calendar */}
-          <CalendarConnectionHandler />
           <SupportFAB />
         </I18nProvider>
       </body>

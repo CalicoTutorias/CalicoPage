@@ -2,7 +2,7 @@
  * @jest-environment node
  *
  * Integration tests — conexión con Google Calendar
- *   POST /api/calendar/disconnect       → revoca la credencial, limpia estado + borra bloques calendar_sync
+ *   POST /api/calendar/disconnect       → revoca la credencial y pausa la sincronización
  *   GET  /api/calendar/check-connection → estado de la credencial persistida
  *   GET  /api/calendar/list             → 400/401 tipificados cuando no hay conexión
  *
@@ -16,8 +16,7 @@ jest.mock('@/lib/auth/middleware', () => ({
 }));
 
 jest.mock('@/lib/services/availability.service', () => ({
-  upsertSchedule: jest.fn(),
-  clearCalendarSyncedAvailability: jest.fn(),
+  pauseCalendarSync: jest.fn(),
 }));
 
 jest.mock('@/lib/services/calendar.service', () => ({
@@ -51,10 +50,9 @@ beforeEach(() => {
 describe('POST /api/calendar/disconnect', () => {
   const { POST } = require('@/app/api/calendar/disconnect/route');
 
-  it('revoca la credencial, resetea el modo, elimina los bloques calendar_sync y borra las cookies antiguas', async () => {
+  it('revoca la credencial, pausa la sincronización y borra las cookies antiguas', async () => {
     credentialService.revoke.mockResolvedValue(true);
-    availabilityService.upsertSchedule.mockResolvedValue({});
-    availabilityService.clearCalendarSyncedAvailability.mockResolvedValue(52);
+    availabilityService.pauseCalendarSync.mockResolvedValue(52);
 
     const res = await POST(new Request('http://localhost/api/calendar/disconnect', { method: 'POST' }));
     const body = await res.json();
@@ -62,11 +60,7 @@ describe('POST /api/calendar/disconnect', () => {
     expect(res.status).toBe(200);
     expect(body).toMatchObject({ success: true, removedSyncedBlocks: 52 });
     expect(credentialService.revoke).toHaveBeenCalledWith(USER);
-    expect(availabilityService.upsertSchedule).toHaveBeenCalledWith(
-      USER,
-      expect.objectContaining({ calendarConnectedAt: null, calendarSyncMode: 'available' }),
-    );
-    expect(availabilityService.clearCalendarSyncedAvailability).toHaveBeenCalledWith(USER);
+    expect(availabilityService.pauseCalendarSync).toHaveBeenCalledWith(USER);
 
     const setCookie = res.headers.get('set-cookie') ?? '';
     expect(setCookie).toMatch(/calendar_access_token=;/);
