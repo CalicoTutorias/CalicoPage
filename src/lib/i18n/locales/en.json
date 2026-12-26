@@ -990,6 +990,9 @@
     "roles": {
       "student": "STUDENT",
       "tutor": "TUTOR",
+      "switchLabel": "Tutor mode",
+      "switchToTutor": "Switch to tutor",
+      "switchToStudent": "Switch to student",
       "tutorOnlyVerified": "Only accounts registered as tutors can use the tutor dashboard."
     },
     "auth": {

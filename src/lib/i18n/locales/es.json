@@ -990,6 +990,9 @@
     "roles": {
       "student": "ESTUDIANTE",
       "tutor": "TUTOR",
+      "switchLabel": "Modo tutor",
+      "switchToTutor": "Cambiar a tutor",
+      "switchToStudent": "Cambiar a estudiante",
       "tutorOnlyVerified": "Solo las cuentas registradas como tutores pueden usar el panel de tutor."
     },
     "auth": {

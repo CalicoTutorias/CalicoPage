@@ -53,17 +53,6 @@
   color: var(--tutor-primary);
 }
 
-/* Insignia de rol «Tutor» en naranja (contraste con nav azul) */
-.tutor-app-root .role-badge.tutor {
-  background: #dcf7fc;
-  color: #1a3a3c;
-}
-
-.tutor-app-root .role-badge.tutor:hover {
-  background: linear-gradient(180deg, #ffedd5, #fed7aa);
-  color: #9a3412;
-}
-
 /* Perfil y notificaciones en barra superior (modo tutor) */
 .tutor-app-root .notification-btn {
   color: var(--tutor-primary);

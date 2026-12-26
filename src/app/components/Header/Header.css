@@ -204,12 +204,6 @@
   transition: all 0.3s ease;
 }
 
-
-.role-badge.student {
-  background: #fef3c7;
-  color: #92400e;
-}
-
 .role-badge:hover {
   transform: translateY(-1px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -247,6 +241,90 @@
 
 .role-badge--rejected:hover {
   background: #fecaca;
+}
+
+/* --- Switch de rol (solo tutores aprobados) ---
+   El texto y el ícono de la bolita dicen el rol actual. La pista lleva el color
+   del rol al que se pasa: azul para ir a tutor, naranja para ir a estudiante. */
+.role-switch {
+  --role-switch-thumb: 18px;
+  --role-switch-gap: 2px;
+  --role-switch-travel: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  padding: 4px 4px 4px 12px;
+  border: none;
+  border-radius: 9999px;
+  font-family: var(--font-sans-stack);
+  font-size: var(--type-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: normal;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-slow) var(--ease-standard),
+    color var(--duration-slow) var(--ease-standard),
+    box-shadow var(--duration-normal) var(--ease-standard);
+}
+.role-switch--student {
+  background-color: var(--calico-orange-soft);
+  color: var(--calico-orange-text);
+}
+.role-switch--tutor {
+  background-color: var(--calico-blue-tutor-soft);
+  color: var(--calico-blue-tutor);
+}
+.role-switch:hover { box-shadow: var(--elev-1); }
+.role-switch:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.role-switch__track {
+  flex: none;
+  box-sizing: border-box;
+  width: calc(var(--role-switch-thumb) + var(--role-switch-travel) + 2 * var(--role-switch-gap));
+  height: calc(var(--role-switch-thumb) + 2 * var(--role-switch-gap));
+  padding: var(--role-switch-gap);
+  border-radius: 9999px;
+  transition: background-color var(--duration-slow) var(--ease-standard);
+}
+.role-switch--student .role-switch__track { background-color: var(--calico-blue-tutor); }
+.role-switch--tutor .role-switch__track { background-color: var(--calico-orange); }
+
+.role-switch__thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--role-switch-thumb);
+  height: var(--role-switch-thumb);
+  border-radius: 50%;
+  background-color: var(--card);
+  box-shadow: var(--elev-1);
+  transition: transform var(--duration-slow) var(--ease-standard);
+}
+.role-switch--tutor .role-switch__thumb { transform: translateX(var(--role-switch-travel)); }
+.role-switch__thumb svg {
+  width: calc(var(--role-switch-thumb) * 0.67);
+  height: calc(var(--role-switch-thumb) * 0.67);
+  stroke-width: 2.4;
+}
+
+/* Tablet: el menú de arriba (5 entradas en modo tutor) no deja espacio para el
+   texto; sin esto aplasta el logo. Bajo 769px el menú pasa a la barra de abajo. */
+@media (min-width: 769px) and (max-width: 1000px) {
+  .role-switch__label { display: none; }
+  .role-switch { padding: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-switch,
+  .role-switch__track,
+  .role-switch__thumb { transition: none; }
 }
 
 /* --- Acciones de usuario --- */
@@ -596,6 +674,26 @@
     align-items: center;
   }
 
+  /* Switch de rol: misma altura que los círculos y bolita a su medida. */
+  .role-switch {
+    --role-switch-thumb: calc(var(--nav-el-h) - 10px);
+    --role-switch-travel: 16px;
+    position: relative;
+    height: var(--nav-el-h);
+    padding: 0 3px 0 8px;
+    gap: 6px;
+  }
+  /* Zona táctil de 44px de alto sin agrandar lo que se ve. */
+  .role-switch::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
   /* LocaleSwitcher (ES/EN pill): misma altura que iconos y badge.
      2px de padding interior mantiene los botones sin tocar el borde del pill;
      los botones internos se estiran para llenar el alto restante. */
@@ -635,6 +733,9 @@
   .auth-buttons { gap: 0.5rem; }
   .btn-header { padding: 0.4rem 0.75rem; font-size: var(--type-caption); }
   .header-logo-img { height: 2rem; }
+  /* No cabe el texto: queda el switch, y el ícono de la bolita dice el rol. */
+  .role-switch__label { display: none; }
+  .role-switch { padding: 0 3px; }
 }
 
 @media (max-width: 320px) {

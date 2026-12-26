@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 // Header.css is imported from the root server layout (src/app/layout.jsx) so it
 // lands in the initial critical CSS and is applied before the first paint.
 // Keeping the import only there avoids the first-load FOUC on this client
@@ -32,6 +32,10 @@ import routes from "../../../routes";
 import { HAS_ADMIN_PANEL } from "../../../config/app-target";
 import { useI18n } from "../../../lib/i18n";
 import LocaleSwitcher from "../LocaleSwitcher";
+
+// Changing role reloads the page. Wait for the switch to finish sliding first
+// (a bit over --duration-slow, which drives the transition in Header.css).
+const ROLE_SWITCH_ANIMATION_MS = 320;
 
 // ─── Header Avatar ─────────────────────────────────────────────────────────
 // Shown in the top-right when the user is logged in. Renders their profile
@@ -72,6 +76,7 @@ export default function Header() {
   const [mounted, setMounted] = useState(false);
   const [role, setRole] = useState("student"); // 'student' | 'tutor'
   const [menuOpen, setMenuOpen] = useState(false);   // ⟵ estado del menú
+  const roleNavigationTimer = useRef(null);
 
   useEffect(() => {
     setMounted(true);
@@ -175,8 +180,13 @@ export default function Header() {
     // Determinar la ruta de home según el rol
     const homeRoute = newRole === "tutor" ? routes.TUTOR_INICIO : routes.HOME;
     
-    // Refrescar la página y redirigir al home correspondiente
-    window.location.href = homeRoute;
+    // Refrescar la página y redirigir al home correspondiente, después de que se
+    // vea el deslizamiento. Si lo tocan dos veces seguidas gana el último rol.
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    clearTimeout(roleNavigationTimer.current);
+    roleNavigationTimer.current = setTimeout(() => {
+      window.location.href = homeRoute;
+    }, reducedMotion ? 0 : ROLE_SWITCH_ANIMATION_MS);
   };
 
   return (
@@ -235,15 +245,25 @@ export default function Header() {
         {!loading && user.isLoggedIn && (
           <div className="role-indicator">
             {user.isTutorApproved ? (
-              // Approved tutor: show the original toggle
+              // Approved tutor: the text and the thumb icon say the current role;
+              // the track has the color of the role you would switch to.
               <button
-                className={`role-badge ${tutorMode ? "tutor" : "student"}`}
-                onClick={() => {
-                  const newRole = role === "student" ? "tutor" : "student";
-                  handleRoleChange(newRole);
-                }}
+                type="button"
+                role="switch"
+                aria-checked={tutorMode}
+                aria-label={t('header.roles.switchLabel')}
+                title={tutorMode ? t('header.roles.switchToStudent') : t('header.roles.switchToTutor')}
+                className={`role-switch ${tutorMode ? "role-switch--tutor" : "role-switch--student"}`}
+                onClick={() => handleRoleChange(tutorMode ? "student" : "tutor")}
               >
-                {tutorMode ? t('header.roles.tutor') : t('header.roles.student')}
+                <span className="role-switch__label" aria-hidden="true">
+                  {tutorMode ? t('header.roles.tutor') : t('header.roles.student')}
+                </span>
+                <span className="role-switch__track" aria-hidden="true">
+                  <span className="role-switch__thumb">
+                    {tutorMode ? <GraduationCap /> : <BookOpen />}
+                  </span>
+                </span>
               </button>
             ) : user.tutorApplicationStatus === "Pending" ? (
               // Application in review: disabled badge
