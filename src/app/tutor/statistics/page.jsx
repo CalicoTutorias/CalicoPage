@@ -162,7 +162,7 @@ export default function TutorStatistics() {
       const res = await fetch(`${API_URL}/courses/${courseId}`);
       if (!res.ok) return null;
       const json = await res.json();
-      return json?.success && json.course?.name ? json.course.name : null;
+      return json?.success && json.course?.name ? json.course.label || json.course.name : null;
     } catch {
       return null;
     }

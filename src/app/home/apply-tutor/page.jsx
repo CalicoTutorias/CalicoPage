@@ -384,7 +384,7 @@ export default function ApplyTutorPage() {
                               {needsVideo(course) && (
                                 <>
                                   <label htmlFor={`video-${course.id}`}>
-                                    {t(`${NS}.video.label`, { course: course.name })}
+                                    {t(`${NS}.video.label`, { course: course.label || course.name })}
                                   </label>
                                   <input
                                     id={`video-${course.id}`}

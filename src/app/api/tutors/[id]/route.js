@@ -11,6 +11,7 @@ import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/auth/guards';
 import { tryAuthenticateRequest } from '@/lib/auth/middleware';
 import prisma from '@/lib/prisma';
+import { courseLabel } from '@/lib/repositories/course-label';
 import { isTestCourse } from '@/lib/repositories/metrics-exclusions';
 import * as reviewService from '@/lib/services/review.service';
 import { acceptsPackages } from '@/shared/payments/package-math';
@@ -89,11 +90,13 @@ export async function GET(request, { params }) {
       overallCount = fallback.count;
     }
 
-    const subjects = tutorCourses.map((tc) => {
+    const subjects = await Promise.all(tutorCourses.map(async (tc) => {
       const agg = ratingByCourse.get(tc.course.id) ?? { average: 0, count: 0 };
       return {
         courseId: tc.course.id,
         courseName: tc.course.name,
+        // For titles and chips, where career and code do not fit.
+        courseLabel: await courseLabel(tc.course),
         courseCode: tc.course.code,
         courseCareer: tc.course.career?.name ?? null,
         complexity: tc.course.complexity,
@@ -105,7 +108,7 @@ export async function GET(request, { params }) {
         rating: Number(agg.average.toFixed(2)),
         reviewCount: agg.count,
       };
-    });
+    }));
 
     const publicTutor = {
       id: tutorProfile.userId,

@@ -6,6 +6,7 @@
  */
 
 import prisma from '../prisma';
+import { withCourseLabel, withCourseLabels } from './course-label';
 import { releasePenalty } from './session-no-show.repository';
 import { CANCELLATION_RULES, cancellationSplit, paidFromPackage, returnsHours } from '@/shared/sessions/cancellation';
 
@@ -52,13 +53,13 @@ const SESSION_INCLUDE = {
 // ===== SESSION CRUD =====
 
 export async function findById(id) {
-  return prisma.session.findUnique({
+  return withCourseLabel(await prisma.session.findUnique({
     where: { id },
     include: {
       ...SESSION_INCLUDE,
       reviews: true,
     },
-  });
+  }));
 }
 
 /**
@@ -68,7 +69,7 @@ export async function findById(id) {
  */
 export async function findSessionByIntentReference(reference) {
   if (!reference) return null;
-  return prisma.session.findFirst({
+  return withCourseLabel(await prisma.session.findFirst({
     where: {
       notes: `Booked via payment intent ${reference}`,
       status: { notIn: ['Canceled', 'Rejected'] },
@@ -77,7 +78,7 @@ export async function findSessionByIntentReference(reference) {
       ...SESSION_INCLUDE,
       reviews: true,
     },
-  });
+  }));
 }
 
 /**
@@ -103,16 +104,16 @@ export async function findActiveSessionCreatedAfter({ studentId, tutorId, course
 }
 
 export async function findByTutor(tutorId, limit = 50) {
-  return prisma.session.findMany({
+  return withCourseLabels(await prisma.session.findMany({
     where: { tutorId },
     include: SESSION_INCLUDE,
     orderBy: { startTimestamp: 'desc' },
     take: limit,
-  });
+  }));
 }
 
 export async function findByStudent(studentId, limit = 50) {
-  return prisma.session.findMany({
+  return withCourseLabels(await prisma.session.findMany({
     where: {
       participants: { some: { studentId } },
     },
@@ -123,20 +124,20 @@ export async function findByStudent(studentId, limit = 50) {
     },
     orderBy: { startTimestamp: 'desc' },
     take: limit,
-  });
+  }));
 }
 
 export async function findByTutorAndStatus(tutorId, status, limit = 50) {
-  return prisma.session.findMany({
+  return withCourseLabels(await prisma.session.findMany({
     where: { tutorId, status },
     include: SESSION_INCLUDE,
     orderBy: { startTimestamp: 'desc' },
     take: limit,
-  });
+  }));
 }
 
 export async function findByStudentAndStatus(studentId, status, limit = 50) {
-  return prisma.session.findMany({
+  return withCourseLabels(await prisma.session.findMany({
     where: {
       status,
       participants: { some: { studentId } },
@@ -144,7 +145,7 @@ export async function findByStudentAndStatus(studentId, status, limit = 50) {
     include: SESSION_INCLUDE,
     orderBy: { startTimestamp: 'desc' },
     take: limit,
-  });
+  }));
 }
 
 /**
@@ -268,10 +269,10 @@ export async function createSessionWithParticipant(sessionData, studentId, buffe
     { isolationLevel: 'Serializable', timeout: 15000 },
   );
 
-  return prisma.session.findUnique({
+  return withCourseLabel(await prisma.session.findUnique({
     where: { id: sessionId },
     include: { ...SESSION_INCLUDE, reviews: true },
-  });
+  }));
 }
 
 // ===== MANUAL SESSIONS (admin) =====
@@ -319,10 +320,10 @@ export async function findManualSessions({ limit = 20, offset = 0 } = {}) {
 }
 
 export async function findManualSessionById(id) {
-  return prisma.session.findFirst({
+  return withCourseLabel(await prisma.session.findFirst({
     where: { id, ...MANUAL_SESSION_WHERE },
     select: MANUAL_SESSION_SELECT,
-  });
+  }));
 }
 
 /**
@@ -364,11 +365,11 @@ export async function findSessionsToAutoComplete({ endedBefore, limit = 200 }) {
 }
 
 export async function updateSession(id, data) {
-  return prisma.session.update({
+  return withCourseLabel(await prisma.session.update({
     where: { id },
     data,
     include: SESSION_INCLUDE,
-  });
+  }));
 }
 
 export async function deleteSession(id) {
@@ -386,7 +387,7 @@ export async function deleteSession(id) {
  * Admin-only: callers never pass this to a student or a tutor.
  */
 export async function findAdminDetailById(id) {
-  return prisma.session.findUnique({
+  return withCourseLabel(await prisma.session.findUnique({
     where: { id },
     select: {
       id: true,
@@ -444,7 +445,7 @@ export async function findAdminDetailById(id) {
       noShows: { select: { status: true } },
       _count: { select: { reviews: true, studentReviews: true } },
     },
-  });
+  }));
 }
 
 /**

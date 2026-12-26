@@ -187,7 +187,7 @@ function TutorDetailContent() {
                         {selectedSubject ? (
                             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
                                 <h2 className="text-lg font-bold text-gray-900 mb-1">
-                                    {t('tutorProfile.availability.title', { course: selectedSubject.courseName })}
+                                    {t('tutorProfile.availability.title', { course: selectedSubject.courseLabel || selectedSubject.courseName })}
                                 </h2>
                                 <p className="text-sm text-gray-500 mb-4">
                                     {t('tutorProfile.availability.subtitle')}
@@ -195,7 +195,7 @@ function TutorDetailContent() {
                                 <AvailabilityCalendar
                                     tutorId={tutorId}
                                     tutorName={tutor.name}
-                                    course={selectedSubject.courseName}
+                                    course={selectedSubject.courseLabel || selectedSubject.courseName}
                                     courseId={selectedSubject.courseId}
                                     mode="individual"
                                 />

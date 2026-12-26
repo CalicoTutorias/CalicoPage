@@ -1,5 +1,6 @@
 import * as notifyRepo from '../repositories/course-notify.repository';
 import * as academicRepo from '../repositories/academic.repository';
+import { courseLabel } from '../repositories/course-label';
 import * as userRepo from '../repositories/user.repository';
 import { sendCourseAvailableNotificationEmail } from './email.service';
 import {
@@ -98,7 +99,7 @@ export async function notifyPendingSubscribersForCourse(courseId) {
 
       await sendCourseAvailableNotificationEmail(subscription.notificationEmail, {
         studentName: subscription.studentName,
-        courseName: subscription.courseName,
+        courseName: await courseLabel({ id: courseId, name: subscription.courseName }),
         courseCode: subscription.courseCode,
         courseId,
       });

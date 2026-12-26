@@ -80,6 +80,8 @@ PaymentIntentKindEnum:      session | event | package
 ```
 
 > Majors/careers are **not** an enum. They are the `Department` + `Career` tables (UUID PKs). `User.careerId` is a UUID FK. The legacy `MajorEnum` was removed in the Firebase → PostgreSQL migration. `Course.careerId` is also a UUID FK to `Career` (every course belongs to exactly one career, matched from its `code` prefix — see migration `20260621000000_add_course_career_relation`).
+>
+> **Courses with the same name** ("Estática" in Civil and in Mecánica): screens where a course is chosen show career and code under the name (`courseDetail`, `src/shared/courses/course-detail.js`). Emails, notifications and small windows add the career only when the name is repeated: session, package, invitation, reschedule, chat and review repositories return `course.name` already labelled (`withCourseLabels`, `src/lib/repositories/course-label.js`, cached 5 min), and `/api/courses` adds `label` next to the plain `name`. A new query whose course name reaches people goes through it, outside any transaction.
 
 ### Key Fields
 

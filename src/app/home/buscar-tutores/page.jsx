@@ -142,6 +142,7 @@ function BuscarTutoresContent() {
 
     const selectedCourseId = selectedCourse?.id || selectedCourse?.codigo || null;
     const selectedCourseName = getCourseName(selectedCourse);
+    const selectedCourseLabel = selectedCourse?.label || selectedCourseName;
 
     // ?courseId= (link of the "Avísame" email, or a reload) opens that course's
     // times directly, once the catalogue is loaded. Read once: going back to
@@ -311,13 +312,13 @@ function BuscarTutoresContent() {
                                     onClick: () => setSelectedCourse(null),
                                     ariaLabel: t('common.back'),
                                 }}
-                                title={selectedCourseName || t('search.calendar.jointTitle')}
+                                title={selectedCourseLabel || t('search.calendar.jointTitle')}
                             />
                             <div className="course-availability-shell__main-body">
                                 <CourseAvailability
                                     key={selectedCourseId}
                                     courseId={selectedCourseId}
-                                    courseName={selectedCourseName}
+                                    courseName={selectedCourseLabel}
                                     onTutorsLoaded={setCourseTutors}
                                 />
                             </div>

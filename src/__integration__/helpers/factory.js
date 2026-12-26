@@ -91,7 +91,7 @@ export async function createCourse({ basePrice = 40000 } = {}) {
   const tag = randomUUID().slice(0, 8).toUpperCase();
   const career = await prisma.career.create({ data: { code: `I${tag}`, name: 'Integración' } });
   return prisma.course.create({
-    data: { name: 'Int course', code: `I${tag}0001`, basePrice, complexity: 'Foundational', careerId: career.id },
+    data: { name: `Int course ${tag}`, code: `I${tag}0001`, basePrice, complexity: 'Foundational', careerId: career.id },
   });
 }
 

@@ -6,6 +6,7 @@
  */
 
 import prisma from '../prisma';
+import { withCourseLabels } from './course-label';
 
 export async function findById(id) {
   return prisma.review.findUnique({
@@ -36,7 +37,7 @@ export async function findBySession(sessionId, { studentId } = {}) {
  * Returns an array — kept stable for legacy callers.
  */
 export async function findReviewsReceived(tutorId, limit = 50) {
-  return prisma.review.findMany({
+  return withCourseLabels(await prisma.review.findMany({
     where: {
       tutorId,
       status: 'done',
@@ -49,7 +50,7 @@ export async function findReviewsReceived(tutorId, limit = 50) {
     },
     orderBy: { id: 'desc' },
     take: limit,
-  });
+  }));
 }
 
 /**
@@ -99,7 +100,7 @@ export async function findReviewsReceivedPaginated(tutorId, {
     prisma.review.count({ where }),
   ]);
 
-  return { items, total };
+  return { items: await withCourseLabels(items), total };
 }
 
 /**
@@ -180,7 +181,7 @@ export async function getRatingByCourseMap(tutorId, courseIds) {
  * Excludes reviews from canceled sessions.
  */
 export async function findReviewsWritten(studentId, limit = 50) {
-  return prisma.review.findMany({
+  return withCourseLabels(await prisma.review.findMany({
     where: {
       studentId,
       status: 'done',
@@ -191,7 +192,7 @@ export async function findReviewsWritten(studentId, limit = 50) {
     },
     orderBy: { id: 'desc' },
     take: limit,
-  });
+  }));
 }
 
 /**

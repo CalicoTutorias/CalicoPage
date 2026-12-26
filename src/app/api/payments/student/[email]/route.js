@@ -8,6 +8,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { withCourseLabels } from '@/lib/repositories/course-label';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import prisma from '@/lib/prisma';
 
@@ -23,7 +24,7 @@ export async function GET(request) {
     }
 
     // 2. Fetch only this user's payments — never use the URL parameter
-    const payments = await prisma.payment.findMany({
+    const payments = await withCourseLabels(await prisma.payment.findMany({
       where: { studentId: userId },
       include: {
         session: {
@@ -36,7 +37,7 @@ export async function GET(request) {
         coupon: { select: { code: true } },
       },
       orderBy: { createdAt: 'desc' },
-    });
+    }));
 
     const formattedPayments = payments.map((p) => ({
       id: p.id,

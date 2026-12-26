@@ -9,6 +9,7 @@
  */
 
 import prisma from '../prisma';
+import { withCourseLabel, withCourseLabels } from './course-label';
 import { INVITATION_MAX_PER_SESSION } from '@/shared/sessions/group-session';
 
 const ACTIVE_SESSION_STATUSES = ['Pending', 'Accepted'];
@@ -50,12 +51,12 @@ async function lockSession(tx, sessionId) {
 
 // ===== READS =====
 
-export function findById(id) {
-  return prisma.sessionInvitation.findUnique({ where: { id }, include: INVITATION_WITH_SESSION });
+export async function findById(id) {
+  return withCourseLabel(await prisma.sessionInvitation.findUnique({ where: { id }, include: INVITATION_WITH_SESSION }));
 }
 
-export function findByTokenHash(tokenHash) {
-  return prisma.sessionInvitation.findUnique({ where: { tokenHash }, include: INVITATION_WITH_SESSION });
+export async function findByTokenHash(tokenHash) {
+  return withCourseLabel(await prisma.sessionInvitation.findUnique({ where: { tokenHash }, include: INVITATION_WITH_SESSION }));
 }
 
 /** Every invitation of a session, oldest first (the organiser's list). */
@@ -75,9 +76,9 @@ export function countPendingBySession(sessionId) {
 }
 
 /** Pending invitations addressed to any of `emails`, for sessions still to come. */
-export function findPendingByEmails(emails, now = new Date()) {
+export async function findPendingByEmails(emails, now = new Date()) {
   if (!emails?.length) return Promise.resolve([]);
-  return prisma.sessionInvitation.findMany({
+  return withCourseLabels(await prisma.sessionInvitation.findMany({
     where: {
       email: { in: emails },
       status: 'Pending',
@@ -85,7 +86,7 @@ export function findPendingByEmails(emails, now = new Date()) {
     },
     orderBy: { createdAt: 'desc' },
     include: INVITATION_WITH_SESSION,
-  });
+  }));
 }
 
 /** The addresses a user can be invited at: their login email and a verified university one. */

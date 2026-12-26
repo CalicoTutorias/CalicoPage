@@ -9,6 +9,7 @@
  */
 
 import prisma from '../prisma';
+import { withCourseLabel, withCourseLabels } from './course-label';
 
 /** Sessions that no longer use hours of the package. */
 const DROPPED_SESSION_STATUSES = ['Canceled', 'Rejected'];
@@ -53,11 +54,11 @@ const PACKAGE_SELECT = {
 export { DROPPED_SESSION_STATUSES };
 
 export async function create(data) {
-  return prisma.sessionPackage.create({ data, select: PACKAGE_SELECT });
+  return withCourseLabel(await prisma.sessionPackage.create({ data, select: PACKAGE_SELECT }));
 }
 
 export async function findById(id) {
-  return prisma.sessionPackage.findUnique({ where: { id }, select: PACKAGE_SELECT });
+  return withCourseLabel(await prisma.sessionPackage.findUnique({ where: { id }, select: PACKAGE_SELECT }));
 }
 
 /** Every manual package, active ones first, newest first. */
@@ -71,11 +72,11 @@ export async function findAllManual() {
 
 /** The prepaid packages of a student, active ones first, newest first. */
 export async function findPrepaidByStudent(studentId) {
-  return prisma.sessionPackage.findMany({
+  return withCourseLabels(await prisma.sessionPackage.findMany({
     where: { studentId, paidAt: { not: null } },
     orderBy: [{ status: 'asc' }, { paidAt: 'desc' }],
     select: PACKAGE_SELECT,
-  });
+  }));
 }
 
 /**
@@ -111,7 +112,7 @@ export async function lockForBooking(tx, id) {
 }
 
 export async function findByWompiId(wompiId) {
-  return prisma.sessionPackage.findUnique({ where: { wompiId }, select: PACKAGE_SELECT });
+  return withCourseLabel(await prisma.sessionPackage.findUnique({ where: { wompiId }, select: PACKAGE_SELECT }));
 }
 
 /**
@@ -124,7 +125,7 @@ export async function createPrepaid(data) {
     prisma.sessionPackage.create({ data, select: PACKAGE_SELECT }),
     prisma.paymentIntent.update({ where: { reference: data.intentReference }, data: { consumedAt: data.paidAt } }),
   ]);
-  return pkg;
+  return withCourseLabel(pkg);
 }
 
 /**
@@ -145,12 +146,12 @@ const ACTIVE_PREPAID = { paidAt: { not: null }, status: 'ACTIVE' };
 
 /** Prepaid packages that expire between `now` and `until` and whose student was not told yet. */
 export async function findToRemind({ now, until, limit = 200 }) {
-  return prisma.sessionPackage.findMany({
+  return withCourseLabels(await prisma.sessionPackage.findMany({
     where: { ...ACTIVE_PREPAID, expiryRemindedAt: null, expiresAt: { gt: now, lte: until } },
     orderBy: { expiresAt: 'asc' },
     take: limit,
     select: PACKAGE_SELECT,
-  });
+  }));
 }
 
 /** @returns {Promise<boolean>} false when another run already took this reminder. */
@@ -179,10 +180,10 @@ export async function findExpiredIds({ expiredBefore, limit = 200 }) {
  * package already changed.
  */
 export async function updateLocked(id, decide) {
-  return prisma.$transaction(async (tx) => {
+  return withCourseLabel(await prisma.$transaction(async (tx) => {
     const data = decide(await lockForBooking(tx, id));
     return tx.sessionPackage.update({ where: { id }, data, select: PACKAGE_SELECT });
-  });
+  }));
 }
 
 /** @returns {Promise<boolean>} false when it was already chosen or nothing is owed. */

@@ -9,6 +9,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { withCourseLabels } from '@/lib/repositories/course-label';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import prisma from '@/lib/prisma';
 import { paymentBreakdown } from '@/shared/payments/fees';
@@ -29,7 +30,7 @@ export async function GET(request) {
     }
 
     // 2. Fetch only this tutor's payments — never use the URL parameter
-    const payments = await prisma.payment.findMany({
+    const payments = await withCourseLabels(await prisma.payment.findMany({
       where: { tutorId: userId },
       include: {
         student: { select: { id: true, name: true } },
@@ -48,7 +49,7 @@ export async function GET(request) {
         package: { select: { paidAt: true } },
       },
       orderBy: { createdAt: 'desc' },
-    });
+    }));
 
     // `amount` is what the student was charged; `tutorOwed` is the tutor's
     // share stored on the payment when it was created (fees.js tutorOwedFor:

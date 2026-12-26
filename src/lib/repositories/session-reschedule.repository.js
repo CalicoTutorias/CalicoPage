@@ -16,6 +16,7 @@
  */
 
 import prisma from '../prisma';
+import { withCourseLabels } from './course-label';
 import { RESCHEDULABLE_STATUSES, RESCHEDULE_MAX_PER_USER } from '@/shared/sessions/reschedule';
 
 const USER_NAME = { select: { id: true, name: true } };
@@ -117,8 +118,8 @@ export function findPendingBySession(sessionId) {
  * and proposed times still to come. The caller drops the ones whose session
  * moved since (a column-to-column comparison Prisma cannot express).
  */
-export function findPendingForRespondent(userId, now = new Date()) {
-  return prisma.sessionRescheduleRequest.findMany({
+export async function findPendingForRespondent(userId, now = new Date()) {
+  return withCourseLabels(await prisma.sessionRescheduleRequest.findMany({
     where: {
       respondentId: userId,
       status: 'Pending',
@@ -128,7 +129,7 @@ export function findPendingForRespondent(userId, now = new Date()) {
     orderBy: { createdAt: 'desc' },
     take: 20,
     include: REQUEST_WITH_SESSION,
-  });
+  }));
 }
 
 // ===== WRITES =====

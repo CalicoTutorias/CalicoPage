@@ -12,6 +12,7 @@
  */
 
 import prisma from '../prisma';
+import { courseLabel } from '../repositories/course-label';
 import * as auditService from './admin-audit.service';
 import { invalidateAllMetrics } from './admin-metrics.service';
 import { cancelFutureSessionsOfTutor } from './admin-session-detail.service';
@@ -708,10 +709,11 @@ async function notifyTutorCourseDecision({ userId, courseId, status }) {
   }
   if (status !== 'Approved' && status !== 'Rejected') return;
   try {
-    const course = await prisma.course.findUnique({ where: { id: courseId }, select: { name: true } });
+    const course = await prisma.course.findUnique({ where: { id: courseId }, select: { id: true, name: true } });
     if (!course) return;
-    if (status === 'Approved') await notifyCourseApproved(userId, course.name);
-    else await notifyCourseRejected(userId, course.name);
+    const name = await courseLabel(course);
+    if (status === 'Approved') await notifyCourseApproved(userId, name);
+    else await notifyCourseRejected(userId, name);
   } catch (err) {
     console.warn('[admin.service.setTutorCourseStatus] Tutor notification failed:', err.message);
   }

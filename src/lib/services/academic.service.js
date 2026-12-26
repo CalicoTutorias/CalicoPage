@@ -4,6 +4,7 @@
  */
 
 import * as academicRepository from '../repositories/academic.repository';
+import { courseLabel } from '../repositories/course-label';
 import * as userRepository from '../repositories/user.repository';
 import * as notificationService from './notification.service';
 import * as courseNotifyService from './course-notify.service';
@@ -27,6 +28,9 @@ export async function getCareerByCode(code) {
 
 // ===== COURSES =====
 
+/** `label`: the name with the career when another course is called the same. */
+const withLabels = (courses) => Promise.all(courses.map(async (c) => ({ ...c, label: await courseLabel(c) })));
+
 // `availableTutorCount` = tutores VISIBLES para estudiantes (misma regla que
 // el listado de tutores: bloques a futuro + horas libres mínimas), para que una
 // tarjeta nunca diga "1 tutor" cuando el buscador no muestra ninguno.
@@ -47,13 +51,13 @@ export async function addAvailableTutorCounts(tutorCourses) {
 /** The catalogue. `includeTest` adds the test courses, which only admins may see. */
 export async function getAllCourses(limit, { includeTest = false } = {}) {
   const courses = await academicRepository.findAllCourses(limit, { includeTest });
-  return withAvailableTutorCounts(courses);
+  return withLabels(await withAvailableTutorCounts(courses));
 }
 
 export async function getCourseById(id) {
   const course = await academicRepository.findCourseById(id);
   if (!course) return null;
-  const [enriched] = await withAvailableTutorCounts([course]);
+  const [enriched] = await withLabels(await withAvailableTutorCounts([course]));
   return enriched;
 }
 
@@ -64,7 +68,7 @@ export async function getCourseCode(id) {
 export async function getCourseByCode(code) {
   const course = await academicRepository.findCourseByCode(code);
   if (!course) return null;
-  const [enriched] = await withAvailableTutorCounts([course]);
+  const [enriched] = await withLabels(await withAvailableTutorCounts([course]));
   return enriched;
 }
 
@@ -103,11 +107,11 @@ export async function requestCourses(tutorId, courses, isExistingTutor = false) 
     Promise.all(tutorCourses.map((tc) => tc.course)),
   ]);
 
-  const courseRequests = tutorCourses.map((tc) => ({
+  const courseRequests = await Promise.all(tutorCourses.map(async (tc) => ({
     courseId: tc.courseId,
-    courseName: tc.course.name,
+    courseName: await courseLabel(tc.course),
     workSampleUrl: tc.workSampleUrl || null,
-  }));
+  })));
 
   try {
     await sendCourseRequestNotification(
@@ -141,7 +145,7 @@ export async function approveTutorCourse(tutorId, courseId) {
   try {
     const course = await academicRepository.findCourseById(courseId);
     if (course) {
-      await notificationService.notifyCourseApproved(tutorId, course.name);
+      await notificationService.notifyCourseApproved(tutorId, await courseLabel(course));
     }
   } catch (err) {
     console.warn(`Failed to send course approval notification: ${err.message}`);
@@ -160,7 +164,7 @@ export async function rejectTutorCourse(tutorId, courseId) {
   try {
     const course = await academicRepository.findCourseById(courseId);
     if (course) {
-      await notificationService.notifyCourseRejected(tutorId, course.name);
+      await notificationService.notifyCourseRejected(tutorId, await courseLabel(course));
     }
   } catch (err) {
     console.warn(`Failed to send course rejection notification: ${err.message}`);

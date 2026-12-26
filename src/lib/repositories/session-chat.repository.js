@@ -4,6 +4,7 @@
  */
 
 import prisma from '../prisma';
+import { withCourseLabel } from './course-label';
 
 const PERSON = { select: { id: true, name: true } };
 const MEMBER = { select: { id: true, name: true, email: true, kind: true } };
@@ -12,7 +13,7 @@ export const UNREVIEWED_ALERT = Object.freeze({ flags: { isEmpty: false }, revie
 
 /** Only what the chat needs: the page asks every few seconds. */
 export async function findSession(sessionId) {
-  return prisma.session.findUnique({
+  return withCourseLabel(await prisma.session.findUnique({
     where: { id: sessionId },
     select: {
       id: true,
@@ -20,11 +21,11 @@ export async function findSession(sessionId) {
       status: true,
       startTimestamp: true,
       endTimestamp: true,
-      course: { select: { name: true } },
+      course: { select: { id: true, name: true } },
       tutor: MEMBER,
       participants: { select: { student: MEMBER }, orderBy: { joinedAt: 'asc' } },
     },
-  });
+  }));
 }
 
 /** The newest `limit` messages, oldest first. */

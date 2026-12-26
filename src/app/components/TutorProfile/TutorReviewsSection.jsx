@@ -111,7 +111,7 @@ export default function TutorReviewsSection({
                             active={activeCourseId === s.courseId}
                             onClick={() => setActiveCourseId(s.courseId)}
                         >
-                            <span>{s.courseName}</span>
+                            <span>{s.courseLabel || s.courseName}</span>
                             <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] opacity-70">
                                 <Star className="w-2.5 h-2.5" fill="currentColor" />
                                 {s.rating.toFixed(1)}
