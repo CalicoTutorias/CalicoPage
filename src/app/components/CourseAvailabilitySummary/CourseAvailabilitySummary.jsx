@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { BookOpen, Hash, Layers, Tag, Users } from 'lucide-react';
+import { BookOpen, Layers, Tag, Users } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
 import CourseLevelBadge from '../CourseLevelBadge/CourseLevelBadge';
+import { courseDetail } from '@/shared/courses/course-detail';
 import './CourseAvailabilitySummary.css';
 
 /** UUID v4 — Course.id en Prisma */
@@ -152,10 +153,9 @@ export default function CourseAvailabilitySummary({
             </div>
             <div className="course-availability-summary__hero-text">
               <p className="course-availability-summary__name">{displayName}</p>
-              {course?.code ? (
+              {courseDetail(course) ? (
                 <p className="course-availability-summary__code">
-                  <Hash size={14} aria-hidden className="course-availability-summary__inline-icon" />
-                  {course.code}
+                  {courseDetail(course)}
                 </p>
               ) : null}
             </div>

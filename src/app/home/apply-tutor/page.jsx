@@ -18,6 +18,7 @@ import {
   isValidPhoneLocal,
   PHONE_MAX_DIGITS,
 } from "@/shared/utils/validation";
+import { courseDetail } from "@/shared/courses/course-detail";
 import { GRADES_ACCEPT, coursesMissingVideo, gradesFileError, needsVideo } from "@/shared/tutors/interview";
 import "./ApplyTutor.css";
 
@@ -353,7 +354,12 @@ export default function ApplyTutorPage() {
                             checked={course.id in form.courses}
                             tabIndex={-1}
                           />
-                          {course.name}
+                          <span>
+                            {course.name}
+                            {courseDetail(course) && (
+                              <span className="subject-chip-detail">{courseDetail(course)}</span>
+                            )}
+                          </span>
                         </button>
                       ))}
                     </div>
@@ -366,7 +372,7 @@ export default function ApplyTutorPage() {
                           .map((course) => (
                             <div key={course.id} className="experience-field">
                               <label htmlFor={`experience-${course.id}`}>
-                                {course.name}: {t("profile.applyTutor.experience")}
+                                {course.name}{courseDetail(course) && ` (${courseDetail(course)})`}: {t("profile.applyTutor.experience")}
                               </label>
                               <textarea
                                 id={`experience-${course.id}`}

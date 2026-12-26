@@ -116,6 +116,13 @@
   font-weight: 600;
 }
 
+.subject-chip-detail {
+  display: block;
+  color: var(--calico-body-muted);
+  font-size: var(--type-xs);
+  font-weight: 400;
+}
+
 .subject-chip input[type="checkbox"] {
   accent-color: var(--primary, #6366f1);
   width: 14px;

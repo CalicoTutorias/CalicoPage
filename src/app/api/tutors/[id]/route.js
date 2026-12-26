@@ -50,6 +50,7 @@ export async function GET(request, { params }) {
                 code: true,
                 basePrice: true,
                 complexity: true,
+                career: { select: { name: true } },
               },
             },
           },
@@ -94,6 +95,7 @@ export async function GET(request, { params }) {
         courseId: tc.course.id,
         courseName: tc.course.name,
         courseCode: tc.course.code,
+        courseCareer: tc.course.career?.name ?? null,
         complexity: tc.course.complexity,
         // What this tutor charges per hour, same rule as the charge.
         price: tutorPricePerHour({ basePrice: tc.course.basePrice, tutorPrice: tc.pricePerHour }),

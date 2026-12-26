@@ -4,6 +4,7 @@ import React from 'react';
 import { BookOpen, Star, Calendar, ChevronRight } from 'lucide-react';
 import { useI18n } from '../../../../../lib/i18n';
 import CourseLevelBadge from '../../../../components/CourseLevelBadge/CourseLevelBadge';
+import { courseDetail } from '@/shared/courses/course-detail';
 
 /**
  * Lists the subjects the tutor is approved to teach. Each card shows:
@@ -65,8 +66,8 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                                         <p className="font-semibold text-gray-900 text-sm break-words">
                                             {subject.courseName}
                                         </p>
-                                        {subject.courseCode && (
-                                            <p className="text-xs text-gray-400 mt-0.5">{subject.courseCode}</p>
+                                        {courseDetail({ code: subject.courseCode, career: { name: subject.courseCareer } }) && (
+                                            <p className="text-xs text-gray-400 mt-0.5">{courseDetail({ code: subject.courseCode, career: { name: subject.courseCareer } })}</p>
                                         )}
                                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 text-xs">
                                             <span className="inline-flex items-center gap-1 text-[var(--calico-orange-text)]">

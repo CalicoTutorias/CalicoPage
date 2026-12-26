@@ -88,3 +88,15 @@ it('a failed upload is explained; a retry after a failed send does not upload ag
   expect(await screen.findByText('¡Solicitud enviada!')).toBeInTheDocument();
   expect(TutorApplicationService.uploadGrades).toHaveBeenCalledTimes(2);
 });
+
+it('two courses with the same name are told apart by their career and code', async () => {
+  global.fetch.mockResolvedValue({ json: async () => ({ success: true, courses: [
+    { id: 'civil', name: 'Estática', code: 'ICYA1116', career: { name: 'Ingeniería Civil' } },
+    { id: 'mecanica', name: 'Estática', code: 'IMEC1543', career: { name: 'Ingeniería Mecánica' } },
+  ] }) });
+  render(<ApplyTutorPage />);
+  fireEvent.click(screen.getByRole('button', { name: /quiero aplicar/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Estática.*Ingeniería Mecánica · IMEC1543/ }));
+  expect(screen.getByRole('button', { name: /Estática.*Ingeniería Civil · ICYA1116/ })).toBeInTheDocument();
+  expect(screen.getByLabelText(/^Estática \(Ingeniería Mecánica · IMEC1543\)/)).toBeInTheDocument();
+});

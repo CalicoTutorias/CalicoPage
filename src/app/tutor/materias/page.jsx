@@ -13,6 +13,7 @@ import SuggestCourseModal from "../../components/SuggestCourseModal/SuggestCours
 import RequestCoursesModal from "./_components/RequestCoursesModal";
 import CoursePriceEditor from "./_components/CoursePriceEditor";
 import routes from "@/routes";
+import { courseDetail } from "@/shared/courses/course-detail";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -342,7 +343,7 @@ export default function TutorMaterias() {
                     <h3 className="text-base font-semibold text-gray-800 leading-snug break-words">
                       {tc.course?.name}
                     </h3>
-                    <p className="text-xs text-gray-400 mt-0.5">{tc.course?.code}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{courseDetail(tc.course)}</p>
                   </div>
                   <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium flex-shrink-0 ${cfg.color}`}>
                     <StatusIcon className="w-3 h-3" />

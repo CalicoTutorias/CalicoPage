@@ -4,6 +4,7 @@ import React from 'react';
 import { BookOpen, SearchX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '../../../lib/i18n';
+import { courseDetail } from '@/shared/courses/course-detail';
 import CourseLevelBadge from '../CourseLevelBadge/CourseLevelBadge';
 import NotifyMeButton from '../NotifyMeButton/NotifyMeButton';
 import './CourseCard.css';
@@ -45,7 +46,7 @@ export default function CourseCard({ course, tutorCount, onFindTutor }) {
                 <h3 className="course-card-name">{displayName}</h3>
                 <CourseLevelBadge level={normalizedCourse.complexity} className="mb-2" />
                 <p className="course-card-desc">
-                    {normalizedCourse?.description || normalizedCourse?.career?.name || t('courseCard.defaultDescription', { course: displayName.toLowerCase() })}
+                    {normalizedCourse?.description || courseDetail(normalizedCourse) || t('courseCard.defaultDescription', { course: displayName.toLowerCase() })}
                 </p>
                 {!hasTutors ? (
                     <p className="course-card-unavailable-note">{unavailableLabel}</p>

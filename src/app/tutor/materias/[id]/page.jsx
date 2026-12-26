@@ -23,6 +23,7 @@ import { TutoringSessionService } from "@/app/services/core/TutoringSessionServi
 import { useAuth } from "@/app/context/SecureAuthContext";
 import { useI18n } from "@/lib/i18n";
 import routes from "@/routes";
+import { courseDetail } from "@/shared/courses/course-detail";
 
 export default function TutorCourseDetail() {
   const { t, formatCurrency, formatDate } = useI18n();
@@ -50,7 +51,7 @@ export default function TutorCourseDetail() {
       .then(([courseRes, allSessions, stats]) => {
         setCourseStats(stats);
         if (courseRes.ok && courseRes.data?.success) {
-          setCourse(courseRes.data.course);
+          setCourse(courseRes.data.course.course);
         }
         const filtered = allSessions.filter(s => s.courseId === courseId);
         setSessions(filtered);
@@ -115,7 +116,7 @@ export default function TutorCourseDetail() {
             {course.name}
           </>
         }
-        subtitle={course.description || t("tutorCourseDetail.subtitleFallback")}
+        subtitle={courseDetail(course) || t("tutorCourseDetail.subtitleFallback")}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">

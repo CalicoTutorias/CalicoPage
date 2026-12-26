@@ -118,7 +118,7 @@ function BuyForm({ options, asksFor }) {
         <div className={`${CARD} flex flex-col gap-6`}>
           <div className="grid gap-4 sm:grid-cols-2">
             {['course', 'tutor'].map((field) => {
-              const nameOf = (o) => (field === 'course' ? o.courseName : o.tutorName);
+              const nameOf = (o) => (field === 'course' ? [o.courseName, o.courseDetail].filter(Boolean).join(' · ') : o.tutorName);
               const id = `package-${field}`;
               return (
                 <div key={field}>

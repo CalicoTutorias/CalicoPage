@@ -25,6 +25,7 @@ import WelcomeBanner from "../Welcome/Welcome";
 // volver a mostrarlas, descomentar este import y el <NewsFeed /> de abajo.
 // import NewsFeed from "../NewsFeed/NewsFeed";
 import BoxNewCourse from "../BoxNewCourse/BoxNewCourse";
+import { courseDetail } from "@/shared/courses/course-detail";
 import GoogleCalendarButton from "../GoogleCalendarButton/GoogleCalendarButton";
 import SessionsPanel from "../SessionsPanel/SessionsPanel";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
@@ -169,6 +170,7 @@ export default function TutorHome({ userName }) {
                 >
                   <BoxNewCourse
                     name={course.name}
+                    detail={courseDetail(course)}
                     number={course.availableTutorCount}
                     tone="tutor"
                     note={status === 'Paused' ? t('tutorCourses.status.paused') : null}

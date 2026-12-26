@@ -65,11 +65,6 @@
   margin: 0;
 }
 
-.course-availability-summary__inline-icon {
-  flex-shrink: 0;
-  opacity: 0.85;
-}
-
 .course-availability-summary__fallback {
   font-size: var(--type-body-sm);
   color: var(--page-section-subtitle-color);

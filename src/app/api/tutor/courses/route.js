@@ -37,7 +37,7 @@ export async function GET(request) {
 
   const tutorCourses = await prisma.tutorCourse.findMany({
     where,
-    include: { course: true },
+    include: { course: { include: { career: { select: { name: true } } } } },
   });
 
   const courses = searchParams.get('withTutorCount') === '1'
