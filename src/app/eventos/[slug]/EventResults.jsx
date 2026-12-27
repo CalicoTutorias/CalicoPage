@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * The results of an event that is over, on its page: how many signed up, how
- * many attended, the survey rating, and every public comment left on its
+ * The results of an event that is over, on its page: how many signed up, the
+ * survey rating, and every public comment left on its
  * tutors (same as the tutor profile shows: the student's name and picture).
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { MessageSquare, Star, UserCheck, Users } from 'lucide-react';
+import { MessageSquare, Star, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '../../../lib/i18n';
 import { EventService } from '../../services/core/EventService';
@@ -61,10 +61,6 @@ export default function EventResults({ slug }) {
         <div className={styles.resultsStat}>
           <dt><Users aria-hidden="true" />{t('events.results.registered')}</dt>
           <dd>{results.registered}</dd>
-        </div>
-        <div className={styles.resultsStat}>
-          <dt><UserCheck aria-hidden="true" />{t('events.results.attended')}</dt>
-          <dd>{results.attended}</dd>
         </div>
         <div className={styles.resultsStat}>
           <dt><Star aria-hidden="true" />{t('events.results.rating')}</dt>

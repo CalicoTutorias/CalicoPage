@@ -136,6 +136,16 @@ it('opening a video checks it off, and it can be watched again', async () => {
   expect(TutorOnboardingService.check).toHaveBeenCalledWith('howToUse');
 });
 
+it('shows the cover of the principles video, which opens it and checks it off', async () => {
+  answer(['principles', 'photo']);
+  TutorOnboardingService.check.mockResolvedValue(state(['photo']));
+  render(<TutorOnboarding videos={VIDEOS} />);
+  const cover = (await card()).querySelector('a[aria-hidden="true"]');
+  expect(cover).toHaveAttribute('href', VIDEOS.principles);
+  fireEvent.click(cover);
+  await waitFor(() => expect(TutorOnboardingService.check).toHaveBeenCalledWith('principles'));
+});
+
 it('says so when a step could not be saved', async () => {
   answer(['rules']);
   TutorOnboardingService.check.mockResolvedValue(null);

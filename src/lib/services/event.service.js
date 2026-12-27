@@ -148,14 +148,14 @@ function viewerRegistration(registration, event, now, materialsCount = null) {
 }
 
 /**
- * Public results of an event: sign-ups, attendance and the survey rating. The
- * average only shows from MIN_RATINGS_TO_SHOW ratings; the count always shows.
+ * Public results of an event: sign-ups and the survey rating (one per person).
+ * The average only shows from MIN_RATINGS_TO_SHOW ratings; the count always
+ * shows. Attendance stays in the admin: it is only what survey answers say.
  */
 function publicResults(stats) {
-  const { registered, attended, ratingSum, ratingCount } = stats;
+  const { registered, ratingSum, ratingCount } = stats;
   return {
     registered,
-    attended,
     ratingCount,
     ratingAverage: ratingCount >= MIN_RATINGS_TO_SHOW ? Math.round((ratingSum / ratingCount) * 10) / 10 : null,
   };

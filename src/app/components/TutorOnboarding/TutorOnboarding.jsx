@@ -16,8 +16,9 @@
  */
 
 import { useEffect, useId, useRef, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Check, ChevronDown, Eye, ListChecks, PlayCircle } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Eye, ListChecks, Play, PlayCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -26,7 +27,7 @@ import { PACKAGE_TIER_RANGES, discountSplit } from '@/shared/payments/package-ma
 import { TUTOR_PRICE_ABOVE_PERCENT, TUTOR_PRICE_BELOW_PERCENT } from '@/shared/payments/tutor-price';
 import { TUTOR_CANCEL_NOTICE_HOURS } from '@/shared/sessions/cancellation';
 import { NO_SHOW_COMMISSION_PCT } from '@/shared/sessions/no-show';
-import { ONBOARDING_STEP, ONBOARDING_STEPS, ONBOARDING_VIDEOS } from '@/shared/tutors/onboarding';
+import { ONBOARDING_STEP, ONBOARDING_STEPS, ONBOARDING_VIDEOS, ONBOARDING_VIDEO_COVERS } from '@/shared/tutors/onboarding';
 import { useAuth } from '../../context/SecureAuthContext';
 import { TutorOnboardingService } from '../../services/core/TutorOnboardingService';
 import { PROFILE_PHOTO_ANCHOR } from '../AvailabilityNudgeBanner/AvailabilityNudgeBanner';
@@ -126,6 +127,31 @@ function StepAction({ step, textKey, videoUrl, busy, onCheck }) {
   );
 }
 
+/** The video's cover. The button beside it is the accessible link, so this one is for the mouse and touch only. */
+function VideoCover({ step, videoUrl, onCheck }) {
+  const cover = ONBOARDING_VIDEO_COVERS[step.id];
+  if (!videoUrl || !cover) return null;
+  return (
+    <a
+      href={videoUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      tabIndex={-1}
+      aria-hidden="true"
+      onClick={() => onCheck(step.id)}
+      className="group relative mt-3 block aspect-video w-80 max-w-full overflow-hidden rounded-xl border border-[var(--calico-blue-tutor-soft)] shadow-sm"
+    >
+      <Image src={cover} alt="" fill sizes="320px" className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-105" />
+      {/* At the bottom, where the covers have no text. */}
+      <span className="absolute inset-x-0 bottom-3 flex justify-center">
+        <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[var(--calico-blue-tutor)] text-white shadow-md transition-transform duration-300 motion-safe:group-hover:scale-110">
+          <Play className="w-4 h-4 fill-current" />
+        </span>
+      </span>
+    </a>
+  );
+}
+
 function Step({ number, step, textKey, videoUrl, busy, onCheck }) {
   const { t } = useI18n();
 
@@ -158,6 +184,7 @@ function Step({ number, step, textKey, videoUrl, busy, onCheck }) {
         <div className="min-w-0">
           <p className="text-sm font-semibold text-[var(--calico-slate-900)] leading-7">{t(`${textKey}.title`)}</p>
           <p className="text-sm text-[var(--calico-slate-500)] leading-relaxed">{t(`${textKey}.body`)}</p>
+          <VideoCover step={step} videoUrl={videoUrl} onCheck={onCheck} />
           {step.id === ONBOARDING_STEP.RULES && (
             <ul className="mt-2 list-disc pl-5 flex flex-col gap-1.5 text-sm text-[var(--calico-slate-700)] leading-relaxed">
               {RULES.map(([key, vars]) => <li key={key}>{t(key, vars)}</li>)}
