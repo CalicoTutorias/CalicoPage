@@ -15,7 +15,8 @@ import { createReview } from '@/lib/services/review.service';
 import { cancelSession, rescheduleSession } from '@/lib/services/admin-session-detail.service';
 import * as noShowService from '@/lib/services/session-no-show.service';
 import { listPendingPenalties, settlePenalties } from '@/lib/services/no-show-penalty.service';
-import { createCourse, createSession, createUser } from './helpers/factory';
+import { GET as getTutorPayments } from '@/app/api/payments/tutor/[tutorId]/route';
+import { authHeaders, createCourse, createSession, createUser } from './helpers/factory';
 
 jest.mock('@/lib/services/calico-calendar.service');
 jest.mock('@/lib/services/email.service');
@@ -247,6 +248,20 @@ describe('the 30 % penalty', () => {
     expect(Number(row.penaltyAmount)).toBe(4500);
     const stats = await financialStats(ctx.tutor.id);
     expect(JSON.stringify(stats)).toContain('103500'); // 36 000 + 31 500 + 36 000
+  });
+
+  it('is already in what the tutor reads in Ingresos, without opening the home first', async () => {
+    const ctx = await setup();
+    await withPenalty(ctx);
+    const next = await paidSession(ctx, { startedAgo: 2 * DAY });
+    const read = async () => {
+      const res = await getTutorPayments(new Request('http://localhost/api/payments/tutor/me', { headers: authHeaders(ctx.tutor) }));
+      return (await res.json()).find((p) => p.id === next.payment.id);
+    };
+
+    // 45 000: 30 % for Calico instead of 20 %, and only once.
+    expect(await read()).toMatchObject({ tutorOwed: 31500, noShowPenalty: true });
+    expect(await read()).toMatchObject({ tutorOwed: 31500, noShowPenalty: true });
   });
 
   it('sends two penalties to two different sessions', async () => {

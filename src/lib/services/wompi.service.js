@@ -420,8 +420,8 @@ export async function processSuccessfulPayment(transactionData) {
   } catch (err) {
     // The webhook and confirm-payment confirm the same transaction almost
     // simultaneously; the loser hits the winner's session (SESSION_CONFLICT),
-    // the daily cap it just filled (MAX_SESSIONS_REACHED) or a serialization
-    // failure (P2034) before the winner writes the payment. If this intent's
+    // the daily cap it just filled (MAX_SESSIONS_REACHED) or, after the
+    // retries of the booking, a serialization failure (P2034). If this intent's
     // session already exists for this student, the other request owns it.
     // Nothing has been written on this path. Answer with that session once it
     // is settled (Meet link or payment stored); before that, PAYMENT_PROCESSING

@@ -6,6 +6,7 @@
  */
 
 jest.mock('@/lib/auth/middleware', () => ({ authenticateRequest: jest.fn() }));
+jest.mock('@/lib/services/no-show-penalty.service', () => ({ settlePenalties: jest.fn() }));
 jest.mock('@/lib/prisma', () => ({
   __esModule: true,
   default: { payment: { findMany: jest.fn() } },
@@ -13,6 +14,7 @@ jest.mock('@/lib/prisma', () => ({
 
 const { NextResponse } = require('next/server');
 const { authenticateRequest } = require('@/lib/auth/middleware');
+const { settlePenalties } = require('@/lib/services/no-show-penalty.service');
 const prisma = require('@/lib/prisma').default;
 const { GET } = require('@/app/api/payments/tutor/[tutorId]/route');
 
@@ -65,12 +67,20 @@ describe('GET /api/payments/tutor/[tutorId]', () => {
 
     expect(res.status).toBe(401);
     expect(prisma.payment.findMany).not.toHaveBeenCalled();
+    expect(settlePenalties).not.toHaveBeenCalled();
   });
 
   it('test_should_read_the_payments_of_the_authenticated_tutor_not_the_url', async () => {
     await GET(request());
 
     expect(prisma.payment.findMany.mock.calls[0][0].where).toEqual({ tutorId: 'tutor-1' });
+  });
+
+  it('test_should_charge_the_pending_penalties_of_that_tutor_before_reading', async () => {
+    await GET(request());
+
+    expect(settlePenalties).toHaveBeenCalledWith({ tutorId: 'tutor-1', now: expect.any(Date) });
+    expect(settlePenalties.mock.invocationCallOrder[0]).toBeLessThan(prisma.payment.findMany.mock.invocationCallOrder[0]);
   });
 
   it('test_should_say_what_is_still_owed', async () => {

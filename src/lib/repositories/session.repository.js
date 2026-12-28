@@ -7,6 +7,7 @@
 
 import prisma from '../prisma';
 import { withCourseLabel, withCourseLabels } from './course-label';
+import { retryOnConflict } from './serialization-retry';
 import { releasePenalty } from './session-no-show.repository';
 import { CANCELLATION_RULES, cancellationSplit, paidFromPackage, returnsHours } from '@/shared/sessions/cancellation';
 
@@ -211,13 +212,18 @@ export async function sumTutorSessionMinutesOnDate(tutorId, dateStart, dateEnd) 
  *
  * `withinTransaction(tx, sessionId)` writes whatever must exist together with the
  * session (the payment of a prepaid package): if it throws, nothing is created.
+ *
+ * When it loses a race with another booking of the tutor it runs again, and
+ * then either books or finds the slot taken (SESSION_CONFLICT). The webhook and
+ * confirm-payment race like this with the same payment. `withinTransaction` may
+ * therefore run more than once: it must only write through `tx`.
  */
 export async function createSessionWithParticipant(sessionData, studentId, bufferMinutes = 15, { withinTransaction } = {}) {
   const bufferMs = bufferMinutes * 60_000;
   const bufferedStart = new Date(sessionData.startTimestamp.getTime() - bufferMs);
   const bufferedEnd = new Date(sessionData.endTimestamp.getTime() + bufferMs);
 
-  const sessionId = await prisma.$transaction(
+  const sessionId = await retryOnConflict(() => prisma.$transaction(
     async (tx) => {
       // Atomic overlap check — prevents double-booking under concurrent load
       const overlapping = await tx.session.findMany({
@@ -267,7 +273,7 @@ export async function createSessionWithParticipant(sessionData, studentId, buffe
       return session.id;
     },
     { isolationLevel: 'Serializable', timeout: 15000 },
-  );
+  ));
 
   return withCourseLabel(await prisma.session.findUnique({
     where: { id: sessionId },

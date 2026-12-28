@@ -1389,6 +1389,7 @@
         "privacyPolicy": "Privacy Policy",
         "findTutors": "Find Tutors",
         "register": "Sign Up",
+        "news": "News",
         "events": "Events"
       },
       "getStarted": {
@@ -1760,7 +1761,7 @@
       "termsAnd": " and the ",
       "dataProcessing": "data processing policy",
       "registerButton": "Sign Up",
-      "securityNote": "Your information is encrypted in transit and never shared with third parties.",
+      "securityNote": "Your information is encrypted in transit and we don't sell it to third parties.",
       "alreadyHaveAccount": "Already have an account?",
       "signIn": "Log In",
       "errors": {
@@ -1838,12 +1839,12 @@
     },
     "forgotPassword": {
       "title": "Forgot your password?",
-      "description": "Enter your email and we'll send you a code to reset your password.",
-      "submitButton": "Send code",
+      "description": "Enter your email and we'll send you a link to reset your password.",
+      "submitButton": "Send link",
       "sentTitle": "Check your email",
       "sentText": "If an account exists with that email, you'll get a link to reset your password. The link expires in 30 minutes.",
       "emailRequired": "Please enter your email.",
-      "genericError": "Failed to send code. Please try again."
+      "genericError": "Failed to send link. Please try again."
     },
     "resetPassword": {
       "title": "New password",
