@@ -29,6 +29,11 @@ export async function GET(request) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
+    // A pending no-show penalty lowers what one of these payments owes: charge
+    // it first, as the tutor home and the admin payouts do.
+    const now = new Date();
+    await settlePenalties({ tutorId: userId, now });
+
     // 2. Fetch only this tutor's payments — never use the URL parameter
     const payments = await withCourseLabels(await prisma.payment.findMany({
       where: { tutorId: userId },
@@ -58,7 +63,6 @@ export async function GET(request) {
     // the base before). `groupSurcharge` explains a group payment's blend.
     // `tutorPayoutState` says where the tutor's money stands; the admin's note
     // on the transfer stays out, as in GET /api/payments/[id].
-    const now = new Date();
     const formattedPayments = payments.map((p) => {
       const breakdown = paymentBreakdown(p);
       return {
