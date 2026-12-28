@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CalendarSync, Clock, Layers, Timer, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,7 @@ import { maxHoursPerDayOf, maxSessionMinutesOf } from '@/shared/sessions/session
 import { maxGroupSizeOf } from '@/shared/sessions/group-session';
 import { acceptsPackages } from '@/shared/payments/package-math';
 import routes from '@/routes';
+import ProfileSection from './ProfileSection';
 
 /**
  * Read-only summary of the tutor's settings (plan F8.7): longest session, hours
@@ -19,7 +20,6 @@ import routes from '@/routes';
  */
 export default function TutorPreferences() {
   const { t } = useI18n();
-  const uid = useId();
   const [prefs, setPrefs] = useState(null);
   const [google, setGoogle] = useState(null); // 'connected' | 'notConnected' | 'unknown'
   const [loadError, setLoadError] = useState(false);
@@ -69,7 +69,7 @@ export default function TutorPreferences() {
     {
       icon: Layers,
       label: t('sessionPreferences.packages.label'),
-      value: prefs && t(`sessionPreferences.packages.${prefs.acceptsPackages ? 'agree' : 'disagree'}`),
+      value: prefs && t(`profile.preferences.packages.${prefs.acceptsPackages ? 'yes' : 'no'}`),
     },
     {
       icon: CalendarSync,
@@ -79,17 +79,22 @@ export default function TutorPreferences() {
   ];
 
   return (
-    <section
-      aria-labelledby={`${uid}-title`}
-      className="mt-[var(--space-3)] border-t border-[var(--calico-slate-200)] pt-[var(--space-3)]"
+    <ProfileSection
+      id="configuracion-tutorias"
+      title={t('profile.preferences.title')}
+      action={(
+        <Button asChild variant="link" size="sm">
+          <Link href={routes.TUTOR_DISPONIBILIDAD}>
+            {t('profile.preferences.edit')}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </Button>
+      )}
     >
-      <h3 id={`${uid}-title`} className="mb-[var(--space-2)] text-[length:var(--type-body-sm)] font-bold text-[var(--calico-ink)]">
-        {t('profile.preferences.title')}
-      </h3>
       {loadError ? (
         <p className="text-[length:var(--type-body-sm)] text-[var(--calico-body-muted)]">{t('profile.preferences.loadError')}</p>
       ) : (
-        <dl aria-busy={!prefs || undefined} className="grid grid-cols-2 gap-[var(--space-2)]">
+        <dl aria-busy={!prefs || undefined} className="grid grid-cols-2 gap-[var(--space-3)] sm:grid-cols-3">
           {rows.map(({ icon: Icon, label, value }) => (
             <div key={label} className="flex min-w-0 items-start gap-2">
               <Icon className="mt-0.5 size-4 shrink-0 text-[var(--role-text)]" aria-hidden="true" />
@@ -101,12 +106,6 @@ export default function TutorPreferences() {
           ))}
         </dl>
       )}
-      <Button asChild variant="link" size="sm" className="mt-[var(--space-2)]">
-        <Link href={routes.TUTOR_DISPONIBILIDAD}>
-          {t('profile.preferences.edit')}
-          <ArrowRight aria-hidden="true" />
-        </Link>
-      </Button>
-    </section>
+    </ProfileSection>
   );
 }

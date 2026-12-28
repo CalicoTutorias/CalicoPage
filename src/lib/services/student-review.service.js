@@ -105,14 +105,6 @@ export async function getPendingStudentTargetsForTutor(sessionId, tutorId) {
 }
 
 /**
- * The caller's own aggregate as a student: { average, count }. Number only —
- * comments are never exposed here.
- */
-export async function getOwnStudentRating(userId) {
-  return studentReviewRepo.getStudentRating(userId);
-}
-
-/**
  * Admin moderation view: reviews received by a student, including comments
  * and tutor identity. Optionally filtered by materia through the session→course
  * relation (normalized — no course column on student_reviews). Must only be

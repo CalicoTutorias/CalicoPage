@@ -42,11 +42,15 @@ Approved tutors can switch between student view and tutor view from the header (
 
 ### 1.5.1 My Profile ("Mi perfil", `/home/profile`)
 
-The same page for students and tutors, in three parts:
+The same page for students and tutors. On a computer the header goes across the top, then the activity on the left and the person's data on the right; on a phone, one column in that order.
 
-- **Who I am:** photo, name, career, the verified university badge and "Editar perfil". A tutor also has the availability label, the description and their settings: longest session, hours a day, group size, packages and whether Google Calendar is connected (read only; they are changed in Disponibilidad).
-- **How I am doing:** sessions taken (given, for a tutor), hours, courses and rating, each with a line that says what it means. A session counts when it ended, even if nobody marked it as completed; canceled ones and no-shows (confirmed or under review) do not. Hours add the real length of those sessions. The figures cover the latest 100 sessions, and the page says so when there may be more. With no session yet there are no zeros but an invitation to book the first one (to publish a schedule, for a tutor), or a line saying one is already booked. The student's rating is private: only they and the tutors they book see it.
-- **My account:** email, university email, phone, Bre-B key (tutors), password, change of view (or the tutor application) and log out.
+- **Header:** photo, name, career, the verified university badge, "Editar perfil" and, for a tutor, the availability label. Under them, the figures: sessions, hours and courses, plus the public rating for a tutor. A session counts when it ended, even if nobody marked it as completed; canceled ones and no-shows (confirmed or under review) do not. Hours add the real length of those sessions. They come from the latest 100 sessions; with that many they end in "+". Before the first session there are no figures.
+- **Next sessions:** the three that come first, with the same card and action as on the home, and a link to all of them. With none, where to get one.
+- **About me and tutoring settings (tutors):** the description, and longest session, hours a day, group size, packages and whether Google Calendar is connected (read only; they are changed in Disponibilidad). Who is not a tutor has the application instead.
+- **Personal information:** email, university email, phone and Bre-B key (tutors).
+- **Account:** password, change of view (tutors) and log out.
+
+**The student never sees the rating tutors give them**, not even the average: no page shows it and no route returns it to them. Tutors see the average of the students who book them, and admins see it all.
 
 **University email:** one line that asks to confirm it. It is not shown to who signed up with a university email or already confirmed one.
 

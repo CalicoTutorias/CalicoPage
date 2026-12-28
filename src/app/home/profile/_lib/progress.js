@@ -1,5 +1,5 @@
 /**
- * The figures of "Cómo voy", for a student and for a tutor. Pure: they come
+ * The figures and the next sessions of the profile, for a student and for a tutor. Pure: they come
  * from the sessions of "Mis sesiones", read with the same rule (sessionPhase).
  */
 
@@ -24,14 +24,18 @@ const wasMissed = (session) => studentDidNotShow(session) || Boolean(session.noS
 /** The session took place: it ended, nobody canceled it and everybody came. */
 export const tookPlace = (session, now = new Date()) => sessionPhase(session, now) === 'ended' && !wasMissed(session);
 
-/** @returns {{ sessions: number, minutes: number, courses: number, booked: boolean, capped: boolean }} */
+/** @returns {{ sessions: number, minutes: number, courses: number, capped: boolean }} */
 export function progressOf(sessions, now = new Date()) {
   const taken = sessions.filter((session) => tookPlace(session, now));
   return {
     sessions: taken.length,
     minutes: taken.reduce((sum, s) => sum + minutesBetween(s.startTimestamp, s.endTimestamp), 0),
     courses: new Set(taken.map((s) => s.courseId ?? s.course?.id).filter(Boolean)).size,
-    booked: sessions.some((s) => sessionPhase(s, now) !== 'canceled' && time(s.endTimestamp) > now.getTime()),
     capped: sessions.length >= MAX_SESSIONS,
   };
 }
+
+/** What is on now or still to come, the first one first. */
+export const upcomingOf = (sessions, now = new Date()) => sessions
+  .filter((s) => sessionPhase(s, now) !== 'canceled' && time(s.endTimestamp) > now.getTime())
+  .sort((a, b) => time(a.startTimestamp) - time(b.startTimestamp));

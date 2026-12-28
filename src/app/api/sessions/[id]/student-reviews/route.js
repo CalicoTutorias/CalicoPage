@@ -10,8 +10,8 @@
  * - GET returns ONLY `[{ studentId, status }]` (no rating, no comment), so the
  *   "rate your students" UI knows who is still pending without reading content.
  * - The review TEXT is readable solely by admins via the admin panel
- *   (GET /api/admin/users/:id). Students see only their aggregate via
- *   GET /api/users/me/student-rating.
+ *   (GET /api/admin/users/:id). Students never see their
+ *   rating, not even the average.
  */
 
 export const dynamic = 'force-dynamic';

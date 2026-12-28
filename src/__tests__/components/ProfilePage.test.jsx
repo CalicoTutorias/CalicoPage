@@ -1,6 +1,7 @@
-/** "Mi perfil": its three parts in both roles, the forms and the links to one part. */
+/** "Mi perfil": its parts in both roles, the forms and the links to one part. */
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useRouter } from 'next/navigation';
 import es from '@/lib/i18n/locales/es.json';
 import Profile from '@/app/home/profile/page';
 import { authFetch } from '@/app/services/authFetch';
@@ -16,6 +17,7 @@ jest.mock('@/lib/i18n', () => {
   const get = (key) => key.split('.').reduce((o, k) => o?.[k], es) ?? key;
   const value = {
     locale: 'es',
+    formatDate: (value) => new Date(value).toISOString().slice(0, 10),
     t: (key, vars = {}) => String(get(key)).replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? `{${v}}`),
   };
   return { useI18n: () => value };
@@ -34,7 +36,7 @@ jest.mock('@/app/services/integrations/CalendarService', () => ({
   __esModule: true, default: { checkConnection: jest.fn(async () => ({ connected: false, status: 'not_connected' })) },
 }));
 jest.mock('@/app/services/core/TutoringSessionService', () => ({
-  TutoringSessionService: { listMine: jest.fn(), getMyStudentRating: jest.fn() },
+  TutoringSessionService: { listMine: jest.fn() },
 }));
 jest.mock('@/app/services/core/UniversityEmailService', () => ({
   UniversityEmailService: { getStatus: jest.fn(), requestVerification: jest.fn() },
@@ -48,7 +50,7 @@ const PAST = [
   { id: 's1', status: 'Accepted', courseId: 'c1', startTimestamp: ago(26), endTimestamp: ago(24.5) },
   { id: 's2', status: 'Completed', courseId: 'c2', startTimestamp: ago(50), endTimestamp: ago(49) },
 ];
-const NEXT = { id: 's3', status: 'Accepted', courseId: 'c1', startTimestamp: ago(-24), endTimestamp: ago(-25) };
+const NEXT = { id: 's3', status: 'Accepted', courseId: 'c1', startTimestamp: ago(-24), endTimestamp: ago(-25), tutor: { name: 'Luis Gil' }, course: { name: 'Cálculo' } };
 
 const STUDENT = {
   isLoggedIn: true, uid: 'u1', name: 'Ana Ruiz', email: 'ana@gmail.com', phone: '3001234567',
@@ -68,13 +70,12 @@ function open(user, { role = 'student', hash = '' } = {}) {
   return render(<Profile />);
 }
 const region = (name) => screen.findByRole('region', { name });
-const metric = async (part, label) => (await within(part).findByText(label)).parentElement;
+const figures = () => screen.getAllByRole('term').slice(0, 4).map((dt) => dt.parentElement.textContent);
 
 beforeEach(() => {
   jest.clearAllMocks();
   Element.prototype.scrollIntoView = jest.fn();
   TutoringSessionService.listMine.mockResolvedValue({ success: true, sessions: PAST });
-  TutoringSessionService.getMyStudentRating.mockResolvedValue({ average: 4.75, count: 2 });
   AvailabilityService.getMyAvailabilityStatus.mockResolvedValue({ status: 'ok', hours: 12, thresholdHours: 10, isListed: true });
   AvailabilityService.getMySchedule.mockResolvedValue({ success: true, schedule: null });
   UniversityEmailService.getStatus.mockResolvedValue({ ok: true, status: { email: null, pendingEmail: null } });
@@ -82,39 +83,65 @@ beforeEach(() => {
   authFetch.mockResolvedValue({ status: 200, data: { success: true } });
 });
 
-describe('cómo voy', () => {
-  it('test_should_show_the_figures_of_a_student_with_what_each_one_means', async () => {
+describe('cifras', () => {
+  it('test_should_show_the_figures_of_a_student_and_never_a_rating', async () => {
     open(STUDENT);
-    const part = await region('Cómo voy');
-    expect(await within(part).findByText('2 h 30')).toBeInTheDocument();
-    expect(await metric(part, 'Tutorías tomadas')).toHaveTextContent('2Las que ya terminaron');
-    expect(await metric(part, 'Horas de estudio')).toHaveTextContent('Lo que duraron');
-    expect(await metric(part, 'Materias')).toHaveTextContent('2Materias distintas');
-    expect(await metric(part, 'Mi calificación')).toHaveTextContent('4,8Promedio de tus tutores. Es privada');
+    expect(await screen.findByText('2 h 30')).toBeInTheDocument();
+    expect(figures()).toEqual(['Tutorías2', 'Horas2 h 30', 'Materias2']);
+    expect(document.body).not.toHaveTextContent(/calificaci/i);
     expect(TutoringSessionService.listMine).toHaveBeenCalledWith('student');
   });
 
-  it('test_should_use_the_public_rating_and_the_sessions_given_for_a_tutor', async () => {
+  it('test_should_not_show_the_rating_of_a_tutor_in_the_student_view', async () => {
+    open(TUTOR);
+    await screen.findByText('2 h 30');
+    expect(document.body).not.toHaveTextContent(/calificaci/i);
+  });
+
+  it('test_should_add_the_public_rating_for_a_tutor', async () => {
     open(TUTOR, { role: 'tutor' });
-    const part = await region('Cómo voy');
-    expect(await within(part).findByText('4,5')).toBeInTheDocument();
-    expect(await metric(part, 'Tutorías dictadas')).toHaveTextContent('2');
+    expect(await screen.findByText('2 h 30')).toBeInTheDocument();
+    expect(figures()).toEqual(['Tutorías2', 'Horas2 h 30', 'Materias2', 'Calificación4,5']);
     expect(TutoringSessionService.listMine).toHaveBeenCalledWith('tutor');
-    expect(TutoringSessionService.getMyStudentRating).not.toHaveBeenCalled();
+    await screen.findByText('Hasta 2 h');
   });
 
-  it('test_should_invite_to_the_first_session_instead_of_showing_zeros', async () => {
-    TutoringSessionService.listMine.mockResolvedValue({ success: true, sessions: [] });
+  it('test_should_say_at_least_when_older_sessions_were_not_read', async () => {
+    TutoringSessionService.listMine.mockResolvedValue({ success: true, sessions: Array.from({ length: 100 }, (_, i) => ({ ...PAST[1], id: `s${i}` })) });
     open(STUDENT);
-    expect(await screen.findByRole('link', { name: 'Buscar materia' })).toHaveAttribute('href', '/home/buscar-tutores');
-    expect(screen.queryByText('Tutorías tomadas')).not.toBeInTheDocument();
+    expect(await screen.findByText('100+')).toBeInTheDocument();
+  });
+});
+
+describe('próximas tutorías', () => {
+  it('test_should_list_the_next_three_the_first_one_first', async () => {
+    const next = [4, 1, 3, 2].map((day) => ({
+      ...NEXT, id: `n${day}`, course: { name: `Materia ${day}` }, startTimestamp: ago(-24 * day), endTimestamp: ago(-24 * day - 1),
+    }));
+    TutoringSessionService.listMine.mockResolvedValue({ success: true, sessions: [...next, { ...NEXT, id: 'x', status: 'Canceled' }, ...PAST] });
+    open(STUDENT);
+    const part = await region('Próximas tutorías');
+    await within(part).findByText('Materia 1');
+    expect(within(part).getAllByText(/^Materia \d$/).map((el) => el.textContent)).toEqual(['Materia 1', 'Materia 2', 'Materia 3']);
+    expect(within(part).getByRole('link', { name: 'Ver todas' })).toHaveAttribute('href', '/home/history');
   });
 
-  it('test_should_not_ask_for_a_first_session_that_is_already_booked', async () => {
+  it('test_should_open_the_detail_of_a_session', async () => {
     TutoringSessionService.listMine.mockResolvedValue({ success: true, sessions: [NEXT] });
     open(STUDENT);
-    expect(await screen.findByText('Ya tienes una tutoría agendada')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver mis sesiones' })).toHaveAttribute('href', '/home/history');
+    fireEvent.click(await screen.findByRole('button', { name: /Cálculo/ }));
+    expect(useRouter().push).toHaveBeenCalledWith('/sessions/s3/detail');
+  });
+
+  it.each([
+    [STUDENT, 'student', 'Buscar materia', '/home/buscar-tutores'],
+    [TUTOR, 'tutor', 'Ir a Disponibilidad', '/tutor/disponibilidad'],
+  ])('test_should_show_the_way_to_get_one_and_no_zeros', async (user, role, name, href) => {
+    TutoringSessionService.listMine.mockResolvedValue({ success: true, sessions: [] });
+    open(user, { role });
+    expect(await screen.findByRole('link', { name })).toHaveAttribute('href', href);
+    expect(screen.queryByText('Horas')).not.toBeInTheDocument();
+    if (role === 'tutor') await screen.findByText('Hasta 2 h');
   });
 
   it('test_should_offer_to_retry_when_the_sessions_do_not_load', async () => {
@@ -122,15 +149,6 @@ describe('cómo voy', () => {
     open(STUDENT);
     fireEvent.click(await screen.findByRole('button', { name: es.common.retry }));
     expect(await screen.findByText('2 h 30')).toBeInTheDocument();
-  });
-
-  it.each([
-    [{ average: 0, count: 0 }, 'Aún sin calificaciones'],
-    [null, 'No la pudimos cargar'],
-  ])('test_should_tell_no_rating_from_a_rating_that_did_not_load', async (rating, text) => {
-    TutoringSessionService.getMyStudentRating.mockResolvedValue(rating);
-    open(STUDENT);
-    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 });
 
@@ -180,7 +198,7 @@ describe('editar', () => {
 });
 
 describe('correo universitario', () => {
-  const ASK = 'Confirma tu correo educativo para verificar tu identidad.';
+  const ASK = es.university.description;
 
   it('test_should_ask_for_it_and_send_the_link', async () => {
     UniversityEmailService.requestVerification.mockResolvedValue({ ok: true, status: { email: null, pendingEmail: 'a.ruiz@uniandes.edu.co' } });
@@ -235,12 +253,11 @@ describe('enlaces directos', () => {
   });
 });
 
-describe('mi cuenta', () => {
+describe('cuenta', () => {
   it('test_should_let_an_approved_tutor_change_view_and_add_the_missing_key', async () => {
     open({ ...TUTOR, tutorProfile: { ...TUTOR.tutorProfile, llave: null } }, { role: 'tutor' });
-    const part = await region('Mi cuenta');
-    expect(within(part).getByRole('button', { name: 'Cambiar a estudiante' })).toBeInTheDocument();
-    fireEvent.click(within(part).getByRole('button', { name: 'Agregar llave Bre-B' }));
+    expect(within(await region('Cuenta')).getByRole('button', { name: 'Cambiar a estudiante' })).toBeInTheDocument();
+    fireEvent.click(within(await region('Información personal')).getByRole('button', { name: 'Agregar llave Bre-B' }));
     expect(screen.getByRole('dialog', { name: 'Editar perfil' })).toBeInTheDocument();
     await screen.findByText('Hasta 2 h');
   });

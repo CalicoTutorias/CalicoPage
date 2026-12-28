@@ -1,4 +1,4 @@
-import { MAX_SESSIONS, progressOf, tookPlace } from '@/app/home/profile/_lib/progress';
+import { MAX_SESSIONS, progressOf, tookPlace, upcomingOf } from '@/app/home/profile/_lib/progress';
 
 const NOW = new Date('2026-12-28T15:00:00Z');
 const HOUR = 3_600_000;
@@ -15,7 +15,7 @@ const session = (hoursAgo, { minutes = 60, ...rest } = {}) => {
 };
 
 it('test_should_count_a_session_that_ended_without_being_marked_completed', () => {
-  expect(progressOf([session(24, { status: 'Accepted' })], NOW)).toMatchObject({ sessions: 1, minutes: 60, courses: 1, booked: false });
+  expect(progressOf([session(24, { status: 'Accepted' })], NOW)).toMatchObject({ sessions: 1, minutes: 60, courses: 1 });
 });
 
 it('test_should_add_the_real_length_of_each_session', () => {
@@ -33,7 +33,7 @@ it.each([
   ['a student who did not come', { noShows: [{ status: 'Confirmed', absentParty: 'Student' }] }],
   ['a no-show under review', { noShows: [{ status: 'Reported', absentParty: 'Tutor' }] }],
 ])('test_should_leave_out_%s', (_, rest) => {
-  expect(progressOf([session(24, rest)], NOW)).toMatchObject({ sessions: 0, minutes: 0, courses: 0, booked: false });
+  expect(progressOf([session(24, rest)], NOW)).toMatchObject({ sessions: 0, minutes: 0, courses: 0 });
 });
 
 it('test_should_leave_out_a_time_the_tutor_missed_and_count_the_one_it_moved_to', () => {
@@ -47,10 +47,11 @@ it('test_should_count_a_dismissed_report_as_a_session', () => {
   expect(tookPlace(session(24, { noShows: [{ status: 'Dismissed', absentParty: 'Student' }] }), NOW)).toBe(true);
 });
 
-it('test_should_say_a_session_is_booked_while_it_has_not_ended', () => {
-  expect(progressOf([session(-24, { status: 'Accepted' })], NOW)).toMatchObject({ sessions: 0, booked: true });
-  expect(progressOf([session(0.5, { status: 'Accepted' })], NOW)).toMatchObject({ sessions: 0, booked: true });
-  expect(progressOf([session(-24, { status: 'Canceled' })], NOW).booked).toBe(false);
+it('test_should_keep_as_upcoming_what_has_not_ended_the_first_one_first', () => {
+  const later = session(-48, { status: 'Pending' });
+  const soon = session(-24, { status: 'Accepted' });
+  const live = session(0.5, { status: 'Accepted' });
+  expect(upcomingOf([later, session(24), soon, session(-24, { status: 'Canceled' }), live], NOW)).toEqual([live, soon, later]);
 });
 
 it('test_should_say_when_older_sessions_may_be_missing', () => {

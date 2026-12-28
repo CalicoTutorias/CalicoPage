@@ -12,17 +12,20 @@ import { authFetch } from '@/app/services/authFetch';
 import { AvailabilityService } from '@/app/services/core/AvailabilityService';
 import { UserService } from '@/app/services/core/UserService';
 import routes from '@/routes';
+import AboutMe from './_components/AboutMe';
 import ChangePasswordModal from './_components/ChangePasswordModal';
 import EditProfileModal from './_components/EditProfileModal';
-import HowIAmDoing from './_components/HowIAmDoing';
-import MyAccount from './_components/MyAccount';
-import WhoIAm from './_components/WhoIAm';
+import { Account, BecomeTutor, PersonalInfo } from './_components/MyAccount';
+import ProfileHeader from './_components/ProfileHeader';
+import TutorPreferences from './_components/TutorPreferences';
+import UpcomingSessions from './_components/UpcomingSessions';
 import useProgress from './_lib/useProgress';
 import useViewRole from './_lib/useViewRole';
 
 /**
- * "Mi perfil", for a student or a tutor: who I am, how I am doing and my
- * account. On a phone they go in that order, in one column.
+ * "Mi perfil", for a student or a tutor: the header with who they are, then what
+ * is going on (next sessions; a tutor's description and settings) and, beside
+ * it, their data and account. On a phone, one column in that order.
  */
 export default function Profile() {
   const router = useRouter();
@@ -30,7 +33,7 @@ export default function Profile() {
   const { user, loading: authLoading, logout, refreshUserData, setUserField } = useAuth();
   const role = useViewRole(Boolean(user?.isTutor));
   const isTutor = role === 'tutor';
-  const { retry, studentRating, ...figures } = useProgress(role, user?.uid);
+  const { loading, failed, sessions, progress, reload, retry } = useProgress(role, user?.uid);
   const [modal, setModal] = useState(null); // 'edit' | 'password'
   const [availability, setAvailability] = useState(null);
   const closeModal = useCallback(() => setModal(null), []);
@@ -52,7 +55,7 @@ export default function Profile() {
   // browser jumps before that part exists, so the page does it once, when
   // nothing above can still change its height. #sobre-mi also opens the form.
   const arrived = useRef(false);
-  const ready = !authLoading && Boolean(user?.isLoggedIn) && !figures.loading;
+  const ready = !authLoading && Boolean(user?.isLoggedIn) && !loading;
   useEffect(() => {
     if (!ready || arrived.current) return undefined;
     const timer = setTimeout(() => {
@@ -114,9 +117,6 @@ export default function Profile() {
   }
   if (!user?.isLoggedIn) return null;
 
-  const rating = isTutor
-    ? { average: user.tutorProfile?.review ?? 0, count: user.tutorProfile?.numReview ?? 0 }
-    : studentRating;
   const edit = () => setModal('edit');
 
   return (
@@ -127,14 +127,37 @@ export default function Profile() {
           <HiddenProfileAlert availability={availability} className="mb-6" />
         )}
         {/* The space at the end keeps the last row clear of the help button. */}
-        <div className="grid items-start gap-[var(--space-3)] pb-20 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-[var(--space-4)]">
-          <WhoIAm user={user} isTutor={isTutor} availability={availability} onEdit={edit} onPhotoChange={changePhoto} />
-          <div className="grid min-w-0 gap-[var(--space-3)] lg:gap-[var(--space-4)]">
-            <HowIAmDoing role={role} rating={rating} onRetry={retry} {...figures} />
-            <MyAccount
+        <div className="grid items-start gap-[var(--space-3)] pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+          <div className="min-w-0 lg:col-span-2">
+            <ProfileHeader
               user={user}
               role={role}
+              availability={availability}
+              loading={loading}
+              progress={progress}
               onEdit={edit}
+              onPhotoChange={changePhoto}
+            />
+          </div>
+          <div className="grid min-w-0 gap-[var(--space-3)]">
+            <UpcomingSessions
+              user={user}
+              role={role}
+              loading={loading}
+              failed={failed}
+              sessions={sessions}
+              onRetry={retry}
+              onChanged={reload}
+            />
+            {isTutor && <AboutMe bio={user.tutorProfile?.bio} onEdit={edit} />}
+            {isTutor && <TutorPreferences />}
+            {!user.isTutor && <BecomeTutor status={user.tutorApplicationStatus} />}
+          </div>
+          <div className="grid min-w-0 gap-[var(--space-3)]">
+            <PersonalInfo user={user} role={role} onEdit={edit} />
+            <Account
+              user={user}
+              role={role}
               onChangePassword={() => setModal('password')}
               onRoleChange={changeRole}
               onLogout={leave}

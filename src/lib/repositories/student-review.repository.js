@@ -239,22 +239,6 @@ export async function updateStudentRatingStats(studentId) {
 }
 
 /**
- * Denormalized aggregate for one user — used for the owner's own-rating
- * endpoint. Returns { average, count }.
- */
-export async function getStudentRating(userId) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { studentRating: true, studentRatingCount: true },
-  });
-  if (!user) return null;
-  return {
-    average: Number(user.studentRating) || 0,
-    count: user.studentRatingCount || 0,
-  };
-}
-
-/**
  * Batch read of denormalized aggregates for many students in one query.
  * Used to enrich tutor-facing session payloads. Returns a Map keyed by userId.
  */

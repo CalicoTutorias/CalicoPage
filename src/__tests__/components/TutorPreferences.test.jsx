@@ -37,7 +37,7 @@ it('shows the preferences the tutor saved in Disponibilidad', async () => {
   expect(valueOf('Duración máxima')).toHaveTextContent('Hasta 1 h 30');
   expect(valueOf('Horas por día')).toHaveTextContent('Hasta 3 h');
   expect(valueOf('Tutorías grupales')).toHaveTextContent('Hasta 4 personas');
-  expect(valueOf('Paquetes de horas')).toHaveTextContent('No estoy de acuerdo');
+  expect(valueOf('Paquetes de horas')).toHaveTextContent('No los aceptas');
 });
 
 it('shows the booking defaults to a tutor who never saved preferences', async () => {
@@ -47,7 +47,7 @@ it('shows the booking defaults to a tutor who never saved preferences', async ()
   expect(await screen.findByText('Hasta 2 h')).toBeInTheDocument();
   expect(valueOf('Horas por día')).toHaveTextContent('Hasta 5 h');
   expect(valueOf('Tutorías grupales')).toHaveTextContent('Hasta 6 personas');
-  expect(valueOf('Paquetes de horas')).toHaveTextContent(/^De acuerdo$/);
+  expect(valueOf('Paquetes de horas')).toHaveTextContent(/^Los aceptas$/);
 });
 
 it('says "Solo individuales" when the tutor takes one person', async () => {
@@ -65,7 +65,7 @@ it('links to Disponibilidad, where the preferences are edited', async () => {
   AvailabilityService.getMySchedule.mockResolvedValue({ success: true, schedule: null });
   render(<TutorPreferences />);
 
-  expect(screen.getByRole('region', { name: 'Cómo te pueden agendar' })).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Configuración de tutorías' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Cambiar en Disponibilidad/ })).toHaveAttribute('href', '/tutor/disponibilidad');
   await screen.findByText('Hasta 2 h');
 });

@@ -231,16 +231,6 @@ class TutoringSessionServiceClass {
     if (ok && data?.success) return data.targets || [];
     return [];
   }
-
-  /**
-   * The caller's own aggregate rating as a student (number only).
-   * @returns {Promise<{ average: number, count: number }|null>}
-   */
-  async getMyStudentRating() {
-    const { ok, data } = await authFetch(`${API_BASE_URL}/users/me/student-rating`);
-    if (ok && data?.success) return { average: data.average ?? 0, count: data.count ?? 0 };
-    return null;
-  }
 }
 
 // Export singleton instance
