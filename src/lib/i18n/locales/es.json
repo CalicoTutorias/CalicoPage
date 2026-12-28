@@ -2065,7 +2065,7 @@
       "termsAnd": " y el ",
       "dataProcessing": "tratamiento de datos",
       "registerButton": "Registrarme",
-      "securityNote": "Tu información viaja cifrada y nunca se comparte con terceros.",
+      "securityNote": "Tu información viaja cifrada y no la vendemos a terceros.",
       "alreadyHaveAccount": "¿Ya tienes una cuenta?",
       "signIn": "Inicia sesión",
       "errors": {
@@ -2146,12 +2146,12 @@
     },
     "forgotPassword": {
       "title": "¿Olvidaste tu contraseña?",
-      "description": "Ingresa tu correo electrónico y te enviaremos un código para restablecer tu contraseña.",
-      "submitButton": "Enviar código",
+      "description": "Ingresa tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.",
+      "submitButton": "Enviar enlace",
       "sentTitle": "Revisa tu correo",
       "sentText": "Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña. El enlace expira en 30 minutos.",
       "emailRequired": "Ingresa tu correo electrónico.",
-      "genericError": "Error al enviar el código. Intenta de nuevo."
+      "genericError": "Error al enviar el enlace. Intenta de nuevo."
     },
     "resetPassword": {
       "title": "Nueva contraseña",
