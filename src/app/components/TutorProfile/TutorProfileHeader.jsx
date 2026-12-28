@@ -1,10 +1,14 @@
 "use client";
 
-import React from 'react';
-import { Star, Calendar as CalendarIcon, MessageSquare } from 'lucide-react';
+import React, { useState } from 'react';
+import { Star } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
 import ProfilePictureViewer from '../ProfilePictureViewer/ProfilePictureViewer';
+import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/ui/page-header';
+
+/** A longer description starts folded: the courses and the calendar come next. */
+const LONG_BIO = 280;
 
 function getInitials(name) {
     if (!name) return 'T';
@@ -13,88 +17,70 @@ function getInitials(name) {
     return name.substring(0, 2).toUpperCase();
 }
 
+/** What helps to decide, first: photo, name, rating, sessions given and their description. */
 export default function TutorProfileHeader({ tutor }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
+    const [openBio, setOpenBio] = useState(false);
     const rating = Number(tutor?.rating ?? 0) || 0;
     const numReview = Number(tutor?.numReview ?? 0) || 0;
     const numSessions = Number(tutor?.numSessions ?? 0) || 0;
+    // The tutor's own description, written from their profile. The old
+    // tutor-application answer (experienceDescription) is not public: it read
+    // like "I want to be a tutor because…" (plan F8.4).
+    const bio = tutor?.bio?.trim();
+    const foldBio = bio?.length > LONG_BIO && !openBio;
 
     return (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            {/* Banner */}
-            <div className="h-24 sm:h-32 bg-gradient-to-br from-[var(--calico-orange)] to-[var(--calico-orange-strong)]" />
-
-            <div className="px-5 sm:px-8 pb-6">
-                {/* Avatar overlapping the banner */}
-                <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 -mt-12 sm:-mt-14 mb-4">
-                    <div className="ring-4 ring-white rounded-full bg-white">
-                        {tutor?.profilePictureUrl ? (
-                            <ProfilePictureViewer src={tutor.profilePictureUrl} alt={tutor.name} className="rounded-full">
-                                <img
-                                    src={tutor.profilePictureUrl}
-                                    alt={tutor.name}
-                                    className="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover"
-                                />
-                            </ProfilePictureViewer>
+        <header className="rounded-[var(--radius-xl)] bg-[var(--card)] p-[var(--space-3)] shadow-[var(--elev-1)] sm:p-[var(--space-4)]">
+            <div className="flex items-center gap-[var(--space-3)]">
+                {tutor?.profilePictureUrl ? (
+                    <ProfilePictureViewer src={tutor.profilePictureUrl} alt={tutor.name} className="shrink-0 rounded-full">
+                        <img
+                            src={tutor.profilePictureUrl}
+                            alt={tutor.name}
+                            className="size-20 rounded-full object-cover sm:size-24"
+                        />
+                    </ProfilePictureViewer>
+                ) : (
+                    <div className="flex size-20 shrink-0 items-center justify-center rounded-full bg-[var(--role-soft)] text-[length:var(--type-h2)] font-bold text-[var(--role-text)] sm:size-24" aria-hidden="true">
+                        {getInitials(tutor?.name)}
+                    </div>
+                )}
+                <div className="min-w-0">
+                    <PageTitle>{tutor?.name || t('tutorProfile.tutorFallback')}</PageTitle>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[length:var(--type-body-sm)] text-[var(--calico-body-muted)]">
+                        {numReview > 0 ? (
+                            <span>
+                                <Star className="mr-1 inline size-4 fill-[var(--calico-orange)] align-[-0.125em] text-[var(--calico-orange)]" aria-hidden="true" />
+                                <span className="sr-only">{t('tutorProfile.header.ratingLabel')} </span>
+                                <strong className="font-semibold text-[var(--calico-ink)]">
+                                    {rating.toLocaleString(locale === 'en' ? 'en-US' : 'es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                                </strong>
+                                {' '}
+                                {t(`tutorProfile.header.reviews_${numReview === 1 ? 'one' : 'other'}`, { count: numReview })}
+                            </span>
                         ) : (
-                            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-[var(--calico-orange)] flex items-center justify-center text-[var(--calico-on-orange)] text-3xl font-bold">
-                                {getInitials(tutor?.name)}
-                            </div>
+                            <span>{t('ui.tutor.new')}</span>
+                        )}
+                        {numSessions > 0 && (
+                            <span>{t(`tutorProfile.header.sessions_${numSessions === 1 ? 'one' : 'other'}`, { count: numSessions })}</span>
                         )}
                     </div>
                 </div>
-
-                <PageTitle>
-                    {tutor?.name || t('tutorProfile.tutorFallback')}
-                </PageTitle>
-
-                {/* Stats row */}
-                <div className="grid grid-cols-3 gap-3 mt-5 pt-5 border-t border-gray-100">
-                    <div className="text-center">
-                        <div className="flex items-center justify-center gap-1 text-orange-500 mb-1">
-                            <Star className="w-4 h-4" fill="currentColor" />
-                            <span className="text-lg font-bold">
-                                {numReview > 0 ? rating.toFixed(1) : '—'}
-                            </span>
-                        </div>
-                        <p className="text-xs text-gray-500">
-                            {t('tutorProfile.header.ratingLabel')}
-                        </p>
-                    </div>
-                    <div className="text-center">
-                        <div className="flex items-center justify-center gap-1 text-gray-700 mb-1">
-                            <CalendarIcon className="w-4 h-4" />
-                            <span className="text-lg font-bold">{numSessions}</span>
-                        </div>
-                        <p className="text-xs text-gray-500">{t('tutorProfile.header.sessionsLabel')}</p>
-                    </div>
-                    <div className="text-center">
-                        <div className="flex items-center justify-center gap-1 text-gray-700 mb-1">
-                            <MessageSquare className="w-4 h-4" />
-                            <span className="text-lg font-bold">{numReview}</span>
-                        </div>
-                        <p className="text-xs text-gray-500">
-                            {numReview === 1
-                                ? t('tutorProfile.header.reviewLabel_one')
-                                : t('tutorProfile.header.reviewLabel_other')}
-                        </p>
-                    </div>
-                </div>
-
-                {/* The tutor's own description, written from their profile. The old
-                    tutor-application answer (experienceDescription) is not public:
-                    it read like "I want to be a tutor because…" (plan F8.4). */}
-                {tutor?.bio?.trim() && (
-                    <section className="mt-5 pt-5 border-t border-gray-100" aria-labelledby="tutor-about-title">
-                        <h2 id="tutor-about-title" className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
-                            {t('tutorProfile.header.about')}
-                        </h2>
-                        <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line break-words">
-                            {tutor.bio.trim()}
-                        </p>
-                    </section>
-                )}
             </div>
-        </div>
+
+            {bio && (
+                <section className="mt-[var(--space-3)]" aria-label={t('tutorProfile.header.about')}>
+                    <p className={`whitespace-pre-line text-[length:var(--type-body-sm)] text-[var(--calico-ink)] [overflow-wrap:anywhere] ${foldBio ? 'line-clamp-5' : ''}`}>
+                        {bio}
+                    </p>
+                    {foldBio && (
+                        <Button type="button" variant="link" className="mt-1" onClick={() => setOpenBio(true)}>
+                            {t('tutorProfile.header.moreAbout')}
+                        </Button>
+                    )}
+                </section>
+            )}
+        </header>
     );
 }

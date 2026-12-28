@@ -317,24 +317,23 @@
     },
     "header": {
       "ratingLabel": "Calificación general",
-      "sessionsLabel": "Tutorías dadas",
-      "reviewLabel_one": "Reseña",
-      "reviewLabel_other": "Reseñas",
-      "about": "Sobre mí"
+      "about": "Sobre mí",
+      "reviews_one": "({count} reseña)",
+      "reviews_other": "({count} reseñas)",
+      "sessions_one": "{count} tutoría dada",
+      "sessions_other": "{count} tutorías dadas",
+      "moreAbout": "Leer más"
     },
     "subjects": {
-      "titleFallback": "Materias",
       "emptyTutor": "Este tutor todavía no tiene materias aprobadas para dictar.",
       "title": "Materias que dicta",
-      "subtitle": "Cada materia tiene su propia calificación. Selecciona una para ver los horarios disponibles.",
-      "noReviews": "Sin reseñas",
-      "selected": "Seleccionada",
-      "viewAvailability": "Ver disponibilidad"
+      "subtitle": "Elige una para ver sus horarios.",
+      "noReviews": "Sin reseñas"
     },
     "availability": {
-      "title": "Disponibilidad para {course}",
-      "subtitle": "Selecciona un horario disponible para continuar con la reserva.",
-      "selectSubjectHint": "Selecciona una materia arriba para ver los horarios disponibles."
+      "title": "Horarios de {course}",
+      "titleNoCourse": "Horarios disponibles",
+      "selectSubjectHint": "Elige una materia para ver sus horarios."
     },
     "reviews": {
       "title": "Reseñas",
@@ -347,10 +346,15 @@
       "emptyAll": "Este tutor aún no tiene reseñas.",
       "prev": "← Anterior",
       "next": "Siguiente →",
-      "pageOf": "Página {page} de {total}"
+      "pageOf": "Página {page} de {total}",
+      "filterLabel": "Filtrar reseñas por materia"
     },
     "reviewCard": {
       "studentFallback": "Estudiante"
+    },
+    "packages": {
+      "line": "Paga hasta {percent} % menos con un paquete de horas.",
+      "link": "Ver paquetes"
     }
   },
   "availability": {
@@ -398,53 +402,26 @@
       "hiddenOnboardingCta": "Ver los pasos"
     },
     "calendar": {
-      "header": {
-        "individualTitle": "Disponibilidad de {tutor}",
-        "individualFallback": "Disponibilidad Individual"
-      },
       "loading": "Cargando disponibilidad...",
       "slots": {
         "title": "Horarios Disponibles",
-        "noneTitle": "No hay horarios disponibles",
-        "noneHint": "Selecciona otro día en el calendario",
-        "tutorAvailable": "Tutor disponible",
+        "noneTitle": "Este tutor no tiene horas libres por ahora",
+        "noneHint": "Vuelve pronto: los horarios cambian cada semana.",
         "book": "Agendar"
       },
       "errors": {
-        "load": "Error cargando disponibilidad. Por favor intenta de nuevo.",
-        "generate": "Error generando horarios disponibles. Por favor intenta de nuevo.",
-        "slotNotAvailable": "El horario seleccionado ya no está disponible. Por favor selecciona otro.",
-        "selecting": "Error seleccionando el horario. Por favor intenta de nuevo.",
-        "createSession": "Error al crear la sesión: {message}",
-        "reserveError": " Error al reservar: {message}\n\nPor favor intenta nuevamente.",
-        "incompleteSessionInfo": "Información de sesión incompleta"
+        "load": "Error cargando disponibilidad. Por favor intenta de nuevo."
       },
-      "alerts": {
-        "proofUploadProblem": " La reserva se creó pero hubo un problema al subir el comprobante: {error}\n\nPuedes enviar el comprobante después."
-      },
-      "defaultCourse": "Tutoría",
-      "defaultTutorName": "Tutor",
       "duration": {
         "label": "Duración",
         "options": {
           "60": "1 h",
           "90": "1 h 30",
           "120": "2 h"
-        },
-        "hint": "El precio se ajusta a la duración: 1 h 30 cuesta 1,5 veces la hora y 2 h, el doble."
-      }
-    },
-    "courseSummary": {
-      "sectionTitle": "Sobre la materia",
-      "pricePerHour": "Precio por hora",
-      "priceRange": "{min} a {max}",
-      "tutorsTeaching": "En Calico",
-      "tutorsTeachingOne": "Puedes agendar con 1 tutor",
-      "tutorsTeachingMany": "Puedes agendar con {count} tutores",
-      "topicsHeading": "Temas del programa",
-      "moreTopics": "y {count} tema(s) más en el programa",
-      "partialInfo": "Mostramos el nombre indicado en la búsqueda. Conecta un identificador de materia en la URL para ver datos completos.",
-      "ratingShort": "Valoración"
+        }
+      },
+      "noHoursForDuration": "No hay sesiones de {duration} este día.",
+      "goToDay": "Ver {day}"
     },
     "scheduleSection": {
       "title": "Disponibilidad y reserva",
@@ -507,39 +484,31 @@
     }
   },
   "courseAvailability": {
-    "title": "Elige tu horario",
-    "subtitle": "Toca una hora para agendar con ese tutor.",
+    "title": "Elige día y hora",
     "loading": "Buscando horarios…",
     "error": "No pudimos cargar los horarios.",
     "retry": "Reintentar",
     "emptyTitle": "Por ahora nadie tiene horarios para esta materia",
     "emptyHint": "Activa el aviso y te escribimos cuando un tutor publique horarios.",
-    "daysLabel": "Días con horarios",
     "tutorsTitle": "Tutores de esta materia",
-    "periodLabel": "Momento del día",
-    "periods": {
-      "all": "Todo el día",
-      "morning": "Mañana",
-      "afternoon": "Tarde",
-      "evening": "Noche"
-    },
-    "packagesToggle": "Paga hasta {percent} % menos con un paquete",
     "timeRange": "{start} – {end}",
     "newTutor": "Nuevo en Calico",
     "ratingHereOne": "({count} reseña)",
     "ratingHereMany": "({count} reseñas)",
     "ratingElsewhere": "en otras materias ({count})",
-    "priceFor": "{price} por {duration}",
-    "viewProfile": "Ver perfil",
-    "viewProfileOf": "Ver perfil de {tutor}",
-    "hoursOf": "Horas libres de {tutor}",
     "bookWith": "Agendar {time} con {tutor}",
-    "moreHours": "+{count} más",
-    "moreHoursOf": "+{count} más: ver todas las horas de {tutor}",
-    "noHoursAtAll": "Sin horas libres por ahora.",
-    "noHoursDay": "Sin horas libres este día.",
-    "noHoursPeriod": "Sin horas libres en ese momento del día.",
-    "nextDay": "Ver {day}"
+    "orderLabel": "Ordenar por",
+    "orders": {
+      "time": "Hora",
+      "price": "Precio",
+      "rating": "Calificación"
+    },
+    "totalFor": "Precio total de la tutoría de {duration}.",
+    "hoursLabel": "Horas del día",
+    "byTutor": "¿Prefieres elegir por tutor?",
+    "allTutors": "Ver los {count} tutores",
+    "moreTutors": "Ver más ({count})",
+    "moreTutorsAt": "Ver más ({count}) tutores para {time}"
   },
   "payments": {
     "loading": "Cargando pagos...",
