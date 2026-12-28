@@ -6,17 +6,20 @@ import { TutorSearchService } from '../../services/utils/TutorSearchService';
 import { createCourseSearcher } from '../../services/utils/CourseSearch';
 import { useAuth } from '../../context/SecureAuthContext';
 import { useDebounce } from '../../hooks/useDebounce';
-import CourseCard from '../../components/CourseCard/CourseCard';
+import NotifyMeButton from '../../components/NotifyMeButton/NotifyMeButton';
+import { CourseCard } from '@/components/ui/course-card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { FilterSelect, FilterTabs } from '@/components/ui/filters';
+import { COURSE_LEVELS } from '@/shared/payments/course-level-pricing';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { Lightbulb, Search, SlidersHorizontal } from 'lucide-react';
 import './BuscarTutores.css';
 import { useI18n } from '../../../lib/i18n';
-import PageSectionHeader from '../../components/PageSectionHeader/PageSectionHeader';
+import { PageHeader } from "@/components/ui/page-header";
 import CourseAvailabilitySummary from '../../components/CourseAvailabilitySummary/CourseAvailabilitySummary';
 import SuggestCourseModal from '../../components/SuggestCourseModal/SuggestCourseModal';
 import CourseAvailability from '../../components/CourseAvailability/CourseAvailability';
-import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 // Tope de materias mostradas al buscar. Fuse ordena por relevancia, así que lo
@@ -306,12 +309,8 @@ function BuscarTutoresContent() {
                             />
                         </aside>
                         <div className="course-availability-shell__panel course-availability-shell__panel--scroll">
-                            <PageSectionHeader
-                                sticky
-                                backAction={{
-                                    onClick: () => setSelectedCourse(null),
-                                    ariaLabel: t('common.back'),
-                                }}
+                            <PageHeader
+                                back={{ onClick: () => setSelectedCourse(null) }}
                                 title={selectedCourseLabel || t('search.calendar.jointTitle')}
                             />
                             <div className="course-availability-shell__main-body">
@@ -332,15 +331,15 @@ function BuscarTutoresContent() {
     return (
         <div className="min-h-screen">
             <div className="page-container">
-                <PageSectionHeader
+                <PageHeader
                     title={t('search.header.title')}
                     subtitle={t('search.header.subtitle')}
-                    actions={
+                    action={
                         <div className="flex flex-col items-start gap-1.5 md:items-end">
                             <p className="text-xs text-[var(--calico-body-muted)]">{t('courseSuggestion.hint')}</p>
                             <Button
                                 type="button"
-                                variant="outline"
+                                variant="secondary"
                                 onClick={() => setShowSuggestCourse(true)}
                             >
                                 <Lightbulb size={16} aria-hidden="true" />
@@ -367,7 +366,7 @@ function BuscarTutoresContent() {
                         {!loading ? (
                             <Button
                                 type="button"
-                                variant={showCourseFilters || activeCourseFilterCount > 0 ? 'cta' : 'outline'}
+                                variant={showCourseFilters || activeCourseFilterCount > 0 ? 'primary' : 'secondary'}
                                 className="course-filter-toggle"
                                 aria-expanded={showCourseFilters}
                                 onClick={() => setShowCourseFilters((value) => !value)}
@@ -383,58 +382,44 @@ function BuscarTutoresContent() {
 
                     {!loading && showCourseFilters ? (
                         <div className="course-filter-bar" aria-label={t('search.filters.label')}>
-                            <div className="course-filter-group">
-                                <span className="course-filter-label">{t('search.filters.complexity')}</span>
-                                <div className="course-filter-options">
-                                    {['all', 'Introductory', 'Foundational', 'Challenging'].map((value) => (
-                                        <Button
-                                            key={value}
-                                            type="button"
-                                            size="sm"
-                                            variant={courseComplexityFilter === value ? 'cta' : 'outline'}
-                                            aria-pressed={courseComplexityFilter === value}
-                                            onClick={() => setCourseComplexityFilter(value)}
-                                        >
-                                            {value === 'all'
-                                                ? t('search.filters.all')
-                                                : t(`courseLevel.${value}`)}
-                                        </Button>
-                                    ))}
-                                </div>
-                            </div>
+                            <FilterTabs
+                                label={t('search.filters.complexity')}
+                                value={courseComplexityFilter}
+                                onChange={setCourseComplexityFilter}
+                                options={['all', ...COURSE_LEVELS].map((value) => ({
+                                    value,
+                                    label: value === 'all' ? t('search.filters.all') : t(`courseLevel.${value}`),
+                                }))}
+                            />
+
 
                             {courseCareerOptions.length > 0 ? (
-                                <label className="course-filter-select">
-                                    <span className="course-filter-label">{t('search.filters.career')}</span>
-                                    <select
-                                        value={courseCareerFilter}
-                                        onChange={(event) => setCourseCareerFilter(event.target.value)}
-                                    >
-                                        <option value="all">{t('search.filters.all')}</option>
-                                        {courseCareerOptions.map((career) => (
-                                            <option key={career} value={career}>{career}</option>
-                                        ))}
-                                    </select>
-                                </label>
+                                <FilterSelect
+                                    label={t('search.filters.career')}
+                                    value={courseCareerFilter}
+                                    onChange={setCourseCareerFilter}
+                                    options={[
+                                        { value: 'all', label: t('search.filters.all') },
+                                        ...courseCareerOptions.map((career) => ({ value: career, label: career })),
+                                    ]}
+                                />
                             ) : null}
 
-                            <label className="course-filter-select">
-                                <span className="course-filter-label">{t('search.filters.sort')}</span>
-                                <select
-                                    value={courseSortMode}
-                                    onChange={(event) => setCourseSortMode(event.target.value)}
-                                >
-                                    <option value="availability">{t('search.filters.sortOptions.availability')}</option>
-                                    <option value="name">{t('search.filters.sortOptions.name')}</option>
-                                    <option value="complexity">{t('search.filters.sortOptions.complexity')}</option>
-                                </select>
-                            </label>
+                            <FilterSelect
+                                label={t('search.filters.sort')}
+                                value={courseSortMode}
+                                onChange={setCourseSortMode}
+                                options={['availability', 'name', 'complexity'].map((value) => ({
+                                    value,
+                                    label: t(`search.filters.sortOptions.${value}`),
+                                }))}
+                            />
 
                             {activeCourseFilterCount > 0 ? (
                                 <Button
                                     type="button"
                                     size="sm"
-                                    variant="ghost"
+                                    variant="text"
                                     onClick={() => {
                                         setCourseComplexityFilter('all');
                                         setCourseCareerFilter('all');
@@ -454,10 +439,10 @@ function BuscarTutoresContent() {
                         <YarnLoader label={t('search.states.searching')} />
                     </div>
                 ) : visibleCourseResults.length === 0 ? (
-                    <div className="results-empty">
-                        <CalicoCat pose="gafas" />
-                        <p className="empty-text">{searchTerm ? t('search.states.noResults') : t('search.states.start')}</p>
-                    </div>
+                    <EmptyState
+                        scene="noResults"
+                        title={searchTerm ? t('search.states.noResults') : t('search.states.start')}
+                    />
                 ) : (
                     <>
                     <div className="course-cards-grid">
@@ -466,7 +451,10 @@ function BuscarTutoresContent() {
                                 key={getCourseKey(course)}
                                 course={course}
                                 tutorCount={getCourseTutorCount(course)}
-                                onFindTutor={() => openCourse(course)}
+                                onSelect={() => openCourse(course)}
+                                action={getCourseTutorCount(course) === 0 && (
+                                    <NotifyMeButton courseId={course.id} source="course_card" />
+                                )}
                             />
                         ))}
                     </div>
@@ -474,8 +462,7 @@ function BuscarTutoresContent() {
                         <div className="mt-6 flex justify-center">
                             <Button
                                 type="button"
-                                variant="outline"
-                                size="lg"
+                                variant="secondary"
                                 onClick={() => setOpened({ key: listKey, batches: batches + 1 })}
                             >
                                 {t('search.showMore', { count: Math.min(hiddenCourseCount, COURSES_PER_BATCH) })}

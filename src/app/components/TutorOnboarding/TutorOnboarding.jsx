@@ -101,7 +101,7 @@ function StepAction({ step, textKey, videoUrl, busy, onCheck }) {
 
   if (videoUrl) {
     return (
-      <Button asChild variant="tutor" size="sm" className={className}>
+      <Button asChild variant="primary" size="sm" className={className}>
         <a href={videoUrl} target="_blank" rel="noopener noreferrer" onClick={() => onCheck(step.id)}>
           <PlayCircle className="w-4 h-4" aria-hidden="true" />
           {t(`${textKey}.cta`)}
@@ -111,14 +111,14 @@ function StepAction({ step, textKey, videoUrl, busy, onCheck }) {
   }
   if (step.id === ONBOARDING_STEP.RULES) {
     return (
-      <Button type="button" variant="tutor" size="sm" className={`${className} sm:self-start`} disabled={busy} onClick={() => onCheck(step.id)}>
+      <Button type="button" variant="primary" size="sm" className={`${className} sm:self-start`} disabled={busy} onClick={() => onCheck(step.id)}>
         <Check className="w-4 h-4" aria-hidden="true" />
         {t(`${textKey}.cta`)}
       </Button>
     );
   }
   return (
-    <Button asChild variant="tutor" size="sm" className={className}>
+    <Button asChild variant="primary" size="sm" className={className}>
       <Link href={STEP_HREF[step.id]}>
         {t(`${textKey}.cta`)}
         <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -296,9 +296,7 @@ export default function TutorOnboarding({ className = '', videos = ONBOARDING_VI
         </div>
         <Button
           type="button"
-          variant="ghost"
-          size="icon"
-          className="text-[var(--calico-slate-500)] hover:bg-[var(--calico-blue-tutor-soft)] hover:text-[var(--calico-blue-tutor)]"
+          variant="icon"
           onClick={toggle}
           aria-expanded={!folded}
           aria-controls={`${id}-steps`}

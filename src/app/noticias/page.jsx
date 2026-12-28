@@ -15,7 +15,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, Megaphone } from 'lucide-react';
+import { BackButton } from '@/components/ui/back-button';
+import { Megaphone } from 'lucide-react';
 import { NewsService } from '../services/core/NewsService';
 import { useAuth } from '../context/SecureAuthContext';
 import { useI18n } from '../../lib/i18n';
@@ -26,7 +27,9 @@ import LocaleSwitcher from '../components/LocaleSwitcher';
 import Logo from '../../../public/CalicoLogo.png';
 import feedStyles from '../components/NewsFeed/NewsFeed.module.css';
 import styles from './noticias.module.css';
-import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
+import { PageTitle } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const PAGE_SIZE = 9;
 
@@ -79,10 +82,7 @@ export default function NoticiasPage() {
     <div className={styles.container}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
-          <Link href={backHref} className={styles.back}>
-            <ArrowLeft aria-hidden="true" />
-            <span>{backLabel}</span>
-          </Link>
+          <BackButton href={backHref} label={backLabel} />
           <Link href={routes.LANDING} className={styles.brand} aria-label="Calico">
             <Image src={Logo} alt="Calico" width={104} height={34} priority />
           </Link>
@@ -95,7 +95,7 @@ export default function NoticiasPage() {
           <span className={styles.heroIcon} aria-hidden="true">
             <Megaphone />
           </span>
-          <h1 className={styles.title}>{t('news.pageTitle')}</h1>
+          <PageTitle>{t('news.pageTitle')}</PageTitle>
           <p className={styles.subtitle}>{t('news.pageSubtitle')}</p>
         </div>
 
@@ -108,11 +108,7 @@ export default function NoticiasPage() {
         )}
 
         {!loading && posts.length === 0 && (
-          <div className={styles.empty}>
-            <CalicoCat pose="leyendo" />
-            <p className={styles.emptyTitle}>{t('news.emptyTitle')}</p>
-            <p className={styles.emptyText}>{t('news.emptyText')}</p>
-          </div>
+          <EmptyState scene="emptyNews" title={t('news.emptyTitle')} text={t('news.emptyText')} />
         )}
 
         {posts.length > 0 && (
@@ -134,14 +130,9 @@ export default function NoticiasPage() {
                 {t('news.showingCount', { shown: posts.length, total })}
               </p>
               {hasMore && (
-                <button
-                  type="button"
-                  className={styles.loadMore}
-                  onClick={loadMore}
-                  disabled={loadingMore}
-                >
+                <Button variant="secondary" loading={loadingMore} type="button" onClick={loadMore}>
                   {loadingMore ? t('news.loading') : t('news.loadMore')}
-                </button>
+                </Button>
               )}
             </div>
           </>

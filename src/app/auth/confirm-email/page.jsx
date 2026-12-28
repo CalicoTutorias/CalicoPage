@@ -10,10 +10,11 @@ import { consumePendingBooking } from '../../services/utils/pendingBooking';
 import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
 import routes from '../../../routes';
 import CalicoLogo from '../../../../public/CalicoLogo.png';
-import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
+import CalicoCat from '../../components/BrandMotion/CalicoCat';
 import { AlertCircle } from 'lucide-react';
 import '../login/Login.css';
 import { Button } from '@/components/ui/button';
+import { PageTitle } from '@/components/ui/page-header';
 
 export default function ConfirmEmailPage() {
   return (
@@ -69,8 +70,8 @@ function ConfirmEmailContent() {
         <div className="login-card">
           <div className="flex flex-col justify-center items-center">
             <Image src={CalicoLogo} alt="Calico" className="logoImg w-28 md:w-36" priority />
-            <BrandMascot className="mt-3" alt="" />
-            <h2 className="login-title mt-4">{t('auth.confirmEmail.title')}</h2>
+            <CalicoCat scene="verifyEmail" className="mt-3" />
+            <PageTitle className="mb-1 mt-4">{t('auth.confirmEmail.title')}</PageTitle>
           </div>
 
           {token ? (
@@ -82,7 +83,7 @@ function ConfirmEmailContent() {
               <Button
                 onClick={handleConfirm}
                 disabled={submitting}
-                variant="cta" size="xl" className="w-full mt-6"
+                variant="primary" size="lg" className="w-full mt-6"
               >
                 {submitting
                   ? t('auth.confirmEmail.confirming')
@@ -100,7 +101,7 @@ function ConfirmEmailContent() {
 
               <Button
                 onClick={() => router.push(routes.LOGIN)}
-                variant="cta" size="xl" className="w-full mt-6"
+                variant="primary" size="lg" className="w-full mt-6"
               >
                 {t('auth.emailVerified.goLogin')}
               </Button>

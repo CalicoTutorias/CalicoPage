@@ -39,8 +39,7 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
-  ArrowLeft,
-  Loader2,
+  X,
   Paperclip,
   Star,
   LogOut,
@@ -62,33 +61,16 @@ import AttachmentList from '../AttachmentList/AttachmentList';
 import SessionMaterials from '../SessionMaterials/SessionMaterials';
 import CancellationModal from '../CancellationModal/CancellationModal';
 import StudentReviewModal from '../StudentReviewModal/StudentReviewModal';
+import Link from 'next/link';
+import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
+import { PageTitle } from '@/components/ui/page-header';
+import { StatusBadge } from '@/components/ui/status-badge';
+import { TutorChip } from '@/components/ui/tutor-chip';
+import { STATUS_BADGE } from '../SessionsPanel/classifySessions';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 const NS = 'sessionDetailView';
-
-// ─── Status helpers ──────────────────────────────────────────────────────────
-
-const STATUS_CONFIG = {
-  Pending: { color: 'bg-yellow-100 text-yellow-800', icon: Clock },
-  Accepted: { color: 'bg-green-100 text-green-800', icon: CheckCircle2 },
-  Rejected: { color: 'bg-red-100 text-red-800', icon: XCircle },
-  Canceled: { color: 'bg-gray-100 text-gray-600', icon: XCircle },
-  Completed: { color: 'bg-blue-100 text-blue-800', icon: CheckCircle2 },
-};
-
-function StatusBadge({ status }) {
-  const { t } = useI18n();
-  const key = STATUS_CONFIG[status] ? status : 'Pending';
-  const cfg = STATUS_CONFIG[key];
-  const Icon = cfg.icon;
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${cfg.color}`}>
-      <Icon className="w-3.5 h-3.5" />
-      {t(`${NS}.status.${key}`)}
-    </span>
-  );
-}
 
 // Sessions happen in Bogotá: dates and times are shown in its time zone,
 // whatever the browser's. Only the first letter goes up ("Martes, 22 de
@@ -258,6 +240,8 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
   const isGuest = Boolean(isStudent && isGroup && session?.isOrganizer === false);
   const notStarted = session ? new Date(session.startTimestamp) > new Date() : false;
 
+  const tone = isTutor ? 'tutor' : 'student'; // the page and the dialog are outside of both zones
+
   // Context-aware navigation
   const backUrl = isTutor ? '/tutor/mis-tutorias' : '/home/history';
   const backLabel = t(`${NS}.back.${isTutor ? 'tutor' : 'student'}`);
@@ -317,13 +301,9 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
         <AlertTriangle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
         <h2 className="text-lg font-semibold text-gray-700 mb-2">{t(`${NS}.notFoundTitle`)}</h2>
         <p className="text-sm text-gray-500 mb-6">{error ? t(`${NS}.errors.${error}`) : t(`${NS}.notFoundBody`)}</p>
-        <button
-          onClick={() => router.push(backUrl)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FF8C00] text-white text-sm font-medium hover:bg-[#e07d00] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {backLabel}
-        </button>
+        <Button asChild>
+          <Link href={backUrl}>{backLabel}</Link>
+        </Button>
       </div>
     );
     if (isModal) {
@@ -358,7 +338,9 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
         <AlertTriangle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
         <h2 className="text-lg font-semibold text-gray-700 mb-2">{t(`${NS}.unavailable.title`)}</h2>
         <p className="text-sm text-gray-500 mb-2">{message}</p>
-        <StatusBadge status={session.status} />
+        <StatusBadge tone={tone} status={STATUS_BADGE[session.status] ?? 'pending'}>
+          {t(`${NS}.status.${STATUS_BADGE[session.status] ? session.status : 'Pending'}`)}
+        </StatusBadge>
         {/* Canceled because the tutor did not come: what Calico decided */}
         {session.status === 'Canceled' && (isTutor || isStudent) && (
           <div className="mt-6 text-left">
@@ -366,13 +348,9 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           </div>
         )}
         <div className="mt-6">
-          <button
-            onClick={() => router.push(backUrl)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FF8C00] text-white text-sm font-medium hover:bg-[#e07d00] transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {backLabel}
-          </button>
+          <Button asChild tone={tone}>
+            <Link href={backUrl}>{backLabel}</Link>
+          </Button>
         </div>
       </div>
     );
@@ -393,38 +371,33 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
   // ─── Full detail view ──────────────────────────────────────────────────────
 
   const modalContent = (
-    <div className="bg-[#FEF9F6]">
+    <div className="bg-[#FEF9F6]" data-tone={tone}>
       <div className="max-w-2xl mx-auto px-4 py-8 sm:px-6">
         {/* Back link / Close button */}
         {isModal ? (
-          <button
-            onClick={onClose}
-            className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 transition-colors ml-auto"
-          >
-            {t(`${NS}.close`)}
-            <XCircle className="w-4 h-4" />
-          </button>
+          <div className="mb-2 flex justify-end">
+            <Button variant="text" size="sm" onClick={onClose}>
+              {t(`${NS}.close`)}
+              <X aria-hidden="true" />
+            </Button>
+          </div>
         ) : (
-          <button
-            onClick={() => router.back()}
-            className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t(`${NS}.back.generic`)}
-          </button>
+          <BackButton href={backUrl} label={backLabel} className="mb-4" />
         )}
 
         {/* Header */}
         <div className="flex items-start justify-between gap-3 flex-wrap mb-6">
           <div>
-            <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
+            <PageTitle as={isModal ? "h2" : "h1"}>
               {t(`${NS}.title.${isStudent ? 'student' : 'tutor'}`)}
-            </h1>
+            </PageTitle>
             <p className="text-sm text-gray-500 mt-1">
               {t(`${NS}.ref.${isStudent ? 'student' : 'tutor'}`, { id: (sessionId || session?.id || '').slice(0, 8) })}
             </p>
           </div>
-          <StatusBadge status={session.status} />
+          <StatusBadge tone={tone} status={STATUS_BADGE[session.status] ?? 'pending'}>
+          {t(`${NS}.status.${STATUS_BADGE[session.status] ? session.status : 'Pending'}`)}
+        </StatusBadge>
         </div>
 
         {/* Contextual banners */}
@@ -471,16 +444,13 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                 {t(`${NS}.banners.${hasRatedAllStudents ? 'ratedAll' : 'rateStudent'}`)}
               </p>
             </div>
-            <button
-              onClick={() => setShowStudentReviewModal(true)}
-              className="px-4 py-2 bg-[#006bb3] text-white text-sm font-semibold rounded-lg hover:bg-[#005694] transition-colors shrink-0"
-            >
+            <Button onClick={() => setShowStudentReviewModal(true)}>
               {t(`${NS}.rate.${hasRatedAllStudents
                 ? 'edit'
                 : (session.participants?.length || 0) > 1
                 ? 'students'
                 : 'student'}`)}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -521,14 +491,11 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           {isStudent && (
             <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
               <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">{t(`${NS}.people.tutor`)}</h3>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center text-[var(--calico-orange-text)]">
-                  <GraduationCap className="w-5 h-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-semibold text-gray-900 truncate">{session.tutor?.name || t(`${NS}.people.tutor`)}</p>
-                </div>
-              </div>
+              <TutorChip
+                tutorId={session.tutorId}
+                name={session.tutor?.name || t(`${NS}.people.tutor`)}
+                photoUrl={session.tutor?.profilePictureUrl}
+              />
             </div>
           )}
 
@@ -673,41 +640,15 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
               </div>
             )}
 
-            <button
-              onClick={handleAccept}
-              disabled={!!actionLoading}
-              className="w-full py-3.5 bg-[#FF8C00] text-white font-semibold rounded-xl hover:bg-[#e07d00] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2 shadow-sm"
-            >
-              {actionLoading === 'accept' ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  {t(`${NS}.actions.accepting`)}
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="w-5 h-5" />
-                  {t(`${NS}.actions.accept`)}
-                </>
-              )}
-            </button>
+            <Button className="w-full" onClick={handleAccept} disabled={!!actionLoading} loading={actionLoading === 'accept'}>
+              <CheckCircle2 aria-hidden="true" />
+              {t(`${NS}.actions.${actionLoading === 'accept' ? 'accepting' : 'accept'}`)}
+            </Button>
 
-            <button
-              onClick={handleReject}
-              disabled={!!actionLoading}
-              className="w-full py-3.5 bg-white text-red-600 font-semibold rounded-xl border-2 border-red-200 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2"
-            >
-              {actionLoading === 'reject' ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  {t(`${NS}.actions.rejecting`)}
-                </>
-              ) : (
-                <>
-                  <XCircle className="w-5 h-5" />
-                  {t(`${NS}.actions.reject`)}
-                </>
-              )}
-            </button>
+            <Button variant="danger" className="w-full" onClick={handleReject} disabled={!!actionLoading} loading={actionLoading === 'reject'}>
+              <XCircle aria-hidden="true" />
+              {t(`${NS}.actions.${actionLoading === 'reject' ? 'rejecting' : 'reject'}`)}
+            </Button>
           </div>
         )}
 
@@ -721,16 +662,16 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
               <div className="rounded-xl border border-[var(--calico-slate-200)] bg-white p-4 space-y-3">
                 <p className="text-sm text-gray-700">{t('groupSession.leave.confirm')}</p>
                 <div className="flex flex-col-reverse sm:flex-row gap-2">
-                  <Button variant="outline" className="flex-1" disabled={actionLoading === 'leave'} onClick={() => setConfirmLeave(false)}>
+                  <Button variant="secondary" className="flex-1" disabled={actionLoading === 'leave'} onClick={() => setConfirmLeave(false)}>
                     {t('groupSession.leave.stay')}
                   </Button>
-                  <Button variant="destructive" className="flex-1" disabled={actionLoading === 'leave'} onClick={handleLeave}>
+                  <Button variant="danger" className="flex-1" disabled={actionLoading === 'leave'} onClick={handleLeave}>
                     {actionLoading === 'leave' ? t('groupSession.leave.leaving') : t('groupSession.leave.confirmCta')}
                   </Button>
                 </div>
               </div>
             ) : (
-              <Button variant="outline" size="lg" className="w-full" onClick={() => setConfirmLeave(true)}>
+              <Button variant="secondary" className="w-full" onClick={() => setConfirmLeave(true)}>
                 <LogOut aria-hidden="true" />
                 {t('groupSession.leave.cta')}
               </Button>
@@ -743,13 +684,10 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
         {((isStudent && !isGuest) || isTutor) && session.status === 'Accepted' && (
           <div className="mt-6">
             {canCancel() ? (
-              <button
-                onClick={handleCancelClick}
-                className="w-full py-3.5 bg-white text-red-600 font-semibold rounded-xl border-2 border-red-200 hover:bg-red-50 transition-colors flex justify-center items-center gap-2"
-              >
-                <XCircle className="w-5 h-5" />
+              <Button variant="danger" className="w-full" onClick={handleCancelClick}>
+                <XCircle aria-hidden="true" />
                 {t(`${NS}.actions.cancel`)}
-              </button>
+              </Button>
             ) : (
               <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-center">
                 <p className="text-sm text-yellow-800">

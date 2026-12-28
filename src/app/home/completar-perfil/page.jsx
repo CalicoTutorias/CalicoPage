@@ -30,6 +30,7 @@ import {
   PHONE_MAX_DIGITS,
 } from '@/shared/utils/validation';
 import { Button } from '@/components/ui/button';
+import { PageTitle } from '@/components/ui/page-header';
 
 export default function CompleteProfilePage() {
   // Suspense boundary required by useSearchParams under static rendering.
@@ -132,9 +133,9 @@ function CompleteProfileContent() {
           <span className="flex items-center justify-center w-12 h-12 rounded-full bg-orange-50 text-[var(--calico-orange-text)] mb-3">
             <GraduationCap className="w-6 h-6" />
           </span>
-          <h1 className="text-2xl font-bold text-gray-800">
+          <PageTitle>
             {t('auth.completeProfile.title')}
-          </h1>
+          </PageTitle>
           <p className="text-gray-500 mt-1 text-sm">
             {t('auth.completeProfile.subtitle')}
           </p>
@@ -192,18 +193,18 @@ function CompleteProfileContent() {
           <Button
             type="submit"
             disabled={saving}
-            variant="cta" size="lg" className="w-full"
+            variant="primary" className="w-full"
           >
             {saving ? t('auth.completeProfile.saving') : t('auth.completeProfile.submit')}
           </Button>
 
-          <button
+          <Button
+            variant="link" className="mt-3 self-center"
             type="button"
             onClick={() => router.push(returnTo || routes.HOME)}
-            className="mt-3 text-sm text-gray-500 hover:text-gray-700 underline self-center"
           >
             {t('auth.completeProfile.later')}
-          </button>
+          </Button>
         </form>
       </div>
     </main>

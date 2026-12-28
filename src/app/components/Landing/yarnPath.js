@@ -2,36 +2,49 @@
  * The route of the yarn through the landing, as pure geometry.
  *
  * Every point after the first goes further down, so a scroll position always
- * matches exactly one spot of the thread. Points are joined with S-curves that
- * leave and arrive vertically: along a margin the thread runs almost straight,
- * and it only crosses the page in the gap between two blocks.
+ * matches exactly one spot of the thread. The thread passes every point going
+ * straight down, so two curves always meet without a corner: along a margin it
+ * sways in wide waves, and it crosses the page in the gap between two blocks.
  */
 
-const WAVE = 260;
+/** Height of half a wave. */
+const WAVE = 210;
+/** How much of a block's side is left for the turns before and after it. */
+const TURN = 130;
+/** On a phone the text reaches the margin: the thread is beside it before it starts. */
+const NARROW_TURN = 24;
+/** How far a curve leans into its points: level when it crosses the page, soft in a wave. */
+const reachFor = (across) => 0.5 + 0.35 * Math.min(1, Math.abs(across) / 400);
+/** Radius of the half turn when the ball has to go back to the left. */
+const LOOP = 46;
 
 const round = (n) => Math.round(n * 10) / 10;
 const point = ({ x, y }) => `${round(x)} ${round(y)}`;
 
-/** How far from the edge the thread runs, and how much it sways there. */
-export function yarnMargin(width) {
-  const x = width < 640 ? 9 : Math.max(16, (width - 1200) / 4);
-  return { x, sway: Math.min(12, x / 2.5) };
+/** Between which distances from the edge the thread sways, given the free `room` there. */
+export function yarnMargin(width, room = 0) {
+  const near = width < 640 ? 4 : Math.min(24, Math.max(14, room / 3));
+  return { near, far: Math.max(near + 9, Math.min(76, room - 14)) };
 }
 
-/** Points down one side of a block, swaying from edge to edge. */
-export function sidePoints({ side, top, bottom, width }) {
-  const { x, sway } = yarnMargin(width);
-  const count = Math.max(1, Math.round((bottom - top) / WAVE));
+/** Points down one side of a block, swaying in the free space next to it. */
+export function sidePoints({ side, top, bottom, width, room }) {
+  const { near, far } = yarnMargin(width, room);
+  const turn = Math.min(width < 640 ? NARROW_TURN : TURN, (bottom - top) / 3);
+  const from = top + turn;
+  const count = Math.round((bottom - turn - from) / WAVE);
+  // Too short for a wave: one point halfway, so the thread only bends once.
+  if (count < 1) return [{ x: side === "left" ? near : width - near, y: (top + bottom) / 2 }];
   return Array.from({ length: count + 1 }, (_, i) => {
-    const offset = x + (i % 2 ? sway : -sway / 2);
-    return { x: side === "left" ? offset : width - offset, y: top + ((bottom - top) * i) / count };
+    const offset = i % 2 ? far : near;
+    return { x: side === "left" ? offset : width - offset, y: from + ((bottom - turn - from) * i) / count };
   });
 }
 
 /** The thread rolling into the hero, from the left edge to where it rests. */
 export function introPath(rest) {
   const { x, y } = rest;
-  return `M ${point({ x: -40, y: y + 6 })} C ${point({ x: x * 0.2, y: y - 40 })} ${point({ x: x * 0.3, y: y + 34 })} ${point({ x: x * 0.52, y: y + 2 })} S ${point({ x: x * 0.85, y })} ${point(rest)}`;
+  return `M ${point({ x: -40, y: y - 10 })} C ${point({ x: x * 0.16, y: y - 84 })} ${point({ x: x * 0.3, y: y + 40 })} ${point({ x: x * 0.52, y: y - 14 })} S ${point({ x: x * 0.84, y })} ${point(rest)}`;
 }
 
 /**
@@ -45,16 +58,20 @@ export function scrollPath(start, points, { rolling = false } = {}) {
   for (const next of points) {
     if (next.y <= last.y + 4) continue;
     if (leaving && next.x < last.x) {
-      // It has to go back: half a turn first, instead of a sharp corner.
-      const turned = { x: last.x, y: last.y + 34 };
-      d += ` C ${point({ x: last.x + 30, y: last.y })} ${point({ x: last.x + 30, y: turned.y })} ${point(turned)}`;
+      // It has to go back: a round half turn first.
+      if (next.y <= last.y + 2 * LOOP + 4) continue;
+      const bulge = last.x + (LOOP * 4) / 3;
+      const turned = { x: last.x, y: last.y + 2 * LOOP };
+      d += ` C ${point({ x: bulge, y: last.y })} ${point({ x: bulge, y: turned.y })} ${point(turned)}`;
       last = turned;
       leaving = -1;
     }
-    const middle = (last.y + next.y) / 2;
-    const leave = leaving ? { x: last.x + 90 * leaving, y: last.y } : { x: last.x, y: middle };
+    const reach = (next.y - last.y) * reachFor(next.x - last.x);
+    const leave = leaving
+      ? { x: last.x + Math.max(60, Math.abs(next.x - last.x) * 0.6) * leaving, y: last.y }
+      : { x: last.x, y: last.y + reach };
     leaving = 0;
-    d += ` C ${point(leave)} ${point({ x: next.x, y: middle })} ${point(next)}`;
+    d += ` C ${point(leave)} ${point({ x: next.x, y: next.y - reach })} ${point(next)}`;
     last = next;
   }
   return d;

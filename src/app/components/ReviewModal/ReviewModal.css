@@ -43,22 +43,6 @@
   text-align: left;
 }
 
-.close-modal-btn {
-  background: var(--calico-orange);
-  color: var(--calico-on-orange);
-  padding: 10px 18px;
-  border-radius: var(--radius-sm);
-  border: none;
-  cursor: pointer;
-  font-weight: var(--font-weight-medium);
-  margin-top: var(--space-3);
-  transition: background var(--duration-normal) var(--ease-standard);
-}
-
-.close-modal-btn:hover {
-  background: var(--calico-orange-strong);
-}
-
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }

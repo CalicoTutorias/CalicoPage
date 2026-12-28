@@ -1166,15 +1166,55 @@ Only these 5 values. No custom breakpoints.
 
 Off-by-one values allowed only for cascade exclusion (`max-width: 1023px` paired with `min-width: 1024px`).
 
+### Shared components
+
+One file per component in `src/components/ui/`. Look here before writing markup for any of these; if something is missing, extend the component instead of making another one.
+
+| Component | Use it for | It replaces |
+|---|---|---|
+| `Button` (`button.jsx`) | every action | bespoke buttons and links styled as buttons |
+| `BackButton` (`back-button.jsx`) | returning to the previous view | arrows, "Regresar", breadcrumbs |
+| `PageHeader`, `PageTitle` (`page-header.jsx`) | the top of a page, with its only `h1` | titles inside a card |
+| `CourseCard` (`course-card.jsx`) | a course, `mode="explore"` or `"manage"` | |
+| `DifficultyIcon` (`difficulty-icon.jsx`) | `courses.complexity` | coloured dots |
+| `SessionCard` (`session-card.jsx`) | a session or an event in a list | |
+| `TutorChip` (`tutor-chip.jsx`) | a tutor: photo and name, link to the profile | |
+| `MetricCard` (`metric-card.jsx`) | one number that says something by itself | |
+| `StatusBadge` (`status-badge.jsx`) | a state, from its closed list | |
+| `FilterTabs`, `FilterSelect` (`filters.jsx`) | two to five options, or more | toggle groups made of buttons |
+| `Notice` (`notice.jsx`) | help, warning or error inside a page | |
+| `Tooltip` (`tooltip.jsx`) | explaining an icon, never something essential | `title` on icons |
+| `EmptyState` (`empty-state.jsx`) | nothing to show yet | |
+| `MonthCalendar`, `HourList`, `WeekCalendar` | picking a day, an hour, or drawing a week | |
+| `CalicoCat` (`src/app/components/BrandMotion/`) | the cat, by scene | direct links to a drawing |
+| `YarnLoader`, `YarnThread`, `YarnBall` (same folder) | waiting, and the thread | |
+
+Rules for all of them:
+
+- **The colour comes from the zone.** They read the `--role-*` tokens, which are orange under `.student-app-root` and blue under `.tutor-app-root`. `tone="student" | "tutor"` sets it where there is no zone, such as in a dialog.
+- **They receive translated text** and call no API. The screen decides what each state means.
+- **`className` only places them** (margins, width). It does not change their colour, height or letters.
+- They work with the keyboard, show the focus and leave 44px for a finger.
+
 ### Button
 
 Always use `<Button>` from `src/components/ui/button.jsx`. Never author bespoke button CSS.
 
-| Variants | Sizes |
+| Variant | Use |
 |---|---|
-| `default`, `cta`, `tutor`, `success`, `destructive`, `outline`, `secondary`, `ghost`, `link` | `sm`, `default`, `lg`, `xl`, `pill`, `icon`, `icon-sm`, `icon-lg` |
+| `primary` | the most important action, one per view |
+| `secondary` | its alternative |
+| `soft` | small actions inside a card |
+| `text` | low weight |
+| `link` | goes to another page from a text |
+| `danger` | cancel, delete, reject |
+| `icon` | only an icon; needs `aria-label` |
 
-For toggle groups (period filters, tab switchers) use `<Button>` with conditional `variant` + `aria-pressed` — do not install `ToggleGroup`.
+Sizes: `sm`, `md` (default) and `lg`, which is only for the front page, access and payment. `loading` keeps the width and blocks a second press. `onColor` is for buttons on top of the orange or the blue. The old names (`default`, `cta`, `tutor`, `outline`…) live in `button-legacy.js` only for the admin panel: do not use them in new code.
+
+### The cat
+
+Ask for a scene: `<CalicoCat scene="notFound" />`. `src/app/components/BrandMotion/catPoses.js` decides which drawing goes with each scene, so a new drawing is a PNG in `public/marca/mascota/` and two lines in that file.
 
 ### Adding a new token
 

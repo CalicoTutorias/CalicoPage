@@ -11,6 +11,7 @@ import { EventService } from '../../services/core/EventService';
 import EventCard from './EventCard';
 import PastEventsList from './PastEventsList';
 import styles from './events.module.css';
+import { FilterTabs } from '@/components/ui/filters';
 
 const JOIN_WINDOW_MS = 15 * 60 * 1000;
 const SUGGESTIONS_MAX = 4;
@@ -70,21 +71,12 @@ export default function StudentEventsSection() {
     <section className={styles.homeSection} aria-labelledby="home-events-title">
       <div className={styles.homeTabsHead}>
         <h2 id="home-events-title" className={styles.homeHeading}>{t('events.home.title')}</h2>
-        <div role="tablist" aria-labelledby="home-events-title" className={styles.homeTabs}>
-          {TABS.map((name) => (
-            <Button
-              key={name}
-              type="button"
-              role="tab"
-              size="sm"
-              variant={activeTab === name ? 'cta' : 'outline'}
-              aria-selected={activeTab === name}
-              onClick={() => setTab(name)}
-            >
-              {t(`events.tabs.${name}`)}
-            </Button>
-          ))}
-        </div>
+        <FilterTabs
+          label={t('events.home.title')}
+          value={activeTab}
+          onChange={setTab}
+          options={TABS.map((name) => ({ value: name, label: t(`events.tabs.${name}`) }))}
+        />
       </div>
 
       {activeTab === 'past' && (
@@ -128,7 +120,7 @@ export default function StudentEventsSection() {
                       </a>
                     </Button>
                   ) : (
-                    <Button asChild size="sm" variant="outline">
+                    <Button asChild size="sm" variant="secondary">
                       <Link href={routes.EVENT_DETAIL(r.event.slug)}>{t('events.home.viewEvent')}</Link>
                     </Button>
                   )}

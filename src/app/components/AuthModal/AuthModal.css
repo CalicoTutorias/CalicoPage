@@ -34,20 +34,6 @@
   position: absolute;
   top: var(--space-2);
   right: var(--space-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--radius-xs);
-  color: var(--calico-slate-500);
-  background: transparent;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.auth-modal-close:hover {
-  background: var(--calico-slate-100);
-  color: var(--calico-slate-700);
 }
 
 .auth-modal-icon {

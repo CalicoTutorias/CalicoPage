@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from 'react';
-import { History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '../../../lib/i18n';
 import { EventService } from '../../services/core/EventService';
 import PastEventCard from './PastEventCard';
 import styles from './events.module.css';
+import { EmptyState } from '@/components/ui/empty-state';
 
 /**
  * The public history of events (GET /api/events/past). With `limit` it shows
@@ -52,7 +52,7 @@ export default function PastEventsList({ limit = null, attendedIds = null }) {
     return (
       <div className={styles.pastEmpty} role="alert">
         <p>{t('events.past.loadError')}</p>
-        <Button type="button" variant="outline" size="sm" onClick={() => loadPage(1)}>
+        <Button type="button" variant="secondary" size="sm" onClick={() => loadPage(1)}>
           {t('common.retry')}
         </Button>
       </div>
@@ -60,14 +60,7 @@ export default function PastEventsList({ limit = null, attendedIds = null }) {
   }
 
   const events = limit ? state.events.slice(0, limit) : state.events;
-  if (events.length === 0) {
-    return (
-      <div className={styles.pastEmpty}>
-        <History aria-hidden="true" />
-        <p>{t('events.past.empty')}</p>
-      </div>
-    );
-  }
+  if (events.length === 0) return <EmptyState scene="emptyEvents" title={t('events.past.empty')} />;
 
   return (
     <div className={styles.pastList}>
@@ -77,7 +70,7 @@ export default function PastEventsList({ limit = null, attendedIds = null }) {
         ))}
       </div>
       {!limit && state.hasMore && (
-        <Button type="button" variant="outline" onClick={loadMore} disabled={state.loadingMore}>
+        <Button type="button" variant="secondary" onClick={loadMore} disabled={state.loadingMore}>
           {state.loadingMore ? t('events.past.loadingMore') : t('events.past.loadMore')}
         </Button>
       )}

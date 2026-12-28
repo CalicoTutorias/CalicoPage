@@ -11,7 +11,8 @@
 
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import TutorWeekTimeGrid, { layoutLanes } from '@/app/components/TutorWeekTimeGrid/TutorWeekTimeGrid';
+import TutorWeekTimeGrid from '@/app/components/TutorWeekTimeGrid/TutorWeekTimeGrid';
+import { layoutLanes } from '@/components/ui/week-calendar';
 import { AvailabilityService } from '@/app/services/core/AvailabilityService';
 
 jest.mock('@/app/services/core/AvailabilityService', () => ({
@@ -89,7 +90,7 @@ describe('TutorWeekTimeGrid — horas de la izquierda', () => {
   it('la primera fila dice 6:00 también en un navegador en Colombia', () => {
     process.env.TZ = 'America/Bogota';
     const { container } = renderGrid();
-    expect(container.querySelector('.tutor-week-time-grid__hour-label')).toHaveTextContent('6:00');
+    expect(container.querySelector('.week-calendar__hour-label')).toHaveTextContent('6:00');
   });
 });
 
@@ -97,13 +98,13 @@ describe('TutorWeekTimeGrid — modo «eventos = ocupado»', () => {
   it('pinta el manual como base editable y el sincronizado como calculado de solo lectura', () => {
     const { container } = renderGrid({ syncMode: 'busy' });
 
-    const base = screen.getByText('Base').closest('.tutor-week-time-grid__block');
-    const derived = screen.getByText('Publicado').closest('.tutor-week-time-grid__block');
+    const base = screen.getByText('Base').closest('.week-calendar__block');
+    const derived = screen.getByText('Publicado').closest('.week-calendar__block');
 
-    expect(base).toHaveClass('tutor-week-time-grid__block--base');
+    expect(base).toHaveClass('week-calendar__block--base');
     expect(base).toHaveTextContent('08:00–12:00');
-    expect(derived).toHaveClass('tutor-week-time-grid__block--derived');
-    expect(derived).toHaveClass('tutor-week-time-grid__block--synced');
+    expect(derived).toHaveClass('week-calendar__block--derived');
+    expect(derived).toHaveClass('week-calendar__block--synced');
     expect(derived).toHaveTextContent('10:00–12:00');
     // El tooltip vive en la etiqueta «Publicado»: el bloque entero no captura el
     // puntero para no tapar los controles de la base que tiene debajo.
@@ -112,13 +113,13 @@ describe('TutorWeekTimeGrid — modo «eventos = ocupado»', () => {
     // Solo la base se edita/borra; la franja calculada no tiene controles.
     expect(screen.getAllByLabelText('Editar bloque')).toHaveLength(1);
     expect(screen.getAllByLabelText('Quitar bloque')).toHaveLength(1);
-    expect(derived.querySelector('.tutor-week-time-grid__block-del')).toBeNull();
-    expect(derived.querySelector('.tutor-week-time-grid__block-edit-hit')).toBeNull();
+    expect(derived.querySelector('.week-calendar__block-del')).toBeNull();
+    expect(derived.querySelector('.week-calendar__block-edit-hit')).toBeNull();
 
     // Los dos viven en la misma columna (lunes), la calculada encima de la base.
-    const column = base.closest('.tutor-week-time-grid__col');
+    const column = base.closest('.week-calendar__col');
     expect(column).toContainElement(derived);
-    expect(container.querySelectorAll('.tutor-week-time-grid__block')).toHaveLength(2);
+    expect(container.querySelectorAll('.week-calendar__block')).toHaveLength(2);
   });
 });
 
@@ -129,11 +130,11 @@ describe('TutorWeekTimeGrid — bloques superpuestos en carriles', () => {
     const syncedCopy = { ...syncedOneTime, startTime: '08:00:00', endTime: '12:00:00' };
     renderGrid({ blocks: [manualRecurring, syncedCopy], syncMode: 'available' });
 
-    const [a, b] = screen.getAllByText('08:00–12:00').map((el) => el.closest('.tutor-week-time-grid__block'));
+    const [a, b] = screen.getAllByText('08:00–12:00').map((el) => el.closest('.week-calendar__block'));
     expect(a.style.getPropertyValue('--lanes')).toBe('2');
     expect(b.style.getPropertyValue('--lanes')).toBe('2');
     expect(a.style.getPropertyValue('--lane')).not.toBe(b.style.getPropertyValue('--lane'));
-    expect(a).toHaveClass('tutor-week-time-grid__block--narrow');
+    expect(a).toHaveClass('week-calendar__block--narrow');
     // Ambos conservan sus controles.
     expect(screen.getAllByLabelText('Editar bloque')).toHaveLength(2);
   });
@@ -141,18 +142,18 @@ describe('TutorWeekTimeGrid — bloques superpuestos en carriles', () => {
   it('en modo «ocupado» la franja calculada no entra en los carriles: va a todo el ancho sobre la base', () => {
     renderGrid({ syncMode: 'busy' });
 
-    const base = screen.getByText('Base').closest('.tutor-week-time-grid__block');
-    const derived = screen.getByText('Publicado').closest('.tutor-week-time-grid__block');
+    const base = screen.getByText('Base').closest('.week-calendar__block');
+    const derived = screen.getByText('Publicado').closest('.week-calendar__block');
     expect(base.style.getPropertyValue('--lanes')).toBe('');
     expect(derived.style.getPropertyValue('--lanes')).toBe('');
-    expect(base).not.toHaveClass('tutor-week-time-grid__block--narrow');
+    expect(base).not.toHaveClass('week-calendar__block--narrow');
   });
 
   it('bloques que no se solapan no comparten carril', () => {
     const later = { ...manualRecurring, id: 'manual-2', startTime: '13:00:00', endTime: '15:00:00' };
     renderGrid({ blocks: [manualRecurring, later], syncMode: 'available' });
 
-    const a = screen.getByText('08:00–12:00').closest('.tutor-week-time-grid__block');
+    const a = screen.getByText('08:00–12:00').closest('.week-calendar__block');
     expect(a.style.getPropertyValue('--lanes')).toBe('');
   });
 });
@@ -178,18 +179,18 @@ describe('TutorWeekTimeGrid — rango de horas', () => {
     const late = { ...manualRecurring, id: 'late', dayOfWeek: 2, startTime: '21:00:00', endTime: '23:30:00' };
     const { container } = renderGrid({ blocks: [early, late], syncMode: 'available' });
 
-    const labels = container.querySelectorAll('.tutor-week-time-grid__hour-label');
+    const labels = container.querySelectorAll('.week-calendar__hour-label');
     // 05:00 … 23:00 → 19 horas visibles; la columna mide 19 × 48 px.
     expect(labels).toHaveLength(19);
-    const col = container.querySelector('.tutor-week-time-grid__col');
+    const col = container.querySelector('.week-calendar__col');
     expect(col.style.height).toBe(`${19 * 48}px`);
-    const block = screen.getByText('05:00–07:00').closest('.tutor-week-time-grid__block');
+    const block = screen.getByText('05:00–07:00').closest('.week-calendar__block');
     expect(block.style.top).toBe('0px');
   });
 
   it('mantiene 06:00–22:00 cuando todos los bloques caben', () => {
     const { container } = renderGrid({ syncMode: 'available' });
-    expect(container.querySelectorAll('.tutor-week-time-grid__hour-label')).toHaveLength(16);
+    expect(container.querySelectorAll('.week-calendar__hour-label')).toHaveLength(16);
   });
 });
 
@@ -239,7 +240,7 @@ describe('TutorWeekTimeGrid — crear un bloque sobre la cuadrícula', () => {
   const setup = () => {
     const onAddForDay = jest.fn();
     const { container } = renderGrid({ blocks: [manualRecurring], onAddForDay });
-    const columns = container.querySelectorAll('.tutor-week-time-grid__col');
+    const columns = container.querySelectorAll('.week-calendar__col');
     return { onAddForDay, container, monday: columns[1], tuesday: columns[2] };
   };
 
@@ -247,13 +248,13 @@ describe('TutorWeekTimeGrid — crear un bloque sobre la cuadrícula', () => {
     const { onAddForDay, container, tuesday } = setup();
     pointer('pointerdown', tuesday, at(14) + 5);
     pointer('pointermove', tuesday, at(16) - 5);
-    expect(container.querySelector('.tutor-week-time-grid__draft')).toHaveTextContent('14:00–16:00');
+    expect(container.querySelector('.week-calendar__draft')).toHaveTextContent('14:00–16:00');
     pointer('pointerup', tuesday, at(17) - 5);
     fireEvent.click(tuesday); // the browser sends it after the release
 
     expect(onAddForDay).toHaveBeenCalledTimes(1);
     expect(onAddForDay).toHaveBeenCalledWith(2, { startTime: '14:00', endTime: '17:00' });
-    expect(container.querySelector('.tutor-week-time-grid__draft')).toBeNull();
+    expect(container.querySelector('.week-calendar__draft')).toBeNull();
   });
 
   it('un clic crea una hora; un toque también, pero arrastrar con el dedo no dibuja nada', () => {
@@ -264,7 +265,7 @@ describe('TutorWeekTimeGrid — crear un bloque sobre la cuadrícula', () => {
 
     pointer('pointerdown', tuesday, at(15), 'touch');
     pointer('pointermove', tuesday, at(18), 'touch');
-    expect(container.querySelector('.tutor-week-time-grid__draft')).toBeNull();
+    expect(container.querySelector('.week-calendar__draft')).toBeNull();
     pointer('pointercancel', tuesday, at(18), 'touch'); // it became a scroll: no click
     expect(onAddForDay).toHaveBeenCalledTimes(1);
 

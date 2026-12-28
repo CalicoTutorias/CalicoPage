@@ -5,19 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   GraduationCap,
-  Calendar,
-  Users,
-  DollarSign,
-  Star,
   TrendingUp,
-  Clock,
-  Settings,
-  ArrowRight,
   Award,
-  Zap,
   BarChart3,
   PlusCircle,
-  CheckCircle2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import WelcomeBanner from "../Welcome/Welcome";
@@ -26,7 +17,6 @@ import WelcomeBanner from "../Welcome/Welcome";
 // import NewsFeed from "../NewsFeed/NewsFeed";
 import BoxNewCourse from "../BoxNewCourse/BoxNewCourse";
 import { courseDetail } from "@/shared/courses/course-detail";
-import GoogleCalendarButton from "../GoogleCalendarButton/GoogleCalendarButton";
 import SessionsPanel from "../SessionsPanel/SessionsPanel";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import { authFetch } from "../../services/authFetch";
@@ -35,6 +25,8 @@ import PendingRescheduleRequests from "../RescheduleRequest/PendingRescheduleReq
 import TutorOnboarding from "../TutorOnboarding/TutorOnboarding";
 import { useI18n } from "../../../lib/i18n";
 import routes from "../../../routes";
+import { EmptyState } from '@/components/ui/empty-state';
+import { MetricCard } from '@/components/ui/metric-card';
 
 export default function TutorHome({ userName }) {
   const { t, formatCurrency } = useI18n();
@@ -95,26 +87,16 @@ export default function TutorHome({ userName }) {
 
         {/* Performance Stats Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 sm:mb-8">
-          {[
-            { label: t('tutorHome.stats.sessions'), sub: t('tutorHome.stats.scheduled'), value: loading ? null : tutorStats.scheduled, icon: Calendar },
-            { label: t('tutorHome.stats.sessions'), sub: t('tutorHome.stats.held'), value: loading ? null : tutorStats.held, icon: Users },
-            { label: t('tutorHome.stats.earnings'), sub: t('tutorHome.stats.total'), value: loading ? null : formatCurrency(tutorStats.totalEarnings, 'COP'), icon: DollarSign },
-            { label: t('tutorHome.stats.rating'), sub: t('tutorHome.stats.average'), value: loading ? null : (tutorStats.averageRating > 0 ? tutorStats.averageRating.toFixed(1) : t('tutorHome.stats.noRating')), icon: Star },
-          ].map(({ label, sub, value, icon: Icon }) => (
-            <div key={`${label}-${sub}`} className="rounded-2xl border border-[var(--calico-slate-200)] bg-white p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <p className="text-sm text-[var(--calico-body-muted)]">{label}</p>
-                <Icon className="w-5 h-5 flex-shrink-0 text-[var(--calico-blue-tutor)]" aria-hidden="true" />
-              </div>
-              {value === null ? (
-                <div className="w-12 h-8 bg-gray-100 rounded animate-pulse my-1"></div>
-              ) : (
-                // Money must stay on one line on a phone: "$ 1.420.000" fits at this size.
-                <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-[var(--calico-ink)] whitespace-nowrap">{value}</p>
-              )}
-              <p className="text-xs text-[var(--calico-body-muted)] mt-0.5">{sub}</p>
-            </div>
-          ))}
+          <MetricCard label={t('tutorHome.stats.sessions')} hint={t('tutorHome.stats.scheduled')} value={tutorStats.scheduled} loading={loading} />
+          <MetricCard label={t('tutorHome.stats.sessions')} hint={t('tutorHome.stats.held')} value={tutorStats.held} loading={loading} />
+          <MetricCard label={t('tutorHome.stats.earnings')} hint={t('tutorHome.stats.total')} value={formatCurrency(tutorStats.totalEarnings, 'COP')} loading={loading} />
+          <MetricCard
+            label={t('tutorHome.stats.rating')}
+            hint={t('tutorHome.stats.average')}
+            value={tutorStats.averageRating > 0 ? tutorStats.averageRating.toFixed(1) : null}
+            empty={t('tutorHome.stats.noRating')}
+            loading={loading}
+          />
         </div>
 
         {/* Today / upcoming / history, each row opens the session detail */}
@@ -145,7 +127,7 @@ export default function TutorHome({ userName }) {
                 <p className="text-sm text-gray-500 mt-0.5 break-words">{t('tutorHome.coursesDescription')}</p>
               </div>
             </div>
-            <Button asChild variant="tutor" size="lg">
+            <Button asChild variant="primary">
               <Link href={routes.TUTOR_COURSES}>
                 <PlusCircle aria-hidden="true" />
                 {t('tutorHome.addCourse')}
@@ -155,12 +137,16 @@ export default function TutorHome({ userName }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {tutorCourses.length === 0 ? (
-              <p className="text-sm text-gray-400 col-span-full py-4">
-                {t('tutorHome.noCourses')}{" "}
-                <Link href={routes.TUTOR_COURSES} className="text-[var(--calico-blue-tutor)] underline">
-                  {t('tutorHome.addFirstCourse')}
-                </Link>
-              </p>
+              <EmptyState
+                className="col-span-full"
+                scene="emptyCourses"
+                title={t('tutorHome.noCourses')}
+                action={(
+                  <Button asChild variant="soft">
+                    <Link href={routes.TUTOR_COURSES}>{t('tutorHome.addFirstCourse')}</Link>
+                  </Button>
+                )}
+              />
             ) : (
               tutorCourses.slice(0, 6).map(({ course, status }) => (
                 <Link
@@ -182,13 +168,7 @@ export default function TutorHome({ userName }) {
 
           {tutorCourses.length > 6 && (
             <div className="text-center mt-6">
-              <Link
-                href={routes.TUTOR_COURSES}
-                className="inline-flex items-center gap-2 text-[var(--calico-blue-tutor)] hover:text-[var(--calico-blue-tutor-dark)] font-semibold transition-colors duration-200 text-sm"
-              >
-                {t('tutorHome.viewAll')}
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+              <Button asChild variant="link"><Link href={routes.TUTOR_COURSES}>{t('tutorHome.viewAll')}</Link></Button>
             </div>
           )}
         </div>

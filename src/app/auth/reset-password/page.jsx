@@ -7,11 +7,12 @@ import { useI18n } from '../../../lib/i18n';
 import { AuthService } from '../../services/utils/AuthService';
 import routes from '../../../routes';
 import CalicoLogo from '../../../../public/CalicoLogo.png';
-import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
+import CalicoCat from '../../components/BrandMotion/CalicoCat';
 import { Eye, EyeOff, Check, X } from 'lucide-react';
 import { stripWhitespace, PASSWORD_MIN_LENGTH } from '@/shared/utils/validation';
 import '../login/Login.css';
 import { Button } from '@/components/ui/button';
+import { PageTitle } from '@/components/ui/page-header';
 
 export default function ResetPasswordPage() {
   return (
@@ -75,8 +76,8 @@ function ResetPasswordContent() {
         <div className="login-card">
           <div className="flex flex-col justify-center items-center">
             <Image src={CalicoLogo} alt="Calico" className="logoImg w-28 md:w-36" priority />
-            <BrandMascot className="mt-3" alt="" />
-            <h2 className="login-title mt-4">{t('auth.resetPassword.title')}</h2>
+            <CalicoCat scene="recoverPassword" className="mt-3" />
+            <PageTitle className="mb-1 mt-4">{t('auth.resetPassword.title')}</PageTitle>
             <p className="text-gray-600 mt-2 text-sm">
               {t('auth.resetPassword.description')}
             </p>
@@ -159,7 +160,7 @@ function ResetPasswordContent() {
 
               <Button
                 type="submit"
-                variant="cta" size="xl" className="mt-1"
+                variant="primary" size="lg" className="mt-1"
                 disabled={!canSubmit}
               >
                 {loading ? t('common.loading') : t('auth.resetPassword.submitButton')}

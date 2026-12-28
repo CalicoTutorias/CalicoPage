@@ -42,14 +42,6 @@
   text-align: center;
 }
 
-/* Tipografía & enlaces */
-.login-title {
-  margin-bottom: 0.25rem;
-  font-size: var(--type-h2);
-  font-weight: var(--font-weight-bold);
-  color: var(--calico-ink);
-}
-
 .login-text {
   margin-top: var(--space-5);
   font-size: var(--type-label);

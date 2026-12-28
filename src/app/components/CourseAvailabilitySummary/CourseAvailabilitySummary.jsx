@@ -4,7 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Tag, Users } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
 import CourseArt from '../CourseArt/CourseArt';
-import CourseLevelDot from '../CourseLevelDot/CourseLevelDot';
+import { DifficultyIcon } from '@/components/ui/difficulty-icon';
 import { courseDetail } from '@/shared/courses/course-detail';
 import './CourseAvailabilitySummary.css';
 
@@ -153,7 +153,7 @@ export default function CourseAvailabilitySummary({
             <div className="course-availability-summary__hero-text">
               <div className="flex items-start gap-2">
                 <p className="course-availability-summary__name">{displayName}</p>
-                <CourseLevelDot level={course?.complexity} className="mt-1.5" />
+                <DifficultyIcon level={course?.complexity} className="mt-1" />
               </div>
               {courseDetail(course) ? (
                 <p className="course-availability-summary__code">

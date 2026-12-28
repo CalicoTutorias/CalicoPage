@@ -166,8 +166,8 @@ function CancellationDialog({ onClose, session, onCancellationSuccess, currentUs
                 {refundBox}
               </div>
               <div className="flex gap-3">
-                <Button variant="outline" className="flex-1" onClick={onClose}>{t(`${NS}.keep`)}</Button>
-                <Button variant="destructive" className="flex-1" onClick={() => setStep("form")}>{t("common.continue")}</Button>
+                <Button variant="secondary" className="flex-1" onClick={onClose}>{t(`${NS}.keep`)}</Button>
+                <Button variant="danger" className="flex-1" onClick={() => setStep("form")}>{t("common.continue")}</Button>
               </div>
             </>
           )}
@@ -244,10 +244,10 @@ function CancellationDialog({ onClose, session, onCancellationSuccess, currentUs
               )}
 
               <div className="flex gap-3">
-                <Button variant="outline" className="flex-1" disabled={loading} onClick={refundOnly ? onClose : () => setStep("confirm")}>
+                <Button variant="secondary" className="flex-1" disabled={loading} onClick={refundOnly ? onClose : () => setStep("confirm")}>
                   {t(refundOnly ? "common.close" : "common.back")}
                 </Button>
-                <Button variant={refundOnly ? "default" : "destructive"} className="flex-1" disabled={loading || !ready} onClick={submit}>
+                <Button variant={refundOnly ? "primary" : "danger"} className="flex-1" disabled={loading || !ready} onClick={submit}>
                   {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
                   {t(`${NS}.${loading ? "processing" : refundOnly ? "confirmRefundBtn" : "confirmBtn"}`)}
                 </Button>

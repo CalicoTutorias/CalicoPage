@@ -80,7 +80,7 @@ export default function TutorPreferencesCard({ delay = '0.1s' }) {
         <h2 id={`${uid}-title`} className="text-xs font-semibold text-gray-400 uppercase tracking-widest">
           {t('profile.preferences.title')}
         </h2>
-        <Button asChild type="button" variant="ghost" size="sm">
+        <Button asChild type="button" variant="text" size="sm">
           <Link href={routes.TUTOR_DISPONIBILIDAD}>
             {t('profile.preferences.edit')}
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

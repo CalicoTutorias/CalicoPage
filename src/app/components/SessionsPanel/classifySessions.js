@@ -62,6 +62,12 @@ export function sessionPhase(session, now = new Date()) {
   return 'scheduled';
 }
 
+/** The StatusBadge of each phase, and of each stored status where the phase is not known. */
+export const PHASE_BADGE = { live: 'live', ended: 'completed', pending: 'pending', canceled: 'canceled', scheduled: 'confirmed' };
+export const STATUS_BADGE = {
+  Pending: 'pending', Accepted: 'confirmed', Rejected: 'canceled', Canceled: 'canceled', Completed: 'completed',
+};
+
 /** The Meet button shows from 15 minutes before the start until the end. */
 export function canJoinNow(session, now = new Date()) {
   if (!session.googleMeetLink || session.status !== 'Accepted') return false;

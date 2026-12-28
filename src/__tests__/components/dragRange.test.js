@@ -1,4 +1,4 @@
-import { dragRange } from '@/app/components/TutorWeekTimeGrid/dragRange';
+import { dragRange } from '@/components/ui/week-calendar-drag';
 
 const GRID = { start: 6 * 60, end: 22 * 60 };
 const h = (hours, minutes = 0) => hours * 60 + minutes;

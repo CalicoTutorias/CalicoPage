@@ -24,6 +24,7 @@ import UniversityEmailCard from './_components/UniversityEmailCard';
 import TutorPreferencesCard from './_components/TutorPreferencesCard';
 import './Profile.css';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
+import { PageTitle } from '@/components/ui/page-header';
 
 
 // ─── Avatar ───────────────────────────────────────────────────────────────────
@@ -272,16 +273,15 @@ function EditProfileModal({ open, onClose, userData, onSave, t, isTutor = false 
   if (!open) return null;
 
   const focusRing = isTutor ? 'focus:ring-blue-400' : 'focus:ring-orange-400';
-  const saveBtn = isTutor ? 'bg-[var(--calico-blue-tutor)] hover:bg-[var(--calico-blue-tutor-dark)] text-white' : 'bg-[var(--calico-orange)] hover:bg-[var(--calico-orange-strong)] text-[var(--calico-on-orange)]';
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
       <div role="dialog" aria-modal="true" aria-label={t('profile.editModal.title')} className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-semibold text-gray-800">{t('profile.editModal.title')}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X className="w-5 h-5" />
-          </button>
+          <Button variant="icon" size="sm" aria-label={t('common.close')} onClick={onClose}>
+            <X aria-hidden="true" />
+          </Button>
         </div>
 
         <div className="space-y-4">
@@ -340,9 +340,9 @@ function EditProfileModal({ open, onClose, userData, onSave, t, isTutor = false 
         )}
 
         <div className="flex gap-3 mt-6">
-          <button
+          <Button
+            className="flex-1" loading={saving}
             type="button"
-            disabled={saving}
             onClick={async () => {
               setSaving(true);
               setError('');
@@ -356,18 +356,12 @@ function EditProfileModal({ open, onClose, userData, onSave, t, isTutor = false 
                 setSaving(false);
               }
             }}
-            className={`flex-1 ${saveBtn} py-2.5 rounded-xl text-sm font-semibold transition disabled:opacity-60 disabled:cursor-not-allowed`}
           >
             {saving ? t('profile.security.saving') : t('profile.editModal.save')}
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={onClose}
-            className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2.5 rounded-xl text-sm font-semibold transition disabled:opacity-60"
-          >
+          </Button>
+          <Button variant="secondary" className="flex-1" type="button" disabled={saving} onClick={onClose}>
             {t('profile.editModal.cancel')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -424,9 +418,6 @@ function ChangePasswordModal({ open, onClose, t, isTutor = false }) {
   if (!open) return null;
 
   const focusRing = isTutor ? 'focus:ring-blue-400' : 'focus:ring-orange-400';
-  const submitBtn = isTutor
-    ? 'bg-[var(--calico-blue-tutor)] hover:bg-[var(--calico-blue-tutor-dark)] disabled:opacity-60 text-white'
-    : 'bg-[var(--calico-orange)] hover:bg-[var(--calico-orange-strong)] disabled:opacity-60 text-[var(--calico-on-orange)]';
   const lockWrap = isTutor ? 'bg-blue-100' : 'bg-orange-100';
   const lockIcon = isTutor ? 'text-[var(--calico-blue-tutor)]' : 'text-orange-600';
 
@@ -462,9 +453,9 @@ function ChangePasswordModal({ open, onClose, t, isTutor = false }) {
             </div>
             <h2 className="text-lg font-semibold text-gray-800">{t('profile.security.changePassword')}</h2>
           </div>
-          <button onClick={handleClose} className="text-gray-400 hover:text-gray-600">
-            <X className="w-5 h-5" />
-          </button>
+          <Button variant="icon" size="sm" aria-label={t('common.close')} onClick={handleClose}>
+            <X aria-hidden="true" />
+          </Button>
         </div>
 
         {success ? (
@@ -482,20 +473,12 @@ function ChangePasswordModal({ open, onClose, t, isTutor = false }) {
             <PasswordField field="next" label={t('profile.security.newPassword')} placeholder={t('profile.security.newPasswordPlaceholder')} />
             <PasswordField field="confirm" label={t('profile.security.confirmPassword')} placeholder={t('profile.security.confirmPasswordPlaceholder')} />
             <div className="flex gap-3 mt-6">
-              <button
-                type="submit"
-                disabled={saving}
-                className={`flex-1 ${submitBtn} py-2.5 rounded-xl text-sm font-semibold transition`}
-              >
+              <Button className="flex-1" loading={saving} type="submit">
                 {saving ? t('profile.security.saving') : t('profile.security.save')}
-              </button>
-              <button
-                type="button"
-                onClick={handleClose}
-                className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2.5 rounded-xl text-sm font-semibold transition"
-              >
+              </Button>
+              <Button variant="secondary" className="flex-1" type="button" onClick={handleClose}>
                 {t('profile.editModal.cancel')}
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -818,9 +801,9 @@ const Profile = () => {
                   />
                 </div>
 
-                <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight">
+                <PageTitle>
                   {displayData.name || '—'}
-                </h1>
+                </PageTitle>
                 <p className="text-sm text-gray-500 mt-1.5 break-all">{displayData.email}</p>
                 {displayData.phone && (
                   <p className="text-sm text-gray-500 mt-0.5">{displayData.phone}</p>
@@ -855,17 +838,10 @@ const Profile = () => {
                   </div>
                 )}
 
-                <button
-                  onClick={() => setEditModalOpen(true)}
-                  className={
-                    isTutor
-                      ? 'profile-action-btn mt-5 flex items-center gap-1.5 text-[var(--calico-blue-tutor-dark)] bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-xl transition'
-                      : 'profile-action-btn mt-5 flex items-center gap-1.5 text-orange-600 bg-orange-50 hover:bg-orange-100 px-4 py-2 rounded-xl transition'
-                  }
-                >
+                <Button variant="soft" size="sm" className="mt-5" onClick={() => setEditModalOpen(true)}>
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>{t('profile.editProfile')}</span>
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -881,7 +857,7 @@ const Profile = () => {
               <div id={routes.TUTOR_ABOUT_ANCHOR} className="bg-white rounded-2xl shadow-sm px-5 py-5 scroll-mt-24" data-reveal style={{ transitionDelay: '0.08s' }}>
                 <div className="flex items-center justify-between gap-3 mb-2">
                   <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-widest">{t('profile.about')}</h2>
-                  <Button type="button" variant={displayData.bio ? 'ghost' : 'tutor'} size="sm" onClick={() => setEditModalOpen(true)}>
+                  <Button type="button" variant={displayData.bio ? 'text' : 'primary'} size="sm" onClick={() => setEditModalOpen(true)}>
                     <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                     {displayData.bio ? t('profile.aboutEdit') : t('profile.aboutWrite')}
                   </Button>
@@ -976,13 +952,10 @@ const Profile = () => {
                 ) : (
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <p className="text-sm text-gray-500">{t('profile.nextSession.empty')}</p>
-                    <Link
-                      href={routes.SEARCH_TUTORS}
-                      className="profile-action-btn flex items-center gap-1.5 text-orange-600 bg-orange-50 hover:bg-orange-100 px-3 py-1.5 rounded-xl transition flex-shrink-0"
-                    >
+                    <Button asChild variant="soft" size="sm"><Link href={routes.SEARCH_TUTORS}>
                       <ArrowRight className="w-3.5 h-3.5" />
                       <span>{t('profile.nextSession.findTutor')}</span>
-                    </Link>
+                    </Link></Button>
                   </div>
                 )}
               </div>
@@ -1017,13 +990,14 @@ const Profile = () => {
                       {activeRole === 'tutor' ? t('profile.tutorModeActive') : t('profile.studentModeActive')}
                     </p>
                   </div>
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleRoleChange(activeRole === 'tutor' ? 'student' : 'tutor')}
-                    className="profile-action-btn flex items-center gap-1.5 text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-xl transition flex-shrink-0"
                   >
                     <Settings className="w-3.5 h-3.5" />
                     <span>{t('profile.changeRole')}</span>
-                  </button>
+                  </Button>
                 </div>
               ) : user.tutorApplicationStatus === 'Pending' ? (
                 <div className="px-6 py-6 lg:py-8 flex items-center gap-3">
@@ -1041,13 +1015,10 @@ const Profile = () => {
                     <p className="text-sm font-medium text-gray-800">{t('profile.reapplyAsTutor')}</p>
                     <p className="text-xs text-gray-400 mt-0.5">{t('profile.rejectedApplicationText')}</p>
                   </div>
-                  <Link
-                    href={routes.APPLY_TUTOR}
-                    className="profile-action-btn flex items-center gap-1.5 text-orange-600 bg-orange-50 hover:bg-orange-100 px-3 py-1.5 rounded-xl transition flex-shrink-0"
-                  >
+                  <Button asChild variant="soft" size="sm"><Link href={routes.APPLY_TUTOR}>
                     <ArrowRight className="w-3.5 h-3.5" />
                     <span>{t('profile.apply')}</span>
-                  </Link>
+                  </Link></Button>
                 </div>
               ) : (
                 <div className="px-6 py-6 lg:py-8 flex items-center justify-between gap-4">
@@ -1060,13 +1031,10 @@ const Profile = () => {
                       <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">{t('profile.becomeTutorText')}</p>
                     </div>
                   </div>
-                  <Link
-                    href={routes.APPLY_TUTOR}
-                    className="profile-action-btn flex items-center gap-1.5 text-orange-600 bg-orange-50 hover:bg-orange-100 px-3 py-1.5 rounded-xl transition flex-shrink-0"
-                  >
+                  <Button asChild variant="soft" size="sm"><Link href={routes.APPLY_TUTOR}>
                     <ArrowRight className="w-3.5 h-3.5" />
                     <span>{t('profile.goToForm')}</span>
-                  </Link>
+                  </Link></Button>
                 </div>
               )}
 
@@ -1083,26 +1051,20 @@ const Profile = () => {
                     <p className="text-xs text-gray-400 mt-0.5">{t('profile.security.description')}</p>
                   </div>
                 </div>
-                <button
-                  onClick={() => setPasswordModalOpen(true)}
-                  className="profile-action-btn flex items-center gap-1.5 text-gray-700 bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-xl transition flex-shrink-0"
-                >
+                <Button variant="secondary" size="sm" onClick={() => setPasswordModalOpen(true)}>
                   <Lock className="w-3.5 h-3.5" />
                   <span>{t('profile.security.changePassword')}</span>
-                </button>
+                </Button>
               </div>
 
               <div className="border-t border-gray-100" />
 
               {/* Logout */}
               <div className="px-6 py-5">
-                <button
-                  onClick={handleLogout}
-                  className="profile-action-btn flex items-center gap-2 text-red-500 hover:text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-xl transition w-full justify-center"
-                >
+                <Button variant="text" size="sm" className="w-full" onClick={handleLogout}>
                   <LogOut className="w-3.5 h-3.5" />
                   {t('profile.logout')}
-                </button>
+                </Button>
               </div>
 
             </div>
@@ -1111,7 +1073,7 @@ const Profile = () => {
       </div>
 
       <EditProfileModal open={editModalOpen} onClose={() => setEditModalOpen(false)} userData={displayData} onSave={handleSaveProfile} t={t} isTutor={activeRole === 'tutor'} />
-      <ChangePasswordModal open={passwordModalOpen} onClose={() => setPasswordModalOpen(false)} t={t} />
+      <ChangePasswordModal open={passwordModalOpen} onClose={() => setPasswordModalOpen(false)} t={t} isTutor={activeRole === 'tutor'} />
     </div>
   );
 };

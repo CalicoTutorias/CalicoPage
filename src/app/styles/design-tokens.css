@@ -53,6 +53,7 @@
  *    --type-h2       clamp(21.6-29.6px)
  *    --type-h1       clamp(26.4-37.6px)
  *    --type-display  clamp(32-64px) — hero only
+ *    --type-page     clamp(24-30px) — el título de cada pantalla (PageTitle / PageHeader)
  *
  *  Family canónica:
  *    --font-sans-stack: DM Sans (next/font, src/app/layout.jsx), system-ui, sans-serif
@@ -97,6 +98,15 @@
  *  Slate neutral (chrome only — NOT body copy; body copy uses --calico-body-muted):
  *    --calico-slate-50/100/200/300/400/500/700/900
  *
+ *  Color del rol (naranja en estudiante, azul en tutor). Los componentes de
+ *  src/components/ui solo usan estos: la zona (.student-app-root,
+ *  .tutor-app-root) o data-tone="student|tutor" deciden cuál es.
+ *    --role-solid / -hover   fondo de la acción principal y su cursor encima
+ *    --role-on-solid         texto e íconos sobre --role-solid
+ *    --role-soft             fondo suave, opaco: el contraste del texto no depende de lo que haya detrás
+ *    --role-text / -hover    texto del color del rol sobre fondo claro o suave
+ *    --role-line             borde (el foco usa --role-text, que sí contrasta)
+ *
  * ─────────────────────────────────────────────────────────────────────────────
  *  CONTAINERS — page & form max-widths
  * ─────────────────────────────────────────────────────────────────────────────
@@ -130,6 +140,7 @@
   --calico-green-success: #38a169;
   --calico-green-success-dark: #2f855a;
   --calico-green-success-soft: rgba(56, 161, 105, 0.12);
+  --calico-green-success-text: #276749; /* texto verde sobre su fondo suave: 5.6:1 */
 
   /* Orange tones for text on white/light backgrounds (accessible contrast ≥ 4.5:1).
      --calico-orange (#ff9505) is too bright for small text; use these for nav labels,
@@ -220,6 +231,7 @@
   --font-weight-extrabold: 800;
 
   --type-display: clamp(2rem, 4vw, 4rem);
+  --type-page: clamp(1.5rem, 1.2rem + 1.2vw, 1.875rem);
   --type-h1: clamp(1.65rem, 4vw, 2.35rem);
   --type-h2: clamp(1.35rem, 3vw, 1.85rem);
   --type-h3: clamp(1.125rem, 2.5vw, 1.35rem);
@@ -348,6 +360,30 @@
   --shadow-2xl: 0 0.25rem 0.5rem 0 hsl(0 0% 0% / 0.25);
   --tracking-normal: 0;
   --spacing: 0.25rem;
+}
+
+/* --- Color del rol (ver COLOR arriba) --- */
+:root,
+.student-app-root,
+[data-tone='student'] {
+  --role-solid: var(--calico-orange);
+  --role-solid-hover: var(--calico-orange-strong);
+  --role-on-solid: var(--calico-on-orange);
+  --role-soft: color-mix(in srgb, var(--calico-orange) 12%, var(--card));
+  --role-text: var(--calico-orange-text);
+  --role-text-hover: var(--calico-orange-text-hover);
+  --role-line: var(--calico-orange);
+}
+.tutor-app-root,
+.tutor-app-canvas-fill,
+[data-tone='tutor'] {
+  --role-solid: var(--calico-blue-tutor);
+  --role-solid-hover: var(--calico-blue-tutor-dark);
+  --role-on-solid: var(--card);
+  --role-soft: color-mix(in srgb, var(--calico-blue-tutor) 8%, var(--card));
+  --role-text: var(--calico-blue-tutor);
+  --role-text-hover: var(--calico-blue-tutor-dark);
+  --role-line: var(--calico-blue-tutor);
 }
 
 .dark {

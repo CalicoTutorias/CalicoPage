@@ -55,12 +55,12 @@ function payment(id, state, overrides = {}) {
   };
 }
 
-const card = (title) => screen.getByRole('heading', { name: title }).closest('.stat-card');
+const card = (title) => screen.getByText(title).parentElement;
 
 async function renderWith(payments) {
   PaymentService.getTutorPayments.mockResolvedValue(payments);
   render(<TutorStatistics />);
-  await screen.findByRole('heading', { name: 'Next Payment' });
+  await screen.findByText('Next Payment');
   await waitFor(() => expect(PaymentService.getTutorPayments).toHaveBeenCalled());
 }
 

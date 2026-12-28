@@ -89,7 +89,7 @@ describe('tutor', () => {
 
     const join = await screen.findByRole('link', { name: /sessionsPanel.joinMeet/ });
     expect(join).toHaveAttribute('href', 'https://meet.google.com/late');
-    expect(screen.getByRole('tab', { name: /sessionsPanel.tabs.today/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('radio', { name: /sessionsPanel.tabs.today/ })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText('sessionsPanel.phase.live')).toBeInTheDocument();
   });
 
@@ -98,7 +98,7 @@ describe('tutor', () => {
 
     render(<SessionsPanel role="tutor" />);
 
-    fireEvent.click(await screen.findByRole('tab', { name: /sessionsPanel.tabs.history/ }));
+    fireEvent.click(await screen.findByRole('radio', { name: /sessionsPanel.tabs.history/ }));
 
     expect(screen.getByText('Álgebra')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /joinMeet/ })).not.toBeInTheDocument();
@@ -126,9 +126,9 @@ describe('student', () => {
     ]);
 
     render(<SessionsPanel role="student" />);
-    fireEvent.click(await screen.findByRole('tab', { name: /sessionsPanel.tabs.history/ }));
+    fireEvent.click(await screen.findByRole('radio', { name: /sessionsPanel.tabs.history/ }));
 
-    const rows = screen.getAllByRole('button', { name: 'sessionsPanel.openDetail' });
+    const rows = screen.getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('sessionsPanel.reviewDue');
     expect(rows[1]).not.toHaveTextContent('sessionsPanel.reviewDue');
   });

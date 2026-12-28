@@ -13,25 +13,6 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
-.backButton {
-  background: var(--calico-orange);
-  color: var(--calico-on-orange);
-  border: none;
-  padding: 0.5rem 1.25rem;
-  border-radius: 9999px;
-  font-weight: 600;
-  font-size: var(--type-body-sm);
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 8px rgba(253, 182, 30, 0.3);
-}
-
-.backButton:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(253, 182, 30, 0.4);
-  background: var(--calico-orange-strong);
-}
-
 .main {
   max-width: 900px;
   margin: 0 auto;
@@ -41,20 +22,6 @@
 @media (max-width: 768px) {
   .main {
     padding: 2rem 1rem;
-  }
-}
-
-.title {
-  font-size: 2.5rem;
-  font-weight: 800;
-  color: var(--calico-ink);
-  margin-bottom: 0.5rem;
-  text-align: center;
-}
-
-@media (max-width: 768px) {
-  .title {
-    font-size: 2rem;
   }
 }
 
@@ -158,4 +125,3 @@
   margin-top: 0.75rem;
   margin-bottom: 0;
 }
-

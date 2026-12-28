@@ -77,7 +77,7 @@ function TutorSessionDates({ sessions = [] }) {
         <Button
           type="button"
           size="sm"
-          variant="link"
+          variant="old-link"
           className="h-auto p-0 text-xs"
           aria-expanded={expanded}
           onClick={() => setExpanded((current) => !current)}

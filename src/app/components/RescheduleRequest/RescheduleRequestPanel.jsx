@@ -80,7 +80,7 @@ export default function RescheduleRequestPanel({ session, isTutor = false, onCha
   const range = (start, end) => `${when(start)} – ${formatDateTime(end, HOUR)}`;
   const errorText = (code) => t(`reschedule.errors.${KNOWN_ERRORS.has(code) ? code : 'GENERIC'}`);
   const otherSide = t(isTutor ? 'reschedule.theStudent' : 'reschedule.theTutor');
-  const accent = isTutor ? 'tutor' : 'cta';
+  const tone = isTutor ? 'tutor' : 'student';
 
   const durationMs = new Date(session.endTimestamp) - new Date(session.startTimestamp);
   const start = date && time ? toUtc(date, time) : null;
@@ -191,11 +191,11 @@ export default function RescheduleRequestPanel({ session, isTutor = false, onCha
             <>
               <p className="text-xs text-gray-500">{t('reschedule.answerHint')}</p>
               <div className="flex flex-col sm:flex-row gap-2">
-                <Button variant={accent} className="flex-1" disabled={Boolean(busy)} onClick={() => answer('accept')}>
+                <Button tone={tone} className="flex-1" disabled={Boolean(busy)} onClick={() => answer('accept')}>
                   {busy === 'accept' ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Check aria-hidden="true" />}
                   {busy === 'accept' ? t('reschedule.accepting') : t('reschedule.accept')}
                 </Button>
-                <Button variant="outline" className="flex-1" disabled={Boolean(busy)} onClick={() => answer('decline')}>
+                <Button variant="secondary" className="flex-1" disabled={Boolean(busy)} onClick={() => answer('decline')}>
                   <X aria-hidden="true" />
                   {busy === 'decline' ? t('reschedule.declining') : t('reschedule.decline')}
                 </Button>
@@ -206,7 +206,7 @@ export default function RescheduleRequestPanel({ session, isTutor = false, onCha
           {request.mine && (
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs text-gray-500 flex-1 min-w-0">{t('reschedule.waiting', { who: otherSide })}</p>
-              <Button variant="outline" size="sm" disabled={Boolean(busy)} onClick={() => answer('withdraw')}>
+              <Button variant="secondary" size="sm" disabled={Boolean(busy)} onClick={() => answer('withdraw')}>
                 <X aria-hidden="true" />
                 {busy === 'withdraw' ? t('reschedule.withdrawing') : t('reschedule.withdraw')}
               </Button>
@@ -220,7 +220,7 @@ export default function RescheduleRequestPanel({ session, isTutor = false, onCha
           <p className="text-sm text-gray-600">
             {t(role === 'tutor' ? 'reschedule.introTutor' : 'reschedule.introStudent')}
           </p>
-          <Button variant="outline" onClick={openForm}>
+          <Button variant="secondary" onClick={openForm}>
             <CalendarClock aria-hidden="true" />
             {t('reschedule.open')}
           </Button>
@@ -283,10 +283,10 @@ export default function RescheduleRequestPanel({ session, isTutor = false, onCha
           <p className="text-xs text-gray-500">{t('reschedule.whatHappens', { who: otherSide })}</p>
 
           <div className="flex flex-col-reverse sm:flex-row gap-2">
-            <Button type="button" variant="outline" disabled={Boolean(busy)} onClick={() => setOpen(false)}>
+            <Button type="button" variant="secondary" disabled={Boolean(busy)} onClick={() => setOpen(false)}>
               {t('reschedule.cancel')}
             </Button>
-            <Button type="submit" variant={accent} className="flex-1" disabled={Boolean(busy) || !start || unchanged || inPast}>
+            <Button type="submit" tone={tone} className="flex-1" disabled={Boolean(busy) || !start || unchanged || inPast}>
               {busy === 'propose' ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
               {busy === 'propose' ? t('reschedule.sending') : t('reschedule.send')}
             </Button>

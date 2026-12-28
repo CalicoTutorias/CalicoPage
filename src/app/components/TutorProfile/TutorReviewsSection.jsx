@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
 import ReviewCard from './ReviewCard';
 import { useI18n } from '../../../lib/i18n';
+import { Button } from '@/components/ui/button';
 
 const PAGE_SIZE = 6;
 
@@ -145,25 +146,25 @@ export default function TutorReviewsSection({
             {/* Pagination */}
             {pagination && pagination.totalPages > 1 && (
                 <nav className="flex items-center justify-between gap-3 mt-5 pt-4 border-t border-gray-100">
-                    <button
-                        type="button"
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        disabled={page <= 1 || loading}
-                        className="text-sm font-medium text-gray-700 hover:text-orange-600 disabled:text-gray-300 disabled:cursor-not-allowed"
+                    <Button
+                      variant="text" size="sm"
+                      type="button"
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      disabled={page <= 1 || loading}
                     >
                         {t('tutorProfile.reviews.prev')}
-                    </button>
+                    </Button>
                     <span className="text-xs text-gray-500">
                         {t('tutorProfile.reviews.pageOf', { page: pagination.page, total: pagination.totalPages })}
                     </span>
-                    <button
-                        type="button"
-                        onClick={() => setPage((p) => p + 1)}
-                        disabled={!pagination.hasMore || loading}
-                        className="text-sm font-medium text-gray-700 hover:text-orange-600 disabled:text-gray-300 disabled:cursor-not-allowed"
+                    <Button
+                      variant="text" size="sm"
+                      type="button"
+                      onClick={() => setPage((p) => p + 1)}
+                      disabled={!pagination.hasMore || loading}
                     >
                         {t('tutorProfile.reviews.next')}
-                    </button>
+                    </Button>
                 </nav>
             )}
         </section>

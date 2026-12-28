@@ -81,7 +81,7 @@ export default function EventMaterials({ slug, materials, perSession = false, su
             </p>
           </div>
           {surveyPending && (
-            <Button type="button" variant="cta" onClick={onAnswerSurvey}>
+            <Button type="button" variant="primary" onClick={onAnswerSurvey}>
               {surveyLabel ?? t('events.detail.answerSurvey')}
             </Button>
           )}
@@ -106,7 +106,7 @@ export default function EventMaterials({ slug, materials, perSession = false, su
                 </span>
               </span>
               {file.url ? (
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="secondary" size="sm">
                   <a
                     href={file.url}
                     target="_blank"
@@ -120,7 +120,7 @@ export default function EventMaterials({ slug, materials, perSession = false, su
               ) : (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   disabled={downloading !== null}
                   aria-label={t('events.materials.downloadAria', { name: file.fileName })}

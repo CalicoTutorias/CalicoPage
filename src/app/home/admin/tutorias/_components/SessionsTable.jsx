@@ -171,7 +171,7 @@ export default function SessionsTable({ refreshToken = 0 }) {
   });
 
   const time = (d) => formatDateTime(d, { hour: 'numeric', minute: '2-digit' });
-  const toggle = (pressed) => ({ size: 'sm', variant: pressed ? 'secondary' : 'outline', className: 'rounded-full', 'aria-pressed': pressed });
+  const toggle = (pressed) => ({ size: 'sm', variant: pressed ? 'dark' : 'outline', className: 'rounded-full', 'aria-pressed': pressed });
 
   const meetCell = (s) => {
     if (s.meetLink && isHttps(s.meetLink)) {

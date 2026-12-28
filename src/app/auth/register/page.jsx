@@ -33,6 +33,7 @@ import {
   NAME_MAX_LENGTH,
 } from '@/shared/utils/validation';
 import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
+import { PageTitle } from '@/components/ui/page-header';
 
 const FORM_STORAGE_KEY = 'register_form_data';
 
@@ -92,9 +93,9 @@ function SubSection({ title, children }) {
 function TermsContent() {
   return (
     <div>
-      <h2 style={{ fontSize: '1.3rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+      <PageTitle className="mb-2">
         Términos y Condiciones de Uso
-      </h2>
+      </PageTitle>
       <p style={{ fontSize: '0.9rem', color: '#6b7280', marginBottom: '1rem' }}>
         Última actualización: Enero 12, 2026
       </p>
@@ -243,9 +244,9 @@ function TermsContent() {
 function PrivacyContent() {
   return (
     <div>
-      <h2 style={{ fontSize: '1.3rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+      <PageTitle className="mb-2">
         Política de Privacidad
-      </h2>
+      </PageTitle>
       <p style={{ fontSize: '0.9rem', color: '#6b7280', marginBottom: '1rem' }}>
         Última actualización: Abril 11, 2026
       </p>
@@ -644,9 +645,9 @@ const Register = () => {
       {/* ── FORMULARIO (derecha en desktop, abajo en móvil) ── */}
       <section className="flex-1 flex flex-col items-center justify-center px-6 pt-10 pb-8 lg:py-12 lg:w-1/2 lg:px-8">
         <div className="w-full max-w-xl flex flex-col items-center">
-          <h2 className="text-3xl lg:text-4xl font-bold text-[var(--calico-ink)] text-center">
+          <PageTitle className="text-center">
             {t('auth.register.title')}
-          </h2>
+          </PageTitle>
           <p className="text-[var(--calico-body-muted)] mt-1 mb-5 text-center">
             {t('auth.register.subtitle')}
           </p>
@@ -800,25 +801,25 @@ const Register = () => {
             />
             <label htmlFor="termsCheckbox" className="text-sm text-gray-700 leading-relaxed cursor-pointer font-medium">
               {t('auth.register.termsCheckbox')}
-              <button
+              <Button
+                variant="link" className="inline-flex h-auto align-baseline underline"
                 type="button"
                 onClick={() => handleOpenModal('terms')}
-                className="text-[var(--calico-orange-text)] underline hover:text-[var(--calico-orange-text-hover)] font-semibold"
               >
                 {t('auth.register.termsAndConditions')}
-              </button>
+              </Button>
               {t('auth.register.termsAnd')}
-              <button
+              <Button
+                variant="link" className="inline-flex h-auto align-baseline underline"
                 type="button"
                 onClick={() => handleOpenModal('privacy')}
-                className="text-[var(--calico-orange-text)] underline hover:text-[var(--calico-orange-text-hover)] font-semibold"
               >
                 {t('auth.register.dataProcessing')}
-              </button>
+              </Button>
             </label>
           </div>
 
-          <Button type="submit" variant="cta" size="xl" className="w-full mt-3" disabled={loading}>
+          <Button type="submit" variant="primary" size="lg" className="w-full mt-3" disabled={loading}>
             {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
             {loading ? t('auth.login.loading') : t('auth.register.registerButton')}
           </Button>

@@ -9,7 +9,7 @@ import { PackageService } from '../../services/core/PackageService';
 import { PACKAGE_DAY, formatPackageHours } from '../../components/PackageOffer/packageFormat';
 import PackageRefundForm from './PackageRefundForm';
 import routes from '../../../routes';
-import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
+import { EmptyState } from '@/components/ui/empty-state';
 
 const statusOf = (pkg) => {
   if (pkg.closeReason === 'Expired' || (pkg.status === 'ACTIVE' && pkg.expired)) return 'expired';
@@ -55,11 +55,11 @@ function PackageCard({ pkg, onChanged }) {
           </div>
           {!refunding && (
             <div className="flex flex-wrap gap-2">
-              <Button asChild variant="cta">
+              <Button asChild variant="primary">
                 <Link href={routes.TUTOR_DETAIL(pkg.tutor.id, { courseId: pkg.course.id })}>{t('packages.mine.book')}</Link>
               </Button>
               {pkg.refundable > 0 && (
-                <Button type="button" variant="ghost" onClick={() => setRefunding(true)}>{t('packages.mine.giveBack')}</Button>
+                <Button type="button" variant="text" onClick={() => setRefunding(true)}>{t('packages.mine.giveBack')}</Button>
               )}
             </div>
           )}
@@ -116,14 +116,11 @@ export default function MyPackages() {
       {state.status === 'error' && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-[var(--calico-slate-700)]">
           {t('packages.mine.error')}
-          <Button type="button" variant="outline" size="sm" onClick={reload}>{t('packages.mine.retry')}</Button>
+          <Button type="button" variant="secondary" size="sm" onClick={reload}>{t('packages.mine.retry')}</Button>
         </div>
       )}
       {state.status === 'ready' && state.packages.length === 0 && (
-        <div className="flex flex-col items-center gap-3 py-4 text-center">
-          <CalicoCat pose="leyendo" />
-          <p className="text-sm text-[var(--calico-slate-500)]">{t('packages.mine.empty')}</p>
-        </div>
+        <EmptyState scene="emptyPackages" title={t('packages.mine.empty')} />
       )}
       {state.packages.length > 0 && (
         <ul className="grid gap-4 md:grid-cols-2">

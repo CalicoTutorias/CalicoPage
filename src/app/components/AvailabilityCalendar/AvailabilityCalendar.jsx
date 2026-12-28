@@ -1,9 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Calendar from 'react-calendar';
-import { Clock, User, ChevronLeft, ChevronRight } from 'lucide-react';
 import './AvailabilityCalendar.css';
 import { AvailabilityService } from '../../services/core/AvailabilityService';
 import { SlotService } from '../../services/utils/SlotService';
@@ -13,7 +11,9 @@ import { useI18n } from '../../../lib/i18n';
 import routes from '../../../routes';
 import SessionBookedModal from '../SessionBookedModal/SessionBookedModal';
 import AuthModal from '../AuthModal/AuthModal';
-import { Button } from '../../../components/ui/button';
+import { FilterTabs } from '@/components/ui/filters';
+import { HourList } from '@/components/ui/hour-list';
+import { dayKey, MonthCalendar } from '@/components/ui/month-calendar';
 import {
   DEFAULT_SESSION_MINUTES,
   durationsUpTo,
@@ -48,6 +48,7 @@ const AvailabilityCalendar = ({
   const { user, loading: authLoading } = useAuth();
   const { t, locale } = useI18n();
   const [date, setDate] = useState(selectedDate || new Date());
+  const [today] = useState(() => new Date());
   const [selectedDaySlots, setSelectedDaySlots] = useState([]);
   const [availabilityData, setAvailabilityData] = useState([]);
   const [bookedSessions, setBookedSessions] = useState([]);
@@ -236,107 +237,57 @@ const AvailabilityCalendar = ({
     }
   };
 
-  const getTileClassName = ({ date: tileDate, view }) => {
-    if (view !== 'month') return '';
-
-    const baseClass = 'calendar-tile';
-    
-    // Usar componentes de fecha local para evitar problemas con UTC
-    const selectedYear = date.getFullYear();
-    const selectedMonth = String(date.getMonth() + 1).padStart(2, '0');
-    const selectedDay = String(date.getDate()).padStart(2, '0');
-    const selectedDateStr = `${selectedYear}-${selectedMonth}-${selectedDay}`;
-    
-    let tileDateStr = null;
-    if (tileDate instanceof Date && !isNaN(tileDate)) {
-      const tileYear = tileDate.getFullYear();
-      const tileMonth = String(tileDate.getMonth() + 1).padStart(2, '0');
-      const tileDay = String(tileDate.getDate()).padStart(2, '0');
-      tileDateStr = `${tileYear}-${tileMonth}-${tileDay}`;
-    }
-
-    const isSelected = tileDateStr && selectedDateStr === tileDateStr;
-    const isPast = tileDate < new Date().setHours(0, 0, 0, 0);
-    const hasAvailability = Array.isArray(availabilityData) && availabilityData.some(slot => {
-      const slotDate = slot.startDateTime ? new Date(slot.startDateTime) : null;
-      if (!slotDate || !(slotDate instanceof Date) || isNaN(slotDate)) return false;
-      
-      const slotYear = slotDate.getFullYear();
-      const slotMonth = String(slotDate.getMonth() + 1).padStart(2, '0');
-      const slotDay = String(slotDate.getDate()).padStart(2, '0');
-      const slotDateStr = `${slotYear}-${slotMonth}-${slotDay}`;
-      
-      return slotDateStr === tileDateStr;
-    });
-
-    let classes = [baseClass];
-
-    if (isSelected) classes.push('selected');
-    if (hasAvailability && !isPast) classes.push('has-availability');
-    if (isPast) classes.push('past-date');
-
-    return classes.join(' ');
-  };
+  // Days with at least one free block, booked or not: whether an hour is still
+  // free depends on the length chosen, and the list of the day tells that.
+  const daysWithHours = useMemo(
+    () => new Set((availabilityData ?? [])
+      .map((slot) => new Date(slot.startDateTime))
+      .filter((start) => !Number.isNaN(start.getTime()))
+      .map(dayKey)),
+    [availabilityData],
+  );
+  const hourLabel = (value) => new Date(value).toLocaleTimeString(localeStr, { hour: '2-digit', minute: '2-digit' });
 
   return (
     <div className="availability-calendar-container mode-individual">
       <div className="calendar-panel">
-        <div className="calendar-header">
-          <h3 className="calendar-title">
-            <User size={24} />
+        <h3 className="calendar-title">
             {tutorName
               ? t('availability.calendar.header.individualTitle', { tutor: tutorName })
               : t('availability.calendar.header.individualFallback')}
           </h3>
-        </div>
 
         {loadingData || loading ? (
           <div className="calendar-loading">
             <YarnLoader label={t('availability.calendar.loading')} />
           </div>
         ) : (
-          <Calendar
-            onChange={handleDateChange}
+          <MonthCalendar
             value={date}
-            locale={localeStr}
-            minDate={new Date()}
-            tileClassName={getTileClassName}
-            navigationLabel={({ date }) => (
-              `${date.toLocaleDateString(localeStr, { month: 'long', year: 'numeric' })}`
-            )}
-            nextLabel={<ChevronRight size={16} />}
-            prevLabel={<ChevronLeft size={16} />}
-            next2Label={null}
-            prev2Label={null}
+            onChange={handleDateChange}
+            available={daysWithHours}
+            min={today}
           />
         )}
       </div>
 
       <div className="slots-panel">
         <div className="slots-header">
-          <h3 className="slots-title">
-            <Clock size={20} />
-            {t('availability.calendar.slots.title')}
-          </h3>
+          <h3 className="calendar-title">{t('availability.calendar.slots.title')}</h3>
           <p className="selected-date">{formatSelectedDate(date)}</p>
           {/* Session length: the price scales with it (price per hour × hours). */}
           {durationOptions.length > 1 && (
-            <div className="duration-picker" role="group" aria-label={t('availability.calendar.duration.label')}>
-              <span className="duration-picker__label">{t('availability.calendar.duration.label')}</span>
-              <div className="duration-picker__options">
-                {durationOptions.map((minutes) => (
-                  <Button
-                    key={minutes}
-                    type="button"
-                    size="sm"
-                    variant={durationMinutes === minutes ? 'cta' : 'outline'}
-                    aria-pressed={durationMinutes === minutes}
-                    onClick={() => setDurationMinutes(minutes)}
-                  >
-                    {t(`availability.calendar.duration.options.${minutes}`)}
-                  </Button>
-                ))}
-              </div>
+            <div className="duration-picker">
+              <p className="duration-picker__label" aria-hidden="true">{t('availability.calendar.duration.label')}</p>
+              <FilterTabs
+                label={t('availability.calendar.duration.label')}
+                value={durationMinutes}
+                onChange={setDurationMinutes}
+                options={durationOptions.map((minutes) => ({
+                  value: minutes,
+                  label: t(`availability.calendar.duration.options.${minutes}`),
+                }))}
+              />
               <p className="duration-picker__hint">{t('availability.calendar.duration.hint')}</p>
             </div>
           )}
@@ -344,36 +295,24 @@ const AvailabilityCalendar = ({
 
         <div className="slots-list">
           {loadingData || loadingSlots ? (
-            <div className="no-slots">
-              <div className="loading-spinner"></div>
-              <p>{t('availability.calendar.loading')}</p>
-            </div>
+            <YarnLoader label={t('availability.calendar.loading')} className="py-8" />
           ) : selectedDaySlots.length === 0 ? (
             <div className="no-slots">
-              <div className="no-slots-icon"></div>
               <h4>{t('availability.calendar.slots.noneTitle')}</h4>
               <p>{t('availability.calendar.slots.noneHint')}</p>
             </div>
           ) : (
-            selectedDaySlots.map((slot) => (
-              <div 
-                key={slot.id} 
-                className="slot-item"
-                onClick={() => handleSlotSelect(slot)}
-              >
-                <div className="slot-time">
-                  <Clock size={16} />
-                  {`${new Date(slot.startDateTime).toLocaleTimeString(localeStr, { hour: '2-digit', minute: '2-digit' })} - ${new Date(slot.endDateTime).toLocaleTimeString(localeStr, { hour: '2-digit', minute: '2-digit' })}`}
-                </div>
-                <div className="slot-tutor">
-                  <User size={14} />
-                  <span>{slot.tutorName || t('availability.calendar.slots.tutorAvailable')}</span>
-                </div>
-                <button className="book-slot-btn">
-                  {t('availability.calendar.slots.book')}
-                </button>
-              </div>
-            ))
+            <HourList
+              label={t('availability.calendar.slots.title')}
+              hours={selectedDaySlots.map((slot) => ({
+                id: slot.id,
+                label: `${hourLabel(slot.startDateTime)} - ${hourLabel(slot.endDateTime)}`,
+                content: slot.tutorName || t('availability.calendar.slots.tutorAvailable'),
+                actionLabel: t('availability.calendar.slots.book'),
+                slot,
+              }))}
+              onSelect={({ slot }) => handleSlotSelect(slot)}
+            />
           )}
         </div>
       </div>

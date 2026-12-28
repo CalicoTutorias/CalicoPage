@@ -181,7 +181,7 @@ export default function SessionMaterials({ sessionId, onCountChange }) {
               </span>
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={busy !== null}
                 aria-label={t('sessionMaterials.downloadAria', { name: material.fileName })}
@@ -193,8 +193,8 @@ export default function SessionMaterials({ sessionId, onCountChange }) {
               {material.canDelete && (
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="icon-sm"
+                  variant="icon"
+                  size="sm"
                   disabled={busy !== null}
                   aria-label={t('sessionMaterials.deleteAria', { name: material.fileName })}
                   onClick={() => remove(material)}
@@ -228,7 +228,7 @@ export default function SessionMaterials({ sessionId, onCountChange }) {
           />
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             disabled={busy !== null}
             onClick={() => fileInput.current?.click()}

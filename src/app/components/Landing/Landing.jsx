@@ -131,26 +131,17 @@ export default function Landing() {
               <LocaleSwitcher />
             </div>
             {showLoggedIn ? (
-              <Link
-                className={`${styles.btn} ${scrolled ? styles.btnPrimaryScrolled : styles.btnPrimary}`}
-                href={routes.HOME}
-              >
-                {t('landing.header.viewProfile')}
-              </Link>
+              <Button asChild size="sm" className={styles.headerCta}>
+                <Link href={routes.HOME}>{t('landing.header.viewProfile')}</Link>
+              </Button>
             ) : (
               <>
-                <Link
-                  className={`${styles.btn} ${scrolled ? styles.btnPrimaryScrolled : styles.btnPrimary} ${loading ? styles.headerBtnLoading : ''}`}
-                  href={routes.REGISTER}
-                >
-                  {t('landing.header.signUp')}
-                </Link>
-                <Link
-                  className={`${styles.btn} ${scrolled ? styles.btnSecondaryScrolled : styles.btnSecondary} ${loading ? styles.headerBtnLoading : ''}`}
-                  href={routes.LOGIN}
-                >
-                  {t('landing.header.login')}
-                </Link>
+                <Button asChild size="sm" className={styles.headerCta}>
+                  <Link href={routes.REGISTER}>{t('landing.header.signUp')}</Link>
+                </Button>
+                <Button asChild variant="secondary" size="sm" className={styles.headerCta}>
+                  <Link href={routes.LOGIN}>{t('landing.header.login')}</Link>
+                </Button>
               </>
             )}
           </nav>
@@ -171,10 +162,10 @@ export default function Landing() {
             <div className={styles.heroCTAs}>
               {/* Browse-first: el CTA principal muestra la oferta real sin
                   pedir cuenta; el registro se pide recién al reservar. */}
-              <Button asChild variant="outline" size="xl" className={styles.heroMain}>
+              <Button asChild size="lg" onColor>
                 <Link href={routes.SEARCH_TUTORS}>{t('landing.hero.cta.startLearning')}</Link>
               </Button>
-              <Button asChild variant="outline" size="xl" className={styles.heroSecond}>
+              <Button asChild variant="secondary" size="lg" onColor>
                 <Link href={routes.REGISTER}>{t('landing.hero.cta.becomeTutor')}</Link>
               </Button>
             </div>
@@ -264,7 +255,7 @@ export default function Landing() {
                 </ul>
                 {/* "Buscar tutor ahora" lleva al catálogo real; ser tutor sí
                     exige cuenta desde el inicio. */}
-                <Button asChild variant={isStudent ? 'cta' : 'tutor'} size="xl" className="self-start">
+                <Button asChild variant="primary" tone={isStudent ? 'student' : 'tutor'} size="lg" className="self-start">
                   <Link href={isStudent ? routes.SEARCH_TUTORS : routes.REGISTER}>
                     {isStudent ? t('landing.forStudents.cta') : t('landing.forTutors.cta')}
                   </Link>
@@ -273,7 +264,7 @@ export default function Landing() {
 
               <div className={styles.toggleVisual}>
                 {/* A new key replays the hop when the tab changes. */}
-                <CalicoCat key={view} pose={isStudent ? 'graduado' : 'gafas'} className={styles.toggleMascot} />
+                <CalicoCat key={view} scene={isStudent ? 'studentBenefits' : 'tutorBenefits'} className={styles.toggleMascot} />
               </div>
           </div>
         </div>
@@ -368,12 +359,12 @@ export default function Landing() {
           <div className={styles.closingText} data-yarn="right">
             <h2 className={styles.toggleHeading}>{t('landing.closing.title')}</h2>
             <p className={styles.toggleSubtitle}>{t('landing.closing.text')}</p>
-            <Button asChild variant="cta" size="xl">
+            <Button asChild variant="primary" size="lg">
               <Link href={routes.REGISTER}>{t('landing.footer.getStarted.register')}</Link>
             </Button>
           </div>
           <div className={styles.closingVisual} data-yarn-finale>
-            <CalicoCat pose="celebrando" move="none" className={styles.closingCat} />
+            <CalicoCat scene="landingClosing" move="none" className={styles.closingCat} />
             <span className={styles.closingRest} data-yarn="end" />
           </div>
         </div>

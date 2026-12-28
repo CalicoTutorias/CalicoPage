@@ -21,6 +21,7 @@ import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
 import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
+import { PageTitle } from '@/components/ui/page-header';
 
 const VIEWS = {
   confirmed: {
@@ -103,11 +104,11 @@ function PaymentConfirmContent() {
   return (
     <Card>
       {result.status === 'confirmed'
-        ? <CalicoCat pose="celebrando" move="cheer" />
+        ? <CalicoCat scene="success" move="cheer" />
         : <Icon aria-hidden="true" className={`size-12 ${iconClass}`} />}
-      <h1 className="text-[length:var(--type-h3)] font-semibold text-[var(--calico-ink)]">{t(title)}</h1>
+      <PageTitle>{t(title)}</PageTitle>
       <p className="text-[length:var(--type-body)] text-[var(--calico-body-muted)]">{t(body)}</p>
-      <Button asChild variant="cta" size="lg">
+      <Button asChild variant="primary">
         <Link href={result.returnTo}>{t('payments.return.continue')}</Link>
       </Button>
     </Card>

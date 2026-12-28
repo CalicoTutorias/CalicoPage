@@ -41,26 +41,6 @@
   justify-content: center;
 }
 
-.availability-error-panel__back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0.65rem 1.25rem;
-  border-radius: var(--radius-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  border: 2px solid var(--page-section-back-border);
-  background: transparent;
-  color: var(--page-section-accent);
-  font-family: inherit;
-  font-size: var(--type-body-sm);
-  transition: background var(--duration-normal) var(--ease-standard);
-}
-
-.availability-error-panel__back:hover {
-  background: var(--page-section-back-hover-bg);
-}
-
 .availability-loading-panel {
   display: flex;
   flex-direction: column;

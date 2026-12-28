@@ -8,9 +8,10 @@ import { useI18n } from '../../../lib/i18n';
 import { AuthService } from '../../services/utils/AuthService';
 import routes from '../../../routes';
 import CalicoLogo from '../../../../public/CalicoLogo.png';
-import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
+import CalicoCat from '../../components/BrandMotion/CalicoCat';
 import '../login/Login.css';
 import { Button } from '@/components/ui/button';
+import { PageTitle } from '@/components/ui/page-header';
 
 export default function ForgotPasswordPage() {
   return (
@@ -62,8 +63,8 @@ function ForgotPasswordContent() {
           <div className="login-card">
             <div className="flex flex-col justify-center items-center">
               <Image src={CalicoLogo} alt="Calico" className="logoImg w-28 md:w-36" priority />
-              <BrandMascot className="mt-3" alt="" />
-              <h2 className="login-title mt-4">Revisa tu correo</h2>
+              <CalicoCat scene="verifyEmail" className="mt-3" />
+              <PageTitle className="mb-1 mt-4">Revisa tu correo</PageTitle>
             </div>
             <p className="text-gray-600 mt-4 text-sm text-center">
               Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña. El enlace expira en 30 minutos.
@@ -83,7 +84,7 @@ function ForgotPasswordContent() {
         <div className="login-card">
           <div className="flex flex-col justify-center items-center">
             <Image src={CalicoLogo} alt="Calico" className="logoImg w-28 md:w-36" priority />
-            <h2 className="login-title mt-4">{t('auth.forgotPassword.title')}</h2>
+            <PageTitle className="mb-1 mt-4">{t('auth.forgotPassword.title')}</PageTitle>
             <p className="text-gray-600 mt-2 text-sm">
               {t('auth.forgotPassword.description')}
             </p>
@@ -108,7 +109,7 @@ function ForgotPasswordContent() {
 
             <Button
               type="submit"
-              variant="cta" size="xl" className="mt-1"
+              variant="primary" size="lg" className="mt-1"
               disabled={loading || !email}
             >
               {loading ? t('common.loading') : t('auth.forgotPassword.submitButton')}

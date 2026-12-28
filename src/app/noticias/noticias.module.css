@@ -22,32 +22,6 @@
   padding: var(--space-2) var(--space-3);
 }
 
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--space-1) / 2);
-  color: var(--calico-body-muted);
-  font-size: var(--type-label);
-  font-weight: var(--font-weight-semibold);
-  text-decoration: none;
-}
-
-.back:hover {
-  color: var(--calico-ink);
-}
-
-.back svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-/* The label is redundant next to the arrow on narrow screens. */
-@media (max-width: 480px) {
-  .back span {
-    display: none;
-  }
-}
-
 .brand {
   display: inline-flex;
   align-items: center;
@@ -87,14 +61,6 @@
 .heroIcon svg {
   width: 1.5rem;
   height: 1.5rem;
-}
-
-.title {
-  font-size: var(--type-h1);
-  font-weight: var(--font-weight-extrabold);
-  color: var(--calico-ink);
-  line-height: var(--leading-tight);
-  margin-bottom: var(--space-1);
 }
 
 .subtitle {
@@ -160,25 +126,4 @@
 .count {
   font-size: var(--type-caption);
   color: var(--calico-body-muted);
-}
-
-.loadMore {
-  padding: var(--space-2) var(--space-5);
-  border: 1px solid var(--calico-slate-200);
-  border-radius: var(--control-radius);
-  background: #fff;
-  color: var(--calico-ink);
-  font-size: var(--type-label);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  transition: background var(--duration-fast) var(--ease-standard);
-}
-
-.loadMore:hover:not(:disabled) {
-  background: var(--calico-slate-100);
-}
-
-.loadMore:disabled {
-  opacity: 0.6;
-  cursor: default;
 }

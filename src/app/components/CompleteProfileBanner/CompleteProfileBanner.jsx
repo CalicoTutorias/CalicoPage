@@ -12,7 +12,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AlertCircle, ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
 import routes from '../../../routes';
@@ -28,20 +29,17 @@ export default function CompleteProfileBanner() {
   if (pathname === routes.COMPLETE_PROFILE) return null;
 
   return (
-    <div className="w-full bg-orange-50 border-b border-orange-200">
-      <div className="max-w-6xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-sm text-orange-800 min-w-0">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
-          <span className="truncate">{t('common.completeProfileBanner.message')}</span>
-        </div>
-        <Link
-          href={routes.COMPLETE_PROFILE}
-          className="flex items-center gap-1 text-sm font-semibold text-orange-700 hover:text-orange-900 flex-shrink-0"
-        >
-          {t('common.completeProfileBanner.cta')}
-          <ArrowRight className="w-4 h-4" />
-        </Link>
-      </div>
+    <div className="mx-auto w-full max-w-[var(--app-shell-max-width)] px-4 pt-4 sm:px-6 md:px-8">
+      <Notice
+        kind="warning"
+        action={
+          <Button asChild variant="soft" size="sm">
+            <Link href={routes.COMPLETE_PROFILE}>{t('common.completeProfileBanner.cta')}</Link>
+          </Button>
+        }
+      >
+        {t('common.completeProfileBanner.message')}
+      </Notice>
     </div>
   );
 }

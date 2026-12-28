@@ -3,9 +3,11 @@
 import React, { Suspense, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, Loader2, Minus, Plus } from 'lucide-react';
+import { Loader2, Minus, Plus } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
+import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
+import { PageHeader, PageTitle } from '@/components/ui/page-header';
 import { useAuth } from '../../../context/SecureAuthContext';
 import { useI18n } from '../../../../lib/i18n';
 import { savePendingBooking } from '../../../services/utils/pendingBooking';
@@ -39,7 +41,7 @@ function Loading() {
 function Notice({ title, body, children }) {
   return (
     <div className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-3 text-center`}>
-      <h1 className="text-xl font-bold text-[var(--calico-ink)]">{title}</h1>
+      <PageTitle>{title}</PageTitle>
       <p className="text-sm text-[var(--calico-slate-500)]">{body}</p>
       {children}
     </div>
@@ -91,20 +93,20 @@ function BuyForm({ options, asksFor }) {
     const bought = purchase.package;
     return (
       <div role="status" className={`${CARD} mx-auto flex w-full max-w-md flex-col items-center gap-3 text-center`}>
-        <CalicoCat pose="celebrando" move="cheer" />
-        <h1 className="text-xl font-bold text-[var(--calico-ink)]">
+        <CalicoCat scene="success" move="cheer" />
+        <PageTitle>
           {t('packages.buy.doneTitle', { hours: bought.hours, course: bought.course.name })}
-        </h1>
+        </PageTitle>
         <p className="text-sm text-[var(--calico-slate-500)]">
           {t('packages.buy.doneBody', {
             tutor: bought.tutor.name,
             date: formatDate(new Date(Date.parse(bought.expiresAt) - 1), PACKAGE_DAY),
           })}
         </p>
-        <Button asChild variant="cta" size="lg" className="w-full">
+        <Button asChild variant="primary" className="w-full">
           <Link href={routes.TUTOR_DETAIL(bought.tutor.id, { courseId: bought.course.id })}>{t('packages.buy.bookFirst')}</Link>
         </Button>
-        <Button asChild variant="outline" size="lg" className="w-full">
+        <Button asChild variant="secondary" className="w-full">
           <Link href={routes.PACKAGES}>{t('packages.buy.seeMine')}</Link>
         </Button>
       </div>
@@ -113,7 +115,7 @@ function BuyForm({ options, asksFor }) {
 
   return (
     <>
-      <h1 className="mb-6 text-2xl font-bold text-[var(--calico-ink)] sm:text-3xl">{t('packages.buy.title')}</h1>
+      <PageHeader title={t('packages.buy.title')} />
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <div className={`${CARD} flex flex-col gap-6`}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -160,13 +162,13 @@ function BuyForm({ options, asksFor }) {
           <div role="group" aria-labelledby="package-hours">
             <p id="package-hours" className={LABEL}>{t('packages.buy.hours')}</p>
             <div className="mt-2 flex items-center gap-3">
-              <Button type="button" variant="outline" size="icon-lg" aria-label={t('packages.buy.less')} disabled={locked || hours <= PACKAGE_MIN_HOURS} onClick={() => setHours(hours - 1)}>
+              <Button type="button" variant="icon" aria-label={t('packages.buy.less')} disabled={locked || hours <= PACKAGE_MIN_HOURS} onClick={() => setHours(hours - 1)}>
                 <Minus aria-hidden="true" />
               </Button>
               <span aria-live="polite" className="min-w-16 text-center text-2xl font-bold tabular-nums text-[var(--calico-ink)]">
                 {t('packages.buy.hoursValue', { hours })}
               </span>
-              <Button type="button" variant="outline" size="icon-lg" aria-label={t('packages.buy.more')} disabled={locked || hours >= PACKAGE_MAX_HOURS} onClick={() => setHours(hours + 1)}>
+              <Button type="button" variant="icon" aria-label={t('packages.buy.more')} disabled={locked || hours >= PACKAGE_MAX_HOURS} onClick={() => setHours(hours + 1)}>
                 <Plus aria-hidden="true" />
               </Button>
             </div>
@@ -174,7 +176,7 @@ function BuyForm({ options, asksFor }) {
               {PACKAGE_TIER_RANGES.map((tier) => {
                 const active = hours >= tier.minHours && (!tier.maxHours || hours <= tier.maxHours);
                 return (
-                  <Button key={tier.minHours} type="button" size="sm" variant={active ? 'cta' : 'outline'} aria-pressed={active} disabled={locked} onClick={() => setHours(tier.minHours)}>
+                  <Button key={tier.minHours} type="button" size="sm" variant={active ? 'primary' : 'secondary'} aria-pressed={active} disabled={locked} onClick={() => setHours(tier.minHours)}>
                     {t(`packageHours.${tier.maxHours ? 'between' : 'from'}`, { min: tier.minHours, max: tier.maxHours })}
                     {' · '}
                     {t('packages.highlight.tierOff', { percent: tier.discountPercent })}
@@ -254,7 +256,7 @@ function BuyForm({ options, asksFor }) {
               <p className="font-semibold">{t(`packages.buy.${purchase.pending ? 'pendingTitle' : 'stuckTitle'}`)}</p>
               <p>{t(`packages.buy.${purchase.pending ? 'pendingBody' : 'stuckBody'}`)}</p>
               <p className="break-all text-xs">{t('booking.payment.reference', { reference: purchase.reference })}</p>
-              <Button asChild variant="success">
+              <Button asChild variant="primary">
                 <a
                   href={buildWhatsAppLink(SUPPORT_CONFIG.contact.whatsappNumber, t('packages.buy.whatsapp', { reference: purchase.reference }))}
                   target="_blank"
@@ -269,8 +271,8 @@ function BuyForm({ options, asksFor }) {
             <>
               <Button
                 type="button"
-                variant="cta"
-                size="xl"
+                variant="primary"
+                size="lg"
                 className="h-auto min-h-12 w-full whitespace-normal"
                 disabled={locked || authLoading}
                 onClick={submit}
@@ -302,7 +304,7 @@ function BuyPackage() {
   if (options.length === 0) {
     body = (
       <Notice title={t('packages.buy.unavailableTitle')} body={t('packages.buy.unavailableBody')}>
-        <Button asChild variant="cta"><Link href={routes.SEARCH_TUTORS}>{t('packages.highlight.choose')}</Link></Button>
+        <Button asChild variant="primary"><Link href={routes.SEARCH_TUTORS}>{t('packages.highlight.choose')}</Link></Button>
       </Notice>
     );
   } else {
@@ -311,10 +313,7 @@ function BuyPackage() {
 
   return (
     <main className="page-container py-6 lg:py-10 min-h-[calc(100vh-5rem)]">
-      <Link href={routes.PACKAGES} className="mb-4 inline-flex items-center gap-1 text-sm text-[var(--calico-slate-500)] hover:text-[var(--calico-ink)]">
-        <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-        {t('packages.buy.back')}
-      </Link>
+      <BackButton href={routes.PACKAGES} label={t('packages.buy.backLabel')} className="mb-4" />
       {body}
     </main>
   );

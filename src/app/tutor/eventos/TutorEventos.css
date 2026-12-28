@@ -6,10 +6,6 @@
   box-sizing: border-box;
 }
 
-.tutor-eventos-page .page-section-header {
-  margin-bottom: var(--space-4);
-}
-
 .tutor-eventos-section {
   margin-bottom: var(--space-5);
 }
@@ -63,14 +59,6 @@
 
 .tutor-eventos-row__link:hover {
   color: var(--calico-blue-tutor-dark);
-}
-
-.tutor-eventos-badge {
-  padding: 0.125rem var(--space-1);
-  border-radius: var(--radius-xs);
-  background: var(--calico-blue-tutor-soft);
-  color: var(--calico-blue-tutor-dark);
-  font-weight: 600;
 }
 
 .tutor-eventos-empty {

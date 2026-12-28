@@ -55,24 +55,6 @@
   box-sizing: border-box;
 }
 
-.statistics-page .page-section-header--surface {
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid var(--tutor-ring);
-  border-radius: var(--radius-lg);
-  box-shadow:
-    0 1px 2px rgba(0, 107, 179, 0.04),
-    0 12px 40px -16px rgba(0, 107, 179, 0.08);
-}
-
-.statistics-page .page-section-header__title-icon.statistics-page__title-icon,
-.statistics-page .statistics-page__title-icon {
-  color: var(--tutor-600);
-}
-
-.statistics-page .page-section-subtitle {
-  color: var(--calico-ink-muted);
-}
-
 .export-btn {
   display: flex;
   align-items: center;
@@ -194,124 +176,15 @@
 /* ====== TARJETAS DE RESUMEN ====== */
 .summary-cards {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
   margin-bottom: 40px;
-}
-
-@media (min-width: 640px) {
-  .summary-cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 @media (min-width: 1024px) {
   .summary-cards {
     grid-template-columns: repeat(4, 1fr);
   }
-}
-
-.stat-card {
-  background: rgba(255, 255, 255, 0.96);
-  border-radius: var(--radius-lg);
-  padding: 18px 18px 18px 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-width: 0;
-  box-shadow: var(--calico-shadow);
-  border: 1px solid rgba(0, 107, 179, 0.08);
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--calico-shadow-hover);
-  border-color: var(--tutor-ring);
-}
-
-.card-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: opacity 0.2s ease;
-}
-
-.stat-card:hover .card-icon {
-  opacity: 0.92;
-}
-
-/* Variantes solo en escala azul tutor (sin degradados) */
-.card-icon.sessions {
-  background: var(--tutor-100);
-  color: var(--tutor-700);
-}
-
-.card-icon.pending {
-  background: rgba(0, 107, 179, 0.16);
-  color: var(--tutor-800);
-}
-
-.card-icon.total {
-  background: var(--tutor-50);
-  color: var(--tutor-600);
-  border: 1px solid var(--tutor-200);
-}
-
-.card-icon.rating {
-  background: var(--tutor-200);
-  color: var(--tutor-800);
-}
-
-.card-icon.earnings {
-  background: var(--tutor-100);
-  color: var(--tutor-700);
-}
-
-.card-icon.reviews {
-  background: var(--tutor-50);
-  color: var(--tutor-700);
-  border: 1px solid var(--tutor-200);
-}
-
-.card-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.card-title {
-  font-size: var(--type-caption);
-  font-weight: 600;
-  color: var(--calico-ink-muted);
-  margin-bottom: 4px;
-  letter-spacing: 0.01em;
-}
-
-.card-value {
-  font-size: clamp(1rem, 0.35rem + 2.8vw, 1.65rem);
-  font-weight: 800;
-  color: var(--calico-ink);
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: normal;
-  word-break: normal;
-  max-width: 100%;
-  hyphens: manual;
-}
-
-.card-value--money {
-  white-space: nowrap;
-}
-
-.card-note {
-  margin-top: 2px;
-  font-size: var(--type-xs);
-  color: var(--calico-body-muted);
 }
 
 /* ====== GRÁFICO ====== */
@@ -363,30 +236,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.chart-nav-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--tutor-200);
-  background: var(--tutor-50);
-  color: var(--tutor-700);
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
-}
-
-.chart-nav-btn:hover:not(:disabled) {
-  background: var(--tutor-100);
-  border-color: var(--tutor-400);
-}
-
-.chart-nav-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 
 .chart-nav-label {
@@ -717,17 +566,6 @@
   }
 
   /* 2-column grid on tablet/mobile — fits 5 cards cleanly */
-  .summary-cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  /* Botones prev/next de la gráfica: 32px base está bajo el mínimo táctil de 44px.
-     Se sube el área de toque sin alterar el diseño del chart-header (flex+wrap). */
-  .chart-nav-btn {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
   .chart-container {
     height: 250px;
     padding: 0 10px;
@@ -784,14 +622,6 @@
 @media (max-width: 480px) {
   .statistics-container {
     padding: 0.75rem 0.5rem 2.5rem;
-  }
-
-  .summary-cards {
-    grid-template-columns: 1fr;
-  }
-
-  .stat-card {
-    padding: 16px 18px;
   }
 
   .chart-section,

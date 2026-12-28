@@ -1,7 +1,7 @@
 import YarnBall from "../BrandMotion/YarnBall";
 import styles from "./WelcomeBanner.module.css";
 
-const THREAD = "M -20 70 C 120 20 210 104 330 66 S 520 18 640 62 S 800 96 880 58";
+const THREAD = "M -20 64 C 90 4 190 10 290 58 S 480 112 590 62 S 780 8 880 58";
 const TIMING = { dur: "1.9s", fill: "freeze", calcMode: "spline", keyTimes: "0;1", keySplines: "0.3 0 0.25 1" };
 
 /**

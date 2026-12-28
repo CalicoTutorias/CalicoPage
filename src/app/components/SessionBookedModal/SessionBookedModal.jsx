@@ -5,6 +5,7 @@ import "./SessionBookedModal.css";
 import { useI18n } from "../../../lib/i18n";
 import { formatColombiaDate, formatColombiaTme } from "@/shared/utils/timezone";
 import CalicoCat from "@/app/components/BrandMotion/CalicoCat";
+import { Button } from '@/components/ui/button';
 
 export default function SessionBookedModal({ 
   isOpen, 
@@ -55,7 +56,7 @@ export default function SessionBookedModal({
           </div>
 
           <div className="cat-illustration" onClick={onClose}>
-            <CalicoCat pose="celebrando" move="cheer" />
+            <CalicoCat scene="success" move="cheer" />
           </div>
 
           <div className="thank-you-message">
@@ -70,12 +71,9 @@ export default function SessionBookedModal({
           </div>
 
           <div className="modal-actions">
-            <button 
-              className="close-modal-btn"
-              onClick={onClose}
-            >
+            <Button className="w-full" onClick={onClose}>
               {t('availability.bookedModal.ok')}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

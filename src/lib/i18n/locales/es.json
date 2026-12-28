@@ -74,9 +74,7 @@
     }
   },
   "courseCard": {
-    "findTutor": "Ver horarios",
     "viewDetails": "Ver detalles",
-    "defaultDescription": "Aprende {course} con tutores especializados.",
     "availableTutors_one": "{count} tutor disponible",
     "availableTutors_other": "{count} tutores disponibles",
     "noTutorsAvailable": "Sin tutores disponibles actualmente",
@@ -93,7 +91,12 @@
     "label": "Dificultad",
     "Introductory": "Fácil",
     "Foundational": "Intermedio",
-    "Challenging": "Difícil"
+    "Challenging": "Difícil",
+    "meaning": {
+      "Introductory": "Se puede empezar desde cero.",
+      "Foundational": "Conviene llegar con las bases claras.",
+      "Challenging": "Exige dominar los temas anteriores."
+    }
   },
   "courseSuggestion": {
     "open": "Sugerir materia",
@@ -133,7 +136,8 @@
       "totalEarnings": "Ganancias Totales",
       "received": "Ya recibido: {amount}",
       "averageRating": "Calificación Promedio",
-      "numReview": "Reseñas"
+      "numReview": "Reseñas",
+      "noRating": "Aún no tienes reseñas"
     },
     "charts": {
       "sessionsByMonth": "Tutorías por mes",
@@ -246,7 +250,8 @@
     "viewRating": "Ver calificación",
     "sessionRated": "Sesión calificada",
     "selectRefundMethod": "Seleccionar método de reembolso",
-    "openChat": "Chat con tu tutor"
+    "openChat": "Chat con tu tutor",
+    "editReview": "Editar reseña"
   },
   "search": {
     "showMore": "Ver {count} materias más",
@@ -299,7 +304,6 @@
     }
   },
   "tutorProfile": {
-    "breadcrumb": "Buscar tutores",
     "breadcrumbCourse": "Volver a los horarios",
     "tutorFallback": "Tutor",
     "error": {
@@ -447,7 +451,6 @@
       "errorTitle": "Error de Datos",
       "errorText": "No se pudieron cargar los datos del tutor. Por favor, regresa e intenta nuevamente.",
       "back": "Volver a Buscar",
-      "backShort": "Regresar",
       "loading": "Cargando disponibilidad..."
     },
     "confirmationModal": {
@@ -677,8 +680,7 @@
     },
     "back": {
       "tutor": "Volver a mis tutorías",
-      "student": "Volver a mi historial",
-      "generic": "Volver"
+      "student": "Volver a mi historial"
     },
     "close": "Cerrar",
     "unavailable": {
@@ -1791,7 +1793,6 @@
       "noExperience": "Sin experiencia aún",
       "experiencePlaceholder": "Cuéntales brevemente a los estudiantes tu experiencia con esta materia y cómo puedes ayudarles. Recuerda que este mensaje será visible para los estudiantes cuando busquen tutores para esta materia.",
       "save": "Guardar",
-      "saving": "Guardando...",
       "cancel": "Cancelar",
       "saveError": "Error al guardar la experiencia. Intenta de nuevo.",
       "viewEvidence": "Ver evidencia →",
@@ -1800,7 +1801,8 @@
       "resume": "Reactivar materia",
       "resumeAria": "Reactivar {name}",
       "pauseError": "No se pudo pausar la materia. Intenta de nuevo.",
-      "resumeError": "No se pudo reactivar la materia. Recarga la página y, si sigue igual, contáctanos."
+      "resumeError": "No se pudo reactivar la materia. Recarga la página y, si sigue igual, contáctanos.",
+      "editExperienceAria": "Editar la experiencia de {name}"
     },
     "stats": {
       "activeCourses": "Materias Inscritas",
@@ -2197,14 +2199,16 @@
         "INVITE_TOO_MANY": "Hay más correos que cupos en el grupo."
       },
       "hintNoPrice": "Puedes tomar la tutoría con amigos. Cada persona extra suma el {pct} del precio por hora. Tú pagas el total y ellos aceptan la invitación gratis."
-    }
+    },
+    "pageTitle": "Confirmación de Sesión",
+    "withTutor": "Agendar con {tutor}"
   },
   "privacyPolicy": {
     "title": "Política de Privacidad",
     "lastUpdated": "Última actualización: Diciembre 25, 2026",
     "footerCopyright": "© 2026 Calico Tutorías. Todos los derechos reservados.",
     "nav": {
-      "back": "← Volver al inicio"
+      "back": "Volver al inicio"
     },
     "s1": {
       "title": "1. Introducción",
@@ -2367,7 +2371,7 @@
     "lastUpdated": "Última actualización: Diciembre 22, 2026",
     "intro": "Por favor, lee detenidamente estos Términos y Condiciones antes de utilizar la plataforma Calico. Al acceder o usar nuestros servicios, aceptas quedar vinculado por estos términos. Si no estás de acuerdo con alguna parte de los mismos, no utilices la plataforma.",
     "nav": {
-      "back": "← Volver al inicio"
+      "back": "Volver al inicio"
     },
     "s1": {
       "title": "1. Aceptación de los Términos",
@@ -6025,7 +6029,6 @@
       "student": "Mis tutorías"
     },
     "viewAll": "Ver todas",
-    "today": "Hoy",
     "tabs": {
       "today": "Hoy",
       "upcoming": "Próximas",
@@ -6500,7 +6503,6 @@
     },
     "buy": {
       "title": "Comprar un paquete",
-      "back": "Paquetes de horas",
       "loading": "Cargando…",
       "course": "Materia",
       "tutor": "Tutor",
@@ -6539,7 +6541,8 @@
       "option": "{name} · {price}/h",
       "courseMissing": "Elige la materia para continuar.",
       "tutorMissing": "Elige el tutor para continuar.",
-      "termsMissing": "Marca esta casilla para poder pagar."
+      "termsMissing": "Marca esta casilla para poder pagar.",
+      "backLabel": "Volver a paquetes de horas"
     },
     "booking": {
       "title": "Usas tu paquete",
@@ -6570,5 +6573,27 @@
     "title": "No encontramos esta página",
     "text": "Puede que el enlace haya cambiado o esté incompleto.",
     "home": "Volver al inicio"
+  },
+  "ui": {
+    "tutor": {
+      "rating": "Calificación",
+      "new": "Nuevo en Calico"
+    },
+    "session": {
+      "today": "Hoy",
+      "event": "Evento"
+    },
+    "course": {
+      "tutorsOne": "{count} tutor",
+      "tutorsOther": "{count} tutores",
+      "priceFrom": "Desde {price}/h",
+      "price": "{price}/h",
+      "recommended": "Recomendado: {price}/h"
+    },
+    "calendar": {
+      "previousMonth": "Mes anterior",
+      "nextMonth": "Mes siguiente",
+      "dayWithoutHours": "{day}, sin horas disponibles"
+    }
   }
 }

@@ -6,6 +6,7 @@ import { useI18n } from '../../../lib/i18n';
 import PackageHighlight from '../../components/PackageOffer/PackageHighlight';
 import MyPackages from './MyPackages';
 import PackageRules from './PackageRules';
+import { PageHeader } from '@/components/ui/page-header';
 
 /** Hour packages: the student's own, the discounts and the rules. Open without an account. */
 export default function PackagesPage() {
@@ -14,10 +15,7 @@ export default function PackagesPage() {
 
   return (
     <main className="page-container py-6 lg:py-10 min-h-[calc(100vh-5rem)] flex flex-col gap-8">
-      <header>
-        <h1 className="text-2xl font-bold text-[var(--calico-ink)] sm:text-3xl">{t('packages.page.title')}</h1>
-        <p className="mt-2 max-w-2xl text-[var(--calico-slate-500)]">{t('packages.page.intro')}</p>
-      </header>
+      <PageHeader className="mb-0" title={t('packages.page.title')} subtitle={t('packages.page.intro')} />
       {user?.isLoggedIn && <MyPackages />}
       <PackageHighlight showRules={false} />
       <section aria-labelledby="package-rules-title" className="max-w-2xl">

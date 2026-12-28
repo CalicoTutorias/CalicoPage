@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { dragRange } from './dragRange';
+import { dragRange } from './week-calendar-drag';
 
 /**
  * Drawing a new block on the free hours of a day. With a mouse, press and drag

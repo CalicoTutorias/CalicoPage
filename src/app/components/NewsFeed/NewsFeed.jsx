@@ -9,6 +9,7 @@ import routes from '../../../routes';
 import NewsCard from './NewsCard';
 import NewsReaderModal from './NewsReaderModal';
 import styles from './NewsFeed.module.css';
+import { Button } from '@/components/ui/button';
 
 /**
  * Compact news/announcements widget for the student and tutor homes.
@@ -94,24 +95,24 @@ export default function NewsFeed({ limit = 6 }) {
         <div className={styles.headerActions}>
           {(canScrollLeft || canScrollRight) && (
             <div className={styles.arrows}>
-              <button
+              <Button
+                variant="icon"
                 type="button"
-                className={styles.arrow}
                 onClick={() => scrollByPage(-1)}
                 disabled={!canScrollLeft}
                 aria-label={t('news.previous')}
               >
                 <ChevronLeft aria-hidden="true" />
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="icon"
                 type="button"
-                className={styles.arrow}
                 onClick={() => scrollByPage(1)}
                 disabled={!canScrollRight}
                 aria-label={t('news.next')}
               >
                 <ChevronRight aria-hidden="true" />
-              </button>
+              </Button>
             </div>
           )}
           <Link href={routes.NEWS} className={styles.viewAll}>

@@ -277,7 +277,7 @@ function NewsEditor({ post, onClose, onSaved }) {
           <span className="text-xs font-medium text-gray-600">{t('admin.news.fields.content')}</span>
           <div className="flex gap-1">
             <Button
-              variant={tab === 'write' ? 'secondary' : 'ghost'}
+              variant={tab === 'write' ? 'dark' : 'ghost'}
               size="sm"
               aria-pressed={tab === 'write'}
               onClick={() => setTab('write')}
@@ -285,7 +285,7 @@ function NewsEditor({ post, onClose, onSaved }) {
               {t('admin.news.tabs.write')}
             </Button>
             <Button
-              variant={tab === 'preview' ? 'secondary' : 'ghost'}
+              variant={tab === 'preview' ? 'dark' : 'ghost'}
               size="sm"
               aria-pressed={tab === 'preview'}
               onClick={() => setTab('preview')}

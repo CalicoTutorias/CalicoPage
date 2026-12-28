@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CreditCard, TicketPercent, X } from 'lucide-react';
+import { AlertCircle, CreditCard, TicketPercent, X, Loader2 } from 'lucide-react';
 import { PaymentService, PENDING_CONFIRM_POLLING } from '../../services/core/PaymentService';
 import { CouponService } from '../../services/core/CouponService';
 import { PackageService } from '../../services/core/PackageService';
@@ -590,15 +590,15 @@ export default function BookingForm({
                                 <TicketPercent className="w-4 h-4 shrink-0" />
                                 <span className="truncate">{coupon.applied.code}</span>
                             </span>
-                            <button
-                                type="button"
-                                onClick={removeCoupon}
-                                disabled={isPaymentInitiated}
-                                className="text-xs text-blue-700 hover:underline inline-flex items-center gap-1 disabled:opacity-50 shrink-0"
+                            <Button
+                              variant="link" className="shrink-0"
+                              type="button"
+                              onClick={removeCoupon}
+                              disabled={isPaymentInitiated}
                             >
-                                <X className="w-3.5 h-3.5" />
-                                {t('booking.coupon.remove')}
-                            </button>
+                              <X aria-hidden="true" />
+                  {t('booking.coupon.remove')}
+                            </Button>
                         </div>
                     ) : (
                         <div className="flex gap-2">
@@ -623,14 +623,14 @@ export default function BookingForm({
                                 spellCheck={false}
                                 className="flex-1 min-w-0 px-3 py-2 bg-white border border-blue-200 rounded-lg text-sm font-mono uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/30 focus:border-[color:var(--calico-orange)] disabled:opacity-50"
                             />
-                            <button
-                                type="button"
-                                onClick={applyCoupon}
-                                disabled={!couponInput.trim() || isPaymentInitiated || coupon.status === 'checking'}
-                                className="shrink-0 px-3 py-2 text-sm font-semibold rounded-lg bg-white border border-blue-300 text-blue-800 hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                            <Button
+                              variant="secondary" loading={coupon.status === 'checking'}
+                              type="button"
+                              onClick={applyCoupon}
+                              disabled={!couponInput.trim() || isPaymentInitiated || coupon.status === 'checking'}
                             >
                                 {coupon.status === 'checking' ? t('booking.coupon.applying') : t('booking.coupon.apply')}
-                            </button>
+                            </Button>
                         </div>
                     )}
                     {coupon.status === 'error' && (
@@ -716,7 +716,7 @@ export default function BookingForm({
                         </div>
                     </div>
                     {supportWhatsAppHref && (
-                        <Button asChild variant="success" className="w-full">
+                        <Button asChild variant="primary" className="w-full">
                             <a href={supportWhatsAppHref} target="_blank" rel="noopener noreferrer">
                                 <FaWhatsapp aria-hidden />
                                 {t('booking.payment.whatsappCta', { number: SUPPORT_CONFIG.contact.whatsappLabel })}
@@ -743,20 +743,10 @@ export default function BookingForm({
             )}
 
             {/* Primary CTA */}
-            <button
-                type="button"
-                onClick={handleCTAClick}
-                disabled={isCTADisabled}
-                className="w-full py-3 bg-[#FF8C00] text-white font-semibold rounded-lg hover:bg-[#e07d00] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2"
-            >
-                {isCTABusy && (
-                    <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                    </svg>
-                )}
+            <Button size="lg" className="w-full" type="button" onClick={handleCTAClick} disabled={isCTADisabled}>
+              {isCTABusy && <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden="true" />}
                 {ctaLabel}
-            </button>
+            </Button>
 
             {/* Soft confirmation when no files attached */}
             {showNoFilesConfirm && (
@@ -780,20 +770,12 @@ export default function BookingForm({
                             Subir tareas, talleres o material previo ayuda a tu tutor a preparar la sesión y aprovecharla mejor. Es opcional, pero suele mejorar mucho la experiencia.
                         </p>
                         <div className="flex flex-col-reverse sm:flex-row gap-3">
-                            <button
-                                type="button"
-                                onClick={proceedToPayment}
-                                className="flex-1 py-2.5 bg-white text-gray-700 border border-gray-200 rounded-lg font-semibold hover:bg-gray-50 transition-colors text-sm"
-                            >
+                            <Button variant="secondary" className="flex-1" type="button" onClick={proceedToPayment}>
                                 Continuar sin material
-                            </button>
-                            <button
-                                type="button"
-                                onClick={focusUploader}
-                                className="flex-1 py-2.5 bg-[#FF8C00] text-white rounded-lg font-semibold hover:bg-[#e07d00] transition-colors text-sm"
-                            >
+                            </Button>
+                            <Button className="flex-1" type="button" onClick={focusUploader}>
                                 Subir material
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>

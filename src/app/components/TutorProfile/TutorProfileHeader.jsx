@@ -4,6 +4,7 @@ import React from 'react';
 import { Star, Calendar as CalendarIcon, MessageSquare } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
 import ProfilePictureViewer from '../ProfilePictureViewer/ProfilePictureViewer';
+import { PageTitle } from '@/components/ui/page-header';
 
 function getInitials(name) {
     if (!name) return 'T';
@@ -43,9 +44,9 @@ export default function TutorProfileHeader({ tutor }) {
                     </div>
                 </div>
 
-                <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 break-words">
+                <PageTitle>
                     {tutor?.name || t('tutorProfile.tutorFallback')}
-                </h1>
+                </PageTitle>
 
                 {/* Stats row */}
                 <div className="grid grid-cols-3 gap-3 mt-5 pt-5 border-t border-gray-100">

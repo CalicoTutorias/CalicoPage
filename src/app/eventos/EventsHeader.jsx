@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft } from 'lucide-react';
+import { BackButton } from '@/components/ui/back-button';
 import routes from '../../routes';
 import LocaleSwitcher from '../components/LocaleSwitcher';
 import Logo from '../../../public/CalicoLogo.png';
@@ -13,10 +13,7 @@ export default function EventsHeader({ backHref, backLabel }) {
   return (
     <header className={styles.header}>
       <div className={styles.headerInner}>
-        <Link href={backHref} className={styles.back} aria-label={backLabel}>
-          <ArrowLeft aria-hidden="true" />
-          <span>{backLabel}</span>
-        </Link>
+        <BackButton href={backHref} label={backLabel} />
         <Link href={routes.LANDING} className={styles.brand} aria-label="Calico">
           <Image src={Logo} alt="Calico" width={104} height={34} priority />
         </Link>

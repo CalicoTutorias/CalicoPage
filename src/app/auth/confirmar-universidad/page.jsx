@@ -9,9 +9,10 @@ import { useAuth } from '../../context/SecureAuthContext';
 import { UniversityEmailService } from '../../services/core/UniversityEmailService';
 import routes from '../../../routes';
 import CalicoLogo from '../../../../public/CalicoLogo.png';
-import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
+import CalicoCat from '../../components/BrandMotion/CalicoCat';
 import '../login/Login.css';
 import { Button } from '@/components/ui/button';
+import { PageTitle } from '@/components/ui/page-header';
 
 /**
  * Landing of the university-email link. Verifying needs an explicit click
@@ -55,8 +56,8 @@ function ConfirmUniversityContent() {
         <div className="login-card">
           <div className="flex flex-col justify-center items-center">
             <Image src={CalicoLogo} alt="Calico" className="logoImg w-28 md:w-36" priority />
-            <BrandMascot className="mt-3" alt="" />
-            <h2 className="login-title mt-4">{t('university.confirm.title')}</h2>
+            <CalicoCat scene="verifyEmail" className="mt-3" />
+            <PageTitle className="mb-1 mt-4">{t('university.confirm.title')}</PageTitle>
           </div>
 
           {!token ? (
@@ -89,12 +90,12 @@ function ConfirmUniversityContent() {
               type="button"
               onClick={handleConfirm}
               disabled={submitting}
-              variant="cta" size="xl" className="w-full mt-6"
+              variant="primary" size="lg" className="w-full mt-6"
             >
               {submitting ? t('university.confirm.confirming') : t('university.confirm.button')}
             </Button>
           ) : (
-            <Button type="button" onClick={() => router.push(nextHref)} variant="cta" size="xl" className="w-full mt-6">
+            <Button type="button" onClick={() => router.push(nextHref)} variant="primary" size="lg" className="w-full mt-6">
               {user?.isLoggedIn ? t('university.confirm.goProfile') : t('university.confirm.goLogin')}
             </Button>
           )}
