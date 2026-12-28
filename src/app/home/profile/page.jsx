@@ -15,8 +15,6 @@ import { authFetch } from '../../services/authFetch';
 import { TUTOR_BIO_MAX_LENGTH } from '@/shared/config/profile';
 import { PASSWORD_MIN_LENGTH } from '@/shared/utils/validation';
 import { AvailabilityBadge } from '../../components/AvailabilityStatus/AvailabilityStatus';
-import { HiddenProfileAlert, PROFILE_PHOTO_ANCHOR } from '../../components/AvailabilityNudgeBanner/AvailabilityNudgeBanner';
-import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import ProfilePictureViewer from '../../components/ProfilePictureViewer/ProfilePictureViewer';
 import { Button } from '@/components/ui/button';
@@ -621,9 +619,6 @@ const Profile = () => {
   // El badge solo se pinta bajo `isTutor`, así que no hace falta limpiar el
   // estado al salir del modo tutor: hacerlo de forma síncrona dentro del efecto
   // provocaría un render en cascada (react-hooks/set-state-in-effect).
-  // Se consulta siempre que el usuario sea tutor (no solo en modo tutor): el
-  // aviso "tu perfil no aparece para los estudiantes" debe verse también si
-  // entra al perfil en modo estudiante, que es el modo por defecto al loguearse.
   useEffect(() => {
     if (!user?.uid || !user?.isTutor) return;
 
@@ -635,8 +630,8 @@ const Profile = () => {
   }, [user?.uid, user?.isTutor]);
 
   // Sin foto el tutor no aparece en las búsquedas (F9.3): al subirla o
-  // quitarla, el aviso de arriba se vuelve a calcular en el servidor, y el
-  // banner del panel de tutor se entera por el mismo evento que el horario.
+  // quitarla, el estado se vuelve a calcular en el servidor, y el punto de
+  // "Inicio" se entera por el mismo evento que el horario.
   const refreshAvailabilityStatus = useCallback(() => {
     if (!user?.isTutor) return;
     AvailabilityService.getMyAvailabilityStatus()
@@ -759,12 +754,6 @@ const Profile = () => {
   return (
     <div ref={containerRef} className={profileCanvasClass}>
       <div className="page-container !pt-6 sm:!pt-10 !pb-28 md:!pb-10 min-h-[calc(100vh-5rem)]">
-        {/* Aviso grande: tutor sin horario publicado → no aparece para los
-            estudiantes. Se muestra en ambos modos (estudiante/tutor) para que
-            no se lo pierda al entrar al perfil. */}
-        {user?.isTutor && isHiddenFromStudents(availabilityStatus) && (
-          <HiddenProfileAlert availability={availabilityStatus} className="mb-6" />
-        )}
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-stretch">
 
           {/* ── Left column: identity card ─────────────────── */}
@@ -775,7 +764,7 @@ const Profile = () => {
 
               {/* Centered identity stack — avatar dominates, info flows below */}
               <div className="px-6 pb-8 flex flex-col flex-1 items-center text-center">
-                <div id={PROFILE_PHOTO_ANCHOR} className="-mt-20 lg:-mt-24 mb-4 scroll-mt-28">
+                <div id={routes.PROFILE_PHOTO_ANCHOR} className="-mt-20 lg:-mt-24 mb-4 scroll-mt-28">
                   <ProfilePictureUploader
                     name={displayData.name}
                     profilePictureUrl={displayData.profilePictureUrl}

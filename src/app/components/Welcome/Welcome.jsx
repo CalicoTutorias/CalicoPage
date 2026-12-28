@@ -1,63 +1,64 @@
 "use client";
 
-import Link from "next/link";
-import {
-  Calculator, CalendarPlus, Cat, FlaskConical, GraduationCap, Lightbulb, PawPrint, Pencil, Sigma,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Calculator, Cat, FlaskConical, PawPrint, Pencil, Sigma } from "lucide-react";
 import { useI18n } from "../../../lib/i18n";
-import routes from "../../../routes";
-import AnimatedLogo from "../BrandMotion/AnimatedLogo";
 import BrandPrint from "../BrandMotion/BrandPrint";
+import { greetingLine } from "./greetingLine";
 import YarnThread from "./YarnThread";
 import styles from "./WelcomeBanner.module.css";
 
+const DAY_MS = 24 * 60 * 60_000;
+
 /** The print behind the greeting (see BrandPrint). */
 const STAMPS = [
-  { Icon: PawPrint, x: 4, y: 12, size: 34, tilt: -18 },
-  { Icon: Sigma, x: 17, y: 78, size: 38, tilt: 10, phone: true },
-  { Icon: Pencil, x: 36, y: 74, size: 32, tilt: -24, phone: true },
-  { Icon: Cat, x: 41, y: 9, size: 40, tilt: 12 },
-  { Icon: Calculator, x: 51, y: 60, size: 36, tilt: -10 },
-  { Icon: Lightbulb, x: 3, y: 62, size: 30, tilt: 14 },
-  { Icon: FlaskConical, x: 57, y: 8, size: 34, tilt: 18, phone: true },
-  { Icon: GraduationCap, x: 47, y: 34, size: 38, tilt: -8 },
+  { Icon: PawPrint, x: 38, y: 52, size: 28, tilt: -18 },
+  { Icon: Sigma, x: 47, y: 12, size: 28, tilt: 10 },
+  { Icon: Pencil, x: 59, y: 8, size: 26, tilt: -24 },
+  { Icon: Cat, x: 72, y: 60, size: 30, tilt: 12 },
+  { Icon: Calculator, x: 84, y: 8, size: 28, tilt: -10, phone: true },
+  { Icon: FlaskConical, x: 94, y: 58, size: 28, tilt: 18 },
 ];
 
 /**
- * Greeting at the top of both homes. The scene plays once per visit: a ball of
- * yarn rolls along the bottom, Calico's tail draws itself into the C and the
- * rest of the name pops up. The greeting and the button never wait for it, and
- * with reduced motion everything is simply in place.
+ * Greeting at the top of both homes: a low strip with "Hola, …", one useful line
+ * and a ball of yarn that rolls in once per visit. No buttons.
+ *
+ * `sessions`: the user's, to say which one is next; null while they load.
+ * `line`: replaces that, already translated.
  */
-export default function WelcomeBanner({ usuario, isTutor = false }) {
-  const { t } = useI18n();
+export default function WelcomeBanner({ usuario, isTutor = false, sessions = null, line }) {
+  const { t, locale, formatDate } = useI18n();
   const firstName = usuario?.trim().split(/\s+/)[0];
+
+  const when = (value) => {
+    const date = new Date(value);
+    const isDay = (offset) => date.toDateString() === new Date(Date.now() + offset).toDateString();
+    const day = isDay(0) ? t("welcome.today")
+      : isDay(DAY_MS) ? t("welcome.tomorrow")
+      : formatDate(date, { weekday: "long", day: "numeric", month: "long" });
+    const hour = date.toLocaleTimeString(locale === "en" ? "en-US" : "es-CO", { hour: "numeric", minute: "2-digit" });
+    return `${day}, ${hour}`;
+  };
+
+  const sessionLine = () => {
+    const { key, session, count } = greetingLine(sessions, { isTutor });
+    return t(`welcome.line.${key}`, {
+      count,
+      course: session?.course?.name ?? "",
+      when: session && when(session.startTimestamp),
+    });
+  };
 
   return (
     <section className={styles.banner} data-role={isTutor ? "tutor" : "student"}>
       <BrandPrint stamps={STAMPS} />
-      <div className={styles.stage} aria-hidden="true" />
       <YarnThread />
-
-      <div className={styles.content}>
-        <div className={styles.text}>
-          <h1 className={styles.greeting}>
-            {firstName ? t("welcome.greetingWithName", { name: firstName }) : t("welcome.greeting")}
-          </h1>
-          <p className={styles.subtitle}>
-            {isTutor ? t("welcome.tutorSubtitle") : t("studentHome.needHelpText")}
-          </p>
-          {!isTutor && (
-            <Button asChild onColor className={styles.action}>
-              <Link href={routes.SEARCH_TUTORS}>
-                <CalendarPlus aria-hidden="true" />
-                {t("studentHome.bookSession")}
-              </Link>
-            </Button>
-          )}
-        </div>
-        <AnimatedLogo className={styles.logo} />
+      <div className={`page-container ${styles.content}`}>
+        <h1 className={styles.greeting}>
+          {firstName ? t("welcome.greetingWithName", { name: firstName }) : t("welcome.greeting")}
+        </h1>
+        {/* The space is kept while the sessions load, so nothing below jumps. */}
+        <p className={styles.line}>{line ?? (sessions ? sessionLine() : "\u00a0")}</p>
       </div>
     </section>
   );
