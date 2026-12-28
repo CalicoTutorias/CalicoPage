@@ -1,24 +1,32 @@
 .google-calendar-container {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
 }
 
-/* Base — Roboto Medium applied via next/font in JSX */
+/* Google's own look for "Continue with Google" (light theme), which its brand
+   rules do not let us change. Roboto Medium comes from next/font in the JSX. */
 .google-calendar-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
+  max-width: 100%;
   min-height: 44px;
   padding: 10px 14px;
+  border: 1px solid #747775;
   border-radius: var(--radius-lg);
+  background: #ffffff;
+  color: #1f1f1f;
   font-size: var(--type-label);
   line-height: 20px;
-  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-  text-decoration: none;
-  min-width: min(100%, 240px);
-  box-sizing: border-box;
+  transition: background-color var(--duration-fast) ease;
+}
+
+.google-calendar-btn:hover:not(:disabled) {
+  background: #f8f9fa;
 }
 
 .google-calendar-btn:focus-visible {
@@ -31,108 +39,11 @@
   opacity: 0.65;
 }
 
-/* Google Identity — light theme (Sign in with Google / Continue with Google) */
-.google-calendar-btn--gsi {
-  background: #ffffff;
-  border: 1px solid #747775;
-  color: #1f1f1f;
-}
-
-.google-calendar-btn--gsi:hover:not(:disabled) {
-  background: #f8f9fa;
-  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.15);
-}
-
-.google-calendar-btn--gsi:active:not(:disabled) {
-  background: #f1f3f4;
-}
-
-.google-calendar-btn__logo {
-  flex-shrink: 0;
-}
-
-/* Checking / loading — neutral, no Google mark */
-.google-calendar-btn--neutral {
-  background: #ffffff;
-  border: 1px solid #dadce0;
-  color: #5f6368;
-}
-
-.google-calendar-btn--neutral:hover:not(:disabled) {
-  background: #f8f9fa;
-}
-
-/* Connected — factual status, no Google “G” (different action: disconnect) */
-.google-calendar-btn--status-connected {
-  background: #ffffff;
-  border: 1px solid #1e8e3e;
-  color: #0d652d;
-}
-
-.google-calendar-btn--status-connected:hover:not(:disabled) {
-  background: #e6f4ea;
-}
-
-/* Expired — same OAuth affordance as --gsi (user must re-authorize with Google) */
-.google-calendar-btn--gsi-warning {
-  background: #ffffff;
-  border: 1px solid #747775;
-  color: #1f1f1f;
-}
-
-.google-calendar-btn--gsi-warning:hover:not(:disabled) {
-  background: #f8f9fa;
-}
-
-.token-expired-notice {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-top: 8px;
-  padding: 8px 12px;
-  background: #fff3e0;
-  border: 1px solid #ffcc02;
-  border-radius: var(--radius-xs);
-  color: #e65100;
+.google-calendar-notice {
   font-size: var(--type-caption);
-  max-width: min(320px, 90vw);
-  text-align: center;
-  white-space: normal;
-  z-index: 10;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  color: var(--calico-warning-text);
 }
 
-.token-expired-notice::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-bottom: 6px solid #ffcc02;
-}
-
-
-@media (max-width: 768px) {
-  .google-calendar-btn {
-    min-width: 200px;
-    font-size: var(--type-caption);
-    padding: 9px 10px;
-  }
-
-  .token-expired-notice {
-    font-size: var(--type-xs);
-    padding: 6px 10px;
-  }
-}
-
-@media (max-width: 480px) {
-  .google-calendar-btn {
-    min-width: 100%;
-    font-size: var(--type-caption);
-  }
+.google-calendar-notice--error {
+  color: var(--calico-danger-strong);
 }

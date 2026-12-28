@@ -14,7 +14,7 @@ import routes from '@/routes';
 /**
  * Read-only summary of how students can book this tutor (plan F8.7): longest
  * session, hours per day and people per session. They are edited only in
- * Disponibilidad (SessionPreferencesCard); the button takes the tutor there.
+ * Disponibilidad («Configurar»); the button takes the tutor there.
  */
 export default function TutorPreferencesCard({ delay = '0.1s' }) {
   const { t } = useI18n();

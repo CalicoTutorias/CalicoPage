@@ -1,211 +1,115 @@
-"use client";
+'use client';
 
-import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { Calendar as CalendarIcon, Clock, RefreshCw, CalendarDays, CheckCircle, HelpCircle, X, ChevronDown, CalendarCheck, CalendarX, ShieldCheck, Layers, TriangleAlert } from "lucide-react";
-import "./UnifiedAvailability.css";
-import { AvailabilityService } from "../../services/core/AvailabilityService";
-import { TutoringSessionService } from "../../services/core/TutoringSessionService";
-import { useAuth } from "../../context/SecureAuthContext";
-import { useI18n } from "../../../lib/i18n";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { HelpCircle, Plus, RefreshCw, Settings } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
+import { PageHeader } from '@/components/ui/page-header';
+import { WeekCalendar, minutesToHHMM, startOfWeekSunday } from '@/components/ui/week-calendar';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
+import { useI18n } from '@/lib/i18n';
 import {
   AVAILABILITY_SOURCE_CALENDAR_SYNC,
-  AVAILABILITY_SOURCE_MANUAL,
   CALENDAR_SYNC_MODE_BUSY,
-  chosenSyncMode,
   getBlockSource,
+  isBusySyncMode,
   syncCalendarIdsOf,
-} from "@/shared/availability/bookable-blocks";
-import GoogleCalendarButton from "../GoogleCalendarButton/GoogleCalendarButton";
-import CalendarPickerModal from "../CalendarPickerModal/CalendarPickerModal";
-import SessionDetailView from "../SessionDetailView/SessionDetailView";
-import TutorWeekTimeGrid from "../TutorWeekTimeGrid/TutorWeekTimeGrid";
-import AddAvailabilityModal from "../AddAvailabilityModal/AddAvailabilityModal";
-import { PageHeader } from "@/components/ui/page-header";
-import { Button } from "../../../components/ui/button";
-import CalendarService from "../../services/integrations/CalendarService";
-import SessionPreferencesCard from "../SessionPreferencesCard/SessionPreferencesCard";
-import YarnLoader from "@/app/components/BrandMotion/YarnLoader";
-import { FilterTabs } from "@/components/ui/filters";
+} from '@/shared/availability/bookable-blocks';
+import { maxHoursPerDayOf, maxSessionMinutesOf } from '@/shared/sessions/session-duration';
+import { useAuth } from '../../context/SecureAuthContext';
+import { AvailabilityService } from '../../services/core/AvailabilityService';
+import { TutoringSessionService } from '../../services/core/TutoringSessionService';
+import CalendarService from '../../services/integrations/CalendarService';
+import AddAvailabilityModal from '../AddAvailabilityModal/AddAvailabilityModal';
+import SessionDetailView from '../SessionDetailView/SessionDetailView';
+import Dialog from './Dialog';
+import SettingsPanel from './SettingsPanel';
+import { BLOCK_COLORS_EVENT, readBlockColors } from './blockColors';
+import { timeToMinutes, toLocalIso, weekBlocks, weeklyManualHours } from './weekBlocks';
+import './UnifiedAvailability.css';
 
-/** Normalize API session start time (supports legacy + Prisma shapes). */
-function getSessionStart(session) {
-  if (!session) return null;
-  const raw = session.scheduledStart ?? session.startTimestamp ?? session.scheduledDateTime;
-  if (raw == null) return null;
-  const d = raw instanceof Date ? raw : new Date(raw);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
+const DEFAULT_TIMEZONE = 'America/Bogota';
+const HELP_STEPS = [1, 2, 3];
+const RECONNECT = 'reauth_required';
 
-function isCanceledStatus(session) {
-  const st = String(session?.status ?? "").toLowerCase();
-  return st === "canceled" || st === "cancelled";
-}
+/** 90 → "1 h 30", never broken in two lines */
+const durationLabel = (minutes) => `${Math.floor(minutes / 60)}\u00a0h${minutes % 60 ? `\u00a0${minutes % 60}` : ''}`;
+const hoursOf = ({ start, end }) => `${minutesToHHMM(start)}–${minutesToHHMM(end)}`;
 
-function isPendingStatus(session) {
-  return String(session?.status ?? "").toLowerCase() === "pending";
-}
-
-function startOfWeekSunday(d) {
-  const x = new Date(d);
-  const day = x.getDay();
-  x.setDate(x.getDate() - day);
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
-
-/** Hours a week in the tutor's own weekly blocks, not counting Google's. */
-function weeklyManualHours(blocks) {
-  const minutes = (time) => {
-    const [h, m] = String(time).split(":").map(Number);
-    return h * 60 + m;
-  };
-  const total = blocks
-    .filter((b) => getBlockSource(b) === AVAILABILITY_SOURCE_MANUAL && b.recurring !== false)
-    .reduce((sum, b) => sum + minutes(b.endTime) - minutes(b.startTime), 0);
-  return Math.round(total / 6) / 10;
-}
-
-function toLocalISODate(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
+/**
+ * Disponibilidad: the week of the tutor in one calendar. Their hours are
+ * created, changed and removed on it; the bookings and what Google takes are
+ * there too. Everything that is set once lives in "Configurar" (SettingsPanel).
+ */
 export default function UnifiedAvailability() {
   const { user } = useAuth();
   const { t, locale } = useI18n();
-  const [date, setDate] = useState(new Date());
-  const [availabilitySlots, setAvailabilitySlots] = useState([]);
-  const [sessions, setSessions] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [isConnected, setIsConnected] = useState(false);
-  const [usingMockData, setUsingMockData] = useState(false);
-  const [error, setError] = useState(null);
-  
-  // Session management
-  const [activeTab, setActiveTab] = useState("upcoming");
-  const [selectedSession, setSelectedSession] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  
-  // Availability management
-  // What the new block starts with ({ dayOfWeek, date, startTime?, endTime? }); null = window closed.
-  const [newBlock, setNewBlock] = useState(null);
+  const [date, setDate] = useState(() => new Date());
+  const [data, setData] = useState(null); // { blocks, connection, schedule, sessions }
+  const [loadFailed, setLoadFailed] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [syncResult, setSyncResult] = useState(null);
-  // Where the sync was started: its result shows up there, not off screen.
-  const [syncOrigin, setSyncOrigin] = useState('button'); // 'button' | 'setup'
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [calendarConfig, setCalendarConfig] = useState({ ids: [], names: [], mode: 'available' });
-  const [calendarHelpOpen, setCalendarHelpOpen] = useState(false);
-  const [blockColors, setBlockColors] = useState({ recurring: null, onetime: null });
-
-  useEffect(() => {
-    setBlockColors({
-      recurring: localStorage.getItem('calico_block_recurring_color') || null,
-      onetime:   localStorage.getItem('calico_block_onetime_color') || null,
-    });
-    const handleColorUpdate = () => {
-      setBlockColors({
-        recurring: localStorage.getItem('calico_block_recurring_color') || null,
-        onetime:   localStorage.getItem('calico_block_onetime_color') || null,
-      });
-    };
-    window.addEventListener('calico-color-update', handleColorUpdate);
-    return () => window.removeEventListener('calico-color-update', handleColorUpdate);
-  }, []);
-  const [selectedDaySlots, setSelectedDaySlots] = useState([]);
-  const [weeklyRawBlocks, setWeeklyRawBlocks] = useState([]);
-  const [hintDismissed, setHintDismissed] = useState(false);
+  const [syncResult, setSyncResult] = useState(null); // { kind, text }
+  const [colors, setColors] = useState({ recurring: '', onetime: '' });
+  // The one window open: { type: 'settings', publish? } | { type: 'help' }
+  // | { type: 'new', initial } | { type: 'edit', block } | { type: 'google', block } | { type: 'session', session }
+  const [open, setOpen] = useState(null);
+  const close = useCallback(() => setOpen(null), []);
 
   const tutorKey = user?.uid || user?.id || user?.email || null;
 
   useEffect(() => {
-    setHintDismissed(localStorage.getItem("calico_gcal_hint") === "1");
+    const refresh = () => setColors(readBlockColors());
+    refresh();
+    window.addEventListener(BLOCK_COLORS_EVENT, refresh);
+    return () => window.removeEventListener(BLOCK_COLORS_EVENT, refresh);
   }, []);
 
-  const dismissHint = useCallback(() => {
-    localStorage.setItem("calico_gcal_hint", "1");
-    setHintDismissed(true);
-  }, []);
-
-  // `silent`: after a change made here, without swapping the page for the loader
-  // (it would lose the scroll and the week the tutor is filling in).
-  // Returns the connection as loaded: the state is not readable yet by then.
-  const loadData = useCallback(async ({ silent = false } = {}) => {
-    if (!tutorKey) {
-      setLoading(false);
-      return null;
-    }
+  /** The page stays in place meanwhile: the tutor keeps the week and the hour they were at. */
+  const load = useCallback(async () => {
     try {
-      if (!silent) setLoading(true);
-      setError(null);
-
-      // `getAvailabilityWithFallback` ya consulta /availabilities/me y devuelve
-      // los bloques crudos en `blocks`; pedirlos aparte duplicaba la llamada.
-      const [availabilityResult, schedule] = await Promise.all([
+      const [{ blocks, connected, connectionStatus }, schedule, sessions] = await Promise.all([
         AvailabilityService.getAvailabilityWithFallback(tutorKey),
         CalendarService.getSchedule(),
+        TutoringSessionService.getTutorSessions(),
       ]);
-      const rawBlocks = availabilityResult.blocks;
-
-      const ids = syncCalendarIdsOf(schedule);
-      if (schedule) {
-        // La base solo guarda el ID de cada calendario (un hash técnico o el
-        // correo del tutor); el nombre legible se conoce al elegirlo en el
-        // modal o al sincronizar, nunca se muestra el ID en la UI.
-        setCalendarConfig((prev) => ({
-          ids,
-          names: prev.ids.join() === ids.join() ? prev.names : [],
-          mode: schedule.calendarSyncMode ?? 'available',
-        }));
-      }
-
-      setAvailabilitySlots(availabilityResult.availabilitySlots);
-      setIsConnected(availabilityResult.connected);
-      setUsingMockData(availabilityResult.usingMockData || false);
-      setWeeklyRawBlocks(Array.isArray(rawBlocks) ? rawBlocks : []);
-
-      const fetchedSessions = await TutoringSessionService.getTutorSessions();
-
-      const normalizeSession = (s) => ({
-        ...s,
-        scheduledStart: s.scheduledStart ?? s.startTimestamp,
-        scheduledEnd: s.scheduledEnd ?? s.endTimestamp,
-      });
-
-      const sessionsArray = Array.isArray(fetchedSessions) ? fetchedSessions : [];
-      const sortedSessions = sessionsArray.map(normalizeSession).sort(
-        (a, b) => {
-          const tb = getSessionStart(b)?.getTime() ?? 0;
-          const ta = getSessionStart(a)?.getTime() ?? 0;
-          return tb - ta;
-        }
-      );
-      setSessions(sortedSessions);
-      return { connected: availabilityResult.connected, hasCalendars: ids.length > 0 };
+      const loaded = { blocks, sessions, schedule, connected, connectionStatus };
+      setData(loaded);
+      setLoadFailed(false);
+      return loaded;
     } catch (error) {
-      console.error('Error loading unified data:', error);
-      setError(error.message);
-      setAvailabilitySlots([]);
-      setWeeklyRawBlocks([]);
-      setUsingMockData(true);
-      setIsConnected(false);
+      console.error('Error loading the availability:', error);
+      setLoadFailed(true);
       return null;
-    } finally {
-      setLoading(false);
     }
-  }, [tutorKey, user?.uid, user?.email]);
+  }, [tutorKey]);
 
-  const hasCalendars = calendarConfig.ids.length > 0;
-  const syncRef = useRef(null); // the latest handleSyncCalendar, for the effect below
+  /** Only with Google connected: whoever calls it checks. */
+  const sync = async () => {
+    setSyncing(true);
+    setSyncResult(null);
+    const result = await AvailabilityService.intelligentSync()
+      .catch((error) => ({ success: false, error: error.message }));
+    const say = (kind, key, vars) => setSyncResult({ kind, text: t(`tutorAvailability.${key}`, vars) });
+
+    if (!result.success) {
+      if (result.code === 'CALENDAR_READ_FAILED') say('error', 'syncReadFailed');
+      else setSyncResult({ kind: 'error', text: `${t('tutorAvailability.syncFailed')}: ${result.error}` });
+    } else if (result.mode !== CALENDAR_SYNC_MODE_BUSY) {
+      say('help', 'syncSuccess', { added: result.synced, removed: result.removed });
+    } else if (result.warning === 'NO_BASE_BLOCKS') say('warning', 'syncBusyNoBase');
+    else if (result.total > 0) say('help', 'syncBusySuccess');
+    else say('warning', 'syncBusyAllTaken');
+
+    // Also when it failed: it must not hide the change made just before.
+    await load();
+    setSyncing(false);
+  };
+  const latest = useRef({ load, sync }); // for the effect below
+  useEffect(() => { latest.current = { load, sync }; });
   const backFromGoogleRef = useRef(false);
 
   useEffect(() => {
-    if (!tutorKey) {
-      setLoading(false);
-      return undefined;
-    }
+    if (!tutorKey) return undefined;
 
     // Back from Google's consent screen (/api/calendar/callback). The mark is
     // removed so that reloading the page does not count as connecting again.
@@ -216,604 +120,297 @@ export default function UnifiedAvailability() {
       window.history.replaceState(null, '', url);
     }
 
-    const start = async () => {
-      const connection = await loadData();
-      if (!connection || !backFromGoogleRef.current) return;
+    const reload = () => latest.current.load();
+    reload().then((loaded) => {
+      if (!loaded || !backFromGoogleRef.current) return;
       backFromGoogleRef.current = false;
-      if (!connection.connected) return;
+      if (!loaded.connected) return;
       // Connecting is enough: publish with what they had chosen, or ask it now
-      // (saving the window syncs too).
-      if (connection.hasCalendars) syncRef.current('setup');
-      else setPickerOpen(true);
-    };
-    start();
+      // (saving the panel syncs too).
+      if (syncCalendarIdsOf(loaded.schedule).length > 0) latest.current.sync();
+      else setOpen({ type: 'settings', publish: true });
+    });
 
-    // Disconnected with the button at the top.
-    const handleCalendarUpdate = () => loadData();
-    window.addEventListener('calendar-status-update', handleCalendarUpdate);
-    return () => {
-      window.removeEventListener('calendar-status-update', handleCalendarUpdate);
-      AvailabilityService.stopAutoSync();
-    };
-  }, [tutorKey, loadData]);
+    // Disconnected from the panel.
+    window.addEventListener('calendar-status-update', reload);
+    return () => window.removeEventListener('calendar-status-update', reload);
+  }, [tutorKey]);
 
-  const filterSlotsForSelectedDay = useCallback(
-    (selectedDate) => {
-      if (!selectedDate || !availabilitySlots.length) {
-        setSelectedDaySlots([]);
-        return;
-      }
-
-      const selectedDateStr = toLocalISODate(selectedDate);
-
-      // En modo «eventos = ocupado» los bloques manuales son solo la base y no
-      // se publican: la lista del día muestra lo que de verdad ven los
-      // estudiantes, es decir, las franjas calculadas al sincronizar.
-      const busyMode = calendarConfig.mode === CALENDAR_SYNC_MODE_BUSY;
-      const daySlots = availabilitySlots.filter(
-        (slot) =>
-          slot.date === selectedDateStr &&
-          (!busyMode || getBlockSource(slot) === AVAILABILITY_SOURCE_CALENDAR_SYNC),
-      );
-
-      daySlots.sort((a, b) => {
-        const timeA = a.startTime || '00:00';
-        const timeB = b.startTime || '00:00';
-        return timeA.localeCompare(timeB);
-      });
-
-      setSelectedDaySlots(daySlots);
-    },
-    [availabilitySlots, calendarConfig.mode]
-  );
-
-  useEffect(() => {
-    if (!availabilitySlots.length) {
-      setSelectedDaySlots([]);
-      return;
-    }
-    filterSlotsForSelectedDay(date);
-  }, [availabilitySlots, date, filterSlotsForSelectedDay]);
-
-  const closeAddModal = useCallback(() => setNewBlock(null), []);
-
-  const handleSessionClick = (session) => {
-    setSelectedSession(session);
-    setIsModalOpen(true);
-  };
-
-  /** Only with Google connected: whoever calls it checks. */
-  const handleSyncCalendar = async (origin = 'button') => {
-    setSyncOrigin(origin);
-    let ok = false;
-    try {
-      setSyncing(true);
-      setSyncResult(null);
-
-      const result = await AvailabilityService.intelligentSync();
-
-      ok = result.success;
-      if (ok) setCalendarConfig((prev) => ({ ...prev, names: result.calendarNames }));
-
-      if (!ok) {
-        setSyncResult({
-          type: 'error',
-          message: result.code === 'CALENDAR_READ_FAILED'
-            ? t('tutorAvailability.syncReadFailed')
-            : `${t('tutorAvailability.syncFailed')}: ${result.error}`,
-        });
-      } else if (result.mode === CALENDAR_SYNC_MODE_BUSY && result.warning === 'NO_BASE_BLOCKS') {
-        // Nada que restar: sin bloques base el modo «ocupado» no produce disponibilidad.
-        setSyncResult({ type: 'warning', message: t('tutorAvailability.syncBusyNoBase') });
-      } else if (result.mode === CALENDAR_SYNC_MODE_BUSY) {
-        setSyncResult(result.total > 0
-          ? { type: 'success', message: t('tutorAvailability.syncBusySuccess') }
-          : { type: 'warning', message: t('tutorAvailability.syncBusyAllTaken') });
-      } else {
-        setSyncResult({
-          type: 'success',
-          message: `${t('tutorAvailability.syncSuccess')} · ${t('tutorAvailability.newEvents')}: ${result.synced || 0} · ${t('tutorAvailability.syncRemovedLabel')}: ${result.removed || 0} · ${t('tutorAvailability.syncUnchangedLabel')}: ${result.skipped || 0}`,
-        });
-      }
-    } catch (error) {
-      console.error('Error syncing calendar:', error);
-      setSyncResult({ type: 'error', message: `${t('tutorAvailability.syncFailed')}: ${error.message}` });
-    } finally {
-      setSyncing(false);
-    }
-
-    // Recargar también si falló: una sincronización fallida no debe ocultar
-    // los cambios de bloques hechos justo antes.
-    await loadData({ silent: true });
-    return ok;
-  };
-
-  useEffect(() => {
-    syncRef.current = handleSyncCalendar;
-  });
+  const { blocks = [], sessions = [], schedule = null, connected = false, connectionStatus } = data ?? {};
+  const busyMode = isBusySyncMode(schedule);
+  const hasCalendars = syncCalendarIdsOf(schedule).length > 0;
 
   /**
-   * Tras crear, editar o borrar un bloque. En modo «eventos = ocupado» los
-   * bloques manuales son solo la base: hay que volver a sincronizar para
-   * recalcular la disponibilidad real que ven los estudiantes.
+   * After creating, changing or removing hours. When events mean "busy" they
+   * are only the base: what students see has to be computed again.
    */
-  const handleBlocksChanged = async () => {
-    if (calendarConfig.mode === CALENDAR_SYNC_MODE_BUSY && isConnected) {
-      await handleSyncCalendar(); // recarga al terminar
-      return;
-    }
-    await loadData({ silent: true });
+  const onBlocksChanged = () => (busyMode && connected ? sync() : load());
+
+  const onSettingsSaved = ({ preferences, calendar }) => {
+    setData((previous) => ({
+      ...previous,
+      schedule: {
+        ...previous.schedule,
+        ...preferences,
+        ...(calendar && { calendarSyncIds: calendar.ids, calendarSyncMode: calendar.mode }),
+      },
+    }));
+    if (calendar) sync();
   };
 
-  const getUpcomingSessions = useMemo(() => {
-    const now = new Date();
-    return sessions.filter((session) => {
-      const start = getSessionStart(session);
-      if (!start) return false;
-      return (
-        start > now &&
-        !isCanceledStatus(session) &&
-        !isPendingStatus(session)
-      );
-    });
-  }, [sessions]);
+  /** Without a choice Google's main calendar would be read as it comes: ask first. */
+  const onSyncPressed = () => (hasCalendars ? sync() : setOpen({ type: 'settings', publish: true }));
 
-  const getPastSessions = useMemo(() => {
-    const now = new Date();
-    return sessions.filter((session) => {
-      const start = getSessionStart(session);
-      if (!start) return isCanceledStatus(session);
-      return start <= now || isCanceledStatus(session);
+  const addHours = (day, range) => {
+    const first = startOfWeekSunday(date);
+    setOpen({
+      type: 'new',
+      initial: {
+        dayOfWeek: day,
+        date: toLocalIso(new Date(first.getFullYear(), first.getMonth(), first.getDate() + day)),
+        ...(range && { startTime: minutesToHHMM(range.start), endTime: minutesToHHMM(range.end) }),
+      },
     });
-  }, [sessions]);
+  };
 
-  const formatSessionDateTime = (dateTime) => {
-    if (!dateTime) return { date: "—", time: "—" };
-    const date = dateTime instanceof Date ? dateTime : new Date(dateTime);
-    const localeStr = locale === 'en' ? 'en-US' : 'es-ES';
+  const timeZone = schedule?.timezone || DEFAULT_TIMEZONE;
+  const pieces = useMemo(
+    () => (data ? weekBlocks({
+      blocks: data.blocks,
+      sessions: data.sessions,
+      weekStart: startOfWeekSunday(date),
+      busyMode: isBusySyncMode(data.schedule),
+      timeZone,
+    }) : []),
+    [data, date, timeZone],
+  );
+
+  const calendarBlocks = pieces.map(({ key, day, start, end, kind, block, session }) => {
+    const hours = { key, day, start, end };
+    if (kind === 'booked') {
+      const pending = session.status === 'Pending';
+      const label = session.course?.name ?? t('tutorAvailability.defaultSessionTitle');
+      const badge = pending ? t('tutorAvailability.pending') : null;
+      return {
+        ...hours, kind, label, badge,
+        name: [t('tutorAvailability.legendBooked'), hoursOf(hours), label, badge].filter(Boolean).join(', '),
+        onOpen: () => setOpen({ type: 'session', session }),
+      };
+    }
+    if (kind === 'busy' || !block) {
+      return {
+        ...hours,
+        kind,
+        label: kind === 'busy' ? t('tutorAvailability.busyLabel') : '',
+        name: [t(kind === 'busy' ? 'tutorAvailability.legendBusy' : 'tutorAvailability.legendFree'), hoursOf(hours)].join(', '),
+        onOpen: () => setOpen({ type: 'google', kind, block }),
+      };
+    }
+    const once = block.recurring === false;
+    const badge = [
+      once && t('tutorAvailability.onceBlockBadge'),
+      getBlockSource(block) === AVAILABILITY_SOURCE_CALENDAR_SYNC && 'Google',
+    ].filter(Boolean).join(' · ');
+    const label = block.label?.trim() ?? '';
     return {
-      date: date.toLocaleDateString(localeStr, { 
-        year: 'numeric', 
-        month: 'long', 
-        day: 'numeric' 
-      }),
-      time: date.toLocaleTimeString(localeStr, { 
-        hour: '2-digit', 
-        minute: '2-digit' 
-      })
+      ...hours, kind: once ? 'free-once' : 'free', label, badge,
+      name: [t('tutorAvailability.legendFree'), hoursOf(hours), label, badge].filter(Boolean).join(', '),
+      onOpen: () => setOpen({ type: 'edit', block }),
     };
+  });
+
+  /** Where the hours being edited come from, when it matters. */
+  const editNote = (block) => {
+    if (getBlockSource(block) === AVAILABILITY_SOURCE_CALENDAR_SYNC) return t('tutorAvailability.syncedNote');
+    if (!busyMode) return null;
+    return t('tutorAvailability.baseNote', {
+      hours: hoursOf({ start: timeToMinutes(block.startTime), end: timeToMinutes(block.endTime) }),
+    });
   };
 
-  /** From the grid: the «+» of a day, or the hours clicked or dragged on it. */
-  const handleAddForDay = useCallback(
-    (dayOfWeek, hours = {}) => {
-      const target = startOfWeekSunday(date);
-      target.setDate(target.getDate() + dayOfWeek);
-      setNewBlock({ dayOfWeek, date: toLocalISODate(target), ...hours });
-    },
-    [date]
-  );
-
-  const handleGridSelectDay = useCallback(
-    (d) => {
-      setDate(d);
-      filterSlotsForSelectedDay(d);
-    },
-    [filterSlotsForSelectedDay]
-  );
-
-  const scrollToWeeklyEditor = useCallback(() => {
-    document.getElementById("weekly-availability-editor")?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="unified-availability-loading unified-availability-loading--page">
-        <YarnLoader label={t('tutorAvailability.loading')} tone="tutor" />
-      </div>
-    );
-  }
-
-  const colorVars = {};
-  if (blockColors.recurring) colorVars['--calico-block-recurring'] = blockColors.recurring;
-  if (blockColors.onetime)   colorVars['--calico-block-onetime']   = blockColors.onetime;
-
-  // Modo «eventos = ocupado»: los bloques manuales son la base (no se publican
-  // solos) y las franjas sincronizadas son la disponibilidad real. Estos avisos
-  // guían al tutor cuando falta alguno de los dos ingredientes.
-  const isBusyMode = calendarConfig.mode === CALENDAR_SYNC_MODE_BUSY;
-  const chosenMode = chosenSyncMode({ calendarSyncMode: calendarConfig.mode });
-  const baseBlockCount = weeklyRawBlocks.filter(
-    (b) => getBlockSource(b) === AVAILABILITY_SOURCE_MANUAL,
-  ).length;
-  const syncedBlockCount = weeklyRawBlocks.length - baseBlockCount;
-  let busyModeHintKey = null;
-  if (isBusyMode) {
-    if (!isConnected && baseBlockCount > 0) {
-      busyModeHintKey = 'tutorAvailability.busyModeReconnectHint';
-    } else if (isConnected && baseBlockCount === 0) {
-      busyModeHintKey = 'tutorAvailability.busyModeNoBaseHint';
-    } else if (isConnected && syncedBlockCount === 0) {
-      busyModeHintKey = 'tutorAvailability.busyModeNeedsSyncHint';
+  if (!data) {
+    if (loadFailed) {
+      return (
+        <div className="mx-auto w-full max-w-[var(--app-shell-max-width)] px-[var(--space-3)] py-[var(--space-4)]">
+          <Notice kind="error" action={<Button size="sm" onClick={load}>{t('common.retry')}</Button>}>
+            {t('tutorAvailability.loadError')}
+          </Notice>
+        </div>
+      );
     }
+    return <div className="grid min-h-[60vh] place-items-center"><YarnLoader label={t('tutorAvailability.loading')} tone="tutor" /></div>;
   }
 
-  const syncNotice = syncResult && (
-    <div
-      className={`sync-result-notice sync-result-notice--${syncResult.type}`}
-      role="status"
-    >
-      <small>{syncResult.message}</small>
-    </div>
-  );
+  const syncedCount = blocks.filter((block) => getBlockSource(block) === AVAILABILITY_SOURCE_CALENDAR_SYNC).length;
+  const ownCount = blocks.length - syncedCount;
+  const openSettings = (publish = false) => setOpen({ type: 'settings', publish });
 
-  let calendarSummary = t('tutorAvailability.calendarConfigNotSelected');
-  if (syncing) {
-    calendarSummary = t('tutorAvailability.syncing');
-  } else if (calendarConfig.names.length > 0) {
-    calendarSummary = t('tutorAvailability.calendarConfigSelected', { name: calendarConfig.names.join(', ') });
-  } else if (hasCalendars) {
-    calendarSummary = calendarConfig.ids.length === 1
-      ? t('tutorAvailability.calendarConfigOne')
-      : t('tutorAvailability.calendarConfigMany', { count: calendarConfig.ids.length });
-  }
+  /** One at a time, the most pressing first. */
+  const notice = (() => {
+    const text = (key) => t(`tutorAvailability.${key}`);
+    if (syncing) return null;
+    if (loadFailed) {
+      return { kind: 'error', text: text('loadError'), action: <Button size="sm" onClick={load}>{t('common.retry')}</Button> };
+    }
+    if (syncResult) {
+      const failed = syncResult.kind === 'warning';
+      return {
+        ...syncResult,
+        onDismiss: () => setSyncResult(null),
+        action: failed && <Button size="sm" variant="secondary" onClick={() => openSettings(ownCount === 0)}>{text('settings.open')}</Button>,
+      };
+    }
+    if (connectionStatus === RECONNECT || (busyMode && connectionStatus === 'not_connected')) {
+      return {
+        kind: 'warning', text: text('reconnectHint'),
+        action: <Button size="sm" variant="secondary" onClick={() => openSettings()}>{text('reconnect')}</Button>,
+      };
+    }
+    if (connected && busyMode && ownCount === 0) {
+      return { kind: 'warning', text: text('busyModeNoBaseHint'), action: <Button size="sm" variant="secondary" onClick={() => openSettings(true)}>{text('busyModeNoBaseCta')}</Button> };
+    }
+    if (connected && busyMode && syncedCount === 0) {
+      return { kind: 'warning', text: text('busyModeNeedsSyncHint') };
+    }
+    if (blocks.length > 0) return null;
+    return connected
+      ? { text: text('calendarConnectedNoBlocks'), action: <Button size="sm" variant="secondary" onClick={() => openSettings(true)}>{text('settings.open')}</Button> }
+      : { text: text('emptyHint') };
+  })();
+
+  const state = [
+    t(`tutorAvailability.${connected ? 'stateConnected' : connectionStatus === RECONNECT ? 'stateExpired' : 'stateNotConnected'}`),
+    t('tutorAvailability.stateDuration', { duration: durationLabel(maxSessionMinutesOf(schedule)) }),
+    t('tutorAvailability.stateHours', { count: maxHoursPerDayOf(schedule) }),
+  ].join(' · ');
+
+  const colorVars = {
+    ...(colors.recurring && { '--calico-block-recurring': colors.recurring }),
+    ...(colors.onetime && { '--calico-block-onetime': colors.onetime }),
+  };
 
   return (
-    <div className="unified-availability unified-availability--page" style={colorVars}>
+    <div
+      className="availability-page mx-auto flex w-full max-w-[var(--app-shell-max-width)] flex-col px-[var(--space-3)] py-[var(--space-3)] md:px-[var(--space-4)]"
+      style={colorVars}
+    >
       <PageHeader
-        title={t("tutorAvailability.title")}
-        subtitle={t("tutorAvailability.pageHint")}
-        action={<GoogleCalendarButton />}
-      />
-
-      {/* Calendar setup tip — dismissable, only shown when not connected */}
-      {!loading && !isConnected && !hintDismissed && (
-        <div className="calendar-setup-tip" role="note">
-          <div className="calendar-setup-tip__icon">
-            <CalendarDays size={18} aria-hidden="true" />
-          </div>
-          <div className="calendar-setup-tip__body">
-            <p className="calendar-setup-tip__title">{t("tutorAvailability.calendarWorkflowTitle")}</p>
-            <p className="calendar-setup-tip__desc">{t("tutorAvailability.calendarWorkflowDesc")}</p>
-            <ol className="calendar-setup-tip__steps">
-              <li><span className="step-dot">1</span>{t("tutorAvailability.calendarWorkflowStep1")}</li>
-              <li><span className="step-dot">2</span>{t("tutorAvailability.calendarWorkflowStep2")}</li>
-              <li><span className="step-dot">3</span>{t("tutorAvailability.calendarWorkflowStep3")}</li>
-              <li><span className="step-dot">4</span>{t("tutorAvailability.calendarWorkflowStep4")}</li>
-            </ol>
-            <p className="calendar-setup-tip__alt">{t("tutorAvailability.calendarWorkflowAlt")}</p>
-          </div>
-          <Button
-            variant="icon"
-            size="sm"
-            className="absolute right-1 top-1"
-            type="button"
-            onClick={dismissHint}
-            aria-label={t("tutorAvailability.calendarHintDismiss")}
-          >
-            <X aria-hidden="true" />
+        className="mb-[var(--space-2)]"
+        title={t('tutorAvailability.title')}
+        action={(
+          <Button variant="secondary" onClick={() => openSettings()}>
+            <Settings aria-hidden="true" />
+            {t('tutorAvailability.settings.open')}
           </Button>
-        </div>
-      )}
-
-      {!loading && !isConnected && hintDismissed && (
-        <Button variant="text" size="sm" className="mb-3" type="button" onClick={() => setHintDismissed(false)}>
-          <HelpCircle size={13} aria-hidden="true" />
-          {t("tutorAvailability.calendarHintRestore")}
-        </Button>
-      )}
-
-      {!syncing && isConnected && !isBusyMode && weeklyRawBlocks.length === 0 && (
-        <div className="calendar-connected-hint" role="status">
-          <CheckCircle size={16} aria-hidden="true" />
-          <p>{t("tutorAvailability.calendarConnectedNoBlocks")}</p>
-        </div>
-      )}
-
-      {!syncing && busyModeHintKey && (
-        <div className="calendar-connected-hint calendar-connected-hint--warning" role="status">
-          <TriangleAlert size={16} aria-hidden="true" />
-          <p>{t(busyModeHintKey)}</p>
-          {busyModeHintKey === 'tutorAvailability.busyModeNoBaseHint' && (
-            <Button type="button" size="sm" onClick={() => setPickerOpen(true)}>
-              {t('tutorAvailability.busyModeNoBaseCta')}
+        )}
+      >
+        <div className="flex flex-wrap items-center gap-x-[var(--space-2)] gap-y-1">
+          <p className="text-[length:var(--type-body-sm)] text-[var(--calico-body-muted)]">{state}</p>
+          {connected && (
+            <Button variant="text" size="sm" loading={syncing} onClick={onSyncPressed} title={t('tutorAvailability.syncCalendarTitle')}>
+              <RefreshCw aria-hidden="true" />
+              {t('tutorAvailability.syncCalendar')}
             </Button>
           )}
-        </div>
-      )}
-
-      {/* Calendar config strip — shown when OAuth is connected */}
-      {!loading && isConnected && (
-        <div className="cal-config-strip">
-          <div className="cal-config-strip__info">
-            <CalendarDays size={15} aria-hidden="true" />
-            <span>{calendarSummary}</span>
-            {hasCalendars && (
-              <span className="cal-config-strip__mode-badge">
-                {chosenMode === CALENDAR_SYNC_MODE_BUSY
-                  ? t('tutorAvailability.calendarModeBusy')
-                  : t('tutorAvailability.calendarModeAvailable')}
-              </span>
-            )}
-          </div>
-          <Button variant="text" size="sm" type="button" onClick={() => setPickerOpen(true)}>
-            {hasCalendars ? t('tutorAvailability.calendarConfigChange') : t('tutorAvailability.calendarConfigSetup')}
+          <Button variant="text" size="sm" onClick={() => setOpen({ type: 'help' })}>
+            <HelpCircle aria-hidden="true" />
+            {t('calendarHelp.triggerLabel')}
           </Button>
         </div>
+      </PageHeader>
+
+      {notice && (
+        <Notice className="mb-[var(--space-2)]" kind={notice.kind} action={notice.action} onDismiss={notice.onDismiss}>
+          {notice.text}
+        </Notice>
       )}
 
-      {syncOrigin === 'setup' && syncNotice && (
-        <div className="mb-4">{syncNotice}</div>
-      )}
-
-      {/* Calendar picker modal */}
-      {pickerOpen && <CalendarPickerModal
-        onClose={() => setPickerOpen(false)}
-        currentIds={calendarConfig.ids}
-        currentMode={chosenMode}
-        weeklyHours={weeklyManualHours(weeklyRawBlocks)}
-        onSaved={(config) => {
-          setCalendarConfig(config);
-          // Aplicar la configuración de inmediato: sin esto el cambio de
-          // calendario o de modo no se notaba hasta pulsar «Sincronizar».
-          if (isConnected) handleSyncCalendar('setup');
-        }}
-      />}
-
-      {/* Collapsible calendar help */}
-      <div className="cal-help">
-        <button
-          type="button"
-          className={`cal-help__toggle${calendarHelpOpen ? ' cal-help__toggle--open' : ''}`}
-          onClick={() => setCalendarHelpOpen((v) => !v)}
-          aria-expanded={calendarHelpOpen}
-        >
-          <HelpCircle size={14} aria-hidden="true" />
-          <span>{t('calendarHelp.triggerLabel')}</span>
-          <ChevronDown size={14} className="cal-help__chevron" aria-hidden="true" />
-        </button>
-
-        {calendarHelpOpen && (
-          <div className="cal-help__panel" role="region" aria-label={t('calendarHelp.triggerLabel')}>
-            <div className="cal-help__cards">
-              <div className="cal-help__card">
-                <span className="cal-help__card-icon cal-help__card-icon--blue">
-                  <RefreshCw size={16} aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="cal-help__card-title">{t('calendarHelp.whatIsSync')}</p>
-                  <p className="cal-help__card-body">{t('calendarHelp.whatIsSyncDesc')}</p>
-                </div>
-              </div>
-
-              <div className="cal-help__card">
-                <span className="cal-help__card-icon cal-help__card-icon--green">
-                  <CalendarCheck size={16} aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="cal-help__card-title">{t('calendarHelp.modeAvailableTitle')}</p>
-                  <p className="cal-help__card-body">{t('calendarHelp.modeAvailableDesc')}</p>
-                </div>
-              </div>
-
-              <div className="cal-help__card">
-                <span className="cal-help__card-icon cal-help__card-icon--amber">
-                  <CalendarX size={16} aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="cal-help__card-title">{t('calendarHelp.modeBusyTitle')}</p>
-                  <p className="cal-help__card-body">{t('calendarHelp.modeBusyDesc')}</p>
-                </div>
-              </div>
-
-              <div className="cal-help__card">
-                <span className="cal-help__card-icon cal-help__card-icon--purple">
-                  <Layers size={16} aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="cal-help__card-title">{t('calendarHelp.manyCalendarsTitle')}</p>
-                  <p className="cal-help__card-body">{t('calendarHelp.manyCalendarsDesc')}</p>
-                </div>
-              </div>
-
-              <div className="cal-help__card">
-                <span className="cal-help__card-icon cal-help__card-icon--teal">
-                  <ShieldCheck size={16} aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="cal-help__card-title">{t('calendarHelp.privacyTitle')}</p>
-                  <p className="cal-help__card-body">{t('calendarHelp.privacyDesc')}</p>
-                </div>
-              </div>
-
-              <div className="cal-help__card">
-                <span className="cal-help__card-icon cal-help__card-icon--slate">
-                  <Clock size={16} aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="cal-help__card-title">{t('calendarHelp.whenUpdatesTitle')}</p>
-                  <p className="cal-help__card-body">{t('calendarHelp.whenUpdatesDesc')}</p>
-                </div>
-              </div>
-            </div>
-          </div>
+      <WeekCalendar
+        date={date}
+        onDateChange={setDate}
+        locale={locale}
+        blocks={calendarBlocks}
+        onAdd={addHours}
+        legend={[
+          { kind: 'free', label: t('tutorAvailability.legendFree') },
+          { kind: 'booked', label: t('tutorAvailability.legendBooked') },
+          ...(busyMode ? [{ kind: 'busy', label: t('tutorAvailability.legendBusy') }] : []),
+        ]}
+        action={(
+          <Button onClick={() => addHours(date.getDay())}>
+            <Plus aria-hidden="true" />
+            {t('tutorAvailability.addSlot')}
+          </Button>
         )}
-      </div>
+        labels={{
+          previousWeek: t('tutorAvailability.weekPrev'),
+          nextWeek: t('tutorAvailability.weekNext'),
+          today: t('tutorAvailability.weekToday'),
+          add: t('tutorAvailability.addBlockForDay'),
+        }}
+      />
 
-      {/* How students may book: longest session and max hours per day. */}
-      <SessionPreferencesCard className="mb-4" />
-
-      <div className="unified-content">
-        <div className="calendar-section">
-          <div className="calendar-section__column-card">
-            <header className="calendar-section__intro">
-              <h2 className="calendar-section__title">{t('tutorAvailability.calendarColumnTitle')}</h2>
-              <p className="calendar-section__hint">
-                {t(isBusyMode ? 'tutorAvailability.calendarColumnHintBusy' : 'tutorAvailability.calendarColumnHint')}
-              </p>
-            </header>
-
-            <TutorWeekTimeGrid
-              anchorDate={date}
-              blocks={weeklyRawBlocks}
-              datedSlots={availabilitySlots}
-              locale={locale}
-              t={t}
-              onReload={handleBlocksChanged}
-              onAddForDay={handleAddForDay}
-              onSelectDay={handleGridSelectDay}
-              syncMode={calendarConfig.mode}
-              hideHead
-            />
-
-          <div className="availability-slots availability-slots--in-column">
-            <h3>{t('tutorAvailability.availableSlots')}</h3>
-            <div className="slot-actions">
-              <Button
-                id="add-slot-btn"
-                onClick={() => handleAddForDay(date.getDay())}
-              >
-                {t('tutorAvailability.addSlot')}
-              </Button>
-              <Button
-                id="edit-slots-btn"
-                variant="secondary"
-                onClick={scrollToWeeklyEditor}
-              >
-                {t('tutorAvailability.editSlots')}
-              </Button>
-              <Button
-                id="sync-calendar-btn"
-                variant="soft"
-                // Without a choice it would read the main calendar as it comes: ask first.
-                onClick={() => (hasCalendars ? handleSyncCalendar() : setPickerOpen(true))}
-                disabled={syncing || !isConnected}
-                title={!isConnected ? t('tutorAvailability.connectCalendarFirst') : t('tutorAvailability.syncCalendarTitle')}
-              >
-                <RefreshCw size={16} className={syncing ? "spinning" : ""} />
-                {syncing ? t('tutorAvailability.syncing') : t('tutorAvailability.syncCalendar')}
-              </Button>
-            </div>
-
-            {syncOrigin === 'button' && syncNotice}
-
-            {/* Selected Day Slots */}
-            <div className="selected-day-slots">
-              <h4>
-                {date ? t('tutorAvailability.availabilityFor', { 
-                  date: date.toLocaleDateString(locale === 'en' ? 'en-US' : 'es-ES', { 
-                    weekday: 'long', 
-                    year: 'numeric', 
-                    month: 'long', 
-                    day: 'numeric' 
-                  })
-                }) : t('tutorAvailability.selectDay')}
-              </h4>
-              
-              {selectedDaySlots.length > 0 ? (
-                <div className="slots-list">
-                  {selectedDaySlots.map((slot, index) => (
-                    <div key={slot.id || index} className="slot-item">
-                      <div className="slot-time">
-                        <Clock size={14} />
-                        <span>{slot.startTime} - {slot.endTime}</span>
-                      </div>
-                      <div className="slot-details">
-                        <h5>{slot.title}</h5>
-                        {slot.description && (
-                          <p className="slot-description">{slot.description}</p>
-                        )}
-                        {slot.location && (
-                          <p className="slot-location"> {slot.location}</p>
-                        )}
-                      </div>
-                      <div className="slot-status">
-                        <span className={`status-badge ${slot.isBooked ? 'booked' : 'available'}`}>
-                          {slot.isBooked ? t('tutorAvailability.booked') : t('tutorAvailability.available')}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="no-slots">
-                  <CalendarIcon size={24} />
-                  <p>{t('tutorAvailability.noSlotsForDay')}</p>
-                  <small>{t(isBusyMode ? 'tutorAvailability.busyModeListHint' : 'tutorAvailability.useAddSlotHint')}</small>
-                </div>
-              )}
-            </div>
-          </div>
-          </div>
-        </div>
-
-        {/* Right Section - Sessions */}
-        <div className="sessions-section">
-          <div className="sessions-section__intro">
-            <h2 className="sessions-section__title">{t("tutorAvailability.sessionsColumnTitle")}</h2>
-            <p className="sessions-section__subtitle">{t("tutorAvailability.sessionsColumnHint")}</p>
-          </div>
-          <FilterTabs
-            className="px-5 pt-3"
-            label={t('tutorAvailability.sessionsColumnTitle')}
-            value={activeTab}
-            onChange={setActiveTab}
-            options={["upcoming", "past"].map((name) => ({ value: name, label: t(`tutorAvailability.${name}`) }))}
-          />
-
-          <div className="sessions-content">
-            {activeTab === "upcoming" ? (
-              <div className="upcoming-sessions">
-                {getUpcomingSessions.map((session, index) => {
-                  const { date: sessionDate, time } = formatSessionDateTime(getSessionStart(session));
-                  return (
-                    <div key={index} className="session-item" onClick={() => handleSessionClick(session)}>
-                      <CalendarIcon className="session-icon" size={16} />
-                      <div className="session-info">
-                        <h4>{session.course?.name || session.course || t('tutorAvailability.defaultSessionTitle')}</h4>
-                        <p>{sessionDate} - {time}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="past-sessions">
-                {getPastSessions.map((session, index) => {
-                  const { date: sessionDate, time } = formatSessionDateTime(getSessionStart(session));
-                  return (
-                    <div key={index} className="session-item" onClick={() => handleSessionClick(session)}>
-                      <CalendarIcon className="session-icon" size={16} />
-                      <div className="session-info">
-                        <h4>{session.course?.name || session.course || t('tutorAvailability.defaultSessionTitle')}</h4>
-                        <p>{sessionDate} - {time}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}            
-          </div>
-        </div>
-      </div>
-
-      {newBlock && (
-        <AddAvailabilityModal initial={newBlock} onClose={closeAddModal} onCreated={handleBlocksChanged} />
+      {open?.type === 'settings' && (
+        <SettingsPanel
+          schedule={schedule}
+          connected={connected}
+          weeklyHours={weeklyManualHours(blocks)}
+          publish={open.publish}
+          onClose={close}
+          onSaved={onSettingsSaved}
+        />
       )}
 
-      {/* Session Details Modal */}
-      {isModalOpen && selectedSession && (
-        <SessionDetailView
-          session={selectedSession}
-          isModal={true}
-          onClose={() => {
-            setIsModalOpen(false);
-            setSelectedSession(null);
-          }}
+      {(open?.type === 'new' || open?.type === 'edit') && (
+        <AddAvailabilityModal
+          initial={open.initial}
+          block={open.block}
+          note={open.block && editNote(open.block)}
+          onClose={close}
+          onChanged={onBlocksChanged}
         />
+      )}
+
+      {open?.type === 'google' && (
+        <Dialog
+          title={t(open.kind === 'busy' ? 'tutorAvailability.legendBusy' : 'tutorAvailability.legendFree')}
+          onClose={close}
+          footer={(
+            <>
+              {open.block && (
+                <Button variant="text" onClick={() => setOpen({ type: 'edit', block: open.block })}>
+                  {t('tutorAvailability.editMyHours')}
+                </Button>
+              )}
+              <Button onClick={close}>{t('tutorAvailability.skippedDaysOk')}</Button>
+            </>
+          )}
+        >
+          <p className="text-[length:var(--type-body-sm)]">
+            {t(open.kind === 'busy' ? 'tutorAvailability.busyExplained' : 'tutorAvailability.publishedExplained')}
+          </p>
+        </Dialog>
+      )}
+
+      {open?.type === 'help' && (
+        <Dialog
+          title={t('calendarHelp.triggerLabel')}
+          onClose={close}
+          footer={<Button onClick={close}>{t('tutorAvailability.skippedDaysOk')}</Button>}
+        >
+          <ol className="flex flex-col gap-[var(--space-3)] text-[length:var(--type-body-sm)]">
+            {HELP_STEPS.map((step) => (
+              <li key={step}>
+                <p className="font-semibold">{t(`calendarHelp.step${step}Title`)}</p>
+                <p className="text-[var(--calico-body-muted)]">{t(`calendarHelp.step${step}Body`)}</p>
+              </li>
+            ))}
+          </ol>
+        </Dialog>
+      )}
+
+      {open?.type === 'session' && (
+        <SessionDetailView session={open.session} isModal onClose={() => { close(); load(); }} />
       )}
     </div>
   );
