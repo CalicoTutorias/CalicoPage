@@ -3,10 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  GraduationCap,
-  Calendar,
   Layers,
-  TrendingUp,
   Users,
   ArrowRight,
   Award,
@@ -23,6 +20,7 @@ import StudentEventsSection from "../Events/StudentEventsSection";
 import PackageHighlight from "../PackageOffer/PackageHighlight";
 import PendingFeedbackPrompt from "../Events/PendingFeedbackPrompt";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
+import { MetricCard } from "@/components/ui/metric-card";
 import { useI18n } from "../../../lib/i18n";
 import { useScrollReveal } from "../../hooks/useScrollReveal";
 import routes from "../../../routes";
@@ -93,6 +91,17 @@ export default function StudentHome({ userName }) {
         {/* Changes of time proposed by a tutor, waiting for an answer (hidden when none). */}
         <PendingRescheduleRequests className="mb-6" />
 
+        {/* The student's numbers, above the sessions like on the tutor home. */}
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6 sm:mb-8">
+          {[
+            { label: t('studentHome.stats.sessionsThisWeek'), value: stats?.sessionsThisWeek },
+            { label: t('studentHome.stats.activeCourses'), value: stats?.activeCoursesCount },
+            { label: t('studentHome.stats.totalSessions'), value: stats?.totalCompleted },
+          ].map(({ label, value }) => (
+            <MetricCard key={label} label={label} value={value ?? '—'} />
+          ))}
+        </div>
+
         {/* Today / upcoming / history, each row opens the session detail. */}
         <div className="mb-8" data-reveal>
           <SessionsPanel role="student" />
@@ -102,30 +111,6 @@ export default function StudentHome({ userName }) {
 
         {/* Hour packages: the discounts and the way to get one. */}
         <PackageHighlight className="mb-8" />
-
-        {/* Quick stats: 1 column on phones, 3 from md up. */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          {[
-            { label: t('studentHome.stats.sessionsThisWeek'), value: stats?.sessionsThisWeek, icon: Calendar },
-            { label: t('studentHome.stats.activeCourses'), value: stats?.activeCoursesCount, icon: GraduationCap },
-            { label: t('studentHome.stats.totalSessions'), value: stats?.totalCompleted, icon: TrendingUp },
-          ].map(({ label, value, icon: Icon }) => (
-            <div
-              key={label}
-              className="flex items-center gap-4 rounded-2xl border border-[var(--calico-slate-200)] bg-white p-5"
-            >
-              <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-[var(--calico-orange-soft)] flex-shrink-0">
-                <Icon className="w-5 h-5 text-[var(--calico-orange-text)]" aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-2xl font-bold text-[var(--calico-ink)] leading-none">
-                  {value !== undefined && value !== null ? value : '—'}
-                </p>
-                <p className="mt-1 text-sm text-[var(--calico-body-muted)]">{label}</p>
-              </div>
-            </div>
-          ))}
-        </div>
 
         {/* News / announcements — after the student's own agenda so it informs
             without displacing it. Hidden automatically when there are none.

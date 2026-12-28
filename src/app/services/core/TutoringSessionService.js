@@ -154,19 +154,19 @@ class TutoringSessionServiceClass {
   }
 
   /**
-   * Get student tutoring history with reviews
-   * Fetches past sessions and associated reviews (pending and completed)
-   * @returns {Promise<Array>}
+   * The latest 100 sessions of the user for "Mis sesiones". Unlike the lists
+   * above, it tells a failure apart from having none. A student's come with
+   * their reviews (asking for them also prepares the pending ones).
+   * @param {'tutor'|'student'} role
+   * @returns {Promise<{ success: boolean, sessions: Array }>}
    */
-  async getStudentHistory() {
-    const params = new URLSearchParams({
-      role: 'student',
-      includeReviews: 'true',
-      limit: '100',
-    });
+  async listMine(role) {
+    const params = new URLSearchParams({ role, limit: '100' });
+    if (role === 'student') params.set('includeReviews', 'true');
     const { ok, data } = await authFetch(`${API_BASE_URL}/sessions?${params.toString()}`);
-    if (ok && data?.success) return data.sessions || [];
-    return [];
+    return ok && data?.success
+      ? { success: true, sessions: data.sessions || [] }
+      : { success: false, sessions: [] };
   }
 
   /**

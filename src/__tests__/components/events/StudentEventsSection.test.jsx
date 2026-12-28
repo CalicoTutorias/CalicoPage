@@ -93,7 +93,8 @@ describe('StudentEventsSection', () => {
     render(<StudentEventsSection />);
     await screen.findByText('Evento soon');
     expect(screen.getAllByRole('link', { name: 'Join' })).toHaveLength(2);
-    expect(screen.getAllByRole('link', { name: 'View event' })).toHaveLength(1);
+    // The whole card opens the event.
+    expect(screen.getByRole('link', { name: 'See the event Evento later' })).toHaveAttribute('href', '/eventos/later');
     expect(screen.queryByText('Evento over')).not.toBeInTheDocument();
     expect(screen.queryByText('Evento pending')).not.toBeInTheDocument();
     // Sorted by start: live, soon, later.

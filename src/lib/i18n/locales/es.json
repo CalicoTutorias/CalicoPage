@@ -196,13 +196,57 @@
     "loading": "Cargando estadísticas..."
   },
   "studentHistory": {
-    "title": "Mis tutorías",
-    "subtitle": "Consulta lo que tienes programado y revisa sesiones pasadas en un solo lugar.",
+    "title": "Mis sesiones",
+    "subtitle": {
+      "student": "Tus tutorías y eventos en un solo lugar.",
+      "tutor": "Las tutorías y los eventos que das, en un solo lugar."
+    },
+    "loading": "Cargando tus sesiones…",
+    "listLabel": "Sesiones",
     "tabs": {
+      "label": "Estado de las sesiones",
       "upcoming": "Próximas",
       "past": "Pasadas",
-      "all": "Todas",
       "canceled": "Canceladas"
+    },
+    "filters": {
+      "label": "Filtros",
+      "type": "Mostrar",
+      "all": "Todo",
+      "sessions": "Solo tutorías",
+      "events": "Solo eventos",
+      "course": "Materia",
+      "allCourses": "Todas",
+      "from": "Desde",
+      "to": "Hasta"
+    },
+    "empty": {
+      "filtered": "No hay sesiones con esos filtros",
+      "upcoming": "No tienes sesiones próximas",
+      "past": "Todavía no tienes sesiones pasadas",
+      "canceled": "No tienes sesiones canceladas",
+      "book": "Agendar una tutoría",
+      "availability": "Revisar mi disponibilidad"
+    },
+    "loadError": {
+      "both": "No pudimos cargar tus sesiones.",
+      "sessions": "No pudimos cargar tus tutorías. Los eventos sí aparecen.",
+      "events": "No pudimos cargar tus eventos. Las tutorías sí aparecen."
+    },
+    "refundNotice": "Tienes {count} tutorías canceladas sin elegir cómo recibir la devolución.",
+    "refundNoticeOne": "Tienes una tutoría cancelada sin elegir cómo recibir la devolución.",
+    "refundNoticeAction": "Ver canceladas",
+    "event": {
+      "open": "Ver el evento {title}",
+      "scheduled": "Programado",
+      "rejected": "No aprobada",
+      "registrationCanceled": "Inscripción cancelada",
+      "join": "Entrar",
+      "openLink": "Abrir enlace",
+      "rate": "Calificar",
+      "detail": "Ver detalle",
+      "day": "Sesión {n} de {total}",
+      "with": "Con {names}"
     },
     "status": {
       "Pending": "Pendiente",
@@ -210,48 +254,7 @@
       "Rejected": "Rechazada",
       "Completed": "Completada",
       "Canceled": "Cancelada"
-    },
-    "openDetails": "Ver detalles",
-    "stats": {
-      "title": "Tu actividad",
-      "total": "Sesiones totales",
-      "upcoming": "Próximas",
-      "past": "Pasadas",
-      "courses": "Materias"
-    },
-    "filters": {
-      "title": "Filtros de búsqueda",
-      "searchCourse": "Buscar Curso",
-      "selectDate": "Seleccionar fecha",
-      "startDate": "Fecha inicio",
-      "endDate": "Fecha fin"
-    },
-    "table": {
-      "title": "Historial de tutorías",
-      "date": "Fecha",
-      "course": "Materia",
-      "tutor": "Tutor",
-      "performance": "Rendimiento",
-      "performanceValues": {
-        "excellent": "Excelente",
-        "pending": "Pendiente",
-        "regular": "Regular"
-      },
-      "empty": "No se encontraron tutorías"
-    },
-    "errors": {
-      "loading": "Error al cargar el historial de tutorías",
-      "title": "Error al cargar historial"
-    },
-    "loading": "Cargando historial de tutorías...",
-    "tutor": "Tutor",
-    "amount": "Monto pagado",
-    "rateTeacher": "Calificar tutor",
-    "viewRating": "Ver calificación",
-    "sessionRated": "Sesión calificada",
-    "selectRefundMethod": "Seleccionar método de reembolso",
-    "openChat": "Chat con tu tutor",
-    "editReview": "Editar reseña"
+    }
   },
   "search": {
     "showMore": "Ver {count} materias más",
@@ -273,14 +276,15 @@
       "jointTitle": "Disponibilidad"
     },
     "filters": {
-      "label": "Filtros de materias",
       "toggle": "Filtrar",
+      "label": "Filtros de materias",
       "all": "Todas",
       "complexity": "Dificultad",
-      "career": "Área",
+      "career": "Carrera",
       "sort": "Ordenar",
       "sortOptions": {
-        "availability": "Tutores disponibles",
+        "suggested": "Para ti",
+        "availability": "Más tutores",
         "name": "Nombre A-Z",
         "complexity": "Dificultad"
       },
@@ -662,11 +666,8 @@
   },
   "sessionDetailView": {
     "status": {
-      "Pending": "Pendiente",
-      "Accepted": "Aceptada",
       "Rejected": "Rechazada",
-      "Canceled": "Cancelada",
-      "Completed": "Completada"
+      "Canceled": "Cancelada"
     },
     "loading": "Cargando detalles de la sesión…",
     "notFoundTitle": "Sesión no encontrada",
@@ -679,8 +680,8 @@
       "rejectFailed": "Error al rechazar la sesión."
     },
     "back": {
-      "tutor": "Volver a mis tutorías",
-      "student": "Volver a mi historial"
+      "tutor": "Volver a mis sesiones",
+      "student": "Volver a mis sesiones"
     },
     "close": "Cerrar",
     "unavailable": {
@@ -689,7 +690,11 @@
       "takenByOther": "Esta solicitud ya fue tomada por otro tutor.",
       "rejectedStudent": "Tu solicitud de tutoría fue rechazada. Puedes buscar otro tutor.",
       "rejected": "Esta solicitud fue rechazada.",
-      "canceled": "Esta sesión fue cancelada."
+      "canceled": "Esta sesión fue cancelada.",
+      "closed": {
+        "Canceled": "Tutoría cancelada",
+        "Rejected": "Solicitud rechazada"
+      }
     },
     "title": {
       "student": "Detalle de tu tutoría",
@@ -739,6 +744,20 @@
       "cancel": "Cancelar tutoría",
       "cannotCancel": "La tutoría ya empezó: no se puede cancelar.",
       "cannotCancelTutor": "Faltan menos de 6 horas: ya no puedes cancelarla desde aquí. Si es una emergencia, escríbele a Calico."
+    },
+    "myReview": {
+      "title": "Tu reseña",
+      "prompt": "¿Cómo te fue con tu tutor?",
+      "rate": "Calificar tutor",
+      "edit": "Editar reseña",
+      "stars": "{rating} de 5 estrellas"
+    },
+    "upload": {
+      "add": "Agregar archivos",
+      "submit": "Subir archivos",
+      "limit": "Ya subiste el máximo de {max} archivos.",
+      "unavailable": "Los archivos ya no están disponibles para esta tutoría.",
+      "failed": "No se pudieron subir los archivos. Intenta de nuevo."
     }
   },
   "attachmentList": {
@@ -1428,10 +1447,10 @@
   },
   "landing": {
     "stats": {
-      "students": "estudiantes en tutorías y repasos",
-      "rating": "de 5, el promedio de {count} reseñas",
-      "tutors": "tutores aprobados",
-      "courses": "materias con tutor"
+      "title": "Calico en cifras",
+      "tutors": "tutores especializados",
+      "rating": "calificación promedio",
+      "sessions": "tutorías realizadas"
     },
     "header": {
       "viewProfile": "Ver Perfil",
@@ -1442,20 +1461,38 @@
       "privacyPolicy": "Política de Privacidad"
     },
     "hero": {
-      "title": "Conecta con los mejores {accent}",
-      "titleBefore": "Conecta con los mejores",
-      "titleAccent": "tutores",
-      "subtitle": "Encuentra ayuda académica personalizada, programa sesiones flexibles y mejora tu rendimiento con estudiantes destacados de tu universidad.",
-      "valueProp": "Tutores verificados, reservas enlazadas a Google Calendar y pagos protegidos en la app — sin grupos de WhatsApp ni pagos por fuera.",
-      "cta": {
-        "startLearning": "Comienza a aprender",
-        "becomeTutor": "Únete como tutor"
+      "title": "Encuentra tutor para la materia que necesitas",
+      "subtitle": "Busca tu materia, compara tutores y precios, y agenda.",
+      "points": {
+        "tutors": "Tutores especializados en tu materia",
+        "time": "Agenda a la hora que te sirva",
+        "group": "Sesión individual o en grupo pequeño",
+        "payment": "Paga seguro desde la página"
       },
-      "card": {
-        "title": "Materias con más tutores",
-        "tutorsOne": "{count} tutor",
-        "tutorsOther": "{count} tutores"
+      "cta": {
+        "startLearning": "Buscar tutor",
+        "becomeTutor": "Únete como tutor"
       }
+    },
+    "example": {
+      "title": "Una tutoría que puedes agendar",
+      "text": "Es una hora libre de verdad, con el precio que pagarías. Si no te sirve, en la materia ves las demás.",
+      "sampleTitle": "Así se ve una tutoría en Calico",
+      "sampleText": "Eliges la materia y ves qué tutores la dictan, a qué horas y cuánto cobra cada uno.",
+      "available": "Disponible",
+      "sample": "Ejemplo",
+      "newTutor": "Nuevo en Calico",
+      "rating": "Calificación",
+      "reviews": "({count})",
+      "tutor": "Tutor",
+      "time": "Hora",
+      "price": "Precio",
+      "duration": "{hours} h",
+      "sampleTutor": "El tutor que elijas",
+      "sampleTime": "La hora que te sirva",
+      "samplePrice": "{price} por hora, recomendado",
+      "book": "Ver horas de esta materia",
+      "browse": "Explorar materias"
     },
     "howItWorks": {
       "title": "Calico en tres pasos",
@@ -1488,119 +1525,66 @@
       }
     },
     "forStudents": {
-      "title": "Sube tus notas con apoyo de pares",
-      "subtitle": "Regístrate gratis, busca el tutor para tu materia y agenda tu primera sesión en menos de 5 minutos.",
-      "benefit1": "Tutores verificados y calificados por otros estudiantes",
-      "benefit2": "Agenda sesiones en el horario que más te convenga",
-      "benefit3": "Elige sesión individual o únete a grupos pequeños",
-      "benefit4": "Paga solo por lo que usas, sin compromisos",
-      "cta": "Buscar tutor ahora"
+      "title": "Sube tus notas con tutores especializados",
+      "subtitle": "Explora sin crear cuenta. Solo la necesitas para agendar.",
+      "benefit1": {
+        "title": "Tutores verificados, especializados y con reseñas reales",
+        "text": "Revisamos a cada tutor antes de que dicte una materia, y solo califica quien tuvo la tutoría."
+      },
+      "benefit2": {
+        "title": "Agenda a la hora que te sirva",
+        "text": "Ves las horas libres de cada tutor y escoges la tuya, con al menos 6 horas de anticipación."
+      },
+      "benefit3": {
+        "title": "Sesión individual o en grupo pequeño",
+        "text": "Estudia a solas con tu tutor o invita a otras personas a la misma tutoría."
+      },
+      "benefit4": {
+        "title": "Paga seguro desde la página",
+        "text": "Sabes el precio antes de pagar, y solo pagas las tutorías que agendas."
+      },
+      "cta": "Buscar tutor"
     },
     "forTutors": {
-      "title": "Comparte tu conocimiento y crece",
-      "subtitle": "Completa tu perfil, define tu disponibilidad semanal y empieza a recibir solicitudes de sesión de tus compañeros.",
-      "benefit1": "Genera ingresos adicionales con tu conocimiento",
-      "benefit2": "Tú defines cuándo y cuánto quieres dar clases",
-      "benefit3": "Construye reputación con reseñas verificadas",
-      "benefit4": "Gestión automática de calendario y pagos",
-      "cta": "Aplicar como tutor"
+      "title": "Comparte lo que sabes y gana por enseñar",
+      "subtitle": "Completa tu perfil, publica tus horas libres y empieza a recibir solicitudes.",
+      "benefit1": {
+        "title": "Gana dinero con lo que ya dominas",
+        "text": "Escoges las materias que dictas y tu precio, dentro del rango de cada una."
+      },
+      "benefit2": {
+        "title": "Tú decides cuándo y cuánto",
+        "text": "Publicas tus horas libres y pones un máximo de horas por día."
+      },
+      "benefit3": {
+        "title": "Construye tu reputación",
+        "text": "Cada estudiante puede calificar su tutoría, y tus reseñas ayudan a que te elijan."
+      },
+      "benefit4": {
+        "title": "Calendario y pagos en un solo lugar",
+        "text": "Conecta Google Calendar y sigue tus pagos sin cobrarle a nadie por fuera."
+      },
+      "cta": "Quiero ser tutor"
     },
     "toggle": {
+      "label": "Beneficios para",
       "studentTab": "Soy estudiante",
       "tutorTab": "Soy tutor"
     },
     "subjects": {
-      "careers": "Carreras",
-      "showAll": "Ver las {count} materias",
-      "showLess": "Ver menos",
       "title": "Muchas áreas, un mismo lugar",
-      "subtitle": "Exactas, ingeniería, administración, humanidades, idiomas y más: sumamos cursos y tutores para acercarnos a tener apoyo en todo tipo de materias.",
-      "breadthNote": "¿No aparece la tuya? Al registrarte puedes sugerirla: priorizamos las que más pide la comunidad.",
-      "categories": {
-        "stem": {
-          "title": "Exactas, ingeniería y computación",
-          "tags": "Cálculo I–III | Álgebra lineal | Ecuaciones diferenciales | Probabilidad | Física I–III | Programación | Estructuras de datos | Circuitos | Termodinámica | Geometría analítica | Métodos numéricos | Señales y sistemas"
-        },
-        "business": {
-          "title": "Economía, administración y datos",
-          "tags": "Microeconomía | Macroeconomía | Contabilidad | Finanzas | Estadística | Optimización | Modelación | Hojas de cálculo avanzado | Proyectos de administración"
-        },
-        "humanities": {
-          "title": "Humanidades, idiomas y comunicación",
-          "tags": "Inglés académico | Redacción universitaria | Historia | Filosofía | Lectura crítica | Comunicación | Principios de diseño | Herramientas digitales"
-        },
-        "healthOther": {
-          "title": "Ciencias del cuerpo, salud y proyectos",
-          "tags": "Química general | Bioquímica | Biología celular | Anatomía básica | Farmacología introductoria | Metodología de investigación | Excel para ciencias | Acompañamiento de proyecto de grado"
-        }
-      }
-    },
-    "finalCta": {
-      "eyebrow": "Calico Tutorías · ",
-      "title": "Regístrate y explora Calico",
-      "subtitle": "Una cuenta gratuita para recibir o dar tutorías: descubre la plataforma en minutos, sea cual sea tu rol.",
-      "unifiedCardTitle": "Tu próximo paso empieza aquí",
-      "unifiedCardDesc": "Crea tu cuenta y explora todo lo que ofrecemos: busca tutores y materias, o prepara tu perfil para enseñar. Tú eliges si quieres aprender, enseñar o ambas cosas.",
-      "registerExplore": "Crear cuenta y explorar",
-      "exploreTutors": "Solo quiero ver tutores primero",
-      "alreadyHaveAccount": "Ya tengo cuenta",
-      "trustLine": "Reseñas bidireccionales, calendario Google y pagos rastreados en la app — pensado para la vida universitaria real."
-    },
-    "keyPoints": {
-      "title": "¿Por qué elegir Calico?",
-      "cards": {
-        "expertTutors": {
-          "title": "tutores Expertos",
-          "description": "Conecta con estudiantes destacados de  que han demostrado excelencia académica en sus materias."
-        },
-        "flexibleSessions": {
-          "title": "Sesiones Flexibles",
-          "description": "Programa sesiones que se adapten a tu horario. Disponibilidad 24/7 para que estudies cuando mejor te convenga."
-        },
-        "personalizedMethods": {
-          "title": "Métodos Personalizados",
-          "description": "Cada sesión se adapta a tu estilo de aprendizaje y nivel actual para maximizar tu comprensión y rendimiento."
-        },
-        "provenResults": {
-          "title": "Resultados Comprobados",
-          "description": "Estudiantes que usan Calico mejoran significativamente sus calificaciones y comprensión de las materias."
-        }
-      }
-    },
-    "statistics": {
-      "activeStudents": "Estudiantes Activos",
-      "expertTutors": "tutores Expertos",
-      "completedSessions": "Sesiones Completadas",
-      "averageRating": "Calificación Promedio"
-    },
-    "about": {
-      "title": "Sobre Nosotros",
-      "description": "Somos un equipo comprometido con conectar a estudiantes con tutores dispuestos a ayudar. Facilitamos el aprendizaje a través de una plataforma que promueve la confianza y una conexión efectiva, asegurando una experiencia de apoyo accesible y de calidad.",
-      "features": {
-        "community": {
-          "title": "Comunidad",
-          "description": "Creamos una comunidad de aprendizaje colaborativo entre estudiantes y tutores."
-        },
-        "learning": {
-          "title": "Aprendizaje",
-          "description": "Facilitamos el proceso de aprendizaje con metodologías efectivas y personalizadas."
-        },
-        "quality": {
-          "title": "Calidad",
-          "description": "Garantizamos tutores de alta calidad, seleccionados por su excelencia académica."
-        },
-        "flexibility": {
-          "title": "Flexibilidad",
-          "description": "Ofrecemos horarios flexibles que se adaptan a las necesidades de cada estudiante."
-        }
-      },
-      "mission": {
-        "title": "Nuestra Misión",
-        "description": "Transformar la experiencia educativa en , creando un ecosistema donde el conocimiento fluya libremente entre estudiantes. Buscamos eliminar barreras en el aprendizaje y fomentar una cultura de colaboración y excelencia académica."
-      }
+      "subtitle": "Elige una carrera y mira sus materias.",
+      "careers": "Carreras",
+      "countOne": "{count} materia",
+      "countOther": "{count} materias",
+      "showAllCareers": "Ver las {count} carreras",
+      "showFewerCareers": "Ver menos",
+      "back": "Volver a las carreras",
+      "showAll": "Ver las {count} materias",
+      "breadthNote": "¿No encuentras la tuya? Con tu cuenta puedes sugerirla."
     },
     "footer": {
-      "tagline": "Conectamos estudiantes con los mejores tutores. Aprende más rápido, a tu ritmo.",
+      "tagline": "Tutores especializados en tus materias. Aprende a tu ritmo.",
       "links": {
         "title": "Información",
         "termsAndConditions": "Términos y Condiciones",
@@ -1619,8 +1603,11 @@
       "rights": "Todos los derechos reservados."
     },
     "closing": {
-      "title": "¿Listo para tu próximo parcial?",
-      "text": "Crear tu cuenta es gratis: solo pagas cuando agendas una tutoría."
+      "title": "¿Qué quieres aprender hoy?",
+      "text": "Escribe una materia, su código o su sigla.",
+      "searchLabel": "Materia",
+      "searchPlaceholder": "Ej.: Cálculo Diferencial",
+      "cta": "Encontrar mi tutor"
     }
   },
   "tutorHome": {
@@ -1769,7 +1756,7 @@
   },
   "tutorCourses": {
     "title": "Materias que ofreces",
-    "subtitle": "Solicita las materias en las que quieres dar tutoría. El equipo de Calico revisará tu evidencia y aprobará cada una individualmente.",
+    "subtitle": "Pide las materias que quieres dictar; Calico revisa tu evidencia y aprueba cada una.",
     "addCourse": "+ Agregar Materia",
     "categories": {
       "all": "Todas las materias",
@@ -1782,27 +1769,29 @@
       "medium": "media",
       "low": "baja"
     },
+    "commissionNote": "La comisión de Calico es del {commission} del precio de cada materia. En cada tarjeta ves lo que recibes por hora.",
     "card": {
+      "editPrice": "Editar precio",
+      "moreAria": "Más acciones de {name}",
+      "editExperience": "Editar experiencia",
+      "removeRequest": "Retirar solicitud",
+      "removeError": "No se pudo retirar la solicitud. Intenta de nuevo.",
       "active": "Activo",
       "students": " Estudiantes",
       "ratePerHour": " Tarifa/hora",
-      "edit": "Editar",
-      "remove": "Retirar",
-      "commissionLabel": "Comisión Calico",
       "experience": "Experiencia",
       "noExperience": "Sin experiencia aún",
       "experiencePlaceholder": "Cuéntales brevemente a los estudiantes tu experiencia con esta materia y cómo puedes ayudarles. Recuerda que este mensaje será visible para los estudiantes cuando busquen tutores para esta materia.",
       "save": "Guardar",
       "cancel": "Cancelar",
       "saveError": "Error al guardar la experiencia. Intenta de nuevo.",
-      "viewEvidence": "Ver evidencia →",
-      "pause": "Pausar materia",
+      "viewEvidence": "Ver evidencia",
+      "pause": "Pausar",
       "pauseAria": "Pausar {name}",
-      "resume": "Reactivar materia",
+      "resume": "Reactivar",
       "resumeAria": "Reactivar {name}",
       "pauseError": "No se pudo pausar la materia. Intenta de nuevo.",
-      "resumeError": "No se pudo reactivar la materia. Recarga la página y, si sigue igual, contáctanos.",
-      "editExperienceAria": "Editar la experiencia de {name}"
+      "resumeError": "No se pudo reactivar la materia. Recarga la página y, si sigue igual, contáctanos."
     },
     "stats": {
       "activeCourses": "Materias Inscritas",
@@ -1913,8 +1902,7 @@
     "price": {
       "label": "Tu precio por hora",
       "perHour": "{price}/h",
-      "edit": "Cambiar",
-      "editAria": "Cambiar el precio de {name}",
+      "editAria": "Editar precio de {name}",
       "isRecommended": "Es el recomendado por Calico",
       "recommended": "Calico recomienda {price}",
       "youGet": "Recibes {price} por hora",
@@ -1972,7 +1960,7 @@
   },
   "auth": {
     "brand": {
-      "tagline": "Tutorías entre estudiantes, sin complicaciones",
+      "tagline": "Tutores especializados, sin complicaciones",
       "benefit1": "Tutores reales de tu universidad",
       "benefit2": "Agenda y pagos integrados",
       "benefit3": "Reseñas honestas de otros estudiantes"
@@ -6036,8 +6024,8 @@
   },
   "sessionsPanel": {
     "title": {
-      "tutor": "Mis tutorías",
-      "student": "Mis tutorías"
+      "tutor": "Mis sesiones",
+      "student": "Mis sesiones"
     },
     "viewAll": "Ver todas",
     "tabs": {
@@ -6066,11 +6054,18 @@
     },
     "student": "Estudiante:",
     "tutor": "Tutor:",
-    "joinMeet": "Unirse a Meet",
+    "joinMeet": "Entrar",
     "openDetail": "Ver el detalle de la tutoría de {course}",
     "more": "Ver {count} más",
-    "reviewDue": "Califícala",
-    "error": "No se pudieron cargar las tutorías."
+    "error": "No se pudieron cargar las tutorías.",
+    "actions": {
+      "refund": "Elegir devolución",
+      "reschedule": "Responder cambio de hora",
+      "rate": "Calificar",
+      "accept": "Aceptar",
+      "detail": "Ver detalle",
+      "acceptFailed": "No pudimos aceptar la tutoría. Ábrela e intenta de nuevo."
+    }
   },
   "university": {
     "title": "Correo universitario",

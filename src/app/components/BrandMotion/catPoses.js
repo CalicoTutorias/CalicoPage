@@ -6,7 +6,7 @@
  *  2. Add its size in pixels to CAT_POSES.
  *  3. Point the scenes that should use it to the new pose.
  *
- * base, calendario, durmiendo, ensenando and estambre have no scene yet.
+ * base, durmiendo and estambre have no scene yet.
  */
 export const CAT_POSES = {
   base: [565, 640],
@@ -27,8 +27,14 @@ export const CAT_POSES = {
 
 export const CAT_SCENES = {
   // Front page and offers
-  studentBenefits: 'graduado',
-  tutorBenefits: 'gafas',
+  studentBenefit1: 'ensenando',
+  studentBenefit2: 'calendario',
+  studentBenefit3: 'leyendo',
+  studentBenefit4: 'graduado',
+  tutorBenefit1: 'gafas',
+  tutorBenefit2: 'calendario',
+  tutorBenefit3: 'celebrando',
+  tutorBenefit4: 'laptop',
   landingClosing: 'celebrando',
   packages: 'escribiendo',
 

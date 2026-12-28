@@ -84,6 +84,12 @@ describe('CourseCard', () => {
     expect(screen.getByText(/\$ 45\.000/)).toBeInTheDocument();
   });
 
+  it('says the career and the code apart, so a long career never hides the code', () => {
+    render(<CourseCard course={{ ...course, career: { name: 'Ingeniería de Sistemas y Computación' } }} />);
+    expect(screen.getByText('Ingeniería de Sistemas y Computación')).toHaveClass('truncate');
+    expect(screen.getByText('MATE1203')).toHaveClass('shrink-0');
+  });
+
   it('without tutors it says so and keeps its action, never a zero', () => {
     render(<CourseCard course={course} tutorCount={0} href="/x" action={<button type="button">Avísame</button>} />);
     expect(screen.getByRole('link', { name: 'Cálculo' })).toHaveAttribute('href', '/x');

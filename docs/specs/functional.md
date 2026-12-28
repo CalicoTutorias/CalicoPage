@@ -48,12 +48,22 @@ Approved tutors can switch between student view and tutor view from the header (
 
 ## 2. Student Flows
 
+### 2.0 Landing (`/`)
+
+What Calico offers has to be clear on the first screen: tutors who specialize in the student's courses. Nothing on it is typed by hand as if it were real.
+
+- **Figures:** specialized tutors, average rating and sessions held. `src/shared/marketing/landing-figures.js` decides: tutors and rating show only from 10 tutors and 10 reviews; tutors and sessions are rounded down to the ten ("40+") and the average is never rounded up. Sessions start at 150, the team's count with the ones arranged outside the site, until the database has more. If they do not load, the strip is not there.
+- **Example:** a real free hour with its course, the tutor's first name and its price. The button opens that course's times, where the hour is checked again. With no free hour, or if it does not load, a course of the catalogue is shown labelled "Ejemplo", without a tutor.
+- **Benefits:** four cards that light up every 5 s, for students and for tutors. Each shows its title, and its description under the pointer, with the keyboard or, on a touch screen, with a tap. They stop under the pointer or the focus, or when one is picked, and stay still with reduced motion.
+- **Subjects:** one strip per career with its number of courses. Choosing one shows up to eight of them in the same place and a link to all (`/home/buscar-tutores?career=<code>`).
+- **Closing search:** goes to the course search with what was written.
+
 ### 2.1 Finding a time (by subject)
 
 Since 2026-12 (team decisions F8.5–F8.6) the student starts from the subject, not the tutor: most want a session as soon as possible and care less about who gives it.
 
-- "Agendar una tutoría" (student home) and the "Agendar" menu entry open the course search (`/home/buscar-tutores`): search by name, code or acronym, filter by complexity and career, sort. There is no tutor tab and no search by tutor name.
-- Course cards show a drawing of the subject (`CourseArt`, chosen from the course's name and career), the name, the difficulty (`courses.complexity`: one, two or three bars, green, orange or red, whose tooltip says **Fácil / Intermedio / Difícil** and what it means, `DifficultyIcon`) and the description; the difficulty also shows in the open course and in each course of a tutor's profile. It does not change the price of a session; the whole card opens **the course's calendar**.
+- "Agendar una tutoría" (student home) and the "Agendar" menu entry open the course search (`/home/buscar-tutores`): search by name, code or acronym; "Filtrar" opens career, difficulty and order, and says how many are on. All of it lives in the URL (`?search=`, `?career=ISIS`, `?complexity=`, `?sort=`), so a list can be shared, and opening a course and going back (with "Volver" or the browser) keeps the filters and the place. The first order ("Para ti") puts the courses with tutors before the ones without, and inside each group the student's own career first; with no session, by number of tutors. There is no tutor tab and no search by tutor name.
+- Course cards show a drawing of the subject (`CourseArt`, chosen from the course's name and career), the name, the difficulty (`courses.complexity`: one, two or three bars, green, orange or red, whose tooltip says **Fácil / Intermedio / Difícil** and what it means, `DifficultyIcon`) the career and code, how many tutors are listed and the price **from** (the lowest price per hour among those tutors; nothing without them, where "Avísame" is offered); the difficulty also shows in the open course and in each course of a tutor's profile. It does not change the price of a session; the whole card opens **the course's calendar**.
 - **Course calendar:** the student picks the length (1 h / 1 h 30 / 2 h) and a day, optionally a time of day (Mañana before 12:00 / Tarde / Noche from 18:00), and sees **one card per tutor**: photo, name, ★ rating in that subject (without reviews there, their overall rating marked "en otras materias"; "Nuevo en Calico" only with no review at all), what the session costs with them, the first line of their description, "Ver perfil" and their free start times. Clicking a time opens the booking page with that tutor and time. Tutors without times that day go last, with a button to their next day. Order: reviews in the subject first, by rating corrected by the number of reviews. The day, length and time of day are kept in the tab, so coming back from a profile does not start over. With no time at all, the "Avísame" button. (Grouped by tutor instead of by hour since 2026-12-25.)
 - It is computed on the server with the rules of the charge: published blocks, the buffer around other bookings, the tutor's max hours per day and longest session, and **6 h notice**. A tutor browsing is never offered to themself.
 - `?courseId=` opens that course directly (the "Avísame" email links there).
@@ -143,7 +153,7 @@ Tutor and students write to each other from the session detail ("Espérame 5 min
 
 Students can attach study materials to a session in two moments:
 - **At booking time**: upload during the booking flow (PDF/PNG/JPG/DOC/DOCX, max 10 MB per file, max 5 per session)
-- **After booking, from history**: add more files from `/home/history` on `Pending` or `Accepted` sessions
+- **After booking, from the session's detail**: add more files to any session that was not canceled or rejected
 
 Downloads are secured: only the session's student and the assigned tutor can access download links.
 
@@ -155,17 +165,27 @@ The opposite direction of attachments: the tutor or an admin leave files for the
 
 **Rating the material.** Under the unlocked list the student is asked "¿Te sirvió este material?" and can give 1 to 5 stars to **all** the material of the session (not to each file). It is optional and can be changed at any time. The tutor and admins see the average and how many students rated it next to the material; students never see it. Reviews are public on the tutor's profile as soon as they are submitted, so the comment is public by then. Stars alone do not unlock it: the student can edit the review and add the comment. Since a session can only be reviewed once it has ended, the material is never available before that. An anonymous student cannot log in, so they cannot get it.
 
-### 2.4 Session History
+### 2.4 My Sessions ("Mis sesiones")
 
-History page tabs: **Próximas** (upcoming), **Pasadas** (past), **Todas**, **Canceladas**
+One list with the tutoring sessions **and** the events of the user, the same screen for both roles: `/home/history` for the student, `/tutor/mis-tutorias` for the tutor. `/tutor/eventos` leads to the second one with only the events. The homes show the same cards.
 
-Each row shows: date, subject, tutor, status badge.
-Available actions per row:
-- **Ver detalles** — always
-- **Calificar tutor** — on `Completed` sessions where review not yet submitted
-- **Ver calificación** — on `Completed` sessions where review was submitted
-- **Cancelar** — on `Accepted` sessions (subject to the cancellation policy)
-- **Proponer otro horario** — on `Pending` / `Accepted` sessions that have not started (§2.2.2)
+- **Tabs**: **Próximas**, **Pasadas**, **Canceladas**, each with its count. An accepted session that is already over counts as finished.
+- **Filters**: tutoring or events, subject, and dates (Bogotá days). Tab and filters live in the address (`?estado=pasadas&tipo=eventos&materia=…&desde=…&hasta=…`).
+- If the sessions or the events cannot be loaded, the other ones still show, with a notice to retry.
+- It lists the latest 100 tutoring sessions.
+
+Each card shows subject, date, person, state and **one** action, the first that applies:
+
+| | Order |
+|---|---|
+| Student | Elegir devolución → Entrar (from 15 min before) → Responder cambio de hora → Calificar |
+| Tutor | Aceptar → Entrar → Responder cambio de hora → Ver detalle |
+
+A student with a refund method still to choose sees a notice above the list, whatever the tab.
+
+The card opens the detail, where everything else is: chat, files (the student can add more), material, guests, proposing another time (§2.2.2), canceling, "No llegó", the student's own review and what was paid. A canceled session shows what it was and what it cost.
+
+An event opens its page. The student joins from 15 minutes before and is offered the survey when it can be answered; the tutor has the meeting link at any time, the confirmed sign-ups and the rating of the material.
 
 ### 2.5 Rating a Tutor
 
@@ -329,7 +349,8 @@ From `/tutor/materias`:
 - Request new subjects (same review process as initial application, labeled "Tutor Existente"). The video link is required for a course of the hardest level, as in the application (plan F9.5); courses they already have do not change
 - **Request from a notice** (plan F9.2): the "students are waiting for this course" email and bell notice open `/tutor/materias?pedir=<course>`, with the request window already open on that course (checked and searched). If the tutor already has it, nothing opens. The bell notice is shown in the tutor's language
 - Tabs: **Todas**, **Aprobadas**, **En revisión**, **Pausadas** (only with paused subjects), **Rechazadas**
-- Each approved subject card shows base price and Calico commission
+- Each subject card shows its state and, once approved, the tutor's price next to the recommended one, what they get per hour, and their experience. A pencil next to the price changes it and a small button pauses or resumes the subject. The ⋯ menu has the rest: edit the experience and open the evidence; on a request under review or rejected, withdraw it. The Calico commission is explained once, above the cards
+- "¿No encuentras la materia que quieres?" is one line with a link, the same here and in the student's search
 - **Pause a subject**: a tutor who stops teaching an approved subject pauses it and resumes it whenever they want, with no admin involved, because the approval is kept. While paused, students neither find the tutor under that subject nor see it on the tutor's profile, and a booking for it is refused before any charge. A tutor whose subjects are all paused leaves the list of tutors. Sessions already scheduled stay as they are. A payment already under way when the subject is paused is still honoured, with a warning in the logs. Resuming notifies the students waiting on that subject (Avísame). Admins see the subject as `Paused`: they can reject it, which ends the approval, but only the tutor can turn it back on.
 
 ### 3.6 Accepting / Canceling Sessions
@@ -346,7 +367,7 @@ Pending requests appear in the availability page sidebar.
 | Tutor (≥ 6 h) or Calico (any time) | 100 % | 0 | Loses the Wompi fee |
 
 - The dialog says the exact refund before confirming, and warns in the last hour. If that hour begins while the dialog is open, nothing is canceled: it shows the new amount and asks again. With nothing paid (100 % coupon, unpaid manual session) no refund method is asked
-- When the tutor or Calico cancels, the student picks the refund method from their history
+- When the tutor or Calico cancels, the student picks the refund method from Mis sesiones
 - The refund waits in Dinero → Devoluciones with its exact amount and percentage until an admin transfers it. The tutor's 40 % can be paid right away, and the tutor is told the amount
 - Sessions canceled before this rule keep a full refund and owe the tutor nothing
 - Tutor receives session requests; there is no separate "accept" action in the current UI (auto-accept is configurable via `Schedule.autoAcceptSession`)
@@ -565,7 +586,7 @@ Design: [`../superpowers/specs/2026-10-03-eventos-design.md`](../superpowers/spe
 - Cancellation: only `Confirmed` (or a `PendingApproval` request, withdrawn), before `startsAt`. **≥ 6 h before start** and paid: refund method + details required and a refund is queued for admin. **< 6 h**: cancellation allowed, no refund (the UI warns first). Calico cancelling the event refunds everyone.
 - After `endsAt` the survey opens (also via `?encuesta=1`): "Did you attend?" → "How did you hear about it?" for everyone (social media, a friend or classmate, Calico ads — poster, email, website —, the course group chat, or other with an optional "where?") → if yes, event stars (1–5), "Would you recommend it to a friend?" (yes / maybe / no) and per-tutor stars with an optional comment (≤ 1,000). The admin Survey tab shows the counts of both questions and the "other" answers. Answers become `Review` rows (title of the event shown on the tutor profile) and count toward the tutor's rating. Every review, from a session or a repaso, shows the month and year it was rated (not the day), and "Recent" puts the newest first.
 - **Multi-day repaso — one survey per day**: when a repaso is split over several days, each day has its own short survey, open from the end of that day ("Did you attend day N?", the day's stars and, if yes, stars and an optional comment per tutor; no marketing questions). Each day's reviews go to the tutor's profile, so a student reviews each tutor once per day. Between two days the event page offers the survey of the day that ended above the link for the next one, and the home popup asks for the first ended day not answered. The admin Survey tab has one button per day.
-- **Rating the material**: whoever can open the material of a repaso can also give 1 to 5 stars to all of it, under the list; optional and changeable. The admin sees the average in the Material tab, and each tutor in "Mis eventos" next to the repaso once someone rated it. Students never see the average.
+- **Rating the material**: whoever can open the material of a repaso can also give 1 to 5 stars to all of it, under the list; optional and changeable. The admin sees the average in the Material tab, and each tutor in "Mis sesiones" next to the repaso once someone rated it. Students never see the average.
 - **Study material**: admins add files or links to an event (Material tab). A `Confirmed` registrant sees how many materials there are and gets them **only after answering the survey** (either answer to "Did you attend?" unlocks it). On a multi-day repaso the material is a single package: it opens with the survey of every day that already ended and **locks again when the next day ends**, until that day's survey is answered. So what is uploaded after day 1 (day 2's PDF, the final version, the recording) only reaches whoever answers day 2: upload each day's material when that day ends, since what was already downloaded cannot be taken back. Each download is a 5-minute presigned S3 link; rejected, canceled or pending registrants never get it. Besides uploading a file, an admin can choose the PDF of a presentation from Admin → Posts: it is a reference to the same S3 object, not a copy, so publishing the post again updates what students download and removing the material leaves the file in the post. A post used as material cannot be deleted until it is removed from those events. An admin can also add a link (the recording, a Drive folder…) with a name: same gate, and the student sees where it goes and opens it in a new tab. Calico controls who sees the link, not who can open it: that depends on how it is shared where it lives, and unlike a file download it does not expire.
 - **Attendance link** (free events that already ended, for repasos held without prior sign-ups): an admin generates a private link, `/eventos/[slug]?asistencia=CODE`. A visitor without a session is offered "Create my account" / "I already have an account" and comes back to the link after email verification, even when the email is opened in another browser (the verification link carries the target). A logged-in visitor becomes a `Confirmed` registrant at 0 (`source = 'asistencia'`; no confirmation email, and a canceled registration is revived) and goes straight to the survey, which then unlocks the material. So "how many attended" is what the survey answers say, self-reported: anyone holding the link can join, and whoever attended but never opens it is not counted. The event's own tutors cannot join. Closing the link makes it stop working; generating another one gives a different code.
 - A home popup shows one pending item (event surveys first, then the existing 1:1 session review), at most once per day per device, never expiring until answered. Home cards: "your upcoming events" and "events you might like".
@@ -580,7 +601,7 @@ Price is integer COP: 0 (free) or ≥ 1,500 (Wompi minimum); the early-bird pric
 Create/edit (Draft freely editable and deletable), cover upload, course (optional), tutors (≥ 1 approved), modality (Virtual with a pasted `https` link — Zoom/Meet, the form default — or an auto Meet on the central calendar; In-person with a location), payment method — **Wompi** (default: paid online at registration through the same checkout as a tutoring session, confirmed on its own, Calico absorbs the fee) or **manual** (`requiresApproval`: transfer, each registration approved by an admin) — shown as a chip in the list and the detail, listed/hidden. Publish validates and creates the Meet when asked. Published events can only be cancelled. Detail tabs: registrations (+ CSV; on approval events a summary and approve / reject per row), payments (totals, pending refunds and anomalies, "mark refunded"; hidden on approval events), material (upload, choose from Posts or add a link / open / delete, Published events), survey results (each review can be deleted: it leaves the tutor's public profile and rating, while the student keeps the material and cannot answer again), tutor payouts (manual, traceability only). The detail also shows the poster URL `/repasos?ref=afiche` and, on a free event that ended, the attendance link. A free repaso owes its tutors nothing by default, whatever its headcount. If the team does pay them, the form takes a "payment per tutor" (`tutorMinPayout`, the total for the whole repaso): each tutor is owed that amount, Calico pays it out of pocket, and the repaso shows as a loss (negative Calico net) in Métricas, Dinero and the tutor payouts. **Suggested amounts** (repasos created since Dec 2026): the form suggests the minimum per tutor (1.5 × the recommended price of the course level × hours) and the price per student with which 11 registrants cover the tutors and Calico's 30,000, and shows how both end up with the price typed. **Minimum of 11**: a paid repaso whose tutors charge needs 11 confirmed students. The list shows "8 of 11"; from 48 hours before, the detail offers to wait or cancel (with the reason already written) and every admin gets a daily notification. It is never cancelled on its own: if nobody cancels it, it is held and each tutor gets their minimum. Actions: remind event (1 h cooldown), remind survey (24 h per registrant), cancel event. A finished repaso can no longer be edited, but its detail offers **Pago a tutores**: the minimum per tutor (or the payment per tutor of a free repaso) and "the tutors don't charge" can be corrected there when what was agreed with the tutors differs from the default rule; earnings and what the tutors are owed are recalculated from it. Every mutation is audit-logged.
 
 ### Tutor
-Read-only "My events" list (date, clickable meeting link, confirmed count). Statistics (`/tutor/statistics`) has a Reviews section with every review the tutor received, from tutoring sessions and repasos alike, unaffected by the page's filters. The "new review" notification opens it.
+Their events are in "Mis sesiones" (§2.4), with the meeting link and the confirmed count. Statistics (`/tutor/statistics`) has a Reviews section with every review the tutor received, from tutoring sessions and repasos alike, unaffected by the page's filters. The "new review" notification opens it.
 
 ### Anomalies
 Duplicate payments, payments for a cancelled event or a cancelled registration are queued as `Pending` refunds; refunds are manual and then marked refunded in admin.

@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Edit2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { TutorCourseService } from "@/app/services/core/TutorCourseService";
@@ -12,34 +11,26 @@ import { isTutorPriceAllowed, tutorPricePerHour, tutorPriceRange } from "@/share
 const NS = "tutorCourses.price";
 
 /**
- * What the tutor charges per hour in one course (plan F3): the recommended
- * price unless they set their own, within the range the server also enforces.
+ * Form for what the tutor charges per hour in one course (plan F3): the
+ * recommended price unless they set their own, within the range the server also
+ * enforces. Only for a course with a recommended price.
  *
- * @param {{ tutorCourse: object, onSaved: (pricePerHour: string|number|null) => void }} props
+ * @param {{ tutorCourse: object, onSaved: (pricePerHour: string|number|null) => void, onClose: () => void }} props
  */
-export default function CoursePriceEditor({ tutorCourse, onSaved }) {
+export default function CoursePriceEditor({ tutorCourse, onSaved, onClose }) {
   const { t, formatCurrency } = useI18n();
   const id = useId();
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState("");
+  const { course, courseId, pricePerHour } = tutorCourse;
+  const range = tutorPriceRange(course.basePrice);
+  const price = tutorPricePerHour({ basePrice: course.basePrice, tutorPrice: pricePerHour });
+
+  const [value, setValue] = useState(String(price));
   const [saving, setSaving] = useState(false);
   const [errorKey, setErrorKey] = useState(null);
 
-  const { course, courseId, pricePerHour } = tutorCourse;
-  const range = tutorPriceRange(course?.basePrice);
-  if (!range) return null;
-
-  const price = tutorPricePerHour({ basePrice: course.basePrice, tutorPrice: pricePerHour });
-  const isRecommended = price === range.recommended;
   const typed = parseCopPrice(value);
   const allowed = isTutorPriceAllowed(typed, course.basePrice);
   const limits = { min: formatCurrency(range.min), max: formatCurrency(range.max) };
-
-  const open = () => {
-    setValue(String(price));
-    setErrorKey(null);
-    setEditing(true);
-  };
 
   const save = async (next) => {
     setSaving(true);
@@ -52,7 +43,7 @@ export default function CoursePriceEditor({ tutorCourse, onSaved }) {
       return;
     }
     onSaved(res.tutorCourse.pricePerHour);
-    setEditing(false);
+    onClose();
   };
 
   const submit = (event) => {
@@ -61,58 +52,41 @@ export default function CoursePriceEditor({ tutorCourse, onSaved }) {
   };
 
   return (
-    <div data-testid="course-price">
-      {!editing && (
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-[var(--calico-body-muted)]">
-            {isRecommended && `${t(`${NS}.isRecommended`)} · `}
-            {t(`${NS}.youGet`, { price: formatCurrency(tutorPayout(price)) })}
-          </p>
-          <Button type="button" variant="text" size="sm" aria-label={t(`${NS}.editAria`, { name: course.name })} onClick={open}>
-            <Edit2 aria-hidden="true" />
-            {t(`${NS}.edit`)}
+    <form onSubmit={submit} className="flex flex-col gap-2">
+      <label htmlFor={id} className="sr-only">{t(`${NS}.inputLabel`, { name: course.name })}</label>
+      <input
+        id={id}
+        type="text"
+        inputMode="numeric"
+        autoFocus
+        value={value}
+        disabled={saving}
+        aria-invalid={!allowed}
+        aria-describedby={`${id}-help`}
+        onChange={(e) => setValue(e.target.value)}
+        className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--calico-slate-300)] bg-[var(--card)] px-3 text-sm tabular-nums"
+      />
+      <p
+        id={`${id}-help`}
+        className={`text-xs ${allowed ? "text-[var(--calico-slate-500)]" : "text-[var(--calico-danger-strong)]"}`}
+      >
+        {t(`${NS}.range`, limits)}
+        {allowed && ` ${t(`${NS}.youGet`, { price: formatCurrency(tutorPayout(typed)) })}.`}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" size="sm" disabled={!allowed || saving}>
+          {t(`${NS}.${saving ? "saving" : "save"}`)}
+        </Button>
+        <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={onClose}>
+          {t(`${NS}.cancel`)}
+        </Button>
+        {price !== range.recommended && (
+          <Button type="button" variant="text" size="sm" disabled={saving} onClick={() => save(null)}>
+            {t(`${NS}.useRecommended`, { price: formatCurrency(range.recommended) })}
           </Button>
-        </div>
-      )}
-
-      {editing && (
-        <form onSubmit={submit} className="mt-2 flex flex-col gap-2">
-          <label htmlFor={id} className="sr-only">{t(`${NS}.inputLabel`, { name: course.name })}</label>
-          <input
-            id={id}
-            type="text"
-            inputMode="numeric"
-            autoFocus
-            value={value}
-            disabled={saving}
-            aria-invalid={!allowed}
-            aria-describedby={`${id}-help`}
-            onChange={(e) => setValue(e.target.value)}
-            className="h-10 w-full rounded-md border border-[var(--calico-slate-300)] bg-white px-3 text-sm tabular-nums"
-          />
-          <p
-            id={`${id}-help`}
-            className={`text-xs ${allowed ? "text-[var(--calico-slate-500)]" : "text-[var(--calico-danger-strong)]"}`}
-          >
-            {t(`${NS}.range`, limits)}
-            {allowed && ` ${t(`${NS}.youGet`, { price: formatCurrency(tutorPayout(typed)) })}.`}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" size="sm" disabled={!allowed || saving}>
-              {t(`${NS}.${saving ? "saving" : "save"}`)}
-            </Button>
-            <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => setEditing(false)}>
-              {t(`${NS}.cancel`)}
-            </Button>
-            {!isRecommended && (
-              <Button type="button" variant="text" size="sm" disabled={saving} onClick={() => save(null)}>
-                {t(`${NS}.useRecommended`, { price: formatCurrency(range.recommended) })}
-              </Button>
-            )}
-          </div>
-          {errorKey && <p role="alert" className="text-xs text-[var(--calico-danger-strong)]">{t(`${NS}.${errorKey}`)}</p>}
-        </form>
-      )}
-    </div>
+        )}
+      </div>
+      {errorKey && <p role="alert" className="text-xs text-[var(--calico-danger-strong)]">{t(`${NS}.${errorKey}`)}</p>}
+    </form>
   );
 }

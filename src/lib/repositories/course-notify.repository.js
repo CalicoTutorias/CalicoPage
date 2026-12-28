@@ -38,8 +38,11 @@ function mapSubscription(row) {
  * Es el paso 1 de `listing-visibility.js` en SQL; el veredicto final (horas
  * libres mínimas) lo pone `tutor-listing.service.countListedTutorsForCourses`.
  *
+ * Cada par trae el precio recomendado de la materia y el propio del tutor (null
+ * = el recomendado), para el precio «desde» de la tarjeta.
+ *
  * @param {string[]} courseIds
- * @returns {Promise<Array<{ courseId: string, tutorId: string }>>}
+ * @returns {Promise<Array<{ courseId: string, tutorId: string, basePrice: unknown, tutorPrice: unknown }>>}
  */
 export async function findListingCandidatesForCourses(courseIds) {
   if (!Array.isArray(courseIds) || courseIds.length === 0) return [];
@@ -48,8 +51,10 @@ export async function findListingCandidatesForCourses(courseIds) {
   const placeholders = courseIds.map((_, index) => `$${index + 2}`).join(', ');
 
   const rows = await prisma.$queryRawUnsafe(`
-    SELECT DISTINCT tc.course_id AS "courseId", tc.tutor_id AS "tutorId"
+    SELECT DISTINCT tc.course_id AS "courseId", tc.tutor_id AS "tutorId",
+      c.base_price AS "basePrice", tc.price_per_hour AS "tutorPrice"
     FROM tutor_courses tc
+    JOIN courses c ON c.id = tc.course_id
     JOIN tutor_profiles tp ON tp.user_id = tc.tutor_id
     JOIN users u ON u.id = tp.user_id
     JOIN availabilities a ON a.user_id = tc.tutor_id
@@ -64,7 +69,7 @@ export async function findListingCandidatesForCourses(courseIds) {
       )
   `, today, ...courseIds);
 
-  return rows.map((row) => ({ courseId: row.courseId, tutorId: row.tutorId }));
+  return rows.map(({ courseId, tutorId, basePrice, tutorPrice }) => ({ courseId, tutorId, basePrice, tutorPrice }));
 }
 
 export async function findPendingByStudentAndCourse(studentId, courseId) {

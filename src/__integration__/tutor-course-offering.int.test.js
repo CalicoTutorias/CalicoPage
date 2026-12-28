@@ -9,7 +9,7 @@ import prisma from '@/lib/prisma';
 import { findAllTutors, findTutorsByCourse } from '@/lib/repositories/user.repository';
 import { findListingCandidatesForCourses } from '@/lib/repositories/course-notify.repository';
 import {
-  addAvailableTutorCounts, getCourseById, pauseTutorCourse, resumeTutorCourse,
+  addAvailableTutorCounts, getAllCourses, getCourseById, pauseTutorCourse, resumeTutorCourse,
 } from '@/lib/services/academic.service';
 import { createCourse, createUser } from './helpers/factory';
 
@@ -120,6 +120,35 @@ describe('the tutor count on the tutor home', () => {
   });
 });
 
+describe('the "from" price of the catalogue', () => {
+  const catalogueRow = async (id) => (await getAllCourses()).find((c) => c.id === id);
+  const setPrice = (tutorId, courseId, pricePerHour) => prisma.tutorCourse.update({
+    where: { tutorId_courseId: { tutorId, courseId } }, data: { pricePerHour },
+  });
+
+  it('is the lowest price among the listed tutors, their own or the recommended one', async () => {
+    const [cheap, recommended, paused] = await Promise.all([createTutor(), createTutor(), createTutor()]);
+    const course = await createCourse({ basePrice: 40000 });
+    await link(recommended.id, course.id, 'Approved');
+    expect(await catalogueRow(course.id)).toMatchObject({ availableTutorCount: 1, priceFrom: 40000 });
+
+    await link(cheap.id, course.id, 'Approved');
+    await setPrice(cheap.id, course.id, 38000);
+    await link(paused.id, course.id, 'Paused');
+    await setPrice(paused.id, course.id, 36000);
+    expect(await catalogueRow(course.id)).toMatchObject({ availableTutorCount: 2, priceFrom: 38000 });
+  });
+
+  it('is null when no tutor is listed, even if one without a photo offers it', async () => {
+    const hidden = await createTutor();
+    await prisma.user.update({ where: { id: hidden.id }, data: { profilePictureUrl: null } });
+    const course = await createCourse();
+    await link(hidden.id, course.id, 'Approved');
+
+    expect(await catalogueRow(course.id)).toMatchObject({ availableTutorCount: 0, priceFrom: null });
+  });
+});
+
 describe('pausing and resuming', () => {
   it('takes the tutor out of every list and brings them back, with the approval intact', async () => {
     const tutor = await createTutor();
@@ -136,7 +165,9 @@ describe('pausing and resuming', () => {
 
     expect(await statusOf(tutor.id, course.id)).toBe('Approved');
     expect((await findTutorsByCourse(course.id)).map((t) => t.id)).toEqual([tutor.id]);
-    expect(await findListingCandidatesForCourses([course.id])).toEqual([{ courseId: course.id, tutorId: tutor.id }]);
+    expect(await findListingCandidatesForCourses([course.id])).toEqual([
+      expect.objectContaining({ courseId: course.id, tutorId: tutor.id }),
+    ]);
   });
 
   it.each(['Pending', 'Rejected'])('resuming cannot approve a %s course', async (status) => {

@@ -196,13 +196,57 @@
     "loading": "Loading statistics..."
   },
   "studentHistory": {
-    "title": "My tutoring sessions",
-    "subtitle": "See what is coming up and browse past sessions in one place.",
+    "title": "My sessions",
+    "subtitle": {
+      "student": "Your tutoring sessions and events in one place.",
+      "tutor": "The tutoring sessions and events you give, in one place."
+    },
+    "loading": "Loading your sessions…",
+    "listLabel": "Sessions",
     "tabs": {
+      "label": "Session status",
       "upcoming": "Upcoming",
       "past": "Past",
-      "all": "All",
       "canceled": "Canceled"
+    },
+    "filters": {
+      "label": "Filters",
+      "type": "Show",
+      "all": "Everything",
+      "sessions": "Tutoring only",
+      "events": "Events only",
+      "course": "Subject",
+      "allCourses": "All",
+      "from": "From",
+      "to": "To"
+    },
+    "empty": {
+      "filtered": "No sessions match those filters",
+      "upcoming": "You have no upcoming sessions",
+      "past": "You have no past sessions yet",
+      "canceled": "You have no canceled sessions",
+      "book": "Book a session",
+      "availability": "Check my availability"
+    },
+    "loadError": {
+      "both": "We could not load your sessions.",
+      "sessions": "We could not load your tutoring sessions. Your events are shown.",
+      "events": "We could not load your events. Your tutoring sessions are shown."
+    },
+    "refundNotice": "You have {count} canceled sessions and still need to choose how to get your refunds.",
+    "refundNoticeOne": "You have a canceled session and still need to choose how to get your refund.",
+    "refundNoticeAction": "See canceled",
+    "event": {
+      "open": "See the event {title}",
+      "scheduled": "Scheduled",
+      "rejected": "Not approved",
+      "registrationCanceled": "Registration canceled",
+      "join": "Join",
+      "openLink": "Open link",
+      "rate": "Rate",
+      "detail": "See details",
+      "day": "Session {n} of {total}",
+      "with": "With {names}"
     },
     "status": {
       "Pending": "Pending",
@@ -210,48 +254,7 @@
       "Rejected": "Rejected",
       "Completed": "Completed",
       "Canceled": "Canceled"
-    },
-    "openDetails": "View details",
-    "stats": {
-      "title": "Your activity",
-      "total": "Total sessions",
-      "upcoming": "Upcoming",
-      "past": "Past",
-      "courses": "Subjects"
-    },
-    "filters": {
-      "title": "Search filters",
-      "searchCourse": "Search Course",
-      "selectDate": "Select date",
-      "startDate": "Start date",
-      "endDate": "End date"
-    },
-    "table": {
-      "title": "Tutoring history",
-      "date": "Date",
-      "course": "Course",
-      "tutor": "Tutor",
-      "performance": "Performance",
-      "performanceValues": {
-        "excellent": "Excellent",
-        "pending": "Pending",
-        "regular": "Regular"
-      },
-      "empty": "No tutoring sessions found"
-    },
-    "errors": {
-      "loading": "Error loading tutoring history",
-      "title": "Error loading history"
-    },
-    "loading": "Loading tutoring history...",
-    "tutor": "Tutor",
-    "amount": "Amount paid",
-    "rateTeacher": "Rate tutor",
-    "viewRating": "View rating",
-    "sessionRated": "Session rated",
-    "selectRefundMethod": "Select refund method",
-    "openChat": "Chat with your tutor",
-    "editReview": "Edit review"
+    }
   },
   "search": {
     "showMore": "Show {count} more courses",
@@ -273,14 +276,15 @@
       "jointTitle": "Availability"
     },
     "filters": {
-      "label": "Course filters",
       "toggle": "Filter",
+      "label": "Course filters",
       "all": "All",
       "complexity": "Difficulty",
-      "career": "Area",
+      "career": "Major",
       "sort": "Sort",
       "sortOptions": {
-        "availability": "Available tutors",
+        "suggested": "For you",
+        "availability": "Most tutors",
         "name": "Name A-Z",
         "complexity": "Difficulty"
       },
@@ -662,11 +666,8 @@
   },
   "sessionDetailView": {
     "status": {
-      "Pending": "Pending",
-      "Accepted": "Accepted",
       "Rejected": "Rejected",
-      "Canceled": "Canceled",
-      "Completed": "Completed"
+      "Canceled": "Canceled"
     },
     "loading": "Loading session details…",
     "notFoundTitle": "Session not found",
@@ -680,7 +681,7 @@
     },
     "back": {
       "tutor": "Back to my sessions",
-      "student": "Back to my history"
+      "student": "Back to my sessions"
     },
     "close": "Close",
     "unavailable": {
@@ -689,7 +690,11 @@
       "takenByOther": "Another tutor already took this request.",
       "rejectedStudent": "Your tutoring request was rejected. You can look for another tutor.",
       "rejected": "This request was rejected.",
-      "canceled": "This session was canceled."
+      "canceled": "This session was canceled.",
+      "closed": {
+        "Canceled": "Session canceled",
+        "Rejected": "Request rejected"
+      }
     },
     "title": {
       "student": "Your tutoring session",
@@ -739,6 +744,20 @@
       "cancel": "Cancel session",
       "cannotCancel": "The session already started: it can no longer be canceled.",
       "cannotCancelTutor": "There are less than 6 hours left: you can't cancel it from here anymore. If it is an emergency, write to Calico."
+    },
+    "myReview": {
+      "title": "Your review",
+      "prompt": "How did it go with your tutor?",
+      "rate": "Rate tutor",
+      "edit": "Edit review",
+      "stars": "{rating} out of 5 stars"
+    },
+    "upload": {
+      "add": "Add files",
+      "submit": "Upload files",
+      "limit": "You already uploaded the maximum of {max} files.",
+      "unavailable": "The files are no longer available for this session.",
+      "failed": "The files could not be uploaded. Try again."
     }
   },
   "attachmentList": {
@@ -1428,10 +1447,10 @@
   },
   "landing": {
     "stats": {
-      "students": "students in tutoring and review sessions",
-      "rating": "out of 5, the average of {count} reviews",
-      "tutors": "approved tutors",
-      "courses": "courses with a tutor"
+      "title": "Calico in numbers",
+      "tutors": "specialized tutors",
+      "rating": "average rating",
+      "sessions": "tutoring sessions held"
     },
     "header": {
       "viewProfile": "View Profile",
@@ -1442,20 +1461,38 @@
       "privacyPolicy": "Privacy Policy"
     },
     "hero": {
-      "title": "Connect with the best {accent}",
-      "titleBefore": "Connect with the best",
-      "titleAccent": "tutors",
-      "subtitle": "Find personalized academic help, schedule flexible sessions, and improve your performance with outstanding students from your university.",
-      "valueProp": "Verified  tutors, Google Calendar scheduling, and secure in-app payments — no random WhatsApp groups or off-platform transfers.",
-      "cta": {
-        "startLearning": "Start learning",
-        "becomeTutor": "Join as a tutor"
+      "title": "Find a tutor for the course you need",
+      "subtitle": "Search your course, compare tutors and prices, and book.",
+      "points": {
+        "tutors": "Tutors who specialize in your course",
+        "time": "Book at the time that suits you",
+        "group": "One-on-one or small group sessions",
+        "payment": "Pay securely on the site"
       },
-      "card": {
-        "title": "Courses with the most tutors",
-        "tutorsOne": "{count} tutor",
-        "tutorsOther": "{count} tutors"
+      "cta": {
+        "startLearning": "Find a tutor",
+        "becomeTutor": "Join as a tutor"
       }
+    },
+    "example": {
+      "title": "A session you can book",
+      "text": "This is a real open time, at the price you would pay. If it does not suit you, the course page shows the rest.",
+      "sampleTitle": "What a session looks like on Calico",
+      "sampleText": "Pick a course and see which tutors teach it, at what times and how much each one charges.",
+      "available": "Available",
+      "sample": "Example",
+      "newTutor": "New on Calico",
+      "rating": "Rating",
+      "reviews": "({count})",
+      "tutor": "Tutor",
+      "time": "Time",
+      "price": "Price",
+      "duration": "{hours} h",
+      "sampleTutor": "The tutor you choose",
+      "sampleTime": "The time that suits you",
+      "samplePrice": "{price} per hour, recommended",
+      "book": "See times for this course",
+      "browse": "Browse courses"
     },
     "howItWorks": {
       "title": "Three steps with Calico",
@@ -1488,119 +1525,66 @@
       }
     },
     "forStudents": {
-      "title": "Boost your grades with peer support",
-      "subtitle": "Sign up for free, find a tutor for your subject, and book your first session in under 5 minutes.",
-      "benefit1": "Verified tutors, rated by other students",
-      "benefit2": "Book sessions whenever it fits your schedule",
-      "benefit3": "Choose individual or small group sessions",
-      "benefit4": "Pay only per session — no commitments",
-      "cta": "Find a tutor now"
+      "title": "Boost your grades with specialized tutors",
+      "subtitle": "Browse without an account. You only need one to book.",
+      "benefit1": {
+        "title": "Verified, specialized tutors with real reviews",
+        "text": "We review every tutor before they teach a course, and only students who had the session can rate it."
+      },
+      "benefit2": {
+        "title": "Book at the time that suits you",
+        "text": "See the open times of each tutor and pick yours, at least 6 hours ahead."
+      },
+      "benefit3": {
+        "title": "One-on-one or small group sessions",
+        "text": "Study alone with your tutor or invite other people to the same session."
+      },
+      "benefit4": {
+        "title": "Pay securely on the site",
+        "text": "You know the price before you pay, and you only pay for the sessions you book."
+      },
+      "cta": "Find a tutor"
     },
     "forTutors": {
-      "title": "Share your knowledge and grow",
-      "subtitle": "Complete your profile, set your weekly availability, and start receiving session requests from your peers.",
-      "benefit1": "Earn extra income sharing what you know",
-      "benefit2": "You decide when and how much you teach",
-      "benefit3": "Build reputation with verified student reviews",
-      "benefit4": "Automated calendar management and payments",
-      "cta": "Apply as a tutor"
+      "title": "Share what you know and earn by teaching",
+      "subtitle": "Complete your profile, publish your open times and start receiving requests.",
+      "benefit1": {
+        "title": "Earn money with what you already master",
+        "text": "You choose the courses you teach and your price, within the range of each one."
+      },
+      "benefit2": {
+        "title": "You decide when and how much",
+        "text": "Publish your open times and set a maximum of hours per day."
+      },
+      "benefit3": {
+        "title": "Build your reputation",
+        "text": "Every student can rate their session, and your reviews help others choose you."
+      },
+      "benefit4": {
+        "title": "Calendar and payments in one place",
+        "text": "Connect Google Calendar and follow your payments without charging anyone off the site."
+      },
+      "cta": "Become a tutor"
     },
     "toggle": {
+      "label": "Benefits for",
       "studentTab": "I'm a student",
       "tutorTab": "I'm a tutor"
     },
     "subjects": {
+      "title": "Many areas, one place",
+      "subtitle": "Pick a major and see its courses.",
       "careers": "Majors",
+      "countOne": "{count} course",
+      "countOther": "{count} courses",
+      "showAllCareers": "See all {count} majors",
+      "showFewerCareers": "See less",
+      "back": "Go back to the majors",
       "showAll": "See all {count} courses",
-      "showLess": "See less",
-      "title": "Broad subject areas, one home",
-      "subtitle": "STEM, engineering, business, humanities, languages, and more — we keep adding courses and tutors so you can find help across many kinds of classes.",
-      "breadthNote": "Don't see yours yet? After you sign up you can suggest it: we prioritize what the community asks for most.",
-      "categories": {
-        "stem": {
-          "title": "STEM, engineering & computing",
-          "tags": "Calculus I–III | Linear algebra | Differential equations | Probability | Physics I–III | Programming | Data structures | Circuits | Thermodynamics | Analytic geometry | Numerical methods | Signals and systems"
-        },
-        "business": {
-          "title": "Economics, business & analytics",
-          "tags": "Microeconomics | Macroeconomics | Accounting | Finance | Statistics | Optimization | Modeling | Advanced spreadsheets | Business projects"
-        },
-        "humanities": {
-          "title": "Humanities, languages & communication",
-          "tags": "Academic English | University writing | History | Philosophy | Critical reading | Communication | Design fundamentals | Digital tools"
-        },
-        "healthOther": {
-          "title": "Life sciences, health basics & projects",
-          "tags": "General chemistry | Biochemistry | Cell biology | Intro anatomy | Intro pharmacology | Research methods | Excel for sciences | Thesis / capstone coaching"
-        }
-      }
-    },
-    "finalCta": {
-      "eyebrow": "Calico Tutoring · ",
-      "title": "Sign up and explore Calico",
-      "subtitle": "One free account to get tutoring or offer sessions as a tutor — see what’s inside in minutes, whatever path you choose.",
-      "unifiedCardTitle": "Your next step starts here",
-      "unifiedCardDesc": "Create your account and explore the platform: find tutors and subjects, or set up your profile to teach. You decide whether to learn, teach, or both.",
-      "registerExplore": "Create account & explore",
-      "exploreTutors": "Just browse tutors first",
-      "alreadyHaveAccount": "I already have an account",
-      "trustLine": "Bidirectional reviews, Google Calendar, and payments tracked in the app — built for real campus life."
-    },
-    "keyPoints": {
-      "title": "Why choose Calico?",
-      "cards": {
-        "expertTutors": {
-          "title": "Expert Tutors",
-          "description": "Connect with outstanding  students who have demonstrated academic excellence in their courses."
-        },
-        "flexibleSessions": {
-          "title": "Flexible Sessions",
-          "description": "Schedule sessions that fit your schedule. 24/7 availability so you can study whenever works best for you."
-        },
-        "personalizedMethods": {
-          "title": "Personalized Methods",
-          "description": "Each session adapts to your learning style and current level to maximize your understanding and performance."
-        },
-        "provenResults": {
-          "title": "Proven Results",
-          "description": "Students who use Calico significantly improve their grades and understanding of courses."
-        }
-      }
-    },
-    "statistics": {
-      "activeStudents": "Active Students",
-      "expertTutors": "Expert Tutors",
-      "completedSessions": "Completed Sessions",
-      "averageRating": "Average Rating"
-    },
-    "about": {
-      "title": "About Us",
-      "description": "We are a team committed to connecting students with tutors willing to help. We facilitate learning through a platform that promotes trust and effective connection, ensuring an accessible and quality support experience.",
-      "features": {
-        "community": {
-          "title": "Community",
-          "description": "We create a collaborative learning community between students and tutors."
-        },
-        "learning": {
-          "title": "Learning",
-          "description": "We facilitate the learning process with effective and personalized methodologies."
-        },
-        "quality": {
-          "title": "Quality",
-          "description": "We guarantee high-quality tutors, selected for their academic excellence."
-        },
-        "flexibility": {
-          "title": "Flexibility",
-          "description": "We offer flexible schedules that adapt to each student's needs."
-        }
-      },
-      "mission": {
-        "title": "Our Mission",
-        "description": "Transform the educational experience at , creating an ecosystem where knowledge flows freely among students. We seek to eliminate barriers in learning and foster a culture of collaboration and academic excellence."
-      }
+      "breadthNote": "Can't find yours? With an account you can suggest it."
     },
     "footer": {
-      "tagline": "Connecting students with the best tutors. Learn faster, at your own pace.",
+      "tagline": "Tutors who specialize in your courses. Learn at your own pace.",
       "links": {
         "title": "Information",
         "termsAndConditions": "Terms and Conditions",
@@ -1619,8 +1603,11 @@
       "rights": "All rights reserved."
     },
     "closing": {
-      "title": "Ready for your next midterm?",
-      "text": "Creating your account is free: you only pay when you book a session."
+      "title": "What do you want to learn today?",
+      "text": "Type a course, its code or its acronym.",
+      "searchLabel": "Course",
+      "searchPlaceholder": "E.g. Differential Calculus",
+      "cta": "Find my tutor"
     }
   },
   "tutorHome": {
@@ -1769,7 +1756,7 @@
   },
   "tutorCourses": {
     "title": "Courses you offer",
-    "subtitle": "Request the courses you want to tutor. Calico will review your evidence and approve each one individually.",
+    "subtitle": "Request the courses you want to teach; Calico reviews your evidence and approves each one.",
     "addCourse": "+ Add Course",
     "categories": {
       "all": "All courses",
@@ -1782,27 +1769,29 @@
       "medium": "medium",
       "low": "low"
     },
+    "commissionNote": "Calico's commission is {commission} of the price of each course. Each card shows what you get per hour.",
     "card": {
+      "editPrice": "Edit price",
+      "moreAria": "More actions for {name}",
+      "editExperience": "Edit experience",
+      "removeRequest": "Withdraw request",
+      "removeError": "The request could not be withdrawn. Please try again.",
       "active": "Active",
       "students": " Students",
       "ratePerHour": " Rate/hour",
-      "edit": "Edit",
-      "remove": "Remove",
-      "commissionLabel": "Calico commission",
       "experience": "Experience",
       "noExperience": "No experience yet",
       "experiencePlaceholder": "Tell students briefly about your experience with this course and how you can help them. Remember this message will be visible to students when they search for tutors for this course.",
       "save": "Save",
       "cancel": "Cancel",
       "saveError": "Error saving experience. Please try again.",
-      "viewEvidence": "View evidence →",
-      "pause": "Pause course",
+      "viewEvidence": "View evidence",
+      "pause": "Pause",
       "pauseAria": "Pause {name}",
-      "resume": "Resume course",
+      "resume": "Resume",
       "resumeAria": "Resume {name}",
       "pauseError": "The course could not be paused. Please try again.",
-      "resumeError": "The course could not be resumed. Reload the page and, if it keeps happening, contact us.",
-      "editExperienceAria": "Edit your experience with {name}"
+      "resumeError": "The course could not be resumed. Reload the page and, if it keeps happening, contact us."
     },
     "stats": {
       "activeCourses": "Enrolled Courses",
@@ -1913,8 +1902,7 @@
     "price": {
       "label": "Your price per hour",
       "perHour": "{price}/h",
-      "edit": "Change",
-      "editAria": "Change the price of {name}",
+      "editAria": "Edit price of {name}",
       "isRecommended": "Calico's recommended price",
       "recommended": "Calico recommends {price}",
       "youGet": "You get {price} per hour",
@@ -1972,7 +1960,7 @@
   },
   "auth": {
     "brand": {
-      "tagline": "Peer-to-peer tutoring made simple",
+      "tagline": "Specialized tutors made simple",
       "benefit1": "Real tutors from your school",
       "benefit2": "Built-in scheduling and payments",
       "benefit3": "Honest reviews from other students"
@@ -6066,11 +6054,18 @@
     },
     "student": "Student:",
     "tutor": "Tutor:",
-    "joinMeet": "Join Meet",
+    "joinMeet": "Join",
     "openDetail": "Open the {course} session details",
     "more": "See {count} more",
-    "reviewDue": "Rate it",
-    "error": "Sessions could not be loaded."
+    "error": "Sessions could not be loaded.",
+    "actions": {
+      "refund": "Choose refund",
+      "reschedule": "Answer time change",
+      "rate": "Rate",
+      "accept": "Accept",
+      "detail": "See details",
+      "acceptFailed": "We could not accept the session. Open it and try again."
+    }
   },
   "university": {
     "title": "University email",

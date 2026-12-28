@@ -2,52 +2,39 @@
 
 /**
  * The sessions box on the tutor and student homes: Today / Upcoming / History.
- * A whole row opens the session detail (Meet link, attachments, materials, and
- * for the student the review); while a session is about to start or in
- * progress, the Meet button is right on the row. A student also sees which
- * past sessions still wait for their review (it unlocks the material).
+ * Each row is a SessionItem: the card opens the session detail and shows the one
+ * action of the moment (join, accept, rate…).
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filters";
 import { Notice } from "@/components/ui/notice";
-import { SessionCard } from "@/components/ui/session-card";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import { useAuth } from "../../context/SecureAuthContext";
 import { useI18n } from "../../../lib/i18n";
 import SessionDetailView from "../SessionDetailView/SessionDetailView";
 import routes from "../../../routes";
-import { classifySessions, sessionPhase, canJoinNow, needsStudentReview, PHASE_BADGE } from "./classifySessions";
+import SessionItem from "./SessionItem";
+import { classifySessions } from "./classifySessions";
 
 const TABS = ["today", "upcoming", "history"];
 const VISIBLE_ROWS = 5;
 const REFRESH_MS = 60_000;
 
-/** What changes between the two homes: data and who is on the other side. */
+/** What changes between the two homes. */
 const ROLES = {
   tutor: {
     load: () => TutoringSessionService.getTutorSessions(),
     titleKey: "sessionsPanel.title.tutor",
     viewAllHref: routes.TUTOR_MIS_TUTORIAS,
-    counterpartKey: "sessionsPanel.student",
-    // First participant = whoever booked; a group shows how many more come.
-    counterpart: (session) => {
-      const student = session.participants?.[0]?.student;
-      const name = student?.name || student?.email || "—";
-      const others = (session.participants?.length || 0) - 1;
-      return others > 0 ? `${name} +${others}` : name;
-    },
   },
   student: {
     load: () => TutoringSessionService.getStudentSessions(),
     titleKey: "sessionsPanel.title.student",
     viewAllHref: routes.HISTORY,
-    counterpartKey: "sessionsPanel.tutor",
-    counterpart: (session) => session.tutor?.name || session.tutor?.email || "—",
   },
 };
 
@@ -131,32 +118,18 @@ export default function SessionsPanel({ role = "tutor" }) {
 
       {!loading && !error && rows.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {rows.map((session) => {
-            const phase = sessionPhase(session, now);
-            const reviewDue = role === "student" && needsStudentReview(session, user?.uid, now);
-            return (
-              <li key={session.id}>
-                <SessionCard
-                  title={session.course?.name}
-                  start={session.startTimestamp}
-                  end={session.endTimestamp}
-                  person={`${t(config.counterpartKey)} ${config.counterpart(session)}`}
-                  status={{ key: PHASE_BADGE[phase], label: t(`sessionsPanel.phase.${phase}`) }}
-                  extra={reviewDue ? { key: "review", label: t("sessionsPanel.reviewDue") } : undefined}
-                  onOpen={() => setSelected(session)}
-                  openLabel={t("sessionsPanel.openDetail", { course: session.course?.name || "" })}
-                  action={canJoinNow(session, now) && (
-                    <Button asChild>
-                      <a href={session.googleMeetLink} target="_blank" rel="noopener noreferrer">
-                        <Video aria-hidden="true" />
-                        {t("sessionsPanel.joinMeet")}
-                      </a>
-                    </Button>
-                  )}
-                />
-              </li>
-            );
-          })}
+          {rows.map((session) => (
+            <li key={session.id}>
+              <SessionItem
+                session={session}
+                role={role}
+                user={user}
+                now={now}
+                onOpen={() => setSelected(session)}
+                onChanged={load}
+              />
+            </li>
+          ))}
         </ul>
       )}
 
