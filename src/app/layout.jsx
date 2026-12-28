@@ -26,7 +26,7 @@ const dmSans = DM_Sans({
 
 export const metadata = {
   title: "Calico",
-  description: "Proyecto de monitorías",
+  description: "Tutores especializados en tus materias: compara horarios y precios, agenda y paga en un solo lugar.",
   icons: {
     icon: "/CalicoLogoSimple.png",
     shortcut: "/CalicoLogoSimple.png",
