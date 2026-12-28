@@ -83,9 +83,9 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_stu
             <img
               alt=""
               class="drawing"
-              height="343"
+              height="640"
               src="/marca/mascota/celebrando.png"
-              width="254"
+              width="627"
             />
           </span>
         </div>
@@ -202,9 +202,9 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_tut
             <img
               alt=""
               class="drawing"
-              height="343"
+              height="640"
               src="/marca/mascota/celebrando.png"
-              width="254"
+              width="627"
             />
           </span>
         </div>
