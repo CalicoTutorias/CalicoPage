@@ -6,7 +6,7 @@ import { LandingService } from "../../services/core/LandingService";
 import { useI18n } from "../../../lib/i18n";
 import styles from "./Landing.module.css";
 
-/** Real totals from the database, each one only above its minimum. Nothing until they load, or if they fail. */
+/** Real totals from the database, as landing-figures.js decides. Nothing until they load, or if they fail. */
 export default function LandingStats() {
   const { t, locale } = useI18n();
   const [stats, setStats] = useState(null);
@@ -27,8 +27,8 @@ export default function LandingStats() {
     <dl className={styles.stats} aria-label={t("landing.stats.title")}>
       {figures.map(({ key, value }) => (
         <div key={key} className={styles.stat}>
-          <dt className={styles.statLabel}>{t(`landing.stats.${key}`, { count: number(stats.reviews) })}</dt>
-          <dd className={styles.statValue}>{key === "rating" ? number(value, 1) : `${number(value)}+`}</dd>
+          <dt className={styles.statLabel}>{t(`landing.stats.${key}`)}</dt>
+          <dd className={styles.statValue}>{key === "rating" ? `${number(value, 1)}/5` : `${number(value)}+`}</dd>
         </div>
       ))}
     </dl>

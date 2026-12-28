@@ -4,7 +4,14 @@
  * for it ("5.0 from 1 review"), so it is left out.
  */
 
-export const LANDING_MINIMUMS = Object.freeze({ tutors: 10, reviews: 10, sessions: 20 });
+export const LANDING_MINIMUMS = Object.freeze({ tutors: 10, reviews: 10 });
+
+/**
+ * Sessions held by December 2026, as counted by the team: the ones of the site
+ * plus the ones arranged by hand, which the database does not have. The count of
+ * the database takes over once it goes past this.
+ */
+export const SESSIONS_HELD_SO_FAR = 150;
 
 /** Down to the ten: 47 → 40, shown as "40+". */
 export function roundDownToTen(value) {
@@ -19,13 +26,14 @@ export function floorRating(average) {
 
 /**
  * @param {{ tutors?: number, rating?: number, reviews?: number, sessions?: number }|null} stats
- * @returns {Array<{ key: 'tutors'|'rating'|'sessions', value: number }>} only what reaches its minimum
+ * @returns {Array<{ key: 'tutors'|'rating'|'sessions', value: number }>} only what reaches its minimum; none without `stats`
  */
 export function landingFigures(stats) {
-  const { tutors = 0, rating = 0, reviews = 0, sessions = 0 } = stats ?? {};
+  if (!stats) return [];
+  const { tutors = 0, rating = 0, reviews = 0, sessions = 0 } = stats;
   return [
     tutors >= LANDING_MINIMUMS.tutors && { key: 'tutors', value: roundDownToTen(tutors) },
     reviews >= LANDING_MINIMUMS.reviews && { key: 'rating', value: floorRating(rating) },
-    sessions >= LANDING_MINIMUMS.sessions && { key: 'sessions', value: roundDownToTen(sessions) },
+    { key: 'sessions', value: Math.max(SESSIONS_HELD_SO_FAR, roundDownToTen(sessions)) },
   ].filter(Boolean);
 }

@@ -479,7 +479,8 @@
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr);
   column-gap: var(--space-2);
-  align-content: start;
+  align-content: center;
+  align-items: center;
   width: 100%;
   height: 100%;
   padding: var(--space-3);
@@ -502,7 +503,6 @@
   background: color-mix(in srgb, var(--side) 10%, var(--card));
 }
 .benefitIcon {
-  grid-row: span 2;
   display: grid;
   place-items: center;
   width: 2.5rem;
@@ -522,18 +522,46 @@
   font-weight: var(--font-weight-bold);
   line-height: var(--leading-snug);
 }
+/* Closed until asked for. Screen readers always have it. */
 .benefitText {
-  margin-top: 0.25rem;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-rows: var(--text-rows, 0fr);
+  opacity: var(--text-opacity, 0);
+  transition: grid-template-rows var(--duration-slow) var(--ease-standard), opacity var(--duration-slow) var(--ease-standard);
   font-size: var(--type-label);
   line-height: 1.5;
   color: var(--calico-body-muted);
 }
+.benefitText > span {
+  overflow: hidden;
+  min-height: 0;
+}
+.benefitText > span::before {
+  content: '';
+  display: block;
+  height: var(--space-1);
+}
+.benefit:focus-visible { --text-rows: 1fr; --text-opacity: 1; --icon-height: 0rem; }
+@media (hover: hover) {
+  .benefit:hover { --text-rows: 1fr; --text-opacity: 1; --icon-height: 0rem; }
+}
+/* Without a pointer to hover, a tap opens it. */
+@media (hover: none) {
+  .benefit[data-picked] { --text-rows: 1fr; --text-opacity: 1; --icon-height: 0rem; }
+}
+/* In a row the description takes the place of the icon: opening one does not move the page. */
 @media (min-width: 1024px) {
-  .benefit { grid-template-columns: minmax(0, 1fr); }
-  .benefitIcon { grid-row: auto; margin-bottom: var(--space-2); }
+  .benefit { grid-template-columns: minmax(0, 1fr); min-height: 12rem; }
+  .benefitIcon {
+    height: var(--icon-height, 2.5rem);
+    margin-bottom: calc(var(--icon-height, 2.5rem) * 0.3);
+    overflow: hidden;
+    transition: height var(--duration-slow) var(--ease-standard), margin var(--duration-slow) var(--ease-standard);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .benefit, .benefitIcon { transition: none; }
+  .benefit, .benefitIcon, .benefitText { transition: none; }
   .toggleContent { animation: none; }
 }
 

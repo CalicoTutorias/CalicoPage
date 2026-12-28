@@ -1430,7 +1430,7 @@
     "stats": {
       "title": "Calico in numbers",
       "tutors": "specialized tutors",
-      "rating": "out of 5, the average of {count} reviews",
+      "rating": "average rating",
       "sessions": "tutoring sessions held"
     },
     "header": {

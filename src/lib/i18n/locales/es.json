@@ -1430,7 +1430,7 @@
     "stats": {
       "title": "Calico en cifras",
       "tutors": "tutores especializados",
-      "rating": "de 5, el promedio de {count} reseñas",
+      "rating": "calificación promedio",
       "sessions": "tutorías realizadas"
     },
     "header": {

@@ -44,9 +44,9 @@ Approved tutors can switch between student view and tutor view from the header (
 
 What Calico offers has to be clear on the first screen: tutors who specialize in the student's courses. Nothing on it is typed by hand as if it were real.
 
-- **Figures:** specialized tutors, average rating and sessions held. Each one shows only from its minimum (10 tutors, 10 reviews, 20 sessions: `src/shared/marketing/landing-figures.js`); tutors and sessions are rounded down to the ten ("40+") and the average is never rounded up. With none, the strip is not there.
+- **Figures:** specialized tutors, average rating and sessions held. `src/shared/marketing/landing-figures.js` decides: tutors and rating show only from 10 tutors and 10 reviews; tutors and sessions are rounded down to the ten ("40+") and the average is never rounded up. Sessions start at 150, the team's count with the ones arranged outside the site, until the database has more. If they do not load, the strip is not there.
 - **Example:** a real free hour with its course, the tutor's first name and its price. The button opens that course's times, where the hour is checked again. With no free hour, or if it does not load, a course of the catalogue is shown labelled "Ejemplo", without a tutor.
-- **Benefits:** four cards that light up every 5 s, for students and for tutors. They stop under the pointer or the focus, or when one is picked, and stay still with reduced motion.
+- **Benefits:** four cards that light up every 5 s, for students and for tutors. Each shows its title, and its description under the pointer, with the keyboard or, on a touch screen, with a tap. They stop under the pointer or the focus, or when one is picked, and stay still with reduced motion.
 - **Subjects:** one strip per career with its number of courses. Choosing one shows up to eight of them in the same place and a link to all (`/home/buscar-tutores?career=<code>`).
 - **Closing search:** goes to the course search with what was written.
 

@@ -20,8 +20,9 @@ const VIEWS = {
 /**
  * Four benefits that light up one after another, and the cat changes with each.
  * They wait while the pointer or the focus is on them, stop for good once one is
- * picked, and never move on their own with reduced motion. All the text is
- * always there: the highlight only leads the eye. `view`: "student" or "tutor".
+ * picked, and never move on their own with reduced motion. Each card shows its
+ * title; the description opens under the pointer or with the keyboard, and on a
+ * touch screen when it is picked. `view`: "student" or "tutor".
  */
 export default function Benefits({ view }) {
   const { t } = useI18n();
@@ -73,11 +74,14 @@ export default function Benefits({ view }) {
               type="button"
               className={styles.benefit}
               aria-pressed={index === active}
+              data-picked={(picked && index === active) || undefined}
               onClick={() => pick(index)}
             >
               <span className={styles.benefitIcon}><Icon aria-hidden="true" /></span>
               <span className={styles.benefitTitle}>{t(`landing.${texts}.benefit${index + 1}.title`)}</span>
-              <span className={styles.benefitText}>{t(`landing.${texts}.benefit${index + 1}.text`)}</span>
+              <span className={styles.benefitText}>
+                <span>{t(`landing.${texts}.benefit${index + 1}.text`)}</span>
+              </span>
             </button>
           </li>
         ))}
