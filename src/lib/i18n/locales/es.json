@@ -97,6 +97,7 @@
   },
   "courseSuggestion": {
     "open": "Sugerir materia",
+    "hint": "¿No encuentras la materia que quieres?",
     "title": "Sugerir materia",
     "subtitle": "Cuéntanos qué materia falta para que el equipo la revise y la agregue al catálogo.",
     "submit": "Enviar sugerencia",
@@ -427,7 +428,6 @@
     },
     "courseSummary": {
       "sectionTitle": "Sobre la materia",
-      "complexity": "Dificultad",
       "pricePerHour": "Precio por hora",
       "priceRange": "{min} a {max}",
       "tutorsTeaching": "En Calico",
@@ -988,9 +988,8 @@
       "events": "Eventos"
     },
     "roles": {
-      "student": "ESTUDIANTE",
-      "tutor": "TUTOR",
-      "switchLabel": "Modo tutor",
+      "student": "Estudiante",
+      "tutor": "Tutor",
       "switchToTutor": "Cambiar a tutor",
       "switchToStudent": "Cambiar a estudiante",
       "tutorOnlyVerified": "Solo las cuentas registradas como tutores pueden usar el panel de tutor."
@@ -6445,10 +6444,10 @@
   },
   "packages": {
     "highlight": {
-      "title": "Paga hasta {percent} % menos por hora",
-      "text": "Compra un paquete de horas de una materia con tu tutor y agéndalas cuando las necesites.",
+      "title": "Paquetes de horas: ahorra hasta {percent} %",
+      "tier": "{hours}: {percent} %",
+      "see": "Ver paquetes",
       "choose": "Elegir materia",
-      "how": "Cómo funcionan",
       "tierOff": "{percent} % menos"
     },
     "page": {

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  BookOpen, Calculator, Cat, CheckCircle, FlaskConical, GraduationCap, Lightbulb, PawPrint, Pencil, Sigma,
+  Calculator, Cat, CheckCircle, FlaskConical, GraduationCap, Lightbulb, PawPrint, Pencil, Sigma,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Logo from "../../../../public/CalicoLogo.png";
@@ -30,7 +30,6 @@ const HERO_COURSES = 4;
 const STAMPS = [
   { Icon: PawPrint, x: 3, y: 20, size: 36, tilt: -18 },
   { Icon: Sigma, x: 88, y: 13, size: 38, tilt: 10, phone: true },
-  { Icon: BookOpen, x: 24, y: 14, size: 36, tilt: 8 },
   { Icon: Pencil, x: 44, y: 19, size: 34, tilt: -24 },
   { Icon: Cat, x: 2, y: 58, size: 42, tilt: 12 },
   { Icon: Calculator, x: 6, y: 80, size: 36, tilt: -10, phone: true },

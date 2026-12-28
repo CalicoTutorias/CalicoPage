@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  BookOpen,
+  GraduationCap,
   Calendar,
   Users,
   DollarSign,
@@ -136,7 +136,7 @@ export default function TutorHome({ userName }) {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <div className="p-2.5 bg-[var(--calico-blue-tutor)]/10 rounded-xl flex-shrink-0">
-                <BookOpen className="w-5 h-5 text-[var(--calico-blue-tutor)]" />
+                <GraduationCap className="w-5 h-5 text-[var(--calico-blue-tutor)]" />
               </div>
               <div className="min-w-0">
                 <h2 className="text-xl sm:text-2xl font-bold text-[var(--calico-ink)] break-words">

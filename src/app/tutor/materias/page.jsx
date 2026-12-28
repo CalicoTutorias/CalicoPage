@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useI18n } from "../../../lib/i18n";
-import { Clock, CheckCircle, XCircle, Info, Edit2, Save, BookPlus, PauseCircle, PlayCircle } from "lucide-react";
+import { Clock, CheckCircle, XCircle, Info, Edit2, Save, Lightbulb, PauseCircle, PlayCircle } from "lucide-react";
 import PageSectionHeader from "../../components/PageSectionHeader/PageSectionHeader";
 import { Button } from "../../../components/ui/button";
 import { useAuth } from "@/app/context/SecureAuthContext";
@@ -247,16 +247,19 @@ export default function TutorMaterias() {
         title={t("tutorCourses.title")}
         subtitle={t("tutorCourses.subtitle")}
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="border-[var(--calico-blue-tutor)] text-[var(--calico-blue-tutor)] hover:bg-[var(--calico-blue-tutor)] hover:text-white"
-              onClick={() => setShowSuggestCourse(true)}
-            >
-              <BookPlus size={16} aria-hidden="true" />
-              {t("courseSuggestion.open")}
-            </Button>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="flex flex-col items-start gap-1.5 md:items-end">
+              <p className="text-xs text-[var(--calico-body-muted)]">{t("courseSuggestion.hint")}</p>
+              <Button
+                type="button"
+                variant="outline"
+                className="border-[var(--calico-blue-tutor)] text-[var(--calico-blue-tutor)] hover:bg-[var(--calico-blue-tutor)] hover:text-white"
+                onClick={() => setShowSuggestCourse(true)}
+              >
+                <Lightbulb size={16} aria-hidden="true" />
+                {t("courseSuggestion.open")}
+              </Button>
+            </div>
             <Button
               type="button"
               variant="tutor"

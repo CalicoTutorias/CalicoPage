@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {
-  BookOpen, Calculator, CalendarPlus, Cat, FlaskConical, GraduationCap, Lightbulb, PawPrint, Pencil, Sigma,
+  Calculator, CalendarPlus, Cat, FlaskConical, GraduationCap, Lightbulb, PawPrint, Pencil, Sigma,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "../../../lib/i18n";
@@ -16,7 +16,6 @@ import styles from "./WelcomeBanner.module.css";
 const STAMPS = [
   { Icon: PawPrint, x: 4, y: 12, size: 34, tilt: -18 },
   { Icon: Sigma, x: 17, y: 78, size: 38, tilt: 10, phone: true },
-  { Icon: BookOpen, x: 25, y: 9, size: 36, tilt: 8 },
   { Icon: Pencil, x: 36, y: 74, size: 32, tilt: -24, phone: true },
   { Icon: Cat, x: 41, y: 9, size: 40, tilt: 12 },
   { Icon: Calculator, x: 51, y: 60, size: 36, tilt: -10 },

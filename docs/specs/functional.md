@@ -34,7 +34,7 @@ Describes what the system does from a user perspective: flows, rules, and edge c
 
 ### 1.5 Role Toggle (Student ↔ Tutor)
 
-Approved tutors can switch between student view and tutor view from their profile page. The role toggle does not affect auth — it's a UI navigation state. Both roles share one account.
+Approved tutors can switch between student view and tutor view from the header (a label with the current role; pressing it changes role) or their profile page. The role toggle does not affect auth — it's a UI navigation state. Both roles share one account.
 
 ---
 
@@ -45,7 +45,7 @@ Approved tutors can switch between student view and tutor view from their profil
 Since 2026-12 (team decisions F8.5–F8.6) the student starts from the subject, not the tutor: most want a session as soon as possible and care less about who gives it.
 
 - "Agendar una tutoría" (student home) and the "Agendar" menu entry open the course search (`/home/buscar-tutores`): search by name, code or acronym, filter by complexity and career, sort. There is no tutor tab and no search by tutor name.
-- Course cards show the name, the difficulty (**Fácil / Intermedio / Difícil**, `courses.complexity`) and the description; the difficulty also shows in the open course and in each course of a tutor's profile. It does not change the price of a session; "Ver horarios" opens **the course's calendar**.
+- Course cards show a drawing of the subject (`CourseArt`, chosen from the course's name and career), the name, the difficulty (`courses.complexity`: a green, yellow or red dot whose tooltip says **Fácil / Intermedio / Difícil**, `CourseLevelDot`) and the description; the difficulty also shows in the open course and in each course of a tutor's profile. It does not change the price of a session; "Ver horarios" opens **the course's calendar**.
 - **Course calendar:** the student picks the length (1 h / 1 h 30 / 2 h) and a day, optionally a time of day (Mañana before 12:00 / Tarde / Noche from 18:00), and sees **one card per tutor**: photo, name, ★ rating in that subject (without reviews there, their overall rating marked "en otras materias"; "Nuevo en Calico" only with no review at all), what the session costs with them, the first line of their description, "Ver perfil" and their free start times. Clicking a time opens the booking page with that tutor and time. Tutors without times that day go last, with a button to their next day. Order: reviews in the subject first, by rating corrected by the number of reviews. The day, length and time of day are kept in the tab, so coming back from a profile does not start over. With no time at all, the "Avísame" button. (Grouped by tutor instead of by hour since 2026-12-25.)
 - It is computed on the server with the rules of the charge: published blocks, the buffer around other bookings, the tutor's max hours per day and longest session, and **6 h notice**. A tutor browsing is never offered to themself.
 - `?courseId=` opens that course directly (the "Avísame" email links there).

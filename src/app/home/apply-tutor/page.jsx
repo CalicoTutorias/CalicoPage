@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, FileText, GraduationCap, Clock, Users, BookOpen, ChevronRight, ArrowLeft, Video } from "lucide-react";
+import { CheckCircle, FileText, GraduationCap, Clock, Users, ChevronRight, ArrowLeft, Video } from "lucide-react";
 import { useAuth } from "../../context/SecureAuthContext";
 import { TutorApplicationService } from "../../services/core/TutorApplicationService";
 import { useI18n } from "../../../lib/i18n";
@@ -172,7 +172,7 @@ const RESPONSIBILITIES = [
     description: "Debes responder solicitudes de tutoría en menos de 24 h y cumplir los horarios acordados.",
   },
   {
-    icon: BookOpen,
+    icon: GraduationCap,
     title: "Dominio del tema",
     description: "Solo podrás ofrecer materias en las que tengas un sólido conocimiento verificable.",
   },

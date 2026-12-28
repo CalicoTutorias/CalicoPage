@@ -1,6 +1,6 @@
 /**
- * El switch de rol del header: solo lo ve quien puede ser tutor, y la página
- * cambia de rol después de que se alcance a ver el deslizamiento.
+ * El botón de rol del header: solo lo ve quien puede ser tutor, y la página
+ * cambia de rol después de que se alcance a ver el cambio de la etiqueta.
  */
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -32,9 +32,9 @@ jest.mock('../../../../routes', () => {
 
 import Header from '../Header';
 
-const roleSwitch = () => screen.queryByRole('switch');
+const roleSwitch = () => screen.queryByRole('button', { name: /Cambiar a|Switch to/ });
 
-describe('Header — switch de rol', () => {
+describe('Header — botón de rol', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     localStorage.clear();
@@ -47,14 +47,14 @@ describe('Header — switch de rol', () => {
     jest.useRealTimers();
   });
 
-  it('quien solo es estudiante no ve ni switch ni etiqueta', () => {
+  it('quien solo es estudiante no ve ni botón ni etiqueta', () => {
     mockUser.isTutorApproved = false;
     const { container } = render(<Header />);
     expect(roleSwitch()).toBeNull();
     expect(container.querySelector('.role-badge')).toBeNull();
   });
 
-  it('con la solicitud pendiente se ve la etiqueta, no el switch', () => {
+  it('con la solicitud pendiente se ve la etiqueta, no el botón', () => {
     mockUser.isTutorApproved = false;
     mockUser.tutorApplicationStatus = 'Pending';
     const { container } = render(<Header />);
@@ -64,10 +64,10 @@ describe('Header — switch de rol', () => {
 
   it('un tutor aprobado pasa de estudiante a tutor, y la página cambia al final', () => {
     render(<Header />);
-    expect(roleSwitch()).toHaveAttribute('aria-checked', 'false');
+    expect(roleSwitch()).toHaveTextContent(/^(Estudiante|Student)$/);
 
     fireEvent.click(roleSwitch());
-    expect(roleSwitch()).toHaveAttribute('aria-checked', 'true');
+    expect(roleSwitch()).toHaveTextContent('Tutor');
     expect(localStorage.getItem('rol')).toBe('tutor');
     expect(window.location.hash).toBe('');
 
@@ -78,7 +78,7 @@ describe('Header — switch de rol', () => {
   it('respeta el rol guardado y vuelve a estudiante', () => {
     localStorage.setItem('rol', 'tutor');
     render(<Header />);
-    expect(roleSwitch()).toHaveAttribute('aria-checked', 'true');
+    expect(roleSwitch()).toHaveTextContent('Tutor');
 
     fireEvent.click(roleSwitch());
     act(() => jest.runAllTimers());

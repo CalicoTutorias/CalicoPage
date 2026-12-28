@@ -32,18 +32,6 @@
   border-bottom: 1px solid color-mix(in srgb, var(--page-section-border) 85%, transparent);
 }
 
-.course-availability-summary__hero-icon {
-  flex-shrink: 0;
-  width: 3rem;
-  height: 3rem;
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--page-section-accent) 12%, transparent);
-  color: var(--page-section-accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .course-availability-summary__hero-text {
   min-width: 0;
 }

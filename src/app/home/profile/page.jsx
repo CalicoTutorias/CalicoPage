@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Edit3, Shield, Lock, Eye, EyeOff, Settings, LogOut, X, GraduationCap, Clock, ArrowRight, Calendar, BookOpen, Camera, Trash2, Loader2, Star } from 'lucide-react';
+import { Edit3, Shield, Lock, Eye, EyeOff, Settings, LogOut, X, GraduationCap, Clock, ArrowRight, Calendar, Camera, Trash2, Loader2, Star } from 'lucide-react';
 import Link from 'next/link';
 import routes from '../../../routes';
 import { useAuth } from '../../context/SecureAuthContext';
@@ -920,7 +920,7 @@ const Profile = () => {
                   label={t('profile.stats.sessionsTaken')}
                 />
                 <StatCard
-                  icon={BookOpen}
+                  icon={GraduationCap}
                   value={studentSessionsLoading ? '—' : studentDerived.subjects.length}
                   label={t('profile.stats.subjects')}
                 />

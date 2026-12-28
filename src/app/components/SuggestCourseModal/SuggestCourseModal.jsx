@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookPlus, CheckCircle2, Loader2, X } from "lucide-react";
+import { Lightbulb, CheckCircle2, Loader2, X } from "lucide-react";
 import { authFetch } from "../../services/authFetch";
 import { useI18n } from "../../../lib/i18n";
 import { Button } from '@/components/ui/button';
@@ -64,7 +64,7 @@ export default function SuggestCourseModal({ open, onClose }) {
         <div className="flex items-start justify-between gap-4 border-b border-gray-100 p-5">
           <div className="flex items-start gap-3">
             <div className="rounded-xl bg-orange-100 p-2">
-              <BookPlus className="h-5 w-5 text-orange-600" />
+              <Lightbulb className="h-5 w-5 text-orange-600" />
             </div>
             <div>
               <h2 className="text-base font-bold text-gray-800">{t("courseSuggestion.title")}</h2>

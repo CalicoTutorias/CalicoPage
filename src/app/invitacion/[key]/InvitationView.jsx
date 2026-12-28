@@ -18,7 +18,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BookOpen, Calendar, CheckCircle2, User, Users, Video } from 'lucide-react';
+import { GraduationCap, Calendar, CheckCircle2, User, Users, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { withReturnTo } from '@/shared/utils/returnTo';
@@ -228,7 +228,7 @@ export default function InvitationView({ invitationKey }) {
         </div>
 
         <div className="space-y-4 rounded-xl border border-gray-100 bg-gray-50 p-4">
-          <Row icon={BookOpen} label={t('invitation.course')}>{invitation.course?.name || '—'}</Row>
+          <Row icon={GraduationCap} label={t('invitation.course')}>{invitation.course?.name || '—'}</Row>
           <Row icon={User} label={t('invitation.tutor')}>{invitation.tutor?.name || '—'}</Row>
           <Row icon={Calendar} label={t('invitation.when')}>
             {/* Only the first letter: "capitalize" would give "22 De Diciembre". */}
