@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, X, AlertOctagon, RotateCcw, Mail, Plus, Search, EyeOff, ImageOff, ExternalLink, FileText } from 'lucide-react';
 import { AdminService } from '@/app/services/core/AdminService';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { needsVideo } from '@/shared/tutors/interview';
 import { useI18n } from '@/lib/i18n';
 import { tutorPricePerHour } from '@/shared/payments/tutor-price';
@@ -631,7 +631,7 @@ export default function TutorManagement({ userId, onChanged = null }) {
           <div className="mb-4">
             <p className="text-xs text-gray-500 mb-1">{t('admin.tutorDetail.applicationSection.grades')}</p>
             {application.hasGrades ? (
-              <Button type="button" variant="outline" size="sm" onClick={openGrades}>
+              <Button type="button" variant="secondary" size="sm" onClick={openGrades}>
                 <FileText /> {t('admin.tutorDetail.applicationSection.seeGrades')}
               </Button>
             ) : (

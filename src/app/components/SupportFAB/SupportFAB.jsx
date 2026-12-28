@@ -130,6 +130,7 @@ export default function SupportFAB() {
             </header>
 
             <nav className="support-fab-menu">
+              {/* eslint-disable-next-line no-restricted-syntax -- a whole row of the help menu */}
               <button
                 type="button"
                 className="support-fab-menu-item"
@@ -153,6 +154,7 @@ export default function SupportFAB() {
                 />
               </button>
 
+              {/* eslint-disable-next-line no-restricted-syntax -- a whole row of the help menu */}
               <button
                 type="button"
                 className="support-fab-menu-item"
@@ -178,6 +180,7 @@ export default function SupportFAB() {
               </button>
 
               {hasFaq && (
+                // eslint-disable-next-line no-restricted-syntax -- a whole row of the help menu
                 <button
                   type="button"
                   className="support-fab-menu-item"
@@ -264,6 +267,7 @@ export default function SupportFAB() {
         )}
       </div>
 
+      {/* eslint-disable-next-line no-restricted-syntax -- the floating help bubble */}
       <button
         type="button"
         className={`support-fab-button ${isOpen ? "is-open" : ""}`}

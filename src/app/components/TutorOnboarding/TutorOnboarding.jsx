@@ -275,6 +275,7 @@ export default function TutorOnboarding({
             <li key={id}>
               <h3>
                 {/* A whole row that opens, not a Button. One is always open, so the open one cannot be closed. */}
+                {/* eslint-disable-next-line no-restricted-syntax -- the header of a step that opens */}
                 <button
                   ref={isOpen ? openRef : undefined}
                   type="button"

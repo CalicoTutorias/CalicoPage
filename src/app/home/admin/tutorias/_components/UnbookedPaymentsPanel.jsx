@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { RotateCcw, TriangleAlert } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import { CHIP, ERROR_BOX, INK, MUTED, SUCCESS_BOX, TD, TH, TONE, TR } from '../../eventos/_components/ui';
@@ -77,7 +77,7 @@ export default function UnbookedPaymentsPanel({ onBooked, showEmpty = false }) {
     return (
       <div className="flex items-center justify-between flex-wrap gap-2">
         <p className={ERROR_BOX}>{t(`${NS}.error`)}</p>
-        <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)}>
+        <Button size="sm" variant="secondary" onClick={() => setReload((n) => n + 1)}>
           {t('admin.sessions.retry')}
         </Button>
       </div>
@@ -189,7 +189,7 @@ export default function UnbookedPaymentsPanel({ onBooked, showEmpty = false }) {
                   <td className={`${TD} font-mono text-xs break-all ${INK}`}>{p.transactionId || '—'}</td>
                   <td className={`${TD} min-w-[10rem]`}>{sweepCell(p)}</td>
                   <td className={`${TD} min-w-[10rem]`}>
-                    <Button size="sm" variant="outline" disabled={result?.busy} onClick={() => retry(p)}>
+                    <Button size="sm" variant="secondary" disabled={result?.busy} onClick={() => retry(p)}>
                       <RotateCcw />
                       {result?.busy ? t(`${NS}.retrying`) : t(`${NS}.retry`)}
                     </Button>

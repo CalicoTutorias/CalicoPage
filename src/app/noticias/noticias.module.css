@@ -9,7 +9,7 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: #fff;
+  background: var(--calico-white);
   border-bottom: 1px solid var(--calico-slate-200);
 }
 
@@ -89,16 +89,6 @@
   .skeleton {
     animation: none;
   }
-}
-
-.empty {
-  max-width: 32rem;
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
-  text-align: center;
-  background: #fff;
-  border: 1px solid var(--calico-slate-200);
-  border-radius: var(--radius-xl);
 }
 
 .emptyTitle {

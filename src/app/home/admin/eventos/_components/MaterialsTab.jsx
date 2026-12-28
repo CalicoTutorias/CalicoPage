@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Download, ExternalLink, FolderOpen, Link2, Trash2, Upload } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { MarketingPostService } from '@/app/services/core/MarketingPostService';
 import { useI18n } from '@/lib/i18n';
@@ -199,17 +199,17 @@ export default function MaterialsTab({ eventId, canUpload }) {
       <div className="flex flex-wrap items-center gap-2">
         {canUpload ? (
           <>
-            <Button variant="cta" size="sm" onClick={() => inputRef.current?.click()} disabled={uploading}>
+            <Button variant="primary" size="sm" onClick={() => inputRef.current?.click()} disabled={uploading}>
               <Upload />
               {uploading
                 ? t('admin.events.materials.uploading', progress)
                 : t('admin.events.materials.upload')}
             </Button>
-            <Button variant="outline" size="sm" onClick={openPicker} disabled={uploading}>
+            <Button variant="secondary" size="sm" onClick={openPicker} disabled={uploading}>
               <FolderOpen />
               {t('admin.events.materials.fromPost.open')}
             </Button>
-            <Button variant="outline" size="sm" onClick={openLinkDialog} disabled={uploading}>
+            <Button variant="secondary" size="sm" onClick={openLinkDialog} disabled={uploading}>
               <Link2 />
               {t('admin.events.materials.link.open')}
             </Button>
@@ -276,7 +276,7 @@ export default function MaterialsTab({ eventId, canUpload }) {
                   <td className={`${TD} whitespace-nowrap text-xs ${MUTED}`}>{formatEventDate(m.createdAt, locale)}</td>
                   <td className={TD}>
                     <div className="flex justify-end gap-1.5">
-                      <Button asChild variant="outline" size="sm">
+                      <Button asChild variant="secondary" size="sm">
                         {m.url ? (
                           <a href={m.url} target="_blank" rel="noopener noreferrer">
                             <ExternalLink />
@@ -290,7 +290,7 @@ export default function MaterialsTab({ eventId, canUpload }) {
                         )}
                       </Button>
                       <Button
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         aria-label={t('admin.events.materials.deleteAria', { name: m.fileName })}
                         onClick={() => {

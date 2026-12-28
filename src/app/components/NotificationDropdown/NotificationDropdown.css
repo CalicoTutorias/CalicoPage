@@ -39,7 +39,7 @@
   height: 8px;
   background: var(--calico-danger);
   border-radius: 50%;
-  border: 1.5px solid white;
+  border: 1.5px solid var(--calico-white);
   pointer-events: none;
   animation: pulse 2s infinite;
 }
@@ -57,10 +57,10 @@
   right: 0;
   width: 400px;
   max-height: min(520px, 85vh);
-  background: #ffffff;
+  background: var(--calico-white);
   border-radius: var(--radius-sm);
   box-shadow: var(--elev-3);
-  border: 1px solid rgba(40, 150, 86, 0.14);
+  border: 1px solid color-mix(in srgb, var(--calico-green) 14%, transparent);
   z-index: 1000;
   margin-top: 8px;
   overflow: hidden;
@@ -93,11 +93,11 @@
    TUTOR/estudiante chrome elsewhere in the navbar. Kept very pastel/soft
    so it doesn't compete with the clean white dropdown body. */
 .notification-dropdown--tutor .notification-header {
-  background: linear-gradient(180deg, var(--calico-blue-tutor-soft) 0%, rgba(234, 246, 253, 0.7) 100%);
+  background: linear-gradient(180deg, var(--calico-blue-tutor-soft) 0%, color-mix(in srgb, var(--calico-sky-mist) 70%, transparent) 100%);
 }
 
 .notification-dropdown--student .notification-header {
-  background: linear-gradient(180deg, var(--calico-orange-soft) 0%, rgba(255, 253, 248, 0.7) 100%);
+  background: linear-gradient(180deg, var(--calico-orange-soft) 0%, color-mix(in srgb, var(--calico-cream) 70%, transparent) 100%);
 }
 
 .notification-title {
@@ -114,31 +114,6 @@
   display: flex;
   gap: 8px;
   align-items: center;
-}
-
-/* ====== LOADING STATE ====== */
-.notification-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 20px;
-  color: var(--calico-slate-500);
-}
-
-.loading-spinner {
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--calico-slate-100);
-  border-top: 2px solid var(--calico-orange);
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 12px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
 }
 
 /* ====== NOTIFICATIONS LIST ====== */
@@ -163,7 +138,7 @@
 }
 
 .notification-item.unread {
-  background: linear-gradient(90deg, var(--calico-orange-soft) 0%, #fffdf8 12%);
+  background: linear-gradient(90deg, var(--calico-orange-soft) 0%, var(--calico-cream) 12%);
   border-left: 3px solid var(--calico-orange);
 }
 
@@ -205,7 +180,7 @@
 }
 
 .notification-icon.message {
-  color: #8b5cf6; /* purple — no Calico token; intentionally kept */
+  color: var(--calico-violet);
 }
 
 .notification-icon.default {
@@ -267,8 +242,7 @@
 }
 
 /* ====== EMPTY STATE ====== */
-.notification-empty,
-.notification-error {
+.notification-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -278,15 +252,13 @@
   text-align: center;
 }
 
-.notification-empty svg,
-.notification-error svg {
+.notification-empty svg {
   margin-bottom: 16px;
   color: var(--calico-slate-300);
   opacity: 0.7;
 }
 
-.notification-empty p,
-.notification-error p {
+.notification-empty p {
   font-size: var(--type-body-sm);
   font-weight: 600;
   color: var(--calico-body-muted);

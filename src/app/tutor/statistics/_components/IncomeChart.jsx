@@ -32,6 +32,7 @@ export default function IncomeChart({ bars, bucket, picked, onPick }) {
             const active = picked === bar.key;
             return (
               <li key={bar.key} className="min-w-12 flex-1">
+                {/* eslint-disable-next-line no-restricted-syntax -- a bar of the chart */}
                 <button
                   type="button"
                   disabled={bar.amount === 0}

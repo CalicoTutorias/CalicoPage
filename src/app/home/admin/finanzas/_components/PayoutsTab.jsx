@@ -6,7 +6,7 @@ import {
   Wallet, Users, AlertTriangle, CheckCircle2, Copy, KeyRound,
   X, ArrowRight, FileWarning, Loader2, Upload,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import { CALICO_COMMISSION_PCT } from '@/shared/payments/fees';
@@ -77,7 +77,7 @@ function TutorSessionDates({ sessions = [] }) {
         <Button
           type="button"
           size="sm"
-          variant="old-link"
+          variant="link"
           className="h-auto p-0 text-xs"
           aria-expanded={expanded}
           onClick={() => setExpanded((current) => !current)}
@@ -176,7 +176,7 @@ function AwaitingProofCard({ items, onUploaded }) {
                 </div>
                 <Button
                   size="sm"
-                  variant="outline"
+                  variant="secondary"
                   disabled={uploadingId !== null}
                   onClick={() => pick(item.sessionId)}
                   aria-label={t('admin.payouts.awaitingProof.uploadFor', { date: formatDate(item.startTimestamp) })}

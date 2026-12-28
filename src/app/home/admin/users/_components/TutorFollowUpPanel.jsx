@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { RefreshCcw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -105,7 +105,7 @@ export default function TutorFollowUpPanel() {
             })}
           </p>
         </div>
-        <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)} disabled={loading}>
+        <Button size="sm" variant="secondary" onClick={() => setReload((n) => n + 1)} disabled={loading}>
           <RefreshCcw className={loading ? 'animate-spin' : ''} />
           {t(`${NS}.refresh`)}
         </Button>
@@ -190,7 +190,7 @@ export default function TutorFollowUpPanel() {
                         <td className={TD}>
                           <Button
                             size="sm"
-                            variant="ghost"
+                            variant="text"
                             aria-expanded={open}
                             onClick={() => setOpenId(open ? null : r.id)}
                           >

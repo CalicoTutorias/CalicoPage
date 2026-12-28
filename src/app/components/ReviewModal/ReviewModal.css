@@ -14,12 +14,12 @@
 }
 
 .success-overlay {
-  background: rgba(255, 255, 255, 0.96);
+  background: color-mix(in srgb, var(--calico-white) 96%, transparent);
   backdrop-filter: none;
 }
 
 .modal-content {
-  background: #ffffff;
+  background: var(--calico-white);
   border-radius: var(--modal-radius);
   padding: var(--space-5) 28px;
   width: 90%;

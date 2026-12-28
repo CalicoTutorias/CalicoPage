@@ -83,75 +83,12 @@ body {
   }
 }
 
-body.dark-mode {
-  background: #282828;
-}
-
 /* Títulos — prefer semantic HTML + tokens via .title for legacy hero */
 .title {
   font-weight: var(--font-weight-extrabold);
   line-height: var(--leading-tight);
   margin-bottom: var(--space-3);
   font-size: var(--type-display);
-}
-
-/* Legacy utility palette — maps to brand; prefer tokens in new code */
-.PrimaryBackground {
-  background: var(--app-body-bg);
-  color: var(--calico-body-muted);
-}
-.PrimaryText {
-  color: #000000;
-}
-.SecondaryBackground {
-  background: var(--calico-orange);
-}
-.AccentBackground {
-  background: #faa324;
-}
-.AccentText {
-  color: #cf3476;
-}
-.Background {
-  background: var(--calico-green-soft);
-}
-.BackgroundText {
-  color: var(--calico-green-soft);
-}
-.TextPrimary {
-  color: #333;
-}
-.TextSecondary {
-  color: #666;
-}
-
-.dark-mode .PrimaryBackground {
-  background: var(--calico-green);
-  color: #f1f1f1;
-}
-.dark-mode .PrimaryText {
-  color: var(--calico-green);
-}
-.dark-mode .SecondaryBackground {
-  background: #1a3c2f;
-}
-.dark-mode .AccentBackground {
-  background: #ff4f81;
-}
-.dark-mode .AccentText {
-  color: #ff4f81;
-}
-.dark-mode .Background {
-  background: #282828;
-}
-.dark-mode .BackgroundText {
-  color: #f1f1f1;
-}
-.dark-mode .TextPrimary {
-  color: #f1f1f1;
-}
-.dark-mode .TextSecondary {
-  color: #a0a0a0;
 }
 
 @keyframes fadeIn {
@@ -162,47 +99,10 @@ body.dark-mode {
     opacity: 1;
   }
 }
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-40px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
 
 .fade-in {
   opacity: 0;
   animation: fadeIn 0.8s ease-out forwards;
-}
-.fade-in-up {
-  opacity: 0;
-  animation: fadeInUp 0.8s ease-out forwards;
-}
-.slide-in-left {
-  opacity: 0;
-  animation: slideInLeft 0.8s ease-out forwards;
-}
-
-.hover-zoom {
-  transition: transform var(--duration-slow) var(--ease-standard),
-    box-shadow var(--duration-slow) var(--ease-standard);
-}
-.hover-zoom:hover {
-  transform: scale(1.05);
-  box-shadow: var(--shadow-lg);
 }
 
 @theme inline {

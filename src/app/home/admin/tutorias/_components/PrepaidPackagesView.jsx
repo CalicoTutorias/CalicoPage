@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Search, Undo2, UserRoundCog } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import AdminTabs from '../../_components/AdminTabs';
@@ -131,13 +131,13 @@ function PackageCard({ pkg, onRefund, onChangeTutor }) {
       {active && !(pkg.blocked.refund && pkg.blocked.tutor) && (
         <div className="flex flex-wrap gap-2">
           {!pkg.blocked.tutor && (
-            <Button type="button" variant="outline" size="sm" onClick={() => onChangeTutor(pkg)}>
+            <Button type="button" variant="secondary" size="sm" onClick={() => onChangeTutor(pkg)}>
               <UserRoundCog />
               {t(`${NS}.tutor.open`)}
             </Button>
           )}
           {!pkg.blocked.refund && (
-            <Button type="button" variant="outline" size="sm" onClick={() => onRefund(pkg)}>
+            <Button type="button" variant="secondary" size="sm" onClick={() => onRefund(pkg)}>
               <Undo2 />
               {t(`${NS}.refund.open`)}
             </Button>
@@ -355,7 +355,7 @@ export default function PrepaidPackagesView() {
             placeholder={t(`${NS}.search`)}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <Button type="submit" variant="outline" aria-label={t(`${NS}.searchSubmit`)}>
+          <Button type="submit" variant="secondary" aria-label={t(`${NS}.searchSubmit`)}>
             <Search />
           </Button>
         </form>
@@ -366,7 +366,7 @@ export default function PrepaidPackagesView() {
       {result?.failed && !loading && (
         <div role="alert" className={`${ERROR_BOX} flex items-center justify-between gap-2 flex-wrap`}>
           {result.failed.status === 429 ? t(`${NS}.errors.RATE_LIMITED`) : t(`${NS}.errors.load`)}
-          <Button variant="outline" size="sm" onClick={() => setReload((n) => n + 1)}>{t(`${NS}.retry`)}</Button>
+          <Button variant="secondary" size="sm" onClick={() => setReload((n) => n + 1)}>{t(`${NS}.retry`)}</Button>
         </div>
       )}
 
@@ -392,10 +392,10 @@ export default function PrepaidPackagesView() {
       {totalPages > 1 && (
         <div className="flex items-center justify-end gap-2">
           <span className={HINT}>{t(`${NS}.page`, { page: page + 1, total: totalPages })}</span>
-          <Button variant="outline" size="sm" aria-label={t(`${NS}.previous`)} disabled={page === 0 || loading} onClick={() => setPage(page - 1)}>
+          <Button variant="secondary" size="sm" aria-label={t(`${NS}.previous`)} disabled={page === 0 || loading} onClick={() => setPage(page - 1)}>
             <ChevronLeft />
           </Button>
-          <Button variant="outline" size="sm" aria-label={t(`${NS}.next`)} disabled={page + 1 >= totalPages || loading} onClick={() => setPage(page + 1)}>
+          <Button variant="secondary" size="sm" aria-label={t(`${NS}.next`)} disabled={page + 1 >= totalPages || loading} onClick={() => setPage(page + 1)}>
             <ChevronRight />
           </Button>
         </div>

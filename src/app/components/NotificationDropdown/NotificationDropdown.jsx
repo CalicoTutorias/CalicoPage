@@ -543,6 +543,7 @@ export default function NotificationDropdown() {
 
   return (
     <div className="notification-dropdown-container" ref={dropdownRef}>
+      {/* eslint-disable-next-line no-restricted-syntax -- the bell is part of the navigation bar */}
       <button
         className="notification-btn"
         onClick={() => setIsOpen(!isOpen)}

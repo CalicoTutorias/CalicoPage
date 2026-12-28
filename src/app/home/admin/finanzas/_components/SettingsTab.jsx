@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminFinanceService } from '@/app/services/core/AdminFinanceService';
 import { useI18n } from '@/lib/i18n';
 import {
@@ -120,13 +120,13 @@ export default function SettingsTab({ config, onSaved }) {
           {accountSelect('defaultBankAccountId', t('admin.finance.settings.bankAccount'))}
           {accountSelect('defaultManualAccountId', t('admin.finance.settings.manualAccount'))}
         </div>
-        <Button type="submit" variant="cta" className="self-end" disabled={busy}>{t('admin.finance.settings.save')}</Button>
+        <Button type="submit" variant="primary" className="self-end" disabled={busy}>{t('admin.finance.settings.save')}</Button>
       </form>
 
       <div className={`${CARD} p-4 flex flex-col gap-2`}>
         <h2 className={`text-sm font-bold ${INK}`}>{t('admin.finance.settings.openingTitle')}</h2>
         <p className={`text-xs ${MUTED}`}>{t('admin.finance.settings.openingHint')}</p>
-        <Button variant="outline" className="self-start" disabled={!settings.configured} onClick={() => setOpening(true)}>
+        <Button variant="secondary" className="self-start" disabled={!settings.configured} onClick={() => setOpening(true)}>
           <Plus />{t('admin.finance.settings.openingAdd')}
         </Button>
       </div>
@@ -158,7 +158,7 @@ export default function SettingsTab({ config, onSaved }) {
                   </td>
                   <td className={TD}>
                     <Button
-                      size="sm" variant="ghost" disabled={busy}
+                      size="sm" variant="text" disabled={busy}
                       onClick={() => run(() => AdminFinanceService.updateAccount(a.id, { isActive: !a.isActive }))}
                     >
                       <span className={`${CHIP} ${a.isActive ? TONE.success : TONE.neutral}`}>
@@ -197,7 +197,7 @@ export default function SettingsTab({ config, onSaved }) {
             />
             {t('admin.finance.settings.accountGmf')}
           </label>
-          <Button type="submit" variant="outline" disabled={busy}><Plus />{t('admin.finance.settings.addAccount')}</Button>
+          <Button type="submit" variant="secondary" disabled={busy}><Plus />{t('admin.finance.settings.addAccount')}</Button>
         </form>
       </div>
 
@@ -206,7 +206,7 @@ export default function SettingsTab({ config, onSaved }) {
         <div className="flex flex-wrap gap-2">
           {categories.map((c) => (
             <Button
-              key={c.id} size="sm" variant="ghost" disabled={busy}
+              key={c.id} size="sm" variant="text" disabled={busy}
               aria-pressed={c.isActive}
               onClick={() => run(() => AdminFinanceService.updateCategory(c.id, { isActive: !c.isActive }))}
             >
@@ -223,7 +223,7 @@ export default function SettingsTab({ config, onSaved }) {
               onChange={(e) => setNewCategory(e.target.value)} className={INPUT}
             />
           </div>
-          <Button type="submit" variant="outline" disabled={busy}><Plus />{t('admin.finance.settings.addCategory')}</Button>
+          <Button type="submit" variant="secondary" disabled={busy}><Plus />{t('admin.finance.settings.addCategory')}</Button>
         </form>
       </div>
 

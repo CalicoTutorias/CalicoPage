@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { CalendarCheck, CircleDollarSign, Inbox, ListChecks, PiggyBank, RefreshCcw, Users, XCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -117,7 +117,7 @@ export default function MetricsSummary() {
             onBucket={changeBucket}
           />
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => setReload((n) => n + 1)}
             disabled={refreshing || loading}
@@ -235,7 +235,7 @@ export default function MetricsSummary() {
       {/* The sessions behind every number above live in Tutorías (one list,
           with detail, material and actions): link there with the dates set. */}
       <div className="flex justify-end">
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="secondary" size="sm">
           <Link href={routes.ADMIN_SESSIONS_RANGE(sessionsRange.from, lastDay(sessionsRange.to))}>
             <ListChecks />
             {t('admin.metrics.seeSessions', { range: rangeLabel(sessionsRange.from, sessionsRange.to, locale) })}

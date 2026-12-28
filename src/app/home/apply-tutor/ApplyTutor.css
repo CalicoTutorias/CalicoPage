@@ -14,7 +14,7 @@
 
 /* Form card */
 .apply-tutor-card {
-  background: var(--card, #fff);
+  background: var(--card);
   border: 1px solid var(--border, var(--calico-slate-200));
   border-radius: var(--radius-lg);
   padding: 2rem;
@@ -56,7 +56,7 @@
 .form-field textarea:focus,
 .form-field input:focus {
   outline: none;
-  border-color: var(--primary, #6366f1);
+  border-color: var(--primary);
 }
 
 .form-field .field-hint {
@@ -66,7 +66,7 @@
 
 .form-field .field-error {
   font-size: var(--type-xs);
-  color: #ef4444;
+  color: var(--calico-danger-bright);
 }
 
 /* Subjects grid */
@@ -93,9 +93,9 @@
 }
 
 .subject-chip.selected {
-  border-color: var(--primary, #6366f1);
-  background: color-mix(in srgb, var(--primary, #6366f1) 10%, transparent);
-  color: var(--primary, #6366f1);
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
   font-weight: 600;
 }
 
@@ -107,7 +107,7 @@
 }
 
 .subject-chip input[type="checkbox"] {
-  accent-color: var(--primary, #6366f1);
+  accent-color: var(--primary);
   width: 14px;
   height: 14px;
   flex-shrink: 0;
@@ -133,10 +133,6 @@
   cursor: pointer;
 }
 
-@keyframes apply-submit-spin {
-  to { transform: rotate(360deg); }
-}
-
 /* Success state */
 .apply-success {
   display: flex;
@@ -150,12 +146,12 @@
 .apply-success-icon {
   width: 64px;
   height: 64px;
-  background: color-mix(in srgb, #22c55e 15%, transparent);
+  background: color-mix(in srgb, var(--calico-success-bright) 15%, transparent);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #22c55e;
+  color: var(--calico-success-bright);
 }
 
 .apply-success h2 {
@@ -191,8 +187,8 @@
   width: 38px;
   height: 38px;
   border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--primary, #f97316) 12%, transparent);
-  color: var(--primary, #f97316);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -213,12 +209,12 @@
 }
 
 .intro-note {
-  background: #fef9c3;
-  border: 1px solid #fde047;
+  background: var(--calico-warning-soft);
+  border: 1px solid var(--calico-warning-line);
   border-radius: var(--radius-sm);
   padding: 0.875rem 1rem;
   font-size: var(--type-caption);
-  color: #713f12;
+  color: var(--calico-warning-strong);
   line-height: 1.5;
 }
 
@@ -265,8 +261,8 @@
 
 .experience-field textarea:focus {
   outline: none;
-  border-color: var(--primary, #6366f1);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--calico-indigo) 10%, transparent);
 }
 
 .experience-field textarea::placeholder {

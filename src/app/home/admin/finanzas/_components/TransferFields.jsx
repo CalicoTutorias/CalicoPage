@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { Paperclip, Upload } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminFinanceService } from '@/app/services/core/AdminFinanceService';
 import { useI18n } from '@/lib/i18n';
 import { FINANCE_PROOF_ACCEPT, MAX_FINANCE_PROOF_SIZE } from '@/shared/finance/finance-proof';
@@ -113,7 +113,7 @@ export default function TransferFields({ value, onChange, disabled = false }) {
           className="sr-only"
         />
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
-          <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => fileRef.current?.click()}>
+          <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => fileRef.current?.click()}>
             <Upload aria-hidden="true" />
             {t(value.file ? 'admin.finance.transfer.changeFile' : 'admin.finance.transfer.chooseFile')}
           </Button>

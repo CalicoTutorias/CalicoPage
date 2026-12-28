@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
 import { countKey, formatEventDate } from '@/shared/utils/event-format';
@@ -167,7 +167,7 @@ export default function PaymentsTab({ eventId }) {
                         ) : (
                           <p className={`text-xs ${MUTED}`}>{t('admin.events.payments.noMethod')}</p>
                         )}
-                        <Button size="sm" variant="outline" onClick={() => setRefunding(p)}>
+                        <Button size="sm" variant="secondary" onClick={() => setRefunding(p)}>
                           {t('admin.events.payments.markRefunded')}
                         </Button>
                       </div>

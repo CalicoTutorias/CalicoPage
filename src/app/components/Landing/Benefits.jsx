@@ -70,6 +70,7 @@ export default function Benefits({ view }) {
         {icons.map((Icon, index) => (
           <li key={index}>
             {/* The whole card is the control: not one of the looks of <Button>. */}
+            {/* eslint-disable-next-line no-restricted-syntax -- a whole card that can be picked */}
             <button
               type="button"
               className={styles.benefit}

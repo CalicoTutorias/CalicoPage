@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft, Plus, QrCode, RefreshCw, Send, Sparkles, Trash2 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { domToBlob } from 'modern-screenshot';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -275,13 +275,13 @@ export default function AdminEventAnnouncementPage() {
         {/* ── Editor ── */}
         <section className={`${CARD} p-4 sm:p-5 flex flex-col gap-4`}>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant={qr ? 'cta' : 'outline'} onClick={() => setQr(true)} disabled={!facts.isPublic}>
+            <Button variant={qr ? 'primary' : 'secondary'} onClick={() => setQr(true)} disabled={!facts.isPublic}>
               <QrCode />{t('admin.events.announcement.withQr')}
             </Button>
-            <Button variant={!qr ? 'cta' : 'outline'} onClick={() => setQr(false)}>
+            <Button variant={!qr ? 'primary' : 'secondary'} onClick={() => setQr(false)}>
               {t('admin.events.announcement.withoutQr')}
             </Button>
-            <Button variant="outline" onClick={() => generate(qr)} disabled={generating || !draft.aiConfigured}>
+            <Button variant="secondary" onClick={() => generate(qr)} disabled={generating || !draft.aiConfigured}>
               {generating ? <RefreshCw className="animate-spin" /> : <Sparkles />}
               {t(generating ? 'admin.events.announcement.generating' : 'admin.events.announcement.regenerate')}
             </Button>
@@ -310,13 +310,13 @@ export default function AdminEventAnnouncementPage() {
                       {ICONS.map((icon) => <option key={icon} value={icon}>{icon}</option>)}
                     </select>
                   </label>
-                  <Button variant="outline" onClick={() => removeTema(i)} aria-label={t('admin.events.announcement.removeTopic')}>
+                  <Button variant="secondary" onClick={() => removeTema(i)} aria-label={t('admin.events.announcement.removeTopic')}>
                     <Trash2 />
                   </Button>
                 </div>
               ))}
               {copy.temas.length < MAX_TEMAS && (
-                <Button variant="outline" className="self-start" onClick={addTema}><Plus />{t('admin.events.announcement.addTopic')}</Button>
+                <Button variant="secondary" className="self-start" onClick={addTema}><Plus />{t('admin.events.announcement.addTopic')}</Button>
               )}
               {qr && <span className={HINT}>{t('admin.events.announcement.qrTopicsHint')}</span>}
             </div>
@@ -358,7 +358,7 @@ export default function AdminEventAnnouncementPage() {
             <p className={SUCCESS_BOX}>{t('admin.events.announcement.problems.none')}</p>
           )}
 
-          <Button variant="cta" onClick={() => { setPublishError(null); setConfirmOpen(true); }} disabled={problems.length > 0 || generating || publishing}>
+          <Button variant="primary" onClick={() => { setPublishError(null); setConfirmOpen(true); }} disabled={problems.length > 0 || generating || publishing}>
             <Send />{t('admin.events.announcement.publish')}
           </Button>
           <p className={HINT}>{t('admin.events.announcement.publishHint')}</p>

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { useI18n } from '../../../../../lib/i18n';
 import { parseCopPrice } from '@/shared/payments/cop-input';
 
@@ -230,10 +230,10 @@ export default function CourseFormModal({ mode, course, careers, onSubmit, onClo
           )}
 
           <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+            <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
               {t('admin.courses.modal.cancel')}
             </Button>
-            <Button type="submit" variant="cta" disabled={busy}>
+            <Button type="submit" variant="primary" disabled={busy}>
               {busy && <Loader2 className="animate-spin" />}
               {busy ? t('admin.courses.modal.saving') : t(`admin.courses.modal.${submitKey}`)}
             </Button>

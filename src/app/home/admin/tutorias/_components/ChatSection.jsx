@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCheck, Loader2, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import { CARD, CHIP, ERROR_BOX, HINT, INFO_BOX, INK, MUTED, TONE } from '../../eventos/_components/ui';
@@ -53,7 +53,7 @@ export default function ChatSection({ sessionId, onReviewed }) {
     <section className={`${CARD} p-4 flex flex-col gap-2`}>
       <div className="flex items-center justify-between gap-2">
         <h3 className={`text-sm font-semibold ${INK}`}>{t(`${NS}.title`)}</h3>
-        <Button size="sm" variant="ghost" onClick={load}>
+        <Button size="sm" variant="text" onClick={load}>
           <RefreshCw />
           {t(`${NS}.refresh`)}
         </Button>
@@ -96,7 +96,7 @@ export default function ChatSection({ sessionId, onReviewed }) {
           {error && <p role="alert" className={ERROR_BOX}>{t(`${NS}.reviewError`)}</p>}
           {pending && (
             <div>
-              <Button size="sm" variant="cta" disabled={saving} onClick={review}>
+              <Button size="sm" variant="primary" disabled={saving} onClick={review}>
                 {saving ? <Loader2 className="animate-spin" /> : <CheckCheck />}
                 {saving ? t(`${NS}.reviewing`) : t(`${NS}.review`)}
               </Button>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Download, Megaphone, RefreshCcw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import { toCsv } from '@/shared/utils/csv';
@@ -143,11 +143,11 @@ export default function RecruitmentPanel() {
             <p className={`text-xs max-w-2xl ${MUTED}`}>{t(`${NS}.subtitle`)}</p>
           </div>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)} disabled={loading}>
+            <Button size="sm" variant="secondary" onClick={() => setReload((n) => n + 1)} disabled={loading}>
               <RefreshCcw className={loading ? 'animate-spin' : ''} />
               {t(`${NS}.refresh`)}
             </Button>
-            <Button size="sm" variant="outline" onClick={exportCsv} disabled={loading || items.length === 0}>
+            <Button size="sm" variant="secondary" onClick={exportCsv} disabled={loading || items.length === 0}>
               <Download />
               {t(`${NS}.exportCsv`)}
             </Button>
@@ -217,7 +217,7 @@ export default function RecruitmentPanel() {
                           {r.needsTutor ? (
                             <div className="flex flex-col items-start gap-1">
                               {r.recruitableTutors > 0 && (
-                                <Button size="sm" variant="outline" onClick={() => { setFlash(null); setRecruitRow(r); }}>
+                                <Button size="sm" variant="secondary" onClick={() => { setFlash(null); setRecruitRow(r); }}>
                                   <Megaphone />
                                   {t(plural(`${NS}.recruit.button`, r.recruitableTutors), { count: r.recruitableTutors })}
                                 </Button>

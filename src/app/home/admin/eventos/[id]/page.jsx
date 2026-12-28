@@ -6,7 +6,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowLeft, Ban, BellRing, Check, ClipboardList, Copy, EyeOff, HandCoins, Megaphone, Pencil, Send, Trash2,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
 import { MIN_CHARGE_COP } from '@/shared/payments/fees';
@@ -51,13 +51,13 @@ const ACTIONS_BY_STATUS = {
 const ANNOUNCE_STATUSES = new Set(['draft', 'published']);
 
 const ACTION_UI = {
-  publish: { Icon: Send, variant: 'cta' },
-  edit: { Icon: Pencil, variant: 'outline' },
-  remind: { Icon: BellRing, variant: 'outline' },
-  surveyReminder: { Icon: ClipboardList, variant: 'outline' },
-  tutorPay: { Icon: HandCoins, variant: 'outline' },
-  delete: { Icon: Trash2, variant: 'destructive' },
-  cancel: { Icon: Ban, variant: 'destructive' },
+  publish: { Icon: Send, variant: 'primary' },
+  edit: { Icon: Pencil, variant: 'secondary' },
+  remind: { Icon: BellRing, variant: 'secondary' },
+  surveyReminder: { Icon: ClipboardList, variant: 'secondary' },
+  tutorPay: { Icon: HandCoins, variant: 'secondary' },
+  delete: { Icon: Trash2, variant: 'danger' },
+  cancel: { Icon: Ban, variant: 'danger' },
 };
 
 /** Reminder results come back as lists of users (or counts). */
@@ -383,7 +383,7 @@ export default function AdminEventDetailPage() {
                 <p>{t(countKey('admin.events.detail.minimum.awaiting', event.stats.awaitingApproval), { count: event.stats.awaitingApproval })}</p>
               )}
               {mustDecide && (
-                <Button variant="destructive" size="sm" className="self-start" onClick={() => openAction('cancel')}>
+                <Button variant="danger" size="sm" className="self-start" onClick={() => openAction('cancel')}>
                   <Ban />
                   {t('admin.events.detail.minimum.cancel')}
                 </Button>
@@ -410,7 +410,7 @@ export default function AdminEventDetailPage() {
                 onFocus={(e) => e.target.select()}
                 className={`${INPUT} font-mono text-xs`}
               />
-              <Button variant="outline" onClick={copyLink} className="shrink-0">
+              <Button variant="secondary" onClick={copyLink} className="shrink-0">
                 {copied ? <Check /> : <Copy />}
                 {copied ? t('admin.events.detail.copied') : t('admin.events.detail.copyLink')}
               </Button>
@@ -436,7 +436,7 @@ export default function AdminEventDetailPage() {
                 );
               })}
               {ANNOUNCE_STATUSES.has(status) && (
-                <Button asChild variant="outline">
+                <Button asChild variant="secondary">
                   <Link href={routes.ADMIN_EVENT_ANNOUNCEMENT(event.id)}>
                     <Megaphone />
                     {t('admin.events.actions.announce')}

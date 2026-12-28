@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, FolderOpen, Loader2, Upload } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { MAX_PROOF_FILE_SIZE, PROOF_ACCEPT, PROOF_TYPES } from '@/shared/payments/manual-payment-proof';
 import SessionMaterials from '../../../../components/SessionMaterials/SessionMaterials';
 import { AdminService } from '../../../../services/core/AdminService';
@@ -141,7 +141,7 @@ export default function ManualSessionsTable({ refreshToken }) {
         <div className={`${ERROR_BOX} flex items-center justify-between gap-2 flex-wrap`}>
           {t(errorKey(res, 'admin.manualSessions.errors.loadList'))}
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => {
               setList({ status: 'loading', sessions: [], total: 0 });
@@ -225,7 +225,7 @@ export default function ManualSessionsTable({ refreshToken }) {
                           {pending && !closed && (
                             <Button
                               size="sm"
-                              variant="outline"
+                              variant="secondary"
                               disabled={uploadingId !== null}
                               aria-label={t('admin.manualSessions.list.uploadProofFor', { course: s.course?.name ?? '' })}
                               onClick={() => pickProof(s.id)}
@@ -235,7 +235,7 @@ export default function ManualSessionsTable({ refreshToken }) {
                             </Button>
                           )}
                           {s.payment?.hasProof && (
-                            <Button size="sm" variant="ghost" onClick={() => viewProof(s.id)}>
+                            <Button size="sm" variant="text" onClick={() => viewProof(s.id)}>
                               <Eye />
                               {t('admin.manualSessions.list.viewProof')}
                             </Button>
@@ -243,7 +243,7 @@ export default function ManualSessionsTable({ refreshToken }) {
                           {!closed && (
                             <Button
                               size="sm"
-                              variant="ghost"
+                              variant="text"
                               aria-expanded={materialsId === s.id}
                               onClick={() => setMaterialsId((current) => (current === s.id ? null : s.id))}
                             >
@@ -289,8 +289,8 @@ export default function ManualSessionsTable({ refreshToken }) {
           </span>
           <div className="flex items-center gap-1">
             <Button
-              size="icon-sm"
-              variant="ghost"
+              size="sm"
+              variant="icon"
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               aria-label={t('admin.manualSessions.list.pagination.previous')}
@@ -298,8 +298,8 @@ export default function ManualSessionsTable({ refreshToken }) {
               <ChevronLeft />
             </Button>
             <Button
-              size="icon-sm"
-              variant="ghost"
+              size="sm"
+              variant="icon"
               disabled={page + 1 >= totalPages}
               onClick={() => setPage((p) => p + 1)}
               aria-label={t('admin.manualSessions.list.pagination.next')}

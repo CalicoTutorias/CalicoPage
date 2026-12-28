@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CalendarDays, EyeOff, Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
 import { formatEventDate, formatEventTime } from '@/shared/utils/event-format';
@@ -78,7 +78,7 @@ export default function AdminEventsPage() {
             <p className={`text-xs max-w-2xl ${MUTED}`}>{t('admin.events.subtitle')}</p>
           </div>
         </div>
-        <Button asChild variant="cta" className="w-full sm:w-auto">
+        <Button asChild variant="primary" className="w-full sm:w-auto">
           <Link href={routes.ADMIN_EVENT_NEW}>
             <Plus />
             {t('admin.events.newEvent')}

@@ -259,7 +259,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     );
     if (isModal) return <DetailDialog onClose={onClose}>{loadingContent}</DetailDialog>;
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FEF9F6]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--calico-surface-session)]">
         {loadingContent}
       </div>
     );
@@ -276,7 +276,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     );
     if (isModal) return <DetailDialog onClose={onClose}>{errorContent}</DetailDialog>;
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FEF9F6]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--calico-surface-session)]">
         {errorContent}
       </div>
     );
@@ -328,7 +328,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     );
     if (isModal) return <DetailDialog onClose={onClose}>{emptyContent}</DetailDialog>;
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#FEF9F6]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--calico-surface-session)]">
         {emptyContent}
       </div>
     );
@@ -337,7 +337,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
   // ─── Full detail view ──────────────────────────────────────────────────────
 
   const modalContent = (
-    <div className="bg-[#FEF9F6]" data-tone={tone}>
+    <div className="bg-[var(--calico-surface-session)]" data-tone={tone}>
       <div className="max-w-2xl mx-auto px-4 py-8 sm:px-6">
         {/* Back link / Close button */}
         {isModal ? (

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Check, Copy, KeyRound } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { IntegrationKeyService } from '@/app/services/core/IntegrationKeyService';
 import { useI18n } from '@/lib/i18n';
 import { INTEGRATION_SCOPES } from '@/shared/integrations/scopes';
@@ -47,11 +47,11 @@ function NewSecret({ secret, onDone }) {
       <input id={id} readOnly value={secret} onFocus={(e) => e.target.select()} className={`${INPUT} font-mono`} />
       {failed && <p role="alert">{t(`${K}.errors.copy`)}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="cta" onClick={copy}>
+        <Button type="button" variant="primary" onClick={copy}>
           {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
           {t(`${K}.${copied ? 'copied' : 'copy'}`)}
         </Button>
-        <Button type="button" variant="outline" onClick={onDone}>{t(`${K}.done`)}</Button>
+        <Button type="button" variant="secondary" onClick={onDone}>{t(`${K}.done`)}</Button>
       </div>
     </div>
   );
@@ -109,7 +109,7 @@ function CreateForm({ onCreated }) {
         </div>
       </fieldset>
       {error && <p role="alert" className={ERROR_BOX}>{error}</p>}
-      <Button type="submit" variant="cta" className="self-start" disabled={busy || name.trim().length < 2 || scopes.length === 0}>
+      <Button type="submit" variant="primary" className="self-start" disabled={busy || name.trim().length < 2 || scopes.length === 0}>
         <KeyRound aria-hidden="true" />
         {t(`${K}.${busy ? 'creating' : 'create'}`)}
       </Button>
@@ -235,11 +235,11 @@ export default function IntegrationsView() {
                   </td>
                   <td className={TD}>
                     <div className="flex gap-2">
-                      <Button size="sm" variant="outline" onClick={() => setUsageId(usageId === k.id ? null : k.id)}>
+                      <Button size="sm" variant="secondary" onClick={() => setUsageId(usageId === k.id ? null : k.id)}>
                         {t(`${K}.${usageId === k.id ? 'hideUsage' : 'usage'}`)}
                       </Button>
                       {!k.revokedAt && (
-                        <Button size="sm" variant="destructive" onClick={() => { setRevokeError(null); setRevoking(k); }}>
+                        <Button size="sm" variant="danger" onClick={() => { setRevokeError(null); setRevoking(k); }}>
                           {t(`${K}.revoke`)}
                         </Button>
                       )}

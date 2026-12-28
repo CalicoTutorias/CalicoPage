@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Check, Copy, Link2, Link2Off } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -71,18 +71,18 @@ export default function AttendanceLink({ event, onChange }) {
             onFocus={(e) => e.target.select()}
             className={`${INPUT} font-mono text-xs`}
           />
-          <Button variant="outline" onClick={copy} className="shrink-0">
+          <Button variant="secondary" onClick={copy} className="shrink-0">
             {copied ? <Check /> : <Copy />}
             {copied ? t('admin.events.detail.copied') : t('admin.events.detail.copyLink')}
           </Button>
-          <Button variant="outline" onClick={() => setConfirmClose(true)} className="shrink-0">
+          <Button variant="secondary" onClick={() => setConfirmClose(true)} className="shrink-0">
             <Link2Off />
             {t('admin.events.attendance.close')}
           </Button>
         </div>
       ) : (
         <Button
-          variant="outline"
+          variant="secondary"
           disabled={busy}
           className="self-start"
           onClick={() => run((id) => AdminEventService.openAttendanceLink(id))}

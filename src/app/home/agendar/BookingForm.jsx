@@ -495,7 +495,7 @@ export default function BookingForm({
                     placeholder="Ej: Necesito ayuda con las integrales definidas del capítulo 5 y el taller adjunto sobre series de Taylor..."
                     rows={5}
                     disabled={isPaymentInitiated}
-                    className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-400 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/30 focus:border-[color:var(--calico-orange)] disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full px-4 py-3 bg-white border border-gray-200 rounded-lg text-gray-900 placeholder:text-gray-400 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-[var(--calico-orange-progress)]/30 focus:border-[color:var(--calico-orange)] disabled:opacity-50 disabled:cursor-not-allowed"
                 />
                 <p
                     className={`text-xs mt-1 text-right ${
@@ -621,7 +621,7 @@ export default function BookingForm({
                                 disabled={isPaymentInitiated || coupon.status === 'checking'}
                                 autoComplete="off"
                                 spellCheck={false}
-                                className="flex-1 min-w-0 px-3 py-2 bg-white border border-blue-200 rounded-lg text-sm font-mono uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/30 focus:border-[color:var(--calico-orange)] disabled:opacity-50"
+                                className="flex-1 min-w-0 px-3 py-2 bg-white border border-blue-200 rounded-lg text-sm font-mono uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[var(--calico-orange-progress)]/30 focus:border-[color:var(--calico-orange)] disabled:opacity-50"
                             />
                             <Button
                               variant="secondary" loading={coupon.status === 'checking'}
@@ -753,7 +753,7 @@ export default function BookingForm({
                 <div
                     className="fixed inset-0 z-[60] flex items-center justify-center p-4"
                     style={{
-                        backgroundColor: 'rgba(17, 24, 39, 0.45)',
+                        backgroundColor: 'color-mix(in srgb, var(--calico-neutral-overlay) 45%, transparent)',
                         backdropFilter: 'blur(4px)',
                         WebkitBackdropFilter: 'blur(4px)',
                     }}

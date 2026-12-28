@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Download, ExternalLink, PanelTopOpen, Search } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import SessionDetailPanel from './SessionDetailPanel';
@@ -171,7 +171,7 @@ export default function SessionsTable({ refreshToken = 0 }) {
   });
 
   const time = (d) => formatDateTime(d, { hour: 'numeric', minute: '2-digit' });
-  const toggle = (pressed) => ({ size: 'sm', variant: pressed ? 'dark' : 'outline', className: 'rounded-full', 'aria-pressed': pressed });
+  const toggle = (pressed) => ({ size: 'sm', variant: pressed ? 'soft' : 'secondary', className: 'rounded-full', 'aria-pressed': pressed });
 
   const meetCell = (s) => {
     if (s.meetLink && isHttps(s.meetLink)) {
@@ -207,7 +207,7 @@ export default function SessionsTable({ refreshToken = 0 }) {
               onChange={(e) => setSearchDraft(e.target.value)}
             />
           </label>
-          <Button type="submit" variant="outline">
+          <Button type="submit" variant="secondary">
             <Search />
             {t(`${NS}.filters.searchSubmit`)}
           </Button>
@@ -255,11 +255,11 @@ export default function SessionsTable({ refreshToken = 0 }) {
               </Button>
             ))}
             {hasFilters && (
-              <Button size="sm" variant="ghost" onClick={clearFilters}>{t(`${NS}.filters.clear`)}</Button>
+              <Button size="sm" variant="text" onClick={clearFilters}>{t(`${NS}.filters.clear`)}</Button>
             )}
           </div>
           <div className="flex flex-col items-start sm:items-end gap-1">
-            <Button size="sm" variant="outline" disabled={exporting} onClick={exportCsv}>
+            <Button size="sm" variant="secondary" disabled={exporting} onClick={exportCsv}>
               <Download />
               {exporting ? t(`${NS}.filters.exporting`) : t(`${NS}.filters.export`)}
             </Button>
@@ -278,7 +278,7 @@ export default function SessionsTable({ refreshToken = 0 }) {
       ) : error ? (
         <div className="flex items-center justify-between flex-wrap gap-2">
           <p className={ERROR_BOX}>{t(error)}</p>
-          <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)}>{t(`${NS}.retry`)}</Button>
+          <Button size="sm" variant="secondary" onClick={() => setReload((n) => n + 1)}>{t(`${NS}.retry`)}</Button>
         </div>
       ) : items.length === 0 ? (
         <p className={`py-8 text-center text-sm ${MUTED}`}>{t(`${NS}.empty`)}</p>
@@ -303,7 +303,7 @@ export default function SessionsTable({ refreshToken = 0 }) {
                   <td className={TD}>
                     <Button
                       size="sm"
-                      variant="ghost"
+                      variant="text"
                       aria-expanded={openId === s.id}
                       onClick={() => setOpenId((current) => (current === s.id ? null : s.id))}
                     >
@@ -414,8 +414,8 @@ export default function SessionsTable({ refreshToken = 0 }) {
           </span>
           <div className="flex items-center gap-1">
             <Button
-              size="icon-sm"
-              variant="ghost"
+              size="sm"
+              variant="icon"
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               aria-label={t(`${NS}.pagination.previous`)}
@@ -423,8 +423,8 @@ export default function SessionsTable({ refreshToken = 0 }) {
               <ChevronLeft />
             </Button>
             <Button
-              size="icon-sm"
-              variant="ghost"
+              size="sm"
+              variant="icon"
               disabled={page + 1 >= totalPages}
               onClick={() => setPage((p) => p + 1)}
               aria-label={t(`${NS}.pagination.next`)}

@@ -11,7 +11,7 @@ import CourseProfitabilityTable from '../CourseProfitabilityTable';
 import KpiCard from '../KpiCard';
 import MetricInfo from '../MetricInfo';
 import AdminTabs from '../AdminTabs';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 
 const RANGE_OPTIONS = [
   { key: '30d',  days: 30 },
@@ -143,7 +143,7 @@ export default function GrowthView() {
             onChange={(key) => setRangeDays(Number(key))}
             items={RANGE_OPTIONS.map(({ key, days }) => ({ key: String(days), label: t(`admin.growth.range.${key}`) }))}
           />
-          <Button size="sm" variant="outline" onClick={() => fetchAll(true)} disabled={refreshing || loading}>
+          <Button size="sm" variant="secondary" onClick={() => fetchAll(true)} disabled={refreshing || loading}>
             <RefreshCcw className={refreshing ? 'animate-spin' : ''} />
             {t('admin.growth.refresh')}
           </Button>
@@ -211,7 +211,7 @@ export default function GrowthView() {
               {t('admin.growth.cohorts.lowVolume', { count: cohortStudents, min: COHORT_MIN_STUDENTS })}
             </p>
           </div>
-          <Button size="sm" variant="outline" onClick={() => setShowCohorts(true)}>
+          <Button size="sm" variant="secondary" onClick={() => setShowCohorts(true)}>
             {t('admin.growth.cohorts.showAnyway')}
           </Button>
         </div>

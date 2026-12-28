@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, FileCheck2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import { CANCELLATION_RULES } from '@/shared/sessions/cancellation';
@@ -122,7 +122,7 @@ export default function PayoutPaymentsTable({ refreshToken, onMarkPaid }) {
         <div className={`${ERROR_BOX} flex items-center justify-between gap-2 flex-wrap`}>
           {t('admin.payouts.loadError')}
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => {
               setList({ status: 'loading', items: [], total: 0 });
@@ -210,7 +210,7 @@ export default function PayoutPaymentsTable({ refreshToken, onMarkPaid }) {
                       </div>
                     )}
                     {item.hasPayoutProof && (
-                      <Button size="sm" variant="ghost" className="h-6 px-1.5 mt-1 text-xs" onClick={() => openProof(item.id)}>
+                      <Button size="sm" variant="text" className="h-6 px-1.5 mt-1 text-xs" onClick={() => openProof(item.id)}>
                         <FileCheck2 aria-hidden="true" />
                         {t('admin.payouts.trace.viewProof')}
                       </Button>
@@ -220,7 +220,7 @@ export default function PayoutPaymentsTable({ refreshToken, onMarkPaid }) {
                     {item.tutorPayoutStatus === 'pending' && (
                       <Button
                         size="sm"
-                        variant="success"
+                        variant="primary" tone="success"
                         aria-label={t('admin.payouts.detail.markPaidFor', {
                           tutor: item.tutor?.name || item.tutor?.email || '',
                           course: item.session?.course?.name ?? '',
@@ -245,8 +245,8 @@ export default function PayoutPaymentsTable({ refreshToken, onMarkPaid }) {
           </span>
           <div className="flex items-center gap-1">
             <Button
-              size="icon-sm"
-              variant="ghost"
+              size="sm"
+              variant="icon"
               disabled={page === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               aria-label={t('admin.payouts.detail.previous')}
@@ -254,8 +254,8 @@ export default function PayoutPaymentsTable({ refreshToken, onMarkPaid }) {
               <ChevronLeft />
             </Button>
             <Button
-              size="icon-sm"
-              variant="ghost"
+              size="sm"
+              variant="icon"
               disabled={page + 1 >= totalPages}
               onClick={() => setPage((p) => p + 1)}
               aria-label={t('admin.payouts.detail.next')}

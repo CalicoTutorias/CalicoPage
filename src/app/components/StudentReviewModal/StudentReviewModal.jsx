@@ -143,6 +143,7 @@ export default function StudentReviewModal({ session, onClose, onSubmitted }) {
                       <>
                         <div className="rating-stars student-review-stars">
                           {[1, 2, 3, 4, 5].map((n) => (
+                            // eslint-disable-next-line no-restricted-syntax -- one star of the rating, not an action
                             <button
                               key={n}
                               type="button"

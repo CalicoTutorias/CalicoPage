@@ -40,6 +40,34 @@ const eslintConfig = [
       }],
     },
   },
+  // ── Un solo botón ──────────────────────────────────────────────────────
+  // Las acciones usan <Button> y los controles, los componentes de
+  // src/components/ui (docs/PATTERNS.md, «Shared components»). Si de verdad
+  // ninguno sirve, el <button> lleva encima un `eslint-disable-next-line` con el
+  // motivo después de `--`.
+  {
+    files: ['src/app/**/*.{js,jsx}', 'src/components/**/*.{js,jsx}'],
+    ignores: [
+      'src/components/ui/**',
+      '**/__tests__/**',
+      // Pantallas de administración con botones anteriores al rediseño, que no
+      // incluyó ese panel. La lista solo se acorta: no se agregan archivos.
+      'src/app/home/admin/_components/MetricInfo.jsx',
+      'src/app/home/admin/audit/page.jsx',
+      'src/app/home/admin/courses/page.jsx',
+      'src/app/home/admin/finanzas/_components/PayoutsTab.jsx',
+      'src/app/home/admin/marketing/_components/CouponsView.jsx',
+      'src/app/home/admin/users/_components/TutorManagement.jsx',
+      'src/app/home/admin/users/_components/TutorsList.jsx',
+      'src/app/home/admin/users/\\[userId\\]/page.jsx',
+    ],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: "JSXOpeningElement[name.name='button']",
+        message: 'Usa <Button> (o el componente que corresponda) de src/components/ui. Si ninguno sirve, deja el motivo en un eslint-disable-next-line.',
+      }],
+    },
+  },
   // `src/shared` es lógica pura que usan tanto el navegador como el servidor:
   // no puede depender de nada que no esté en esa misma carpeta.
   {

@@ -16,7 +16,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import { CalendarClock, CalendarX2, ExternalLink, FileText, Loader2, UserRoundCog } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import SessionMaterials from '@/app/components/SessionMaterials/SessionMaterials';
 import NoShowSection from './NoShowSection';
 import ChatSection from './ChatSection';
@@ -207,7 +207,7 @@ function ReassignForm({ session, onDone }) {
       <p className={HINT}>{t(`${NS}.reassign.whatHappens`)}</p>
       {error && <p role="alert" className={ERROR_BOX}>{error}</p>}
       <div>
-        <Button type="submit" variant="cta" disabled={!chosen || chosen.busy || submitting}>
+        <Button type="submit" variant="primary" disabled={!chosen || chosen.busy || submitting}>
           {submitting ? <Loader2 className="animate-spin" /> : <UserRoundCog />}
           {submitting ? t(`${NS}.reassign.submitting`) : t(`${NS}.reassign.submit`)}
         </Button>
@@ -295,7 +295,7 @@ function RescheduleForm({ session, onDone }) {
       <p className={HINT}>{t(`${NS}.reschedule.whatHappens`)}</p>
       {error && <p role="alert" className={ERROR_BOX}>{error}</p>}
       <div>
-        <Button type="submit" variant="cta" disabled={!start || unchanged || submitting}>
+        <Button type="submit" variant="primary" disabled={!start || unchanged || submitting}>
           {submitting ? <Loader2 className="animate-spin" /> : <CalendarClock />}
           {submitting ? t(`${NS}.reschedule.submitting`) : t(`${NS}.reschedule.submit`)}
         </Button>
@@ -369,7 +369,7 @@ function CancelForm({ session, onDone }) {
       <p className={HINT}>{t(`${NS}.cancel.whatHappens`)}</p>
       {error && <p role="alert" className={ERROR_BOX}>{error}</p>}
       <div>
-        <Button type="submit" variant="destructive" disabled={!valid || submitting}>
+        <Button type="submit" variant="danger" disabled={!valid || submitting}>
           {submitting ? <Loader2 className="animate-spin" /> : <CalendarX2 />}
           {submitting ? t(`${NS}.cancel.submitting`) : t(`${NS}.cancel.submit`)}
         </Button>
@@ -407,7 +407,7 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
     return (
       <div className="flex items-center gap-2 flex-wrap">
         <p className={ERROR_BOX}>{t(`${NS}.error`)}</p>
-        <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)}>{t('admin.sessions.retry')}</Button>
+        <Button size="sm" variant="secondary" onClick={() => setReload((n) => n + 1)}>{t('admin.sessions.retry')}</Button>
       </div>
     );
   }
@@ -585,7 +585,7 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
                   </span>
                 </span>
                 {isHttps(a.downloadUrl) && (
-                  <Button asChild size="sm" variant="outline">
+                  <Button asChild size="sm" variant="secondary">
                     <a href={a.downloadUrl} target="_blank" rel="noopener noreferrer">
                       {t(`${NS}.open`)}
                     </a>
@@ -610,14 +610,14 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
           <>
             <ReassignForm session={s} onDone={handleReassigned} />
             <div>
-              <Button size="sm" variant="ghost" onClick={() => setReassigning(false)}>{t(`${NS}.reassign.cancel`)}</Button>
+              <Button size="sm" variant="text" onClick={() => setReassigning(false)}>{t(`${NS}.reassign.cancel`)}</Button>
             </div>
           </>
         ) : (
           <>
             <p className={`text-xs ${MUTED}`}>{t(`${NS}.reassign.intro`)}</p>
             <div>
-              <Button size="sm" variant="outline" onClick={() => { clearOutcomes(); setReassigning(true); }}>
+              <Button size="sm" variant="secondary" onClick={() => { clearOutcomes(); setReassigning(true); }}>
                 <UserRoundCog />
                 {t(`${NS}.reassign.open`)}
               </Button>
@@ -633,14 +633,14 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
             <>
               <RescheduleForm session={s} onDone={handleRescheduled} />
               <div>
-                <Button size="sm" variant="ghost" onClick={() => setRescheduling(false)}>{t(`${NS}.reschedule.back`)}</Button>
+                <Button size="sm" variant="text" onClick={() => setRescheduling(false)}>{t(`${NS}.reschedule.back`)}</Button>
               </div>
             </>
           ) : (
             <>
               <p className={`text-xs ${MUTED}`}>{t(`${NS}.reschedule.intro`)}</p>
               <div>
-                <Button size="sm" variant="outline" onClick={() => { clearOutcomes(); setRescheduling(true); }}>
+                <Button size="sm" variant="secondary" onClick={() => { clearOutcomes(); setRescheduling(true); }}>
                   <CalendarClock />
                   {t(`${NS}.reschedule.open`)}
                 </Button>
@@ -657,14 +657,14 @@ export default function SessionDetailPanel({ sessionId, onReassigned, onReschedu
             <>
               <CancelForm session={s} onDone={handleCanceled} />
               <div>
-                <Button size="sm" variant="ghost" onClick={() => setCanceling(false)}>{t(`${NS}.cancel.back`)}</Button>
+                <Button size="sm" variant="text" onClick={() => setCanceling(false)}>{t(`${NS}.cancel.back`)}</Button>
               </div>
             </>
           ) : (
             <>
               <p className={`text-xs ${MUTED}`}>{t(`${NS}.cancel.intro`)}</p>
               <div>
-                <Button size="sm" variant="outline" onClick={() => { clearOutcomes(); setCanceling(true); }}>
+                <Button size="sm" variant="secondary" onClick={() => { clearOutcomes(); setCanceling(true); }}>
                   <CalendarX2 />
                   {t(`${NS}.cancel.open`)}
                 </Button>

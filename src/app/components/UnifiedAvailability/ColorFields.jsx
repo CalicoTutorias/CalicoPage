@@ -32,6 +32,7 @@ export default function ColorFields({ value, onChange }) {
               {swatches.map(([color, key]) => {
                 const active = value[name] === color;
                 return (
+                  // eslint-disable-next-line no-restricted-syntax -- a colour sample that can be marked
                   <button
                     key={color}
                     type="button"

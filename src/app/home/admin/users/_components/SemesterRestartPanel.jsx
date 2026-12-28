@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CalendarX2, Eye } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useAuth } from '@/app/context/SecureAuthContext';
 import { useI18n } from '@/lib/i18n';
@@ -92,14 +92,14 @@ export default function SemesterRestartPanel({ onRestarted }) {
         </div>
         <div className="flex flex-wrap gap-2 shrink-0 self-start">
           {user?.isTutor && (
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="secondary" size="sm">
               <a href={routes.TUTOR_FIRST_STEPS_PREVIEW} target="_blank" rel="noopener noreferrer">
                 <Eye aria-hidden="true" />
                 {t(`${NS}.preview`)}
               </a>
             </Button>
           )}
-          <Button variant="destructive" size="sm" onClick={() => { setResult(null); setOpen(true); }}>
+          <Button variant="danger" size="sm" onClick={() => { setResult(null); setOpen(true); }}>
             <CalendarX2 aria-hidden="true" />
             {t(`${NS}.button`)}
           </Button>

@@ -11,10 +11,10 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 28px;
-  background: rgba(255, 255, 255, 0.92);
+  background: color-mix(in srgb, var(--calico-white) 92%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(40, 150, 86, 0.08);
+  border-bottom: 1px solid color-mix(in srgb, var(--calico-green) 8%, transparent);
   box-shadow: var(--elev-2);
 }
 
@@ -181,7 +181,7 @@
   transition: background 0.25s, color 0.25s;
 }
 .btn-header:hover    { background: var(--calico-orange-soft); }
-.btn-header--primary { background: var(--calico-ink); color: #fff; }
+.btn-header--primary { background: var(--calico-ink); color: var(--calico-white); }
 .btn-header--primary:hover { background: var(--calico-slate-700); }
 
 /* --- Indicador de rol --- */
@@ -202,23 +202,12 @@
 
 .role-badge:hover {
   transform: translateY(-1px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-.role-badge--cta {
-  background: var(--calico-orange);
-  color: var(--calico-ink);
-  text-decoration: none;
-  display: inline-block;
-}
-
-.role-badge--cta:hover {
-  background: var(--calico-orange-strong);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--calico-black) 10%, transparent);
 }
 
 .role-badge--pending {
-  background: #fef9c3;
-  color: #854d0e;
+  background: var(--calico-warning-soft);
+  color: var(--calico-warning-text);
   cursor: default;
   opacity: 0.85;
 }
@@ -226,17 +215,6 @@
 .role-badge--pending:hover {
   transform: none;
   box-shadow: none;
-}
-
-.role-badge--rejected {
-  background: #fee2e2;
-  color: #991b1b;
-  text-decoration: none;
-  display: inline-block;
-}
-
-.role-badge--rejected:hover {
-  background: #fecaca;
 }
 
 /* --- Botón de rol (solo tutores aprobados) ---
@@ -345,7 +323,7 @@
 .profile-btn--avatar:hover {
   background-color: transparent;
   /* Subtle ring on hover so users see it's interactive */
-  box-shadow: 0 0 0 2px var(--calico-orange-soft, rgba(255, 145, 77, 0.25));
+  box-shadow: 0 0 0 2px var(--calico-orange-soft);
 }
 
 .header-avatar-img,
@@ -374,7 +352,7 @@
    the rest of the navbar when switched to tutor view. */
 .header.header--tutor-mode .header-avatar-initials {
   background-color: var(--tutor-accent);
-  color: #fff;
+  color: var(--calico-white);
 }
 
 .profile-btn:hover {
@@ -387,12 +365,12 @@
   color: var(--calico-slate-500);
 }
 .header.header--tutor-mode .nav-item:hover {
-  background-color: rgba(0, 107, 179, 0.10);
+  background-color: color-mix(in srgb, var(--calico-blue-tutor) 10%, transparent);
   color: var(--tutor-accent-dark);
 }
 .header.header--tutor-mode .nav-item.active {
   color: var(--tutor-accent);
-  background: rgba(0, 107, 179, 0.10);
+  background: color-mix(in srgb, var(--calico-blue-tutor) 10%, transparent);
   box-shadow: none;
 }
 .header.header--tutor-mode .nav-item.active .nav-icon {
@@ -402,60 +380,40 @@
   color: var(--tutor-accent);
 }
 .header.header--tutor-mode .notification-btn:hover {
-  background-color: rgba(0, 107, 179, 0.10);
+  background-color: color-mix(in srgb, var(--calico-blue-tutor) 10%, transparent);
   color: var(--tutor-accent-dark);
 }
 .header.header--tutor-mode .profile-btn {
   background-color: var(--tutor-accent);
-  color: #fff;
+  color: var(--calico-white);
 }
 .header.header--tutor-mode .profile-btn:hover {
   background-color: var(--tutor-accent-dark);
-  color: #fff;
+  color: var(--calico-white);
 }
 .header.header--tutor-mode .hamburger {
   border-color: var(--tutor-accent);
   color: var(--tutor-accent);
 }
 .header.header--tutor-mode .hamburger:hover {
-  background: rgba(0, 107, 179, 0.08);
+  background: color-mix(in srgb, var(--calico-blue-tutor) 8%, transparent);
 }
 
 /* LocaleSwitcher in tutor mode: re-tint the orange brand accents to blue.
    The component uses inline Tailwind utilities, so we override here via the
    semantic [aria-pressed] state and color the idle/hover surfaces too. */
 .header.header--tutor-mode .header-locale-wrap [aria-pressed="true"] {
-  background-color: rgba(0, 107, 179, 0.10);
+  background-color: color-mix(in srgb, var(--calico-blue-tutor) 10%, transparent);
   color: var(--tutor-accent-dark);
   /* Replaces Tailwind's ring-[var(--calico-orange)]/50 with a blue inset ring. */
-  box-shadow: inset 0 0 0 1px rgba(0, 107, 179, 0.5);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--calico-blue-tutor) 50%, transparent);
 }
 .header.header--tutor-mode .header-locale-wrap [aria-pressed="false"] {
-  color: rgba(0, 107, 179, 0.7);
+  color: color-mix(in srgb, var(--calico-blue-tutor) 70%, transparent);
 }
 .header.header--tutor-mode .header-locale-wrap [aria-pressed="false"]:hover {
-  background-color: rgba(0, 107, 179, 0.08);
+  background-color: color-mix(in srgb, var(--calico-blue-tutor) 8%, transparent);
   color: var(--tutor-accent-dark);
-}
-
-/* --- Botón logout --- */
-.btn-logout {
-  padding: 8px 16px;
-  font-style: normal;
-  font-weight: 600;
-  font-size: var(--type-label);
-  line-height: normal;
-  font-family: var(--font-sans-stack);
-  color: var(--calico-ink);
-  background: transparent;
-  border: 2px solid var(--calico-ink);
-  border-radius: 25px;
-  cursor: pointer;
-  transition: background 0.3s, color 0.3s;
-}
-.btn-logout:hover {
-  background: var(--calico-ink);
-  color: #fff;
 }
 
 /* -------------- RESPONSIVE -------------- */
@@ -475,8 +433,7 @@
   .right-block { flex-direction: row; gap: 0.75rem; margin-top: 10px; justify-content: space-between; }
   .auth-buttons{ gap: 0.75rem; }
   .user-actions{ gap: 0.75rem; }
-  .btn-header,
-  .btn-logout  { font-size: var(--type-caption); padding: 6px 14px; }
+  .btn-header  { font-size: var(--type-caption); padding: 6px 14px; }
   .role-badge  { font-size: var(--type-xs); padding: 4px 8px; }
   .notification-btn,
   .profile-btn { width: 35px; height: 35px; }
@@ -590,7 +547,6 @@
     gap: 8px;
   }
   .user-actions { gap: 6px; }
-  .btn-logout { display: none; }
   /* Locale switcher stays visible on mobile, next to the role badge
      (see .right-block order in Header.jsx). */
   .role-badge  { font-size: var(--type-xs); padding: 3px 7px; }
@@ -617,12 +573,12 @@
      También se re-declaran border-radius y color porque NotificationDropdown.css
      los sobreescribe con var(--radius-sm) y var(--calico-slate-500). */
   .header .notification-btn {
-    background-color: rgba(255, 149, 5, 0.18);
+    background-color: color-mix(in srgb, var(--calico-orange) 18%, transparent);
     border-radius: 50%;
     color: var(--calico-orange-text);
   }
   .header.header--tutor-mode .notification-btn {
-    background-color: rgba(0, 107, 179, 0.13);
+    background-color: color-mix(in srgb, var(--calico-blue-tutor) 13%, transparent);
     color: var(--calico-blue-tutor);
   }
 
@@ -713,10 +669,10 @@
      clearance also adds env(safe-area-inset-bottom), so its gap above the
      nav stays stable. */
   height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
-  background: rgba(255, 255, 255, 0.94);
+  background: color-mix(in srgb, var(--calico-white) 94%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid rgba(40, 150, 86, 0.1);
+  border-top: 1px solid color-mix(in srgb, var(--calico-green) 10%, transparent);
   align-items: center;
   justify-content: space-around;
   padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)) 6px;
@@ -725,11 +681,11 @@
 }
 
 .bottom-nav-tutor {
-  background: linear-gradient(180deg, rgba(255,255,255,0.98), #ffffff);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--calico-white) 98%, transparent), var(--calico-white));
 }
 
 .bottom-nav-student {
-  background: linear-gradient(180deg, rgba(255,255,255,0.98), #ffffff);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--calico-white) 98%, transparent), var(--calico-white));
 }
 
 .bottom-nav-item {
@@ -756,7 +712,7 @@
 }
 
 .bottom-nav-item:hover {
-  background-color: rgba(0, 0, 0, 0.04); /* hover sutil cuando inactivo */
+  background-color: color-mix(in srgb, var(--calico-black) 4%, transparent); /* hover sutil cuando inactivo */
 }
 
 .bottom-nav-item.active {
@@ -774,7 +730,7 @@
 
 .bottom-nav-tutor .bottom-nav-item.active {
   color: var(--tutor-accent);
-  background-color: rgba(0, 107, 179, 0.12);
+  background-color: color-mix(in srgb, var(--calico-blue-tutor) 12%, transparent);
 }
 .bottom-nav-tutor .bottom-nav-item.active .bottom-nav-icon {
   color: var(--tutor-accent);
@@ -816,45 +772,9 @@
   justify-content: center;
 }
 
-.nav-badge {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  background: var(--calico-danger);
-  color: white;
-  border-radius: 50%;
-  width: 18px;
-  height: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 600;
-  min-width: 18px;
-  font-family: var(--font-sans-stack);
-}
-
 .bottom-nav-icon-container {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.bottom-nav-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  background: var(--calico-danger);
-  color: white;
-  border-radius: 50%;
-  width: 16px;
-  height: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 9px;
-  font-weight: 600;
-  min-width: 16px;
-  font-family: var(--font-sans-stack);
 }

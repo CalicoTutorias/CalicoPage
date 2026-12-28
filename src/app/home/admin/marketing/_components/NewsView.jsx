@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Megaphone, Pin, Plus, Trash2, Pencil, Eye, EyeOff, ImagePlus, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { NewsService } from '@/app/services/core/NewsService';
 import { useI18n } from '@/lib/i18n';
 import MarkdownContent from '@/app/components/NewsFeed/MarkdownContent';
@@ -57,7 +57,7 @@ export default function NewsView() {
           <p className="text-xs text-gray-500">{t('admin.news.subtitle')}</p>
         </div>
         {!editing && (
-          <Button variant="cta" onClick={() => setEditing('new')}>
+          <Button variant="primary" onClick={() => setEditing('new')}>
             <Plus />
             {t('admin.news.newPost')}
           </Button>
@@ -127,14 +127,14 @@ export default function NewsView() {
               </div>
 
               <div className="flex items-center gap-2 flex-shrink-0">
-                <Button variant="outline" size="sm" onClick={() => togglePublish(post)}>
+                <Button variant="secondary" size="sm" onClick={() => togglePublish(post)}>
                   {post.isPublished ? <EyeOff /> : <Eye />}
                   {post.isPublished ? t('admin.news.actions.unpublish') : t('admin.news.actions.publish')}
                 </Button>
-                <Button variant="outline" size="icon-sm" aria-label={t('admin.news.actions.edit')} onClick={() => setEditing(post)}>
+                <Button variant="icon" tone="outline" size="sm" aria-label={t('admin.news.actions.edit')} onClick={() => setEditing(post)}>
                   <Pencil />
                 </Button>
-                <Button variant="destructive" size="icon-sm" aria-label={t('admin.news.actions.delete')} onClick={() => removePost(post)}>
+                <Button variant="icon" tone="danger" size="sm" aria-label={t('admin.news.actions.delete')} onClick={() => removePost(post)}>
                   <Trash2 />
                 </Button>
               </div>
@@ -249,7 +249,7 @@ function NewsEditor({ post, onClose, onSaved }) {
         <h3 className="font-bold text-gray-800">
           {isNew ? t('admin.news.createTitle') : t('admin.news.editTitle')}
         </h3>
-        <Button variant="ghost" size="icon-sm" aria-label={t('admin.news.actions.cancel')} onClick={onClose}>
+        <Button variant="icon" size="sm" aria-label={t('admin.news.actions.cancel')} onClick={onClose}>
           <X />
         </Button>
       </div>
@@ -277,7 +277,7 @@ function NewsEditor({ post, onClose, onSaved }) {
           <span className="text-xs font-medium text-gray-600">{t('admin.news.fields.content')}</span>
           <div className="flex gap-1">
             <Button
-              variant={tab === 'write' ? 'dark' : 'ghost'}
+              variant={tab === 'write' ? 'soft' : 'text'}
               size="sm"
               aria-pressed={tab === 'write'}
               onClick={() => setTab('write')}
@@ -285,7 +285,7 @@ function NewsEditor({ post, onClose, onSaved }) {
               {t('admin.news.tabs.write')}
             </Button>
             <Button
-              variant={tab === 'preview' ? 'dark' : 'ghost'}
+              variant={tab === 'preview' ? 'soft' : 'text'}
               size="sm"
               aria-pressed={tab === 'preview'}
               onClick={() => setTab('preview')}
@@ -326,18 +326,18 @@ function NewsEditor({ post, onClose, onSaved }) {
               className="w-48 max-h-32 object-contain rounded-xl border border-gray-200 bg-gray-50"
             />
             <div className="flex flex-col gap-2">
-              <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+              <Button variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
                 <ImagePlus />
                 {t('admin.news.image.replace')}
               </Button>
-              <Button variant="outline" size="sm" onClick={removeImage}>
+              <Button variant="secondary" size="sm" onClick={removeImage}>
                 <Trash2 />
                 {t('admin.news.image.remove')}
               </Button>
             </div>
           </div>
         ) : (
-          <Button variant="outline" size="sm" className="self-start" onClick={() => fileInputRef.current?.click()}>
+          <Button variant="secondary" size="sm" className="self-start" onClick={() => fileInputRef.current?.click()}>
             <ImagePlus />
             {t('admin.news.image.select')}
           </Button>
@@ -374,10 +374,10 @@ function NewsEditor({ post, onClose, onSaved }) {
           </label>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={onClose} disabled={saving}>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
             {t('admin.news.actions.cancel')}
           </Button>
-          <Button variant="cta" onClick={save} disabled={saving}>
+          <Button variant="primary" onClick={save} disabled={saving}>
             {saving ? t('admin.news.actions.saving') : t('admin.news.actions.save')}
           </Button>
         </div>

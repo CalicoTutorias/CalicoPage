@@ -11,7 +11,7 @@
 
 import { createContext, useContext, useMemo, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { useI18n } from '@/lib/i18n';
 import { compactMoney } from './format';
 
@@ -53,7 +53,7 @@ export function MoneyPrivacyToggle() {
   return (
     <Button
       type="button"
-      variant="outline"
+      variant="secondary"
       size="sm"
       onClick={toggle}
       aria-pressed={!hidden}

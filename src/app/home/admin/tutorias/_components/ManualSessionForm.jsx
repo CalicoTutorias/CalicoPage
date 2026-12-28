@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from 'react';
 import { CheckCircle2, Loader2, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { computeSessionAmount } from '@/shared/payments/session-amount';
 import {
   PACKAGE_MAX_HOURS, PACKAGE_MIN_HOURS, PACKAGE_TIER_RANGES, discountSplit, isValidPackageHours, packagePricing, tierForHours,
@@ -348,8 +348,8 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
               </span>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-sm"
+                variant="icon"
+                size="sm"
                 aria-label={t('admin.manualSessions.course.clear')}
                 onClick={() => chooseCourse(null)}
               >
@@ -373,7 +373,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
                   {t('admin.manualSessions.errors.loadCourses')}
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
                     onClick={() => {
                       setCourses(LOADING);
@@ -393,7 +393,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
                     <li key={c.id}>
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="text"
                         className={OPTION_BUTTON}
                         aria-label={t('admin.manualSessions.course.select', { name: c.name })}
                         onClick={() => chooseCourse(c)}
@@ -438,7 +438,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
               {t(errorKey(tutors.res, 'admin.manualSessions.errors.loadTutors'))}
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => {
                   setTutors(LOADING);
@@ -473,7 +473,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
                 <li key={student.email}>
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="text"
                     className={OPTION_BUTTON}
                     aria-label={t('admin.manualSessions.student.select', { email: student.email })}
                     onClick={() => setEmail(student.email)}
@@ -677,7 +677,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
               {availability.status === 'error' && (
                 <div className={`${ERROR_BOX} flex items-center justify-between gap-2 flex-wrap`}>
                   {t(errorKey(availability.res, 'admin.manualSessions.errors.loadAvailability'))}
-                  <Button type="button" variant="outline" size="sm" onClick={reloadAvailability}>
+                  <Button type="button" variant="secondary" size="sm" onClick={reloadAvailability}>
                     {t('admin.manualSessions.retry')}
                   </Button>
                 </div>
@@ -814,7 +814,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
 
         <div className="md:col-span-2 flex items-center justify-between gap-3 flex-wrap">
           <p className={HINT}>{t('admin.manualSessions.hints.payment')}</p>
-          <Button type="submit" variant="cta" disabled={!canSubmit || submitting}>
+          <Button type="submit" variant="primary" disabled={!canSubmit || submitting}>
             {submitting && <Loader2 className="animate-spin" />}
             {t(submitting ? 'admin.manualSessions.creating' : 'admin.manualSessions.create')}
           </Button>
@@ -828,7 +828,7 @@ export default function ManualSessionForm({ onCreated, refreshToken = 0 }) {
           <span>{t('admin.manualSessions.package.continue', { hours: continuing.hours })}</span>
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => {
               chooseCourse(null);

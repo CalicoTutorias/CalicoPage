@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Check, Copy, Download, Share2, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { Input } from '@/components/ui/input';
 import { MarketingPostService } from '../../../../services/core/MarketingPostService';
 import { useI18n } from '../../../../../lib/i18n';
@@ -222,14 +222,14 @@ export default function AdminPostDetailPage() {
       {/* Primary actions: phone first */}
       <div className="flex flex-col sm:flex-row gap-2">
         {canShareFiles && (
-          <Button variant="cta" size="xl" onClick={share} disabled={busy}>
+          <Button variant="primary" size="lg" onClick={share} disabled={busy}>
             <Share2 />
             {shareLabel}
           </Button>
         )}
         <Button
-          variant={canShareFiles ? 'outline' : 'cta'}
-          size="xl"
+          variant={canShareFiles ? 'secondary' : 'primary'}
+          size="lg"
           onClick={downloadAll}
           disabled={!filesReady || busy}
         >
@@ -319,7 +319,7 @@ export default function AdminPostDetailPage() {
             </div>
             {!isDocument && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => downloadFile(files[isVideo ? 1 : i])}
                 disabled={!filesReady}
@@ -337,7 +337,7 @@ export default function AdminPostDetailPage() {
         <div key={key} className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-semibold text-gray-800">{t(title)}</h3>
-            <Button variant="outline" size="sm" onClick={() => copyText(key)}>
+            <Button variant="secondary" size="sm" onClick={() => copyText(key)}>
               {copied === key ? <Check /> : <Copy />}
               {copied === key ? t('admin.posts.actions.copied') : t(copy)}
             </Button>
@@ -348,7 +348,7 @@ export default function AdminPostDetailPage() {
       ))}
 
       <div className="border-t border-gray-100 pt-4">
-        <Button variant="destructive" size="sm" onClick={remove} disabled={busy}>
+        <Button variant="danger" size="sm" onClick={remove} disabled={busy}>
           <Trash2 />
           {t('admin.posts.actions.delete')}
         </Button>
