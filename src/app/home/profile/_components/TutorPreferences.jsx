@@ -2,24 +2,26 @@
 
 import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Clock, Layers, Timer, Users } from 'lucide-react';
+import { ArrowRight, CalendarSync, Clock, Layers, Timer, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { AvailabilityService } from '@/app/services/core/AvailabilityService';
+import CalendarService from '@/app/services/integrations/CalendarService';
 import { maxHoursPerDayOf, maxSessionMinutesOf } from '@/shared/sessions/session-duration';
 import { maxGroupSizeOf } from '@/shared/sessions/group-session';
 import { acceptsPackages } from '@/shared/payments/package-math';
 import routes from '@/routes';
 
 /**
- * Read-only summary of how students can book this tutor (plan F8.7): longest
- * session, hours per day and people per session. They are edited only in
- * Disponibilidad (SessionPreferencesCard); the link takes the tutor there.
+ * Read-only summary of the tutor's settings (plan F8.7): longest session, hours
+ * per day, people per session, packages and Google Calendar. They are edited
+ * only in Disponibilidad; the link takes the tutor there.
  */
 export default function TutorPreferences() {
   const { t } = useI18n();
   const uid = useId();
   const [prefs, setPrefs] = useState(null);
+  const [google, setGoogle] = useState(null); // 'connected' | 'notConnected' | 'unknown'
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
@@ -38,6 +40,9 @@ export default function TutorPreferences() {
         maxGroupSize: maxGroupSizeOf(res.schedule),
         acceptsPackages: acceptsPackages(res.schedule),
       });
+    });
+    CalendarService.checkConnection().catch(() => ({ status: 'error' })).then(({ connected, status }) => {
+      if (active) setGoogle(connected ? 'connected' : status === 'error' ? 'unknown' : 'notConnected');
     });
     return () => { active = false; };
   }, []);
@@ -65,6 +70,11 @@ export default function TutorPreferences() {
       icon: Layers,
       label: t('sessionPreferences.packages.label'),
       value: prefs && t(`sessionPreferences.packages.${prefs.acceptsPackages ? 'agree' : 'disagree'}`),
+    },
+    {
+      icon: CalendarSync,
+      label: 'Google Calendar',
+      value: google && t(`profile.preferences.google.${google}`),
     },
   ];
 

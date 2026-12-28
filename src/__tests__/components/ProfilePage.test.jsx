@@ -30,6 +30,9 @@ jest.mock('@/app/services/authFetch', () => ({ authFetch: jest.fn() }));
 jest.mock('@/app/services/core/AvailabilityService', () => ({
   AvailabilityService: { getMyAvailabilityStatus: jest.fn(), getMySchedule: jest.fn() },
 }));
+jest.mock('@/app/services/integrations/CalendarService', () => ({
+  __esModule: true, default: { checkConnection: jest.fn(async () => ({ connected: false, status: 'not_connected' })) },
+}));
 jest.mock('@/app/services/core/TutoringSessionService', () => ({
   TutoringSessionService: { listMine: jest.fn(), getMyStudentRating: jest.fn() },
 }));

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import TutorPreferences from '@/app/home/profile/_components/TutorPreferences';
 import { AvailabilityService } from '@/app/services/core/AvailabilityService';
+import CalendarService from '@/app/services/integrations/CalendarService';
 
 // Real Spanish strings, with {var} interpolation.
 jest.mock('@/lib/i18n', () => {
@@ -16,6 +17,12 @@ jest.mock('@/lib/i18n', () => {
 jest.mock('@/app/services/core/AvailabilityService', () => ({
   AvailabilityService: { getMySchedule: jest.fn() },
 }));
+
+jest.mock('@/app/services/integrations/CalendarService', () => ({
+  __esModule: true, default: { checkConnection: jest.fn() },
+}));
+
+beforeEach(() => CalendarService.checkConnection.mockResolvedValue({ connected: false, status: 'not_connected' }));
 
 const valueOf = (label) => screen.getByText(label).nextElementSibling;
 
@@ -69,4 +76,17 @@ it('says so when the preferences cannot be loaded, instead of showing defaults',
 
   expect(await screen.findByText('No pudimos cargar tus preferencias.')).toBeInTheDocument();
   expect(screen.queryByText('Duración máxima')).not.toBeInTheDocument();
+});
+
+it.each([
+  [{ connected: true, status: 'connected' }, 'Conectado'],
+  [{ connected: false, status: 'not_connected' }, 'Sin conectar'],
+  [{ connected: false, status: 'error' }, 'No lo pudimos revisar'],
+])('says how Google Calendar is, without taking a failure for disconnected', async (connection, text) => {
+  AvailabilityService.getMySchedule.mockResolvedValue({ success: true, schedule: null });
+  CalendarService.checkConnection.mockResolvedValue(connection);
+  render(<TutorPreferences />);
+
+  expect(await screen.findByText(text)).toBeInTheDocument();
+  expect(valueOf('Google Calendar')).toHaveTextContent(text);
 });

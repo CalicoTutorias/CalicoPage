@@ -44,7 +44,7 @@ Approved tutors can switch between student view and tutor view from the header (
 
 The same page for students and tutors, in three parts:
 
-- **Who I am:** photo, name, career, the verified university badge and "Editar perfil". A tutor also has the availability label, the description and how students can book them (read only; it is changed in Disponibilidad).
+- **Who I am:** photo, name, career, the verified university badge and "Editar perfil". A tutor also has the availability label, the description and their settings: longest session, hours a day, group size, packages and whether Google Calendar is connected (read only; they are changed in Disponibilidad).
 - **How I am doing:** sessions taken (given, for a tutor), hours, courses and rating, each with a line that says what it means. A session counts when it ended, even if nobody marked it as completed; canceled ones and no-shows (confirmed or under review) do not. Hours add the real length of those sessions. The figures cover the latest 100 sessions, and the page says so when there may be more. With no session yet there are no zeros but an invitation to book the first one (to publish a schedule, for a tutor), or a line saying one is already booked. The student's rating is private: only they and the tutors they book see it.
 - **My account:** email, university email, phone, Bre-B key (tutors), password, change of view (or the tutor application) and log out.
 

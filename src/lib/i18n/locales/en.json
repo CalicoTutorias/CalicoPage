@@ -841,7 +841,12 @@
       "maxHours": "Hours per day",
       "hoursValue": "Up to {count} h",
       "edit": "Change in Availability",
-      "loadError": "We couldn't load your preferences."
+      "loadError": "We couldn't load your preferences.",
+      "google": {
+        "connected": "Connected",
+        "notConnected": "Not connected",
+        "unknown": "We couldn't check it"
+      }
     },
     "courses": "Courses",
     "changeToTutorMode": "Switch to tutor",

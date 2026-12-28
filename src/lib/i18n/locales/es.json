@@ -841,7 +841,12 @@
       "maxHours": "Horas por día",
       "hoursValue": "Hasta {count} h",
       "edit": "Cambiar en Disponibilidad",
-      "loadError": "No pudimos cargar tus preferencias."
+      "loadError": "No pudimos cargar tus preferencias.",
+      "google": {
+        "connected": "Conectado",
+        "notConnected": "Sin conectar",
+        "unknown": "No lo pudimos revisar"
+      }
     },
     "courses": "Materias",
     "changeToTutorMode": "Cambiar a tutor",
