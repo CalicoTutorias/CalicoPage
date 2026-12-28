@@ -1,12 +1,12 @@
 /**
  * SessionsPanel — the Today / Upcoming / History box of the tutor and student
  * homes: a session in progress keeps its Meet button on the row, a click on the
- * row opens the session detail, and a student sees which past sessions still
- * wait for their review.
+ * row opens the session detail, and a past session the student has not reviewed
+ * offers to rate it right there.
  */
 
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import SessionsPanel from '@/app/components/SessionsPanel/SessionsPanel';
 import { TutoringSessionService } from '@/app/services/core/TutoringSessionService';
 
@@ -129,7 +129,7 @@ describe('student', () => {
     fireEvent.click(await screen.findByRole('radio', { name: /sessionsPanel.tabs.history/ }));
 
     const rows = screen.getAllByRole('listitem');
-    expect(rows[0]).toHaveTextContent('sessionsPanel.reviewDue');
-    expect(rows[1]).not.toHaveTextContent('sessionsPanel.reviewDue');
+    expect(within(rows[0]).getByRole('button', { name: 'sessionsPanel.actions.rate' })).toBeInTheDocument();
+    expect(within(rows[1]).queryByRole('button', { name: 'sessionsPanel.actions.rate' })).not.toBeInTheDocument();
   });
 });

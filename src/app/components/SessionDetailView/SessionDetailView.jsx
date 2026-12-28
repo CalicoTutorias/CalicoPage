@@ -11,7 +11,11 @@
  *   Pending              → full info + topics + attachments + Accept/Reject buttons (tutor)
  *   Accepted             → full info + topics + attachments + Cancel button (student/tutor)
  *   Completed             → full info + attachments
- *   Rejected / Canceled  → empty state: status message
+ *   Rejected / Canceled  → status message, plus what the session was for whoever took part
+ *
+ * The badge reads the status like the lists do (sessionPhase): an accepted
+ * session that is already over counts as finished. Once it is over the student
+ * reviews it here (MyReview), which unlocks the material.
  *
  * Pending / Accepted sessions that have not started add the
  * RescheduleRequestPanel card: the tutor or the student who booked proposes
@@ -29,7 +33,6 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
   Calendar,
@@ -40,7 +43,6 @@ import {
   XCircle,
   AlertTriangle,
   X,
-  Paperclip,
   Star,
   LogOut,
 } from 'lucide-react';
@@ -56,8 +58,9 @@ import { studentDidNotShow } from '@/shared/sessions/no-show';
 import { isChatOpen } from '@/shared/sessions/session-chat';
 import { useAuth } from '../../context/SecureAuthContext';
 import { TutoringSessionService } from '../../services/core/TutoringSessionService';
-import { authFetch } from '../../services/authFetch';
-import AttachmentList from '../AttachmentList/AttachmentList';
+import DetailDialog from './DetailDialog';
+import MyReview from './MyReview';
+import SessionAttachments from './SessionAttachments';
 import SessionMaterials from '../SessionMaterials/SessionMaterials';
 import CancellationModal from '../CancellationModal/CancellationModal';
 import StudentReviewModal from '../StudentReviewModal/StudentReviewModal';
@@ -67,7 +70,7 @@ import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { TutorChip } from '@/components/ui/tutor-chip';
-import { STATUS_BADGE } from '../SessionsPanel/classifySessions';
+import { PHASE_BADGE, canReviewSession, reviewOf, sessionPhase } from '../SessionsPanel/classifySessions';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 const NS = 'sessionDetailView';
@@ -89,14 +92,11 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
   const [loading, setLoading] = useState(!initialSession);
   const [error, setError] = useState(null);
 
-  const [attachments, setAttachments] = useState([]);
-  const [attachmentsLoading, setAttachmentsLoading] = useState(false);
-  const [attachmentsError, setAttachmentsError] = useState(null);
-
   const [actionLoading, setActionLoading] = useState(null); // 'accept' | 'reject' | 'cancel' | null
   const [actionError, setActionError] = useState(null);
   const [showCancellationModal, setShowCancellationModal] = useState(false);
   const [showStudentReviewModal, setShowStudentReviewModal] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const currentSessionId = sessionId || initialSession?.id || session?.id || null;
 
@@ -109,7 +109,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
       return;
     }
     if (!currentSessionId) return;
-    setLoading(true);
+    if (!force) setLoading(true); // after a change the page stays, with its scroll
     setError(null);
     try {
       const data = await TutoringSessionService.getSessionById(currentSessionId);
@@ -125,46 +125,9 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     }
   }, [currentSessionId, initialSession]);
 
-  // ─── Fetch attachments ─────────────────────────────────────────────────────
-
-  const loadAttachments = useCallback(async () => {
-    if (!currentSessionId) return;
-    setAttachmentsLoading(true);
-    setAttachmentsError(null);
-    try {
-      const { ok, data } = await authFetch(`/api/sessions/${currentSessionId}/attachments`);
-      if (ok && data?.success) {
-        setAttachments(data.attachments || []);
-      } else if (data?.code === 'FORBIDDEN') {
-        // Graceful degradation — hide attachments silently
-        setAttachmentsError('forbidden');
-      } else {
-        setAttachmentsError('attachmentsFailed');
-      }
-    } catch {
-      setAttachmentsError('attachmentsFailed');
-    } finally {
-      setAttachmentsLoading(false);
-    }
-  }, [currentSessionId]);
-
   useEffect(() => {
     loadSession();
   }, [loadSession]);
-
-  // Load attachments only after session is loaded and user can potentially see them
-  useEffect(() => {
-    if (!session || !user) return;
-    const isTutor = session.tutorId === user.uid;
-    const isStudent = session.participants?.some((p) => p.studentId === user.uid);
-    const canSeeAttachments =
-      isStudent ||
-      (isTutor && (session.status === 'Pending' || session.status === 'Accepted'));
-
-    if (canSeeAttachments) {
-      loadAttachments();
-    }
-  }, [session, user, loadAttachments]);
 
   // ─── Actions ───────────────────────────────────────────────────────────────
 
@@ -199,10 +162,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
   const handleCancellationSuccess = async () => {
     setShowCancellationModal(false);
     if (isModal) {
-      // In modal usage, re-fetching would flip showFullDetail to false and
-      // replace the modal with the "Solicitud no disponible" empty state.
-      // Just close instead — the parent list (if any) is responsible for
-      // dropping the now-canceled session from its own view.
+      // The list behind reads its sessions again and moves this one to canceled.
       onClose?.();
     } else {
       await loadSession(true);
@@ -240,6 +200,13 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
   const isGuest = Boolean(isStudent && isGroup && session?.isOrganizer === false);
   const notStarted = session ? new Date(session.startTimestamp) > new Date() : false;
 
+  const phase = session ? sessionPhase(session) : null;
+  const closed = phase === 'canceled';
+  // The files the student sent: theirs, and the tutor's while preparing it.
+  const seesAttachments = isStudent || (isTutor && (session.status === 'Pending' || session.status === 'Accepted'));
+  // What the student paid (whoever booked: guests of a group get no payments).
+  const cost = session?.price ?? (isStudent ? session.payments?.[0]?.amount : null);
+
   const tone = isTutor ? 'tutor' : 'student'; // the page and the dialog are outside of both zones
 
   // Context-aware navigation
@@ -249,6 +216,15 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: BOGOTA,
   }));
   const sessionTime = (d) => formatDateTime(d, { hour: '2-digit', minute: '2-digit', timeZone: BOGOTA });
+
+  const backAction = isModal
+    ? <Button tone={tone} onClick={onClose}>{t(`${NS}.close`)}</Button>
+    : <Button asChild tone={tone}><Link href={backUrl}>{backLabel}</Link></Button>;
+  const statusBadge = session && (
+    <StatusBadge tone={tone} status={PHASE_BADGE[phase]}>
+      {closed ? t(`${NS}.status.${session.status}`) : t(`sessionsPanel.phase.${phase}`)}
+    </StatusBadge>
+  );
 
   // Determine what to show
   const showFullDetail =
@@ -281,13 +257,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
         <YarnLoader label={t(`${NS}.loading`)} />
       </div>
     );
-    if (isModal) {
-      return (
-        <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-4">
-          {loadingContent}
-        </div>
-      );
-    }
+    if (isModal) return <DetailDialog onClose={onClose}>{loadingContent}</DetailDialog>;
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FEF9F6]">
         {loadingContent}
@@ -301,18 +271,10 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
         <AlertTriangle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
         <h2 className="text-lg font-semibold text-gray-700 mb-2">{t(`${NS}.notFoundTitle`)}</h2>
         <p className="text-sm text-gray-500 mb-6">{error ? t(`${NS}.errors.${error}`) : t(`${NS}.notFoundBody`)}</p>
-        <Button asChild>
-          <Link href={backUrl}>{backLabel}</Link>
-        </Button>
+        {backAction}
       </div>
     );
-    if (isModal) {
-      return (
-        <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-4">
-          {errorContent}
-        </div>
-      );
-    }
+    if (isModal) return <DetailDialog onClose={onClose}>{errorContent}</DetailDialog>;
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FEF9F6]">
         {errorContent}
@@ -336,11 +298,23 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     const emptyContent = (
       <div className="text-center max-w-md px-6 py-8">
         <AlertTriangle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-        <h2 className="text-lg font-semibold text-gray-700 mb-2">{t(`${NS}.unavailable.title`)}</h2>
+        <h2 className="text-lg font-semibold text-gray-700 mb-2">
+          {closed && (isTutor || isStudent) ? t(`${NS}.unavailable.closed.${session.status}`) : t(`${NS}.unavailable.title`)}
+        </h2>
         <p className="text-sm text-gray-500 mb-2">{message}</p>
-        <StatusBadge tone={tone} status={STATUS_BADGE[session.status] ?? 'pending'}>
-          {t(`${NS}.status.${STATUS_BADGE[session.status] ? session.status : 'Pending'}`)}
-        </StatusBadge>
+        {statusBadge}
+        {closed && (isTutor || isStudent) && (
+          <div className="mt-4 space-y-1 text-sm text-gray-700">
+            <p className="font-semibold text-gray-900">{session.course?.name}</p>
+            <p>{sessionDate(session.startTimestamp)}, {sessionTime(session.startTimestamp)} — {sessionTime(session.endTimestamp)}</p>
+            <p>
+              {isTutor
+                ? (session.participants || []).map((p) => p.student?.name).filter(Boolean).join(', ')
+                : session.tutor?.name}
+            </p>
+            {cost && <p>{t(`${NS}.cost`)}: {formatCurrency(cost)}</p>}
+          </div>
+        )}
         {/* Canceled because the tutor did not come: what Calico decided */}
         {session.status === 'Canceled' && (isTutor || isStudent) && (
           <div className="mt-6 text-left">
@@ -348,19 +322,11 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           </div>
         )}
         <div className="mt-6">
-          <Button asChild tone={tone}>
-            <Link href={backUrl}>{backLabel}</Link>
-          </Button>
+          {backAction}
         </div>
       </div>
     );
-    if (isModal) {
-      return (
-        <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-4">
-          {emptyContent}
-        </div>
-      );
-    }
+    if (isModal) return <DetailDialog onClose={onClose}>{emptyContent}</DetailDialog>;
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#FEF9F6]">
         {emptyContent}
@@ -395,13 +361,11 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
               {t(`${NS}.ref.${isStudent ? 'student' : 'tutor'}`, { id: (sessionId || session?.id || '').slice(0, 8) })}
             </p>
           </div>
-          <StatusBadge tone={tone} status={STATUS_BADGE[session.status] ?? 'pending'}>
-          {t(`${NS}.status.${STATUS_BADGE[session.status] ? session.status : 'Pending'}`)}
-        </StatusBadge>
+          {statusBadge}
         </div>
 
         {/* Contextual banners */}
-        {session.status === 'Accepted' && isTutor && (
+        {session.status === 'Accepted' && phase !== 'ended' && isTutor && (
           <div className="flex items-center gap-3 rounded-xl bg-green-50 border border-green-200 p-4 mb-6">
             <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
             <p className="text-sm text-green-800 font-medium">
@@ -417,7 +381,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             </p>
           </div>
         )}
-        {session.status === 'Accepted' && isStudent && (
+        {session.status === 'Accepted' && phase !== 'ended' && isStudent && (
           <div className="flex items-center gap-3 rounded-xl bg-green-50 border border-green-200 p-4 mb-6">
             <CheckCircle2 className="w-5 h-5 text-green-600 shrink-0" />
             <p className="text-sm text-green-800 font-medium">
@@ -425,7 +389,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             </p>
           </div>
         )}
-        {session.status === 'Completed' && isStudent && tookPlace && (
+        {(session.status === 'Completed' || phase === 'ended') && isStudent && tookPlace && (
           <div className="rounded-xl bg-blue-50 border border-blue-200 p-4 mb-6 space-y-1">
             <div className="flex items-center gap-3">
               <CheckCircle2 className="w-5 h-5 text-blue-600 shrink-0" />
@@ -497,6 +461,11 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                 photoUrl={session.tutor?.profilePictureUrl}
               />
             </div>
+          )}
+
+          {/* The student's own review: leaving it unlocks the material below */}
+          {isStudent && canReviewSession(session) && (
+            <MyReview session={session} user={user} onOpenChange={setReviewing} onChanged={() => loadSession(true)} />
           )}
 
           {/* Chat between tutor and students */}
@@ -573,7 +542,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
               )}
 
               {/* Cost */}
-              {session.price && (
+              {cost && (
                 <div className="flex items-center gap-3 pt-2">
                   <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center text-green-600">
                     <svg className="w-4.5 h-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -581,7 +550,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                     </svg>
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-900">{formatCurrency(session.price)}</p>
+                    <p className="font-semibold text-gray-900">{formatCurrency(cost)}</p>
                     <p className="text-xs text-gray-400">{t(`${NS}.cost`)}</p>
                   </div>
                 </div>
@@ -613,22 +582,10 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             </div>
           )}
 
-          {/* Attachments */}
-          {attachmentsError !== 'forbidden' && (
-            <div className="bg-white rounded-xl border border-gray-100 p-5 shadow-sm">
-              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-1.5">
-                <Paperclip className="w-3.5 h-3.5" />
-                {t(`${NS}.attachments`)}
-              </h3>
-              <AttachmentList
-                attachments={attachments}
-                loading={attachmentsLoading}
-                error={attachmentsError ? t(`${NS}.errors.${attachmentsError}`) : null}
-              />
-            </div>
-          )}
+          {seesAttachments && <SessionAttachments sessionId={session.id} canUpload={isStudent} />}
 
-          <SessionMaterials sessionId={session.id} />
+          {/* Reads its files again when the review changes: that is what unlocks them. */}
+          <SessionMaterials key={reviewOf(session, user?.uid)?.comment ?? ''} sessionId={session.id} />
         </div>
 
         {/* Action buttons */}
@@ -721,35 +678,11 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     </div>
   );
 
-  if (isModal) {
-    const modalElement = (
-      <div 
-        className="fixed inset-0 flex items-center justify-center z-50 p-4"
-        style={{ 
-          backgroundColor: 'rgba(17, 24, 39, 0.4)', 
-          backdropFilter: 'blur(4px)',
-          WebkitBackdropFilter: 'blur(4px)' 
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget && onClose) onClose();
-        }}
-      >
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {modalContent}
-        </div>
-      </div>
-    );
-
-    if (typeof document !== 'undefined') {
-      return createPortal(modalElement, document.body);
-    }
-    return modalElement;
-  }
-
-  return modalContent;
+  if (!isModal) return modalContent;
+  // Escape belongs to the window on top, if one is open.
+  return (
+    <DetailDialog onClose={onClose} escapeCloses={!showCancellationModal && !showStudentReviewModal && !reviewing}>
+      {modalContent}
+    </DetailDialog>
+  );
 }

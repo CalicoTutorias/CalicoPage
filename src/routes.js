@@ -90,7 +90,9 @@ const routes = {
     TUTOR_FIRST_STEPS: '/tutor/inicio#primeros-pasos',
     // The same card as a brand new tutor sees it. Admins only; saves nothing.
     TUTOR_FIRST_STEPS_PREVIEW: '/tutor/inicio?vista=primeros-pasos#primeros-pasos',
+    // "Mis sesiones" of the tutor; the student's is HISTORY.
     TUTOR_MIS_TUTORIAS: '/tutor/mis-tutorias',
+    TUTOR_SESSIONS_EVENTS: '/tutor/mis-tutorias?tipo=eventos',
     // Page lives at app/tutor/materias → URL /tutor/materias
     TUTOR_MATERIAS: '/tutor/materias',
     TUTOR_COURSES: '/tutor/materias',
@@ -143,6 +145,7 @@ const routes = {
     ADMIN_EVENT_NEW: '/home/admin/eventos/nuevo',
     ADMIN_EVENT_DETAIL: (id) => `/home/admin/eventos/${id}`,
     ADMIN_EVENT_ANNOUNCEMENT: (id) => `/home/admin/eventos/${id}/anuncio`,
+    // Leads to the tutor's sessions with only the events (TUTOR_SESSIONS_EVENTS).
     TUTOR_EVENTOS: '/tutor/eventos',
 
     // Tutores: pestaña de Personas; su gestión, pestaña «Tutor» de la ficha.

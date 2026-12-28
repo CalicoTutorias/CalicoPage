@@ -1,8 +1,7 @@
-"use client";
+import { Suspense } from "react";
+import MySessions from "../../components/MySessions/MySessions";
 
-import React from "react";
-import UnifiedAvailability from "../../components/UnifiedAvailability/UnifiedAvailability";
-
-export default function MisTutorias() {
-  return <UnifiedAvailability />;
-} 
+// Suspense: the list reads its filters from the address.
+export default function TutorSessionsPage() {
+  return <Suspense fallback={null}><MySessions role="tutor" /></Suspense>;
+}

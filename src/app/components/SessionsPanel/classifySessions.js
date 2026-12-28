@@ -12,6 +12,9 @@
  * so its Meet link is one click away while it is happening.
  */
 
+import { needsRefundMethod } from '@/shared/sessions/cancellation';
+import { studentDidNotShow } from '@/shared/sessions/no-show';
+
 const CLOSED = new Set(['Canceled', 'Rejected']);
 const JOIN_EARLY_MS = 15 * 60_000;
 
@@ -75,13 +78,51 @@ export function canJoinNow(session, now = new Date()) {
   return t >= time(session.startTimestamp) - JOIN_EARLY_MS && t < time(session.endTimestamp);
 }
 
+/** The tab of "Mis sesiones" a session belongs to: 'upcoming' | 'past' | 'canceled'. */
+export function sessionTab(session, now = new Date()) {
+  const phase = sessionPhase(session, now);
+  if (phase === 'canceled') return 'canceled';
+  const over = session.status === 'Completed' || now.getTime() >= time(session.endTimestamp);
+  return over ? 'past' : 'upcoming';
+}
+
 /**
- * A student still has to rate this session: it is over, it took place and
- * their review is not done. Reviewing it completes the session and unlocks its
- * material, so the panel points it out.
+ * Over, and nothing says that somebody did not come: the server refuses the
+ * reviews of a session with a no-show reported or confirmed on the student.
+ */
+export function canReviewSession(session, now = new Date()) {
+  if (CLOSED.has(session.status) || now.getTime() < time(session.endTimestamp)) return false;
+  return !session.noShows?.some((n) => n.status === 'Reported') && !studentDidNotShow(session);
+}
+
+/** The review this student already left, if any. */
+export const reviewOf = (session, studentId) => (
+  (session.reviews ?? []).find((r) => r.studentId === studentId && r.status === 'done') ?? null
+);
+
+/**
+ * A student still has to rate this session. Reviewing it completes the session
+ * and unlocks its material.
  */
 export function needsStudentReview(session, studentId, now = new Date()) {
-  if (!studentId || CLOSED.has(session.status)) return false;
-  if (now.getTime() < time(session.endTimestamp)) return false;
-  return !(session.reviews ?? []).some((r) => r.studentId === studentId && r.status === 'done');
+  return Boolean(studentId) && canReviewSession(session, now) && !reviewOf(session, studentId);
+}
+
+/**
+ * The one action a session shows on its card, the most pressing first:
+ *   student: 'refund' | 'join' | 'reschedule' | 'rate' | null
+ *   tutor:   'accept' | 'join' | 'reschedule' | 'detail'
+ * Everything else is in the detail. `answersChange`: somebody proposed another
+ * time and waits for this user's answer.
+ */
+export function sessionAction(session, { role, userId, answersChange = false, now = new Date() }) {
+  if (role === 'tutor') {
+    if (session.status === 'Pending' && now.getTime() < time(session.startTimestamp)) return 'accept';
+    if (canJoinNow(session, now)) return 'join';
+    return answersChange ? 'reschedule' : 'detail';
+  }
+  if (needsRefundMethod(session) && session.isOrganizer !== false) return 'refund';
+  if (canJoinNow(session, now)) return 'join';
+  if (answersChange) return 'reschedule';
+  return needsStudentReview(session, userId, now) ? 'rate' : null;
 }

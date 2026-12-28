@@ -2,18 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CalendarCheck } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ArrowRight } from 'lucide-react';
 import { useI18n } from '../../../lib/i18n';
-import { formatEventDate, formatEventTime } from '@/shared/utils/event-format';
 import routes from '../../../routes';
 import { EventService } from '../../services/core/EventService';
 import EventCard from './EventCard';
+import EventItem from './EventItem';
 import PastEventsList from './PastEventsList';
 import styles from './events.module.css';
 import { FilterTabs } from '@/components/ui/filters';
 
-const JOIN_WINDOW_MS = 15 * 60 * 1000;
 const SUGGESTIONS_MAX = 4;
 const PAST_MAX = 3;
 const TABS = ['upcoming', 'past'];
@@ -25,7 +23,7 @@ const TABS = ['upcoming', 'past'];
  *    ones the student attended marked. The comments are on each event page.
  */
 export default function StudentEventsSection() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [upcoming, setUpcoming] = useState([]);
   const [suggested, setSuggested] = useState([]);
   const [attendedIds, setAttendedIds] = useState(() => new Set());
@@ -97,36 +95,11 @@ export default function StudentEventsSection() {
         <div className={styles.homeBlock}>
           <h3 className={styles.homeSubheading}>{t('events.home.upcomingTitle')}</h3>
           <ul className={styles.homeList}>
-            {upcoming.map((r) => {
-              const start = new Date(r.event.startsAt).getTime();
-              const canJoin = r.meetingUrl && start - loadedAt < JOIN_WINDOW_MS;
-              return (
-                <li key={r.id} className={styles.homeItem}>
-                  <CalendarCheck aria-hidden="true" className={styles.homeItemIcon} />
-                  <div className={styles.homeItemText}>
-                    <p className={styles.homeItemTitle}>{r.event.title}</p>
-                    <p className={styles.homeItemMeta}>
-                      {formatEventDate(r.event.startsAt, locale)} ·{' '}
-                      {formatEventTime(r.event, locale, t)} ({t('events.common.bogotaTime')})
-                    </p>
-                    {r.status === 'PendingApproval' && (
-                      <p className={styles.homeItemMeta}>{t('events.home.pendingApproval')}</p>
-                    )}
-                  </div>
-                  {canJoin ? (
-                    <Button asChild size="sm">
-                      <a href={r.meetingUrl} target="_blank" rel="noopener noreferrer">
-                        {t('events.home.join')}
-                      </a>
-                    </Button>
-                  ) : (
-                    <Button asChild size="sm" variant="secondary">
-                      <Link href={routes.EVENT_DETAIL(r.event.slug)}>{t('events.home.viewEvent')}</Link>
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
+            {upcoming.map((r) => (
+              <li key={r.id}>
+                <EventItem event={r.event} registration={r} role="student" now={new Date(loadedAt)} />
+              </li>
+            ))}
           </ul>
         </div>
       )}

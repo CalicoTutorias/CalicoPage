@@ -1,11 +1,7 @@
-"use client";
+import { Suspense } from "react";
+import MySessions from "../../components/MySessions/MySessions";
 
-import TutoringHistory from '../../components/TutoringHistory/TutoringHistory';
-
+// Suspense: the list reads its filters from the address.
 export default function HistoryPage() {
-  return (
-    <div className="history-page-wrapper" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <TutoringHistory />
-    </div>
-  );
+  return <Suspense fallback={null}><MySessions role="student" /></Suspense>;
 }
