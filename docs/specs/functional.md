@@ -40,6 +40,22 @@ The terms and the privacy policy open in a window on top of the form (`TermsModa
 
 Approved tutors can switch between student view and tutor view from the header (a label with the current role, between the bell and the photo; pressing it changes role, and screen readers hear which one it changes to) or their profile page. The role toggle does not affect auth — it's a UI navigation state. Both roles share one account.
 
+### 1.5.1 My Profile ("Mi perfil", `/home/profile`)
+
+The same page for students and tutors. On a computer the header goes across the top, then the activity on the left and the person's data on the right; on a phone, one column in that order.
+
+- **Header:** photo, name, career, the verified university badge, "Editar perfil" and, for a tutor, the availability label. Under them, the figures: sessions, hours and courses, plus the public rating for a tutor. A session counts when it ended, even if nobody marked it as completed; canceled ones and no-shows (confirmed or under review) do not. Hours add the real length of those sessions. They come from the latest 100 sessions; with that many they end in "+". Before the first session there are no figures.
+- **Next sessions:** the three that come first, with the same card and action as on the home, and a link to all of them. With none, where to get one.
+- **About me and tutoring settings (tutors):** the description, and longest session, hours a day, group size, packages and whether Google Calendar is connected (read only; the link opens `/tutor/disponibilidad/configuracion`, where they are changed). Who is not a tutor has the application instead.
+- **Personal information:** email, university email, phone and Bre-B key (tutors).
+- **Account:** password, change of view (tutors) and log out.
+
+**The student never sees the rating tutors give them**, not even the average: no page shows it and no route returns it to them. Tutors see the average of the students who book them, and admins see it all.
+
+**University email:** one line that asks to confirm it. It is not shown to who signed up with a university email or already confirmed one.
+
+**Links to one part:** `#correo-universitario`, `#sobre-mi` (also opens the form, in the tutor view) and `#profile-photo`.
+
 ### 1.6 Terms and Privacy
 
 `/terms-and-conditions` and `/privacy-policy` share one template (`components/LegalPage`): site header, index, text and footer. The index is made from the titles of the texts and marks the section being read; on phones it is a drop-down that stays at the top. Links to a section work (`/terms-and-conditions#paquetes`, used by the package purchase). They open in the same tab, and "Volver" returns to the previous page of the site, or to the landing when there is none. The purchase, being a form, opens them in a new tab: there "Volver" closes it.

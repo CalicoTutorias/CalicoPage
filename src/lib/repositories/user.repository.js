@@ -14,8 +14,8 @@ const SENSITIVE_FIELDS = ['passwordHash', 'verificationToken', 'resetToken', 're
 // never leak through /api/users/:id or /api/auth/me. The student rating
 // (tutor → estudiante, estilo Uber) is only exposed deliberately:
 //   - to tutors, attached to their session payloads (session.service)
-//   - to the owner, via GET /api/users/me/student-rating (number only)
 //   - to admins, via admin-users.service explicit selects
+// The student themself never gets it.
 // The WhatsApp tag is contact data only admins read, through explicit selects
 // (findContactByEmail and the manual-session rows).
 // The university email (verified or pending) is the owner's: the public only

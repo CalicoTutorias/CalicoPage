@@ -32,7 +32,7 @@ const withOverlay = files.filter((f) => f.endsWith('.jsx')).map((f) => [path.rel
 it('test_should_find_the_windows_of_the_app', () => {
   expect(withOverlay.length).toBeGreaterThan(20);
   expect(withOverlay.map(([f]) => f)).toEqual(expect.arrayContaining([
-    'home/profile/page.jsx',
+    'home/profile/_components/ProfileModal.jsx',
     'components/Events/EventModal.jsx',
     'components/SessionBookedModal/SessionBookedModal.jsx',
   ]));

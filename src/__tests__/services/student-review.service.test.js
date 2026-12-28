@@ -14,7 +14,6 @@ jest.mock('@/lib/repositories/student-review.repository', () => ({
   findStatusBySessionForTutor: jest.fn(),
   findReceivedByStudent: jest.fn(),
   findReviewedCoursesByStudent: jest.fn(),
-  getStudentRating: jest.fn(),
 }));
 
 jest.mock('@/lib/repositories/session.repository', () => ({
@@ -203,12 +202,8 @@ describe('read helpers', () => {
     expect(service.getSessionStudentReviewsForTutor).toBeUndefined();
   });
 
-  it('getOwnStudentRating returns the aggregate number only', async () => {
-    studentReviewRepo.getStudentRating.mockResolvedValue({ average: 4.5, count: 8 });
-
-    const result = await service.getOwnStudentRating(STUDENT_ID);
-
-    expect(result).toEqual({ average: 4.5, count: 8 });
+  it('exposes no way for a student to read their own rating', () => {
+    expect(service.getOwnStudentRating).toBeUndefined();
   });
 
   it('getStudentReviewsReceived (admin) passes the materia filter through', async () => {

@@ -802,17 +802,17 @@
     "tutor": "Tutor"
   },
   "profile": {
-    "title": "Perfil del Usuario",
+    "title": "Mi perfil",
     "name": "Nombre:",
     "phone": "Teléfono:",
     "email": "Correo:",
     "llave": "Llave:",
     "major": "Carrera:",
     "notDefined": "No definido",
-    "editProfile": "Editar Perfil",
-    "logout": "Cerrar Sesión",
+    "editProfile": "Editar perfil",
+    "logout": "Cerrar sesión",
     "becomeTutorTitle": "¿Quieres ser tutor?",
-    "becomeTutorText": "Aún no tienes habilitado el perfil de tutor. Completa el formulario para solicitar acceso.",
+    "becomeTutorText": "Llena el formulario y el equipo de Calico revisa tu solicitud.",
     "goToForm": "Ir al formulario",
     "applyTutor": {
       "selectCourses": "Materias que puedes enseñar",
@@ -846,27 +846,34 @@
     },
     "close": "Cerrar",
     "loadingProfile": "Cargando perfil...",
-    "about": "Acerca de",
+    "about": "Sobre mí",
     "aboutWrite": "Escribir mi descripción",
-    "aboutEdit": "Editar",
     "preferences": {
-      "title": "Cómo te pueden agendar",
+      "title": "Configuración de tutorías",
       "maxDuration": "Duración máxima",
       "maxHours": "Horas por día",
       "hoursValue": "Hasta {count} h",
       "edit": "Cambiar en Disponibilidad",
-      "loadError": "No pudimos cargar tus preferencias."
+      "loadError": "No pudimos cargar tus preferencias.",
+      "google": {
+        "connected": "Conectado",
+        "notConnected": "Sin conectar",
+        "unknown": "No lo pudimos revisar"
+      },
+      "packages": {
+        "yes": "Los aceptas",
+        "no": "No los aceptas"
+      }
     },
     "courses": "Materias",
-    "changeToTutorMode": "Cambiar a Modo Tutor",
-    "changeToStudentMode": "Cambiar a Modo Estudiante",
-    "tutorModeActive": "Modo tutor activo",
-    "studentModeActive": "Modo estudiante activo",
-    "changeRole": "Cambiar",
+    "changeToTutorMode": "Cambiar a tutor",
+    "changeToStudentMode": "Cambiar a estudiante",
+    "tutorModeActive": "Estás en modo tutor",
+    "studentModeActive": "Estás en modo estudiante",
     "tutorApplicationPending": "Solicitud en revisión",
-    "tutorApplicationPendingText": "Pronto te contactaremos vía WA o email.",
+    "tutorApplicationPendingText": "Pronto te contactaremos por WhatsApp o correo.",
     "reapplyAsTutor": "Volver a aplicar como tutor",
-    "rejectedApplicationText": "Tu solicitud anterior fue revisada.",
+    "rejectedApplicationText": "Tu solicitud anterior no fue aprobada. Puedes enviar otra.",
     "apply": "Aplicar",
     "manageAvailability": "Gestionar Disponibilidad",
     "editPersonalInfo": "Editar Información Personal",
@@ -874,7 +881,7 @@
     "cancel": "Cancelar",
     "description": "Descripción",
     "descriptionPlaceholder": "Cuéntales a los estudiantes sobre ti y tu estilo de enseñanza...",
-    "aboutTutorDescription": "Esta información será visible cuando los estudiantes consulten tu perfil antes de reservar. Puedes editarla en cualquier momento.",
+    "aboutTutorDescription": "Los estudiantes la leen en tu perfil antes de reservar.",
     "studentNoDescription": "Los estudiantes no tienen descripción. Solo los tutores pueden agregar una descripción en su perfil.",
     "specialization": "Especialización",
     "rating": "Calificación",
@@ -883,34 +890,23 @@
     "noCourses": "Aún no tienes materias asignadas",
     "addCourse": "Agregar Materia",
     "removeCourse": "Eliminar",
-    "stats": {
-      "sessionsTaken": "Tutorías tomadas",
-      "subjects": "Materias",
-      "myRating": "Mi calificación"
-    },
-    "nextSession": {
-      "title": "Próxima tutoría",
-      "empty": "No tienes tutorías próximas.",
-      "findTutor": "Buscar tutor",
-      "viewAll": "Ver todas"
-    },
-    "subjectsTaken": "Materias en tu historial",
     "picture": {
       "change": "Cambiar foto",
       "remove": "Eliminar foto",
-      "uploading": "Subiendo...",
+      "uploading": "Guardando la foto…",
       "errorUpload": "No se pudo subir la foto",
-      "errorRemove": "No se pudo eliminar la foto"
+      "errorRemove": "No se pudo eliminar la foto",
+      "add": "Subir foto"
     },
     "editModal": {
-      "title": "Editar Perfil",
-      "name": "Nombre Completo",
-      "phone": "Número de Teléfono",
+      "title": "Editar perfil",
+      "name": "Nombre completo",
+      "phone": "Teléfono",
       "description": "Descripción",
       "llaveBreveLabel": "Llave Bre-B",
       "llaveBreveHelp": "Escribe la llave Bre-B donde quieres que te consignemos tu dinero.",
       "specialization": "Especialización",
-      "save": "Guardar Cambios",
+      "save": "Guardar cambios",
       "cancel": "Cancelar",
       "saveError": "No se pudieron guardar los cambios. Inténtalo de nuevo.",
       "sessionExpired": "Tu sesión expiró. Vuelve a iniciar sesión para guardar los cambios."
@@ -921,17 +917,15 @@
       "goToAvailability": "Ir a Disponibilidad"
     },
     "security": {
-      "title": "Seguridad",
-      "description": "Gestiona la seguridad de tu cuenta",
-      "changePassword": "Cambiar Contraseña",
+      "title": "Gestionar contraseña",
+      "changePassword": "Cambiar contraseña",
       "currentPassword": "Contraseña actual",
       "currentPasswordPlaceholder": "Ingresa tu contraseña actual",
       "newPassword": "Nueva contraseña",
       "newPasswordPlaceholder": "Ingresa tu nueva contraseña",
       "confirmPassword": "Confirmar nueva contraseña",
       "confirmPasswordPlaceholder": "Repite tu nueva contraseña",
-      "save": "Cambiar Contraseña",
-      "saving": "Cambiando...",
+      "save": "Cambiar contraseña",
       "success": "Tu contraseña ha sido cambiada exitosamente.",
       "errorEmpty": "Todos los campos son obligatorios.",
       "errorMinLength": "La nueva contraseña debe tener al menos 12 caracteres.",
@@ -941,7 +935,42 @@
       "errorTooMany": "Demasiados intentos. Intenta de nuevo más tarde.",
       "errorWeakPassword": "La contraseña es muy débil. Usa al menos 12 caracteres.",
       "errorNoUser": "No se pudo verificar tu sesión. Cierra sesión e inicia de nuevo.",
-      "errorGeneric": "Ocurrió un error al cambiar la contraseña. Intenta de nuevo."
+      "errorGeneric": "Ocurrió un error al cambiar la contraseña. Intenta de nuevo.",
+      "show": "Mostrar contraseña",
+      "hide": "Ocultar contraseña",
+      "change": "Cambiar"
+    },
+    "account": {
+      "title": "Cuenta",
+      "email": "Correo",
+      "phone": "Teléfono",
+      "noPhone": "Sin número",
+      "add": "Agregar",
+      "addPhone": "Agregar teléfono",
+      "noLlave": "Agrégala para que te podamos pagar.",
+      "addLlave": "Agregar llave Bre-B",
+      "personal": "Información personal"
+    },
+    "stats": {
+      "sessions": "Tutorías",
+      "hours": "Horas",
+      "courses": "Materias",
+      "rating": "Calificación",
+      "hoursOnly": "{hours} h",
+      "hoursMinutes": "{hours} h {minutes}"
+    },
+    "upcoming": {
+      "title": "Próximas tutorías",
+      "all": "Ver todas",
+      "loadError": "No pudimos cargar tus tutorías.",
+      "student": {
+        "empty": "No tienes tutorías agendadas",
+        "cta": "Buscar materia"
+      },
+      "tutor": {
+        "empty": "No tienes tutorías agendadas",
+        "cta": "Ir a Disponibilidad"
+      }
     }
   },
   "welcome": {
@@ -1441,13 +1470,6 @@
     "success": {
       "title": "¡Calificación enviada!",
       "message": "Gracias por ayudar a la comunidad de tutores de Calico."
-    },
-    "ownRating": {
-      "title": "Tu calificación como estudiante",
-      "description": "Promedio de las calificaciones que los tutores te han dado. Solo tú y tus tutores pueden verlo.",
-      "new": "Aún no tienes calificaciones",
-      "count_one": "{count} calificación",
-      "count_other": "{count} calificaciones"
     }
   },
   "successModal": {
@@ -6098,23 +6120,17 @@
     }
   },
   "university": {
-    "title": "Correo universitario",
-    "loading": "Cargando…",
     "retry": "Reintentar",
-    "description": "Verifica tu correo universitario ({domains}). Puedes seguir entrando con tu correo de siempre.",
+    "description": "Confirma tu correo universitario para tener el sello de verificado.",
     "emailLabel": "Correo universitario",
     "placeholder": "tu.usuario@uniandes.edu.co",
     "send": "Enviar verificación",
-    "sending": "Enviando…",
     "cancel": "Cancelar",
-    "change": "Cambiar correo",
-    "remove": "Quitar",
-    "removeConfirm": "¿Quitar tu correo universitario?",
+    "change": "Usar otro correo",
     "sent": "Te enviamos un link a {email}. Ábrelo para confirmar tu correo.",
     "pending": "Falta confirmar {email}: revisa tu bandeja (y la carpeta de spam).",
     "resend": "Reenviar correo",
-    "verifiedOn": "Verificado el {date}",
-    "privacy": "Tu correo universitario no se muestra a nadie.",
+    "privacy": "Por ahora solo @uniandes.edu.co. No se lo mostramos a nadie.",
     "badge": {
       "label": "{university} verificado",
       "title": "Correo de la {university} verificado"
@@ -6145,7 +6161,8 @@
         "unsupported": "Ese correo ya no se puede verificar. Escríbenos si crees que es un error.",
         "error": "Algo salió mal. Intenta de nuevo en un momento."
       }
-    }
+    },
+    "confirmAction": "Confirmar"
   },
   "sessionPreferences": {
     "title": "Duración de tus tutorías",

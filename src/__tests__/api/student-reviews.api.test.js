@@ -11,7 +11,6 @@
  *                                            409 ALREADY_REVIEWED on re-publish.
  *   GET  /api/sessions/:id/student-reviews — content-free { studentId, status }
  *                                            only (no rating, no comment).
- *   GET  /api/users/me/student-rating      — own aggregate (number only)
  *   GET  /api/sessions & /api/sessions/:id — PRIVACY: tutors get the star
  *                                            AVERAGE only (no count, no comments).
  */
@@ -296,40 +295,6 @@ describe('GET /api/sessions/:id/student-reviews', () => {
 
     expect(res.status).toBe(403);
     expect(prisma.studentReview.findMany).not.toHaveBeenCalled();
-  });
-});
-
-// ─── GET /api/users/me/student-rating ───────────────────────────────
-
-describe('GET /api/users/me/student-rating', () => {
-  let GET;
-  beforeAll(() => {
-    GET = require('@/app/api/users/me/student-rating/route').GET;
-  });
-
-  it('returns the caller own aggregate — number only, no reviews/comments', async () => {
-    authenticateRequest.mockReturnValue(STUDENT_AUTH);
-    prisma.user.findUnique.mockResolvedValue({ studentRating: '4.50', studentRatingCount: 8 });
-
-    const res = await GET(new Request('http://x/api/users/me/student-rating'));
-    const body = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(body).toEqual({ success: true, average: 4.5, count: 8 });
-    expect(prisma.user.findUnique).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'student-1' } }),
-    );
-  });
-
-  it('requires authentication', async () => {
-    authenticateRequest.mockReturnValue(
-      NextResponse.json({ success: false, error: 'No token' }, { status: 401 }),
-    );
-
-    const res = await GET(new Request('http://x/api/users/me/student-rating'));
-
-    expect(res.status).toBe(401);
-    expect(prisma.user.findUnique).not.toHaveBeenCalled();
   });
 });
 

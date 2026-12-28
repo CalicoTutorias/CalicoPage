@@ -802,17 +802,17 @@
     "tutor": "Tutor"
   },
   "profile": {
-    "title": "User Profile",
+    "title": "My profile",
     "name": "Name:",
     "phone": "Phone:",
     "email": "Email:",
     "llave": "Key:",
     "major": "Major:",
     "notDefined": "Not defined",
-    "editProfile": "Edit Profile",
-    "logout": "Log Out",
+    "editProfile": "Edit profile",
+    "logout": "Log out",
     "becomeTutorTitle": "Want to be a tutor?",
-    "becomeTutorText": "You don't have a tutor profile enabled yet. Complete the form to request access.",
+    "becomeTutorText": "Fill in the form and the Calico team reviews your application.",
     "goToForm": "Go to form",
     "applyTutor": {
       "selectCourses": "Courses you can teach",
@@ -846,27 +846,34 @@
     },
     "close": "Close",
     "loadingProfile": "Loading profile...",
-    "about": "About",
+    "about": "About me",
     "aboutWrite": "Write my description",
-    "aboutEdit": "Edit",
     "preferences": {
-      "title": "How students can book you",
+      "title": "Tutoring settings",
       "maxDuration": "Longest session",
       "maxHours": "Hours per day",
       "hoursValue": "Up to {count} h",
       "edit": "Change in Availability",
-      "loadError": "We couldn't load your preferences."
+      "loadError": "We couldn't load your preferences.",
+      "google": {
+        "connected": "Connected",
+        "notConnected": "Not connected",
+        "unknown": "We couldn't check it"
+      },
+      "packages": {
+        "yes": "You accept them",
+        "no": "You don't accept them"
+      }
     },
     "courses": "Courses",
-    "changeToTutorMode": "Change to Tutor Mode",
-    "changeToStudentMode": "Change to Student Mode",
-    "tutorModeActive": "Tutor mode active",
-    "studentModeActive": "Student mode active",
-    "changeRole": "Switch",
+    "changeToTutorMode": "Switch to tutor",
+    "changeToStudentMode": "Switch to student",
+    "tutorModeActive": "You are in tutor mode",
+    "studentModeActive": "You are in student mode",
     "tutorApplicationPending": "Application under review",
     "tutorApplicationPendingText": "We'll contact you soon via WhatsApp or email.",
     "reapplyAsTutor": "Reapply as tutor",
-    "rejectedApplicationText": "Your previous application was reviewed.",
+    "rejectedApplicationText": "Your previous application was not approved. You can send another one.",
     "apply": "Apply",
     "manageAvailability": "Manage Availability",
     "editPersonalInfo": "Edit Personal Information",
@@ -874,7 +881,7 @@
     "cancel": "Cancel",
     "description": "Description",
     "descriptionPlaceholder": "Tell students about yourself and your teaching style...",
-    "aboutTutorDescription": "This information will be visible when students check your profile before booking. You can edit it anytime.",
+    "aboutTutorDescription": "Students read it on your profile before booking.",
     "studentNoDescription": "Students do not have a description. Only tutors can add a description to their profile.",
     "specialization": "Specialization",
     "rating": "Rating",
@@ -883,34 +890,23 @@
     "noCourses": "No courses assigned yet",
     "addCourse": "Add Course",
     "removeCourse": "Remove",
-    "stats": {
-      "sessionsTaken": "Sessions taken",
-      "subjects": "Subjects",
-      "myRating": "My rating"
-    },
-    "nextSession": {
-      "title": "Next session",
-      "empty": "You have no upcoming sessions.",
-      "findTutor": "Find a tutor",
-      "viewAll": "View all"
-    },
-    "subjectsTaken": "Subjects in your history",
     "picture": {
       "change": "Change photo",
       "remove": "Remove photo",
-      "uploading": "Uploading...",
+      "uploading": "Saving the photo…",
       "errorUpload": "Could not upload the photo",
-      "errorRemove": "Could not remove the photo"
+      "errorRemove": "Could not remove the photo",
+      "add": "Upload photo"
     },
     "editModal": {
-      "title": "Edit Profile",
-      "name": "Full Name",
-      "phone": "Phone Number",
+      "title": "Edit profile",
+      "name": "Full name",
+      "phone": "Phone",
       "description": "Description",
       "llaveBreveLabel": "Bre-B key",
       "llaveBreveHelp": "Enter the Bre-B key where you want us to send your money.",
       "specialization": "Specialization",
-      "save": "Save Changes",
+      "save": "Save changes",
       "cancel": "Cancel",
       "saveError": "Changes could not be saved. Please try again.",
       "sessionExpired": "Your session expired. Please log in again to save your changes."
@@ -921,17 +917,15 @@
       "goToAvailability": "Go to Availability"
     },
     "security": {
-      "title": "Security",
-      "description": "Manage your account security",
-      "changePassword": "Change Password",
+      "title": "Manage password",
+      "changePassword": "Change password",
       "currentPassword": "Current password",
       "currentPasswordPlaceholder": "Enter your current password",
       "newPassword": "New password",
       "newPasswordPlaceholder": "Enter your new password",
       "confirmPassword": "Confirm new password",
       "confirmPasswordPlaceholder": "Repeat your new password",
-      "save": "Change Password",
-      "saving": "Changing...",
+      "save": "Change password",
       "success": "Your password has been changed successfully.",
       "errorEmpty": "All fields are required.",
       "errorMinLength": "New password must be at least 12 characters.",
@@ -941,7 +935,42 @@
       "errorTooMany": "Too many attempts. Try again later.",
       "errorWeakPassword": "Password is too weak. Use at least 12 characters.",
       "errorNoUser": "Could not verify your session. Log out and sign in again.",
-      "errorGeneric": "An error occurred while changing the password. Try again."
+      "errorGeneric": "An error occurred while changing the password. Try again.",
+      "show": "Show password",
+      "hide": "Hide password",
+      "change": "Change"
+    },
+    "account": {
+      "title": "Account",
+      "email": "Email",
+      "phone": "Phone",
+      "noPhone": "No number",
+      "add": "Add",
+      "addPhone": "Add phone",
+      "noLlave": "Add it so we can pay you.",
+      "addLlave": "Add Bre-B key",
+      "personal": "Personal information"
+    },
+    "stats": {
+      "sessions": "Sessions",
+      "hours": "Hours",
+      "courses": "Courses",
+      "rating": "Rating",
+      "hoursOnly": "{hours} h",
+      "hoursMinutes": "{hours} h {minutes}"
+    },
+    "upcoming": {
+      "title": "Upcoming sessions",
+      "all": "See all",
+      "loadError": "We couldn't load your sessions.",
+      "student": {
+        "empty": "You have no sessions booked",
+        "cta": "Find a course"
+      },
+      "tutor": {
+        "empty": "You have no sessions booked",
+        "cta": "Go to Availability"
+      }
     }
   },
   "welcome": {
@@ -1441,13 +1470,6 @@
     "success": {
       "title": "Rating submitted!",
       "message": "Thanks for helping the Calico tutor community."
-    },
-    "ownRating": {
-      "title": "Your rating as a student",
-      "description": "Average of the ratings tutors have given you. Only you and your tutors can see it.",
-      "new": "No ratings yet",
-      "count_one": "{count} rating",
-      "count_other": "{count} ratings"
     }
   },
   "successModal": {
@@ -6098,23 +6120,17 @@
     }
   },
   "university": {
-    "title": "University email",
-    "loading": "Loading…",
     "retry": "Retry",
-    "description": "Verify your university email ({domains}). You can keep signing in with your usual email.",
+    "description": "Confirm your university email to get the verified badge.",
     "emailLabel": "University email",
     "placeholder": "your.user@uniandes.edu.co",
     "send": "Send verification",
-    "sending": "Sending…",
     "cancel": "Cancel",
-    "change": "Change email",
-    "remove": "Remove",
-    "removeConfirm": "Remove your university email?",
+    "change": "Use another email",
     "sent": "We sent a link to {email}. Open it to confirm your email.",
     "pending": "{email} is not confirmed yet: check your inbox (and the spam folder).",
     "resend": "Resend email",
-    "verifiedOn": "Verified on {date}",
-    "privacy": "Your university email is not shown to anyone.",
+    "privacy": "Only @uniandes.edu.co for now. We don't show it to anyone.",
     "badge": {
       "label": "{university} verified",
       "title": "{university} email verified"
@@ -6145,7 +6161,8 @@
         "unsupported": "That email can no longer be verified. Write to us if you think this is a mistake.",
         "error": "Something went wrong. Try again in a moment."
       }
-    }
+    },
+    "confirmAction": "Confirm"
   },
   "sessionPreferences": {
     "title": "Length of your sessions",
