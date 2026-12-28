@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Roboto } from 'next/font/google';
 import { useI18n } from '../../../lib/i18n';
 import CalendarService from '../../services/integrations/CalendarService';
+import { Button } from '@/components/ui/button';
 import GoogleGLogo from './GoogleGLogo';
 import './GoogleCalendarButton.css';
 
@@ -54,8 +55,11 @@ export default function GoogleCalendarButton() {
       if (!redirected) {
         setErrorMessage(t('googleCalendar.connectError'));
         setIsLoading(false);
+      } else {
+        // The page is leaving; if the tutor stays to keep unsaved changes, the
+        // button has to work again.
+        setTimeout(() => setIsLoading(false), 2000);
       }
-      // Si redirigió, la página se descarga: no hay que resetear el loading.
     } catch (error) {
       console.error('Error connecting to Google Calendar:', error);
       setErrorMessage(t('googleCalendar.connectError'));
@@ -115,112 +119,42 @@ export default function GoogleCalendarButton() {
     };
   }, [checkConnectionStatus]);
 
-  const getButtonContent = () => {
-    if (isLoading) {
-      return <span>{t('googleCalendar.loading')}</span>;
-    }
+  if (connectionStatus === 'connected') {
+    return (
+      <Button
+        type="button"
+        variant="danger"
+        size="sm"
+        loading={isLoading}
+        onClick={handleDisconnect}
+        title={t('googleCalendar.connectedTooltip', { time: lastChecked?.toLocaleTimeString() ?? '—' })}
+      >
+        {t('googleCalendar.disconnectCalendar')}
+      </Button>
+    );
+  }
 
-    switch (connectionStatus) {
-      case 'checking':
-        return <span>{t('googleCalendar.checking')}</span>;
-      case 'connected':
-        return <span>{t('googleCalendar.disconnectCalendar')}</span>;
-      case 'expired':
-        return (
-          <>
-            <GoogleGLogo size={18} />
-            <span>{t('googleCalendar.continueWithGoogle')}</span>
-          </>
-        );
-      case 'disconnected':
-      default:
-        return (
-          <>
-            <GoogleGLogo size={18} />
-            <span>{t('googleCalendar.continueWithGoogle')}</span>
-          </>
-        );
-    }
-  };
-
-  const getButtonClassName = () => {
-    const base = `google-calendar-btn ${robotoMedium.className}`;
-    if (isLoading || connectionStatus === 'checking') {
-      return `${base} google-calendar-btn--neutral`;
-    }
-    switch (connectionStatus) {
-      case 'connected':
-        return `${base} google-calendar-btn--status-connected`;
-      case 'expired':
-        return `${base} google-calendar-btn--gsi-warning`;
-      case 'disconnected':
-      default:
-        return `${base} google-calendar-btn--gsi`;
-    }
-  };
-
-  const verifiedTimeLabel =
-    lastChecked?.toLocaleTimeString() ?? '—';
-
-  const getAriaLabel = () => {
-    if (isLoading) return t('googleCalendar.loading');
-    switch (connectionStatus) {
-      case 'checking':
-        return t('googleCalendar.checking');
-      case 'connected':
-        return t('googleCalendar.connectedTooltip', { time: verifiedTimeLabel });
-      case 'expired':
-        return t('googleCalendar.expiredTooltip');
-      default:
-        return t('googleCalendar.connectTooltip');
-    }
-  };
-
-  const handleButtonClick = () => {
-    if (isLoading) return;
-
-    switch (connectionStatus) {
-      case 'connected':
-        handleDisconnect();
-        break;
-      case 'expired':
-      case 'disconnected':
-      default:
-        handleConnect();
-        break;
-    }
-  };
-
+  const checking = connectionStatus === 'checking';
+  const expired = connectionStatus === 'expired';
+  const waitingText = checking ? t('googleCalendar.checking') : t('googleCalendar.loading');
   return (
     <div className="google-calendar-container">
+      {expired && <p className="google-calendar-notice" role="status">{t('googleCalendar.sessionExpiredNotice')}</p>}
       <button
         type="button"
-        className={getButtonClassName()}
-        onClick={handleButtonClick}
-        disabled={isLoading || connectionStatus === 'checking'}
-        title={
-          connectionStatus === 'connected'
-            ? t('googleCalendar.connectedTooltip', { time: verifiedTimeLabel })
-            : connectionStatus === 'expired'
-              ? t('googleCalendar.expiredTooltip')
-              : t('googleCalendar.connectTooltip')
-        }
-        aria-label={getAriaLabel()}
+        className={`google-calendar-btn ${robotoMedium.className}`}
+        onClick={handleConnect}
+        disabled={isLoading || checking}
+        title={t(expired ? 'googleCalendar.expiredTooltip' : 'googleCalendar.connectTooltip')}
       >
-        {getButtonContent()}
+        {isLoading || checking ? waitingText : (
+          <>
+            <GoogleGLogo size={18} />
+            {t('googleCalendar.continueWithGoogle')}
+          </>
+        )}
       </button>
-
-      {connectionStatus === 'expired' && (
-        <div className="token-expired-notice" role="status">
-          <small>{t('googleCalendar.sessionExpiredNotice')}</small>
-        </div>
-      )}
-
-      {errorMessage && (
-        <div className="token-expired-notice" role="alert">
-          <small>{errorMessage}</small>
-        </div>
-      )}
+      {errorMessage && <p className="google-calendar-notice google-calendar-notice--error" role="alert">{errorMessage}</p>}
     </div>
   );
 }

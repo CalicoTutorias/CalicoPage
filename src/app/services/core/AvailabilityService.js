@@ -325,7 +325,8 @@ class AvailabilityServiceClass {
 
   /**
    * @param {string} [_tutorKey] Legacy param — availability uses JWT; ignored.
-   * @returns {Promise<{ availabilitySlots: Array, connected: boolean, usingMockData: boolean }>}
+   * @returns {Promise<{ availabilitySlots: Array, blocks: Array, connected: boolean, connectionStatus: string, usingMockData: boolean }>}
+   *   `connectionStatus`: the one of CalendarService.checkConnection
    */
   async getAvailabilityWithFallback(_tutorKey) {
     const [blocks, connRes] = await Promise.all([
@@ -340,6 +341,7 @@ class AvailabilityServiceClass {
       // que el llamador no tenga que pedirlos otra vez.
       blocks: Array.isArray(blocks) ? blocks : [],
       connected,
+      connectionStatus: connRes.data?.status ?? 'error',
       usingMockData: false,
     };
   }

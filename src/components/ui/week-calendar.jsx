@@ -1,7 +1,7 @@
 "use client"
 
-import { useMemo } from "react"
-import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react"
+import { useEffect, useMemo, useRef } from "react"
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "./button"
@@ -18,20 +18,8 @@ const MIN_BLOCK_MINUTES = 15
 const MIN_BLOCK_PX = 22
 
 const BLOCK = "week-calendar__block"
-/** How each kind of block looks. */
-const KINDS = {
-  weekly: `${BLOCK}--recurring`,
-  once: `${BLOCK}--one-time`,
-  synced: `${BLOCK}--recurring ${BLOCK}--synced`,
-  syncedOnce: `${BLOCK}--one-time ${BLOCK}--synced`,
-  base: `${BLOCK}--recurring ${BLOCK}--base`,
-  baseOnce: `${BLOCK}--one-time ${BLOCK}--base`,
-  published: `${BLOCK}--recurring ${BLOCK}--synced ${BLOCK}--derived`,
-  publishedOnce: `${BLOCK}--one-time ${BLOCK}--synced ${BLOCK}--derived`,
-  dated: `${BLOCK}--dated`,
-}
-/** Drawn at full width over the others: they do not share the column. */
-const OVERLAID = new Set(["published", "publishedOnce"])
+/** Where a calendar that scrolls inside opens when the week is empty. */
+const EMPTY_WEEK_HOUR = 8
 
 export function startOfWeekSunday(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay())
@@ -87,16 +75,6 @@ export function layoutLanes(items) {
   return result
 }
 
-function formatHourLabel(h, locale) {
-  const d = new Date(Date.UTC(2000, 0, 1, h, 0, 0))
-  return d.toLocaleTimeString(locale === "en" ? "en-US" : "es-ES", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: locale === "en",
-    timeZone: "UTC", // `d` is built in UTC: in local time Colombia read 5 h less
-  })
-}
-
 function weekRange(first, last, localeTag) {
   if (first.getMonth() === last.getMonth() && first.getFullYear() === last.getFullYear()) {
     return `${first.toLocaleDateString(localeTag, { day: "numeric" })} – ${last.toLocaleDateString(localeTag, { day: "numeric", month: "long", year: "numeric" })}`
@@ -106,18 +84,22 @@ function weekRange(first, last, localeTag) {
 }
 
 /**
- * A week by hours, Sunday first. It only draws: the screen prepares the blocks
- * and does what they ask.
+ * A week by hours, Sunday first; on a phone, one day with the week on top. It
+ * only draws: the screen prepares the blocks and does what they ask.
  *
- * - `date`: any day of the week; `onDateChange(date)` when the person moves.
+ * - `date`: the day picked, on the phone the one shown; `onDateChange(date)`.
  * - `blocks`: [{ key, day (0 = Sunday), start, end (minutes since midnight),
- *   kind, label, badge, badgeTitle, onEdit, onDelete }]. Without `onEdit` or
- *   `onDelete` those actions are not there. `kind` is one of KINDS.
+ *   kind, label, badge, name, onOpen }]. `kind`: `free`, `free-once` (only that
+ *   date), `booked` or `busy` (taken elsewhere). `name` says it all for screen
+ *   readers.
  * - `onAdd(day, { start, end }?)`: from the "+" of a day, or with the hours that
  *   were clicked or dragged on the free space (with a finger, tapped).
- * - `labels`: { previousWeek, nextWeek, today, add, edit, remove, scrollHint }.
+ * - `legend`: [{ kind, label }]. `action`: a button beside the week.
+ * - `labels`: { previousWeek, nextWeek, today, add }.
+ *
+ * Given a height by its container, the hours scroll under the days.
  */
-export function WeekCalendar({ date, onDateChange, blocks, onAdd, labels, locale, tone }) {
+export function WeekCalendar({ date, onDateChange, blocks, onAdd, labels, legend, action, locale, tone, className }) {
   const localeTag = locale === "en" ? "en-US" : "es-ES"
   const days = useMemo(() => {
     const first = startOfWeekSunday(date)
@@ -125,9 +107,7 @@ export function WeekCalendar({ date, onDateChange, blocks, onAdd, labels, locale
   }, [date])
   const columns = useMemo(() => days.map((_, day) => blocks.filter((block) => block.day === day)), [days, blocks])
   const lanes = useMemo(() => columns.map((column) => layoutLanes(
-    column.filter((block) => !OVERLAID.has(block.kind)).map(({ key, start, end }) => ({
-      key, start, end: Math.max(end, start + MIN_BLOCK_MINUTES),
-    })),
+    column.map(({ key, start, end }) => ({ key, start, end: Math.max(end, start + MIN_BLOCK_MINUTES) })),
   )), [columns])
 
   const hourRange = useMemo(() => {
@@ -141,6 +121,15 @@ export function WeekCalendar({ date, onDateChange, blocks, onAdd, labels, locale
   const height = hours.length * PIXELS_PER_HOUR
   const top = (minutes) => ((minutes - hourRange.start * 60) / 60) * PIXELS_PER_HOUR
 
+  // Opens at the first hours of the week, not at dawn. Only once: moving to
+  // another week keeps the hour the person was looking at.
+  const sheetRef = useRef(null)
+  useEffect(() => {
+    const first = Math.min(...blocks.map((block) => block.start), EMPTY_WEEK_HOUR * 60)
+    sheetRef.current.scrollTop = Math.max(0, top(first) - PIXELS_PER_HOUR / 2)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const { draft, drawHandlers } = useBlockDrawing({
     grid: { start: hourRange.start * 60, end: hourRange.end * 60 },
     pixelsPerHour: PIXELS_PER_HOUR,
@@ -148,100 +137,116 @@ export function WeekCalendar({ date, onDateChange, blocks, onAdd, labels, locale
     onDraw: (day, range) => onAdd?.(day, range),
   })
   const today = new Date().toDateString()
+  const picked = date.getDay()
 
   return (
-    <div data-tone={tone}>
+    <div data-tone={tone} className={cn("week-calendar", className)}>
       <div className="week-calendar__toolbar">
-        <Button variant="icon" aria-label={labels.previousWeek} onClick={() => onDateChange?.(addDays(date, -7))}>
-          <ChevronLeft aria-hidden="true" />
-        </Button>
-        <span className="week-calendar__range">{weekRange(days[0], days[6], localeTag)}</span>
-        <Button variant="icon" aria-label={labels.nextWeek} onClick={() => onDateChange?.(addDays(date, 7))}>
-          <ChevronRight aria-hidden="true" />
-        </Button>
-        <Button variant="secondary" size="sm" onClick={() => onDateChange?.(new Date())}>{labels.today}</Button>
+        <div className="week-calendar__nav">
+          <Button variant="icon" aria-label={labels.previousWeek} onClick={() => onDateChange?.(addDays(date, -7))}>
+            <ChevronLeft aria-hidden="true" />
+          </Button>
+          <span className="week-calendar__range" aria-live="polite">{weekRange(days[0], days[6], localeTag)}</span>
+          <Button variant="icon" aria-label={labels.nextWeek} onClick={() => onDateChange?.(addDays(date, 7))}>
+            <ChevronRight aria-hidden="true" />
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => onDateChange?.(new Date())}>{labels.today}</Button>
+        </div>
+        {legend && (
+          <ul className="week-calendar__legend">
+            {legend.map(({ kind, label }) => (
+              <li key={kind}>
+                <span className={cn("week-calendar__swatch", `${BLOCK}--${kind}`)} aria-hidden="true" />
+                {label}
+              </li>
+            ))}
+          </ul>
+        )}
+        {action}
       </div>
 
-      <div className="week-calendar__sheet">
-        {/* Una sola grilla CSS para cabecera y columnas: comparten los anchos
-            por construcción, en lugar de ser dos grids que se desincronizan. */}
-        <div className="week-calendar__sheet-scroll">
+      {/* Una sola grilla CSS para cabecera y columnas: comparten los anchos
+          por construcción, en lugar de ser dos grids que se desincronizan. */}
+      <div ref={sheetRef} className="week-calendar__sheet">
+        <div className="week-calendar__days">
           <div className="week-calendar__corner" aria-hidden />
           {days.map((day, index) => (
             <div
               key={index}
               className={cn("week-calendar__day-head", day.toDateString() === today && "week-calendar__day-head--today")}
             >
-              <button type="button" className="week-calendar__day-main" onClick={() => onDateChange?.(day)}>
+              <button
+                type="button"
+                className="week-calendar__day-main"
+                aria-label={day.toLocaleDateString(localeTag, { weekday: "long", day: "numeric", month: "long" })}
+                aria-pressed={index === picked}
+                aria-current={day.toDateString() === today ? "date" : undefined}
+                onClick={() => onDateChange?.(day)}
+              >
                 <span className="week-calendar__dow">{day.toLocaleDateString(localeTag, { weekday: "short" })}</span>
                 <span className="week-calendar__dom">{day.getDate()}</span>
+                <span className="week-calendar__marks" aria-hidden="true">
+                  {["free", "booked"].map((kind) => (
+                    columns[index].some((block) => block.kind.startsWith(kind)) && <span key={kind} className={`week-calendar__mark--${kind}`} />
+                  ))}
+                </span>
               </button>
               <button type="button" className="week-calendar__add-mini" onClick={() => onAdd?.(index)} title={labels.add} aria-label={labels.add}>
                 <Plus size={14} />
               </button>
             </div>
           ))}
+        </div>
 
-          <div className="week-calendar__labels" style={{ height }}>
-            {hours.map((hour) => (
-              <div key={hour} className="week-calendar__hour-label">{formatHourLabel(hour, locale)}</div>
-            ))}
-          </div>
-
-          {columns.map((column, day) => (
-            <div key={day} className="week-calendar__col" style={{ height }} {...drawHandlers(day)}>
-              <div className="week-calendar__col-bg" aria-hidden />
-              {draft?.dow === day && (
-                <div
-                  className="week-calendar__draft"
-                  style={{ top: top(draft.start), height: ((draft.end - draft.start) / 60) * PIXELS_PER_HOUR }}
-                  aria-hidden
-                >
-                  {`${minutesToHHMM(draft.start)}–${minutesToHHMM(draft.end)}`}
-                </div>
-              )}
-              {column.map((block) => {
-                const lane = lanes[day].get(block.key)
-                const shared = lane?.lanes > 1
-                const minutes = Math.max(block.end - block.start, MIN_BLOCK_MINUTES)
-                return (
-                  <div
-                    key={block.key}
-                    className={cn(BLOCK, KINDS[block.kind], shared && `${BLOCK}--narrow`)}
-                    style={{
-                      top: top(block.start),
-                      height: Math.max((minutes / 60) * PIXELS_PER_HOUR, MIN_BLOCK_PX),
-                      ...(shared ? { "--lane": lane.lane, "--lanes": lane.lanes } : {}),
-                    }}
-                  >
-                    {block.onEdit && (
-                      <button type="button" className="week-calendar__block-edit-hit" aria-label={labels.edit} title={labels.edit} onClick={block.onEdit} />
-                    )}
-                    <div className="week-calendar__block-inner">
-                      <span className="week-calendar__block-time">{`${minutesToHHMM(block.start)}–${minutesToHHMM(block.end)}`}</span>
-                      {block.badge && <span className="week-calendar__block-badge" title={block.badgeTitle}>{block.badge}</span>}
-                      {block.label && <span className="week-calendar__block-label">{block.label}</span>}
-                    </div>
-                    {block.onDelete && (
-                      <button
-                        type="button"
-                        className="week-calendar__block-del"
-                        onClick={(event) => { event.stopPropagation(); block.onDelete() }}
-                        title={labels.remove}
-                        aria-label={labels.remove}
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
+        <div className="week-calendar__labels" style={{ height }}>
+          {hours.map((hour) => (
+            <div key={hour} className="week-calendar__hour-label">{`${hour}:00`}</div>
           ))}
         </div>
-      </div>
 
-      {labels.scrollHint && <p className="week-calendar__scroll-hint" role="note">{labels.scrollHint}</p>}
+        {columns.map((column, day) => (
+          <div
+            key={day}
+            className={cn("week-calendar__col", day === picked && "week-calendar__col--picked")}
+            style={{ height }}
+            {...drawHandlers(day)}
+          >
+            <div className="week-calendar__col-bg" aria-hidden />
+            {draft?.dow === day && (
+              <div
+                className="week-calendar__draft"
+                style={{ top: top(draft.start), height: ((draft.end - draft.start) / 60) * PIXELS_PER_HOUR }}
+                aria-hidden
+              >
+                {`${minutesToHHMM(draft.start)}–${minutesToHHMM(draft.end)}`}
+              </div>
+            )}
+            {column.map((block) => {
+              const lane = lanes[day].get(block.key)
+              const shared = lane?.lanes > 1
+              const minutes = Math.max(block.end - block.start, MIN_BLOCK_MINUTES)
+              return (
+                <button
+                  key={block.key}
+                  type="button"
+                  aria-label={block.name}
+                  onClick={block.onOpen}
+                  className={cn(BLOCK, `${BLOCK}--${block.kind}`, shared && `${BLOCK}--narrow`, minutes <= 60 && `${BLOCK}--short`)}
+                  style={{
+                    top: top(block.start),
+                    height: Math.max((minutes / 60) * PIXELS_PER_HOUR, MIN_BLOCK_PX),
+                    ...(shared ? { "--lane": lane.lane, "--lanes": lane.lanes } : {}),
+                  }}
+                >
+                  <span className="week-calendar__block-time">{`${minutesToHHMM(block.start)}–${minutesToHHMM(block.end)}`}</span>
+                  {block.label && <span className="week-calendar__block-label">{block.label}</span>}
+                  {block.badge && <span className="week-calendar__block-badge">{block.badge}</span>}
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

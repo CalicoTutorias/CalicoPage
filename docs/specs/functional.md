@@ -76,7 +76,7 @@ Since 2026-12 (team decisions F8.5–F8.6) the student starts from the subject, 
 
 - **Length: 1 h, 1 h 30 or 2 h** (since 2026-11-21; before, always 1 h). The student picks it above the slots; only starts where the whole session fits in the tutor's block (buffer included) are shown, every hour from the block start. **Price = the tutor's price per hour for that course × hours** (1 h 30 = ×1.5, 2 h = ×2), computed on the server for the Wompi charge and the coupon preview; any client amount is ignored.
 - **Each tutor sets their price per hour** for every approved or paused course on `/tutor/materias` (since 2027-1). By default it is the course's recommended price, set by Calico; they can go from 10 % below to 25 % above it, in whole pesos (45 000 → 40 500 to 56 250), whatever the course level. Setting the recommended price, or "Usar el recomendado", means following Calico: if it changes, theirs changes too. If Calico moves the range and a tutor's own price falls outside, the nearest limit is charged. Students see each tutor's price in search, on the profile, in the course calendar and when booking; coupons, group surcharges, hours packages and manual sessions all start from it. If the tutor changes it while a student is on the payment page, Wompi does not open and the page shows the new total. Payments and packages already bought keep their price.
-- **Each tutor sets on `/tutor/disponibilidad`** ("Duración de tus tutorías") the longest session they accept (default 2 h: everyone accepts all three) and their **max hours of tutoring per day** (counts hours, not sessions: two 2 h sessions = 4 h; default 5). Rules in `src/shared/sessions/session-duration.js`; the server re-checks both before charging (`INVALID_DURATION`, `MAX_SESSIONS_REACHED`). The day is the tutor's local day.
+- **Each tutor sets on `/tutor/disponibilidad/configuracion`** ("Configuración" → "Duración de tus tutorías") the longest session they accept (default 2 h: everyone accepts all three) and their **max hours of tutoring per day** (counts hours, not sessions: two 2 h sessions = 4 h; default 5). Rules in `src/shared/sessions/session-duration.js`; the server re-checks both before charging (`INVALID_DURATION`, `MAX_SESSIONS_REACHED`). The day is the tutor's local day.
 
 1. Select a length and a time slot from a tutor's available blocks
 2. Review summary: subject, tutor, date, time, base price, platform commission
@@ -96,7 +96,7 @@ Payment flow (Wompi):
 
 A student can take a session with friends (since 2026-11-26). Rules in `src/shared/sessions/group-session.js`; invitations in `src/lib/services/session-invitation.service.js`.
 
-- **Size:** up to **6 people, counting the student who books**. Each tutor can lower it on `/tutor/disponibilidad` ("Tutorías grupales": 1 = individual only, default 6, so every tutor accepts groups unless they turn it down). The server refuses a bigger group before charging (`GROUP_SIZE_NOT_ALLOWED`).
+- **Size:** up to **6 people, counting the student who books**. Each tutor can lower it on `/tutor/disponibilidad/configuracion` ("Configuración" → "Tutorías grupales": 1 = individual only, default 6, so every tutor accepts groups unless they turn it down). The server refuses a bigger group before charging (`GROUP_SIZE_NOT_ALLOWED`).
 - **Price:** the tutor's price per hour × hours **+ 10 % of the price per hour per extra person per hour** (45 000/h, 3 people for 1 h 30 = 2 × 4 500 × 1.5 = 13 500 on top; the per-hour figure is rounded to the peso and shown in the booking form). The surcharge is part of the list price; the tutor gets half of it and Calico the other half (`fees.js` `GROUP_SURCHARGE_TUTOR_SHARE`), while the rest of the price keeps the 80/20 split. Group payments from before 2027-1 keep what they stored: 10 000 COP per person per hour, split 85/15.
 - **Who pays:** the student who books pays for every seat in one Wompi charge. Guests pay nothing and never see what was paid.
 - **Coupons** discount the base price only, never the surcharge. A 100 % courtesy coupon on a group still charges the surcharge through Wompi (a group booking is never free).
@@ -305,11 +305,16 @@ Event content:
 
 Tutors can optionally connect their personal Google account so Calico can read their existing calendar events as availability blocks.
 
+**The Disponibilidad screen** (`/tutor/disponibilidad`): a line with the state (Google Calendar, longest session, hours a day), "Configuración" and one calendar of the week. On a computer it fits the window and the hours scroll inside; on a phone it shows one day with the week on top.
+- **Three kinds of block:** free (dashed border = only that date), booked (pending and accepted sessions) and, in `busy` mode, taken by Google. Touching a free space, or dragging with a mouse, creates hours, on one or several weekdays; touching a free block changes or removes the **whole** block, even when a booking or an event splits it; touching a booking opens its detail. The list of past and coming sessions lives in "Mis sesiones".
+- **"Configuración"** (`/tutor/disponibilidad/configuracion`, a page of its own) holds longest session, hours a day, group size, packages, the Google connection with its calendars and mode, and the colours of the free hours. One button, in sight while there is something to save, saves only what changed; following a link with unsaved changes asks first. Saving the calendar choice goes back to Disponibilidad, which publishes the hours. "Mi perfil" shows a read-only summary that links here.
+- **"¿Cómo funciona?"** explains it in three steps, always available.
+
 **Setup flow:**
-1. Tutor clicks "Conectar Google Calendar" on the Disponibilidad page
+1. Tutor clicks "Continuar con Google" in "Configuración"
 2. Google OAuth consent screen opens (users may see "Google hasn't verified this app" — expected during verification; click "Continuar" to proceed)
-3. On return, with nothing else to press: a tutor who already chose their calendars is synced at once with what they had (reconnecting is enough); otherwise the "Configura tu Google Calendar" window opens and asks **what their events mean** (see modes below; `busy` is recommended and preselected), **which calendars** to read (one or several) and, in `busy` mode without weekly hours yet, **between what hours they could teach** (Monday to Friday, 8:00 a. m. to 8:00 p. m. by default). "Guardar y publicar" saves everything (`PUT /api/calendar/sync-settings`) and syncs: the schedule is published with no further step.
-4. From then on the availability follows Google by itself (see "When it syncs"); "Sincronizar calendario" applies a change right away
+3. On return, with nothing else to press: a tutor who already chose their calendars is synced at once with what they had (reconnecting is enough); otherwise "Configuración" opens and asks **what their events mean** (see modes below; `busy` is recommended and preselected), **which calendars** to read (one or several) and, in `busy` mode without weekly hours yet, **between what hours they could teach** (Monday to Friday, 8:00 a. m. to 8:00 p. m. by default). "Guardar y publicar" saves everything (`PUT /api/calendar/sync-settings`) and syncs: the schedule is published with no further step.
+4. From then on the availability follows Google by itself (see "When it syncs"); "Sincronizar" applies a change right away
 
 **When it syncs:** on return from Google, when the window is saved, when a manual block changes in `busy` mode, with the button, **once a day** for every connected tutor (`GET /api/cron/sync-calendars`, 05:00 Bogotá) and **right before a booking is charged** if the last good sync is over 2 minutes old (`refreshBeforeBooking`, used by Wompi checkouts and package bookings). That last one waits for Google 6 s at most: if it fails, the booking is checked against the last availability known. A tutor whose Google connection was revoked is not synced until they reconnect.
 
@@ -319,14 +324,14 @@ Tutors can optionally connect their personal Google account so Calico can read t
 
 - **`available` — "Solo agéndenme en los eventos que yo cree"** (column default). Every event in the selected calendar is imported as an availability block (recurring event instances become one weekly block; single events become one-time blocks on their date). Manual blocks stay as they are and are published alongside.
 - **`busy` — "No me agenden cuando tenga eventos"** (recommended). The tutor's **manual blocks are the base** (working hours); the window creates the weekly ones the first time and never overwrites them, and the server refuses this mode without them. The sync subtracts the Google events from that base for each of the next 60 days and stores the remaining free time as one-time `calendar_sync` blocks. **The base is not published on its own**: students, booking validation, the course calendar and the admin availability status only see the computed blocks. Consequences:
-  - Without manual blocks (the tutor deleted them) the sync publishes nothing and the UI shows a warning with a button that opens the window.
+  - Without manual blocks (the tutor deleted them) the sync publishes nothing and the UI shows a warning with a button that opens "Configuración".
   - Creating, editing or deleting a manual block re-runs the sync automatically so the published availability follows the new base.
   - Free remainders are snapped to the slot rules (start/end on an allowed minute mark, at least 1 h); shorter gaps are dropped.
   - Events marked "Free" in Google (`transparency: transparent`) and invitations the tutor declined are ignored; all-day events block the whole day; events crossing midnight block both days.
-  - In the tutor's grid the base is drawn hatched grey with a "Tus horas" badge and the computed blocks are drawn on top with a "Publicado" badge (read-only: change the base or the calendar instead).
+  - In the tutor's calendar the computed blocks are the free hours, and what the base has besides them is drawn hatched as "Ocupado por Google" (an event, or a remainder under 1 h). That part is not edited in Calico and says so, with a link to the base; touching a free part edits the base. It is only drawn from today to the last day published: on other days the base is shown as free.
   - Disconnecting Google Calendar pauses the mode (`busy_paused`) so the manual blocks become visible again; the first good sync after reconnecting puts it back in `busy` (`chosenSyncMode`), so the events are never published as hours to book. It also deletes the tutor's `calendar_sync` blocks: without a connection nothing can refresh them, and they would linger as stale availability duplicating the manual blocks.
   - Overlap validation only compares blocks of the same `source`: a manual block never collides with its own synced copy (in `available` mode) or with a block derived from it (in `busy` mode).
-  - In the tutor's week grid, blocks that overlap at the same time are laid out side by side in lanes (like Google Calendar) so none of them is hidden under another; only the busy-mode computed blocks are drawn full-width over their base, and they do not capture clicks. Every editable block can also be removed from its edit modal.
+  - In the tutor's week grid, blocks that overlap at the same time are laid out side by side in lanes (like Google Calendar) so none of them is hidden under another. In `available` mode a block that came from Google can be changed, but the next sync puts it back as it is in Google, and its window says so.
   - The tutor's week grid shows 06:00–22:00 by default and widens automatically to fit any block outside that range.
 
 **What sync does:**
@@ -337,7 +342,7 @@ Tutors can optionally connect their personal Google account so Calico can read t
 **Error states handled in the UI (inline, no browser alerts):**
 - `CALENDAR_READ_FAILED`: one of the calendars could not be read; the schedule did not change
 - `CALENDAR_NOT_FOUND`: shown inline — tutor is told to create a calendar named "disponibilidad"
-- Token expired: non-blocking banner with "Reconectar" CTA replaces popup confirms
+- Token expired: a notice with "Volver a conectar", which opens "Configuración"
 - OAuth denied / callback failure: redirect to `/calendar-error` with error details
 
 **Fallback (no Google Calendar):**
@@ -544,7 +549,7 @@ These are the 2027-1 tiers. Each package stores its own when it is created, so e
 
 **Packages on the page:** the landing and the student's home show the discounts (`PackageHighlight`); `/home/paquetes` explains the rules and lists "Mis paquetes" (hours left, last day, book, give back). `/home/paquetes/comprar` takes a tutor, a course or both, asks for what is missing, shows the total and pays with Wompi. On the booking page, a student with hours for that tutor, course and length books on them by default and can choose to pay the session apart. The same rules are section 7 of the terms (`termsOfUse.s7`), which the purchase checkbox links to (`/terms-and-conditions#paquetes`): change `packages.rules.*` and that section together.
 
-**A tutor who does not agree:** in Disponibilidad, next to their other booking preferences, the tutor reads the three tiers and picks "De acuerdo" (default) or "No estoy de acuerdo"; their profile shows the choice. With a tutor who does not agree the form does not offer "Crear paquete nuevo" and says why, and the server refuses it too. The packages they already have go on until their hours are used.
+**A tutor who does not agree:** in Disponibilidad → "Configuración", next to their other booking preferences, the tutor reads the three tiers and picks "De acuerdo" (default) or "No estoy de acuerdo"; their profile shows the choice. With a tutor who does not agree the form does not offer "Crear paquete nuevo" and says why, and the server refuses it too. The packages they already have go on until their hours are used.
 
 Calico's commission (20 % since 2027-1) applies afterwards on the tutor's base (list − the tutor's part of the discount). Wompi, 4x1000 and IVA do not change. A session cannot exceed the hours left, and a package cannot be combined with a coupon. Sessions are added as they get a schedule; canceled ones do not use hours. **Closing** a package records the hours taken: if they fall into a lower tier (e.g. 8 agreed, 4 taken → 10 %), the student owes back the difference in discount, recorded in Finanzas as other income once paid; the tutor payout does not change. 8 agreed and 6 taken stays in the 15 % tier and owes nothing, and neither does a package whose agreed hours were all taken, whatever the tiers are by then.
 
