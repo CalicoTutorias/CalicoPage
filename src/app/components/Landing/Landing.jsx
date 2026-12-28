@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Calculator, Cat, CheckCircle, FlaskConical, GraduationCap, Lightbulb, PawPrint, Pencil, Sigma,
+  BadgeCheck, Calculator, CalendarClock, Cat, FlaskConical, GraduationCap, Lightbulb, PawPrint, Pencil, ShieldCheck, Sigma, Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FilterTabs } from "@/components/ui/filters";
 import Logo from "../../../../public/CalicoLogo.png";
 import routes from "../../../routes";
 import styles from "./Landing.module.css";
@@ -16,7 +17,10 @@ import AnimatedLogo from "../BrandMotion/AnimatedLogo";
 import BrandPrint from "../BrandMotion/BrandPrint";
 import CalicoCat from "../BrandMotion/CalicoCat";
 import LandingStats from "./LandingStats";
+import SessionExample from "./SessionExample";
+import Benefits from "./Benefits";
 import SubjectsExplorer from "./SubjectsExplorer";
+import CourseSearch from "./CourseSearch";
 import PackageHighlight from "../PackageOffer/PackageHighlight";
 import { useAuth } from "../../context/SecureAuthContext";
 import { useI18n } from "../../../lib/i18n";
@@ -24,7 +28,6 @@ import LocaleSwitcher from "../LocaleSwitcher";
 
 const STUDENT_STEPS = ['step1', 'step2', 'step3'];
 const TUTOR_STEPS = ['tutorStep1', 'tutorStep2', 'tutorStep3'];
-const HERO_COURSES = 4;
 
 /** The print behind the hero (see BrandPrint). */
 const STAMPS = [
@@ -33,12 +36,17 @@ const STAMPS = [
   { Icon: Pencil, x: 44, y: 19, size: 34, tilt: -24 },
   { Icon: Cat, x: 2, y: 58, size: 42, tilt: 12 },
   { Icon: Calculator, x: 6, y: 80, size: 36, tilt: -10, phone: true },
-  { Icon: Lightbulb, x: 48, y: 52, size: 32, tilt: 14 },
+  { Icon: Lightbulb, x: 48, y: 36, size: 32, tilt: 14 },
   { Icon: FlaskConical, x: 30, y: 82, size: 34, tilt: 18, phone: true },
   { Icon: GraduationCap, x: 41, y: 70, size: 38, tilt: -8 },
 ];
 
-const VIEW_BENEFITS = ['benefit1', 'benefit2', 'benefit3', 'benefit4'];
+const HERO_POINTS = [
+  { key: 'tutors', Icon: BadgeCheck },
+  { key: 'time', Icon: CalendarClock },
+  { key: 'group', Icon: Users },
+  { key: 'payment', Icon: ShieldCheck },
+];
 
 export default function Landing() {
   // Start as false so server and client agree on the initial render (no hydration mismatch).
@@ -59,7 +67,7 @@ export default function Landing() {
     setHasToken(!!localStorage.getItem('calico_auth_token'));
   }, []);
 
-  // The real catalogue feeds both the hero card and the subjects section.
+  // The real catalogue feeds the subjects section and, with no free hour, the example.
   // Public endpoint — no auth needed.
   useEffect(() => {
     let cancelled = false;
@@ -75,14 +83,6 @@ export default function Landing() {
     })();
     return () => { cancelled = true; };
   }, []);
-
-  const heroCourses = useMemo(
-    () => courses
-      .filter((course) => course.approvedTutorCount > 0)
-      .sort((a, b) => b.approvedTutorCount - a.approvedTutorCount || a.name.localeCompare(b.name, 'es'))
-      .slice(0, HERO_COURSES),
-    [courses],
-  );
 
   // router is intentionally excluded from deps: useRouter() is stable and
   // including it caused the effect to re-run only on scroll-triggered re-renders.
@@ -107,7 +107,6 @@ export default function Landing() {
   // This prevents painting the landing page before the redirect happens.
   if (hasToken && (loading || user.isLoggedIn)) return null;
 
-  const isStudent = view === 'student';
   return (
     <div ref={rootRef} className={styles.landingRoot}>
       <LandingYarn rootRef={rootRef} />
@@ -155,9 +154,17 @@ export default function Landing() {
         <div className={styles.heroInner}>
           <div className={styles.heroContent}>
             <h1 className={styles.heroTitle}>
-              {t('landing.hero.titleBefore')} {t('landing.hero.titleAccent')}
+              {t('landing.hero.title')}
             </h1>
             <p className={styles.heroSubtitle}>{t('landing.hero.subtitle')}</p>
+            <ul className={styles.heroPoints}>
+              {HERO_POINTS.map(({ key, Icon }) => (
+                <li key={key} className={styles.heroPoint}>
+                  <Icon className={styles.heroPointIcon} aria-hidden="true" />
+                  {t(`landing.hero.points.${key}`)}
+                </li>
+              ))}
+            </ul>
 
             <div className={styles.heroCTAs}>
               {/* Browse-first: el CTA principal muestra la oferta real sin
@@ -182,35 +189,11 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ─── REAL FIGURES + COURSES WITH MORE TUTORS ─ */}
+      {/* ─── REAL FIGURES + A SESSION TO BOOK ─────── */}
       <section className={styles.proof}>
         <div className={styles.proofInner} data-yarn="left" data-yarn-narrow="right">
           <LandingStats />
-          {heroCourses.length > 0 && (
-            <div className={styles.heroCard}>
-              <h2 className={styles.heroCardTitle}>{t('landing.hero.card.title')}</h2>
-              <ul className={styles.heroCourses}>
-                {heroCourses.map((course) => (
-                  <li key={course.id}>
-                    <Link
-                      className={styles.heroCourse}
-                      href={`${routes.SEARCH_TUTORS}?search=${encodeURIComponent(course.name)}`}
-                    >
-                      <span className={styles.heroCourseText}>
-                        <span className={styles.heroCourseName}>{course.name}</span>
-                        <span className={styles.heroCourseCareer}>{course.career?.name}</span>
-                      </span>
-                      <span className={styles.heroCourseTutors}>
-                        {t(`landing.hero.card.${course.approvedTutorCount === 1 ? 'tutorsOne' : 'tutorsOther'}`, {
-                          count: course.approvedTutorCount,
-                        })}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <SessionExample courses={courses} />
         </div>
       </section>
 
@@ -222,51 +205,19 @@ export default function Landing() {
       {/* ─── STUDENT / TUTOR TOGGLE ─────────────── */}
       <section id="student-section" className={styles.toggleSection} data-view={view}>
         <div className={styles.toggleWrap} data-yarn="right" data-yarn-narrow="left">
-          <div className={styles.toggleBar}>
-            <button
-              className={`${styles.toggleBtn} ${isStudent ? styles.toggleBtnStudentActive : ''}`}
-              onClick={() => setView('student')}
-            >
-              {t('landing.toggle.studentTab')}
-            </button>
-            <button
-              className={`${styles.toggleBtn} ${!isStudent ? styles.toggleBtnTutorActive : ''}`}
-              onClick={() => setView('tutor')}
-            >
-              {t('landing.toggle.tutorTab')}
-            </button>
-          </div>
-
-          <div key={view} className={styles.toggleContent}>
-              <div className={styles.toggleTextSide}>
-                <h2 className={styles.toggleHeading}>
-                  {isStudent ? t('landing.forStudents.title') : t('landing.forTutors.title')}
-                </h2>
-                <p className={styles.toggleSubtitle}>
-                  {isStudent ? t('landing.forStudents.subtitle') : t('landing.forTutors.subtitle')}
-                </p>
-                <ul className={styles.benefitsList}>
-                  {VIEW_BENEFITS.map((k) => (
-                    <li key={`${view}-${k}`} className={styles.benefit}>
-                      <CheckCircle className={styles.benefitCheck} aria-hidden="true" />
-                      <span>{t(`landing.${isStudent ? 'forStudents' : 'forTutors'}.${k}`)}</span>
-                    </li>
-                  ))}
-                </ul>
-                {/* "Buscar tutor ahora" lleva al catálogo real; ser tutor sí
-                    exige cuenta desde el inicio. */}
-                <Button asChild variant="primary" tone={isStudent ? 'student' : 'tutor'} size="lg" className="self-start">
-                  <Link href={isStudent ? routes.SEARCH_TUTORS : routes.REGISTER}>
-                    {isStudent ? t('landing.forStudents.cta') : t('landing.forTutors.cta')}
-                  </Link>
-                </Button>
-              </div>
-
-              <div className={styles.toggleVisual}>
-                {/* A new key replays the hop when the tab changes. */}
-                <CalicoCat key={view} scene={isStudent ? 'studentBenefits' : 'tutorBenefits'} className={styles.toggleMascot} />
-              </div>
-          </div>
+          <FilterTabs
+            className="mb-[var(--space-6)] justify-center"
+            label={t('landing.toggle.label')}
+            tone={view}
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'student', label: t('landing.toggle.studentTab') },
+              { value: 'tutor', label: t('landing.toggle.tutorTab') },
+            ]}
+          />
+          {/* A new key starts again from the first benefit. */}
+          <Benefits key={view} view={view} />
         </div>
       </section>
 
@@ -359,9 +310,7 @@ export default function Landing() {
           <div className={styles.closingText} data-yarn="right">
             <h2 className={styles.toggleHeading}>{t('landing.closing.title')}</h2>
             <p className={styles.toggleSubtitle}>{t('landing.closing.text')}</p>
-            <Button asChild variant="primary" size="lg">
-              <Link href={routes.REGISTER}>{t('landing.footer.getStarted.register')}</Link>
-            </Button>
+            <CourseSearch />
           </div>
           <div className={styles.closingVisual} data-yarn-finale>
             <CalicoCat scene="landingClosing" move="none" className={styles.closingCat} />

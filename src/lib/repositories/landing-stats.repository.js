@@ -8,20 +8,11 @@ import { countedSession, heldSession, METRICS_EXCLUDED_COURSE_CODES } from './me
 
 const REAL_COURSE = { code: { notIn: METRICS_EXCLUDED_COURSE_CODES } };
 
-/** Different people who had a tutoring session or a confirmed place in a review session that already ended. */
-export async function countStudentsHelped() {
+/** Tutoring sessions that already happened. */
+export async function countHeldSessions() {
   const [row] = await prisma.$queryRaw`
-    SELECT COUNT(*)::int AS total FROM (
-      SELECT sp.student_id AS user_id
-      FROM session_participants sp
-      JOIN sessions s ON s.id = sp.session_id
-      WHERE ${heldSession('s')} AND ${countedSession('s')}
-      UNION
-      SELECT r.user_id
-      FROM event_registrations r
-      JOIN events e ON e.id = r.event_id
-      WHERE r.status = 'Confirmed' AND e.status <> 'Canceled' AND e.ends_at < NOW()
-    ) people`;
+    SELECT COUNT(*)::int AS total FROM sessions s
+    WHERE ${heldSession('s')} AND ${countedSession('s')}`;
   return Number(row?.total ?? 0);
 }
 
@@ -46,18 +37,6 @@ export async function countTutors() {
       isActive: true,
       isTutorApproved: true,
       tutorProfile: { tutorCourses: { some: { status: 'Approved', course: REAL_COURSE } } },
-    },
-  });
-}
-
-/** Courses at least one of those tutors teaches. */
-export async function countCoursesWithTutor() {
-  return prisma.course.count({
-    where: {
-      ...REAL_COURSE,
-      tutorCourses: {
-        some: { status: 'Approved', tutor: { user: { isActive: true, isTutorApproved: true } } },
-      },
     },
   });
 }
