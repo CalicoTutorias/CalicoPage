@@ -1766,7 +1766,7 @@
             },
             "google": {
               "title": "Google Calendar es opcional",
-              "body": "Si lo conectas, puedes quitar las horas en que tienes eventos o publicar solo los eventos que crees para tutorías. Lo eliges en «Configurar»."
+              "body": "Si lo conectas, puedes quitar las horas en que tienes eventos o publicar solo los eventos que crees para tutorías. Lo eliges en «Configuración»."
             },
             "updates": {
               "title": "Se actualiza solo",

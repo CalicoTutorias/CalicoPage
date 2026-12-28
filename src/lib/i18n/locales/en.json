@@ -1766,7 +1766,7 @@
             },
             "google": {
               "title": "Google Calendar is optional",
-              "body": "If you connect it, you can take out the hours when you have events, or publish only the events you create for sessions. You choose it in “Set up”."
+              "body": "If you connect it, you can take out the hours when you have events, or publish only the events you create for sessions. You choose in «Settings»."
             },
             "updates": {
               "title": "It updates by itself",
