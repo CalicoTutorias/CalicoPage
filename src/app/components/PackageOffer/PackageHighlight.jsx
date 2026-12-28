@@ -25,7 +25,7 @@ export default function PackageHighlight({ className = '', showRules = true }) {
       data-testid="package-highlight"
       className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-[color-mix(in_srgb,var(--calico-orange)_14%,var(--card))] px-5 py-3 text-left ${className}`}
     >
-      <CalicoCat scene="packages" move="none" className="shrink-0 [--cat-height:3.5rem]" />
+      <CalicoCat scene="packages" move="none" className="shrink-0 [--cat-height:4.5rem]" />
       <div className="min-w-0 flex-1 basis-48">
         <h2 id={titleId} className="text-base font-bold text-[var(--calico-ink)]">
           {t('packages.highlight.title', { percent: best })}

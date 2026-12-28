@@ -87,7 +87,7 @@ function EmailVerifiedContent() {
         <div className="login-card">
           <div className="flex flex-col justify-center items-center">
             <Image src={CalicoLogo} alt="Calico" className="logoImg w-28 md:w-36" priority />
-            <CalicoCat scene="welcome" className="mt-3" />
+            <CalicoCat scene={status === 'success' || status === 'already' ? 'welcome' : 'linkFailed'} className="mt-3" />
             <div className="mt-4">{current.icon}</div>
             <PageTitle className="mb-1 mt-4">{current.title}</PageTitle>
           </div>

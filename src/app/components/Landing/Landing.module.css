@@ -676,6 +676,10 @@
   width: 1px;
   height: 1px;
 }
+@media (max-width: 480px) {
+  .closingCat { --cat-height: 12rem; }
+  .closingRest { right: -1.5rem; }
+}
 /* The ball got here: one jump. */
 .closingVisual[data-reached] .closingCat {
   animation: catch 0.9s ease-in-out;

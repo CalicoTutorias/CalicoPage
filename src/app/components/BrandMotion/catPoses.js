@@ -5,14 +5,24 @@
  *  1. Save it as a transparent PNG in public/marca/mascota/<pose>.png.
  *  2. Add its size in pixels to CAT_POSES.
  *  3. Point the scenes that should use it to the new pose.
+ *
+ * base, calendario, durmiendo, ensenando and estambre have no scene yet.
  */
 export const CAT_POSES = {
-  celebrando: [254, 343],
-  escribiendo: [181, 182],
-  gafas: [150, 182],
-  graduado: [138, 186],
-  laptop: [177, 185],
-  leyendo: [188, 185],
+  base: [565, 640],
+  calendario: [640, 484],
+  celebrando: [627, 640],
+  confundido: [564, 640],
+  durmiendo: [640, 443],
+  ensenando: [640, 458],
+  escribiendo: [585, 640],
+  estambre: [620, 640],
+  gafas: [565, 640],
+  graduado: [541, 640],
+  laptop: [551, 640],
+  leyendo: [640, 634],
+  saludando: [638, 640],
+  sobre: [585, 640],
 };
 
 export const CAT_SCENES = {
@@ -36,12 +46,13 @@ export const CAT_SCENES = {
   emptyPayments: 'laptop',
   emptyPackages: 'leyendo',
   emptyTutorEvents: 'gafas',
-  noResults: 'gafas',
+  noResults: 'confundido',
 
-  // Waiting for a drawing of their own; meanwhile, the closest of the six
-  welcome: 'graduado', //          → saludando
-  notFound: 'gafas', //            → confundido
-  verifyEmail: 'escribiendo', //   → con un sobre
+  // Access and the site itself
+  welcome: 'saludando',
+  notFound: 'confundido',
+  verifyEmail: 'sobre',
+  linkFailed: 'confundido',
   maintenance: 'laptop',
-  recoverPassword: 'laptop', //    → confundido
+  recoverPassword: 'confundido',
 };

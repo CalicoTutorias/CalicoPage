@@ -9,8 +9,8 @@ const CONFETTI = 10;
  * `scene`: where or why it appears; catPoses.js decides the drawing.
  * `move`: "pop" appears with a small hop, "cheer" jumps once with confetti,
  * "none" stays still.
- * Its height is --cat-height (9rem by default). The drawings are small: keep it
- * under ~14rem.
+ * Its height is --cat-height (9rem by default). The drawings are 640px on their
+ * longest side: sharp up to 20rem.
  */
 export default function CalicoCat({ scene, move = "pop", className = "" }) {
   const pose = CAT_SCENES[scene];
