@@ -16,7 +16,7 @@ import ProfileSection from './ProfileSection';
 /**
  * Read-only summary of the tutor's settings (plan F8.7): longest session, hours
  * per day, people per session, packages and Google Calendar. They are edited
- * only in Disponibilidad; the link takes the tutor there.
+ * only in Disponibilidad («Configuración»); the link takes the tutor there.
  */
 export default function TutorPreferences() {
   const { t } = useI18n();
@@ -84,7 +84,7 @@ export default function TutorPreferences() {
       title={t('profile.preferences.title')}
       action={(
         <Button asChild variant="link" size="sm">
-          <Link href={routes.TUTOR_DISPONIBILIDAD}>
+          <Link href={routes.TUTOR_AVAILABILITY_SETTINGS}>
             {t('profile.preferences.edit')}
             <ArrowRight aria-hidden="true" />
           </Link>

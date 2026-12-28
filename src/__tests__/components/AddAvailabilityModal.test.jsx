@@ -8,17 +8,17 @@ import { I18nProvider } from '@/lib/i18n';
 
 jest.unmock('@/lib/i18n');
 jest.mock('@/app/services/core/AvailabilityService', () => ({
-  AvailabilityService: { createAvailability: jest.fn() },
+  AvailabilityService: { createAvailability: jest.fn(), updateAvailability: jest.fn(), deleteAvailability: jest.fn() },
 }));
 
 const onClose = jest.fn();
-const onCreated = jest.fn();
+const onChanged = jest.fn();
 const MONDAY = { dayOfWeek: 1, date: '2099-01-05', startTime: '08:00', endTime: '10:00' };
 
 function open(initial = MONDAY) {
   render(
     <I18nProvider>
-      <AddAvailabilityModal initial={initial} onClose={onClose} onCreated={onCreated} />
+      <AddAvailabilityModal initial={initial} onClose={onClose} onChanged={onChanged} />
     </I18nProvider>,
   );
 }
@@ -37,7 +37,7 @@ it('starts with the day and hours of the grid and saves the days marked in one r
   click('Guardar');
 
   await waitFor(() => expect(onClose).toHaveBeenCalled());
-  expect(onCreated).toHaveBeenCalledTimes(1);
+  expect(onChanged).toHaveBeenCalledTimes(1);
   expect(AvailabilityService.createAvailability).toHaveBeenCalledTimes(1);
   expect(AvailabilityService.createAvailability).toHaveBeenCalledWith({
     recurring: true, daysOfWeek: [1, 2, 3], startTime: '08:00', endTime: '10:00', label: undefined,
@@ -51,8 +51,8 @@ it('stays to say which days were skipped, with the others already saved', async 
   click('miércoles');
   click('Guardar');
 
-  expect(await screen.findByRole('alertdialog')).toHaveTextContent('Ya tenías un bloque a esas horas en: martes y miércoles.');
-  expect(onCreated).toHaveBeenCalledTimes(1);
+  expect(await screen.findByRole('dialog', { name: 'Guardamos los demás días' })).toHaveTextContent('Ya tenías un bloque a esas horas en: martes y miércoles.');
+  expect(onChanged).toHaveBeenCalledTimes(1);
   expect(onClose).not.toHaveBeenCalled();
   click('Entendido');
   expect(onClose).toHaveBeenCalled();
@@ -60,11 +60,11 @@ it('stays to say which days were skipped, with the others already saved', async 
 
 it('a one-time block goes with its date and its name', async () => {
   open();
-  click('Una sola vez');
-  fireEvent.change(screen.getByLabelText(/Nombre del bloque/), { target: { value: ' Parciales ' } });
+  fireEvent.click(screen.getByRole('radio', { name: 'Solo un día' }));
+  fireEvent.change(screen.getByLabelText('Nombre (opcional)'), { target: { value: ' Parciales ' } });
   click('Guardar');
 
-  await waitFor(() => expect(onCreated).toHaveBeenCalled());
+  await waitFor(() => expect(onChanged).toHaveBeenCalled());
   expect(AvailabilityService.createAvailability).toHaveBeenCalledWith({
     recurring: false, specificDate: '2099-01-05', startTime: '08:00', endTime: '10:00', label: 'Parciales',
   });
@@ -87,11 +87,46 @@ it('stays open with the reason when every day already has a block at those hours
   open();
   click('Guardar');
   expect(await screen.findByRole('alert')).toHaveTextContent('Ese horario se cruza con otro bloque.');
-  expect(onCreated).not.toHaveBeenCalled();
+  expect(onChanged).not.toHaveBeenCalled();
 });
 
 it('Escape closes it', () => {
   open();
-  fireEvent.keyDown(window, { key: 'Escape' });
+  fireEvent.keyDown(document, { key: 'Escape' });
   expect(onClose).toHaveBeenCalled();
+});
+
+describe('a block already there', () => {
+  const BLOCK = { id: 'b1', dayOfWeek: 1, startTime: '08:00:00', endTime: '12:00:00', recurring: true, specificDate: null, label: 'Mañanas' };
+  const openBlock = () => render(
+    <I18nProvider><AddAvailabilityModal block={BLOCK} onClose={onClose} onChanged={onChanged} /></I18nProvider>,
+  );
+
+  it('changes the day and the hours', async () => {
+    AvailabilityService.updateAvailability.mockResolvedValue({ success: true });
+    openBlock();
+    expect(screen.getByLabelText('Hora inicio')).toHaveValue('08:00');
+    fireEvent.change(screen.getByLabelText('Día de la semana'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('Hora fin'), { target: { value: '11:00' } });
+    click('Guardar');
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(AvailabilityService.updateAvailability).toHaveBeenCalledWith('b1', {
+      recurring: true, dayOfWeek: 3, specificDate: null, startTime: '08:00', endTime: '11:00', label: 'Mañanas',
+    });
+    expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes it, and stays open with the error when that fails', async () => {
+    AvailabilityService.deleteAvailability.mockResolvedValueOnce({ success: false, error: 'No se pudo' });
+    openBlock();
+    click('Quitar horario');
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo');
+    expect(onClose).not.toHaveBeenCalled();
+
+    AvailabilityService.deleteAvailability.mockResolvedValueOnce({ success: true });
+    click('Quitar horario');
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(AvailabilityService.deleteAvailability).toHaveBeenLastCalledWith('b1');
+    expect(onChanged).toHaveBeenCalledTimes(1);
+  });
 });

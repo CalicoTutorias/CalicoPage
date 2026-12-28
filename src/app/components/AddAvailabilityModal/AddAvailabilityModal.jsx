@@ -1,54 +1,69 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { CalendarDays, Repeat } from 'lucide-react';
-import { useI18n } from '../../../lib/i18n';
+import { useId, useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { FilterSelect, FilterTabs } from '@/components/ui/filters';
+import { minutesToHHMM } from '@/components/ui/week-calendar';
+import { useI18n } from '@/lib/i18n';
+import { WEEK_DAYS } from '@/shared/availability/working-hours';
+import { specificDateToIso } from '@/shared/availability/bookable-blocks';
 import { AvailabilityService } from '../../services/core/AvailabilityService';
-import { Button } from '../../../components/ui/button';
+import Dialog from '../UnifiedAvailability/Dialog';
+import { timeToMinutes, toLocalIso } from '../UnifiedAvailability/weekBlocks';
 import WeekDayPicker, { weekDayName } from '../WeekDayPicker/WeekDayPicker';
 
-/** "YYYY-MM-DD" of today, in the tutor's own time. */
-function todayIso() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const FIELD =
+  'h-11 w-full min-w-0 rounded-[var(--radius-md)] border border-[var(--calico-slate-300)] bg-[var(--card)] px-3 text-[length:var(--type-body-sm)] text-[var(--calico-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--role-text)]';
+
+function Field({ label, ...props }) {
+  const id = useId();
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <label htmlFor={id} className="text-[length:var(--type-caption)] font-semibold text-[var(--calico-body-muted)]">{label}</label>
+      <input id={id} className={FIELD} {...props} />
+    </div>
+  );
 }
 
-function minutesOf(hhmm) {
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
+/** What the window starts with: a block already there, or the hours picked on the calendar. */
+function startingSlot(block, initial) {
+  if (!block) {
+    return {
+      recurring: true, days: [initial.dayOfWeek], date: initial.date,
+      startTime: initial.startTime ?? '', endTime: initial.endTime ?? '', label: '',
+    };
+  }
+  return {
+    recurring: block.recurring !== false,
+    days: [block.dayOfWeek],
+    date: specificDateToIso(block.specificDate) ?? '',
+    startTime: minutesToHHMM(timeToMinutes(block.startTime)),
+    endTime: minutesToHHMM(timeToMinutes(block.endTime)),
+    label: block.label?.trim() ?? '',
+  };
 }
 
 /**
- * New availability block: the same hours on one or several weekdays, or on a
- * single date. Styles come from UnifiedAvailability.css, the page that opens it.
+ * Free hours: new ones, the same on one or several weekdays or on a single
+ * date, or a `block` already there, to change or remove it.
  *
  * Render it only while it is open. Props:
- *   initial   – { dayOfWeek, date, startTime?, endTime? }  what the tutor picked in the grid
+ *   initial   – { dayOfWeek, date, startTime?, endTime? }  what the tutor picked, for new hours
+ *   block     – the availability row to edit, instead of `initial`
+ *   note      – a sentence about where the block comes from
  *   onClose   – () => void
- *   onCreated – () => void, once saved; the window closes itself, or stays to say
- *               which days were skipped
+ *   onChanged – () => void, once saved or removed; the window closes itself, or
+ *               stays to say which days were skipped
  */
-export default function AddAvailabilityModal({ initial, onClose, onCreated }) {
+export default function AddAvailabilityModal({ initial, block, note, onClose, onChanged }) {
   const { t, locale } = useI18n();
-  const [slot, setSlot] = useState({
-    recurring: true,
-    days: [initial.dayOfWeek],
-    date: initial.date,
-    startTime: initial.startTime ?? '',
-    endTime: initial.endTime ?? '',
-    label: '',
-  });
+  const [slot, setSlot] = useState(() => startingSlot(block, initial));
   const [errors, setErrors] = useState([]);
-  const [saving, setSaving] = useState(false);
+  const [working, setWorking] = useState(null); // 'save' | 'remove'
   // Days that already had a block at those hours; the others were saved.
   const [skippedDays, setSkippedDays] = useState([]);
   const change = (patch) => setSlot((s) => ({ ...s, ...patch }));
-
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && !saving) onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, saving]);
 
   const validate = () => {
     const { startTime, endTime } = slot;
@@ -58,174 +73,153 @@ export default function AddAvailabilityModal({ initial, onClose, onCreated }) {
     if (!endTime) found.push('validationEndRequired');
     if (startTime && endTime) {
       if (startTime >= endTime) found.push('validationEndAfterStart');
-      else if (minutesOf(endTime) - minutesOf(startTime) < 60) found.push('validationMinHour');
+      else if (timeToMinutes(endTime) - timeToMinutes(startTime) < 60) found.push('validationMinHour');
     }
     if (!slot.recurring) {
       if (!slot.date) found.push('validationSpecificDateRequired');
-      else if (slot.date < todayIso()) found.push('validationNoPast');
+      else if (!block && slot.date < toLocalIso(new Date())) found.push('validationNoPast');
     }
     return found.map((key) => t(`tutorAvailability.${key}`));
   };
 
-  const handleSave = async () => {
-    const invalid = validate();
-    setErrors(invalid);
-    if (invalid.length > 0) return;
+  const create = () => AvailabilityService.createAvailability({
+    recurring: slot.recurring,
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+    label: slot.label.trim() || undefined,
+    ...(slot.recurring ? { daysOfWeek: slot.days } : { specificDate: slot.date }),
+  });
 
-    setSaving(true);
-    const result = await AvailabilityService.createAvailability({
-      recurring: slot.recurring,
-      startTime: slot.startTime,
-      endTime: slot.endTime,
-      label: slot.label.trim() || undefined,
-      ...(slot.recurring ? { daysOfWeek: slot.days } : { specificDate: slot.date }),
-    });
-    setSaving(false);
+  const update = () => AvailabilityService.updateAvailability(block.id, {
+    recurring: slot.recurring,
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+    label: slot.label.trim() || null,
+    ...(slot.recurring ? { dayOfWeek: slot.days[0], specificDate: null } : { specificDate: slot.date }),
+  });
 
+  const run = async (kind, request) => {
+    setErrors([]);
+    setWorking(kind);
+    const result = await request();
+    setWorking(null);
     if (!result.success) {
       setErrors([
-        result.code === 'OVERLAP'
-          ? t('tutorAvailability.editOverlapError')
-          : result.error || t('tutorAvailability.errorCreatingEvent'),
+        result.code === 'OVERLAP' ? t('tutorAvailability.editOverlapError') : result.error || t('tutorAvailability.editSaveError'),
       ]);
       return;
     }
-    onCreated();
-    if (result.skippedDays.length > 0) setSkippedDays(result.skippedDays);
+    onChanged();
+    if (result.skippedDays?.length > 0) setSkippedDays(result.skippedDays);
     else onClose();
   };
+
+  const save = (event) => {
+    event.preventDefault();
+    const invalid = validate();
+    setErrors(invalid);
+    if (invalid.length === 0) run('save', block ? update : create);
+  };
+  const close = () => { if (!working) onClose(); };
 
   if (skippedDays.length > 0) {
     const days = new Intl.ListFormat(locale).format(skippedDays.map((day) => weekDayName(day, locale)));
     return (
-      <div className="modal-overlay" onClick={onClose}>
-        <div
-          role="alertdialog"
-          aria-modal="true"
-          aria-label={t('tutorAvailability.skippedDaysTitle')}
-          className="modal-content"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <h3>{t('tutorAvailability.skippedDaysTitle')}</h3>
-          <p>{t('tutorAvailability.skippedDaysNotice', { days })}</p>
-          <div className="modal-actions">
-            <Button autoFocus onClick={onClose}>{t('tutorAvailability.skippedDaysOk')}</Button>
-          </div>
-        </div>
-      </div>
+      <Dialog
+        title={t('tutorAvailability.skippedDaysTitle')}
+        onClose={onClose}
+        footer={<Button onClick={onClose}>{t('tutorAvailability.skippedDaysOk')}</Button>}
+      >
+        <p role="status" className="text-[length:var(--type-body-sm)]">{t('tutorAvailability.skippedDaysNotice', { days })}</p>
+      </Dialog>
     );
   }
 
-  const typeOption = (recurring, label, Icon) => (
-    <button
-      type="button"
-      aria-pressed={slot.recurring === recurring}
-      className={[
-        'recurring-toggle__option',
-        slot.recurring === recurring ? 'recurring-toggle__option--active' : '',
-        recurring ? '' : 'recurring-toggle__option--once',
-      ].filter(Boolean).join(' ')}
-      onClick={() => change({ recurring })}
-    >
-      <Icon size={14} aria-hidden="true" />
-      {label}
-    </button>
-  );
-
+  const formId = `availability-${block?.id ?? 'new'}`;
   return (
-    <div className="modal-overlay" onClick={() => { if (!saving) onClose(); }}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('tutorAvailability.addAvailabilitySlot')}
-        className="modal-content"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3>{t('tutorAvailability.addAvailabilitySlot')}</h3>
+    <Dialog
+      title={t(block ? 'tutorAvailability.editBlockTitle' : 'tutorAvailability.addSlot')}
+      onClose={close}
+      footer={(
+        <>
+          {block && (
+            <Button
+              variant="danger"
+              className="mr-auto max-sm:px-3"
+              loading={working === 'remove'}
+              disabled={Boolean(working)}
+              onClick={() => run('remove', () => AvailabilityService.deleteAvailability(block.id))}
+            >
+              <Trash2 className="max-sm:hidden" aria-hidden="true" />
+              {t('tutorAvailability.removeBlock')}
+            </Button>
+          )}
+          <Button variant="text" className={block && 'max-sm:hidden'} onClick={close} disabled={Boolean(working)}>{t('tutorAvailability.cancel')}</Button>
+          <Button type="submit" form={formId} loading={working === 'save'} disabled={Boolean(working)}>{t('tutorAvailability.save')}</Button>
+        </>
+      )}
+    >
+      <form id={formId} onSubmit={save} noValidate className="flex flex-col gap-[var(--space-3)] pt-1">
+        {note && <p className="text-[length:var(--type-caption)] text-[var(--calico-body-muted)]">{note}</p>}
+        <FilterTabs
+          label={t('tutorAvailability.recurringTypeLabel')}
+          value={slot.recurring ? 'weekly' : 'once'}
+          onChange={(value) => change({ recurring: value === 'weekly' })}
+          options={[
+            { value: 'weekly', label: t('tutorAvailability.recurringOption') },
+            { value: 'once', label: t('tutorAvailability.onceOption') },
+          ]}
+        />
 
-        <div className="form-group">
-          <span className="form-label">{t('tutorAvailability.recurringTypeLabel')}</span>
-          <div className="recurring-toggle">
-            {typeOption(true, t('tutorAvailability.recurringOption'), Repeat)}
-            {typeOption(false, t('tutorAvailability.onceOption'), CalendarDays)}
-          </div>
-        </div>
-
-        {slot.recurring ? (
-          <div className="form-group">
-            <span className="form-label">{t('tutorAvailability.daysLabel')}</span>
-            <WeekDayPicker
-              label={t('tutorAvailability.daysLabel')}
-              value={slot.days}
-              onChange={(days) => change({ days })}
-            />
-          </div>
+        {!slot.recurring ? (
+          <Field
+            label={t('tutorAvailability.specificDateLabel')}
+            type="date"
+            value={slot.date}
+            min={block ? undefined : toLocalIso(new Date())}
+            onChange={(e) => change({ date: e.target.value })}
+          />
+        ) : block ? (
+          <FilterSelect
+            label={t('tutorAvailability.editDayOfWeekLabel')}
+            value={slot.days[0]}
+            onChange={(day) => change({ days: [Number(day)] })}
+            options={WEEK_DAYS.map((day) => ({ value: day, label: weekDayName(day, locale) }))}
+          />
         ) : (
-          <div className="form-group">
-            <label htmlFor="slot-date">{t('tutorAvailability.specificDateLabel')}</label>
-            <input
-              id="slot-date"
-              type="date"
-              value={slot.date}
-              min={todayIso()}
-              onChange={(e) => change({ date: e.target.value })}
-            />
-          </div>
+          <WeekDayPicker label={t('tutorAvailability.daysLabel')} value={slot.days} onChange={(days) => change({ days })} />
         )}
 
-        <div className="form-row">
-          <div className="form-group">
-            <label htmlFor="slot-start-time">{t('tutorAvailability.startTimeLabel')}</label>
-            <input
-              id="slot-start-time"
-              type="time"
-              value={slot.startTime}
-              onChange={(e) => change({ startTime: e.target.value })}
-            />
-          </div>
-          <div className="form-group">
-            <label htmlFor="slot-end-time">{t('tutorAvailability.endTimeLabel')}</label>
-            <input
-              id="slot-end-time"
-              type="time"
-              value={slot.endTime}
-              onChange={(e) => change({ endTime: e.target.value })}
-            />
-          </div>
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="slot-label">
-            {t('tutorAvailability.blockLabelLabel')}{' '}
-            <span className="form-label--optional">{t('tutorAvailability.blockLabelOptional')}</span>
-          </label>
-          <input
-            id="slot-label"
-            type="text"
-            maxLength={160}
-            value={slot.label}
-            onChange={(e) => change({ label: e.target.value })}
-            placeholder={t('tutorAvailability.blockLabelPlaceholder')}
+        <div className="grid grid-cols-2 gap-[var(--space-2)]">
+          <Field
+            label={t('tutorAvailability.startTimeLabel')}
+            type="time"
+            value={slot.startTime}
+            onChange={(e) => change({ startTime: e.target.value })}
+          />
+          <Field
+            label={t('tutorAvailability.endTimeLabel')}
+            type="time"
+            value={slot.endTime}
+            onChange={(e) => change({ endTime: e.target.value })}
           />
         </div>
 
+        <Field
+          label={t('tutorAvailability.blockLabelLabel')}
+          type="text"
+          maxLength={160}
+          value={slot.label}
+          placeholder={t('tutorAvailability.blockLabelPlaceholder')}
+          onChange={(e) => change({ label: e.target.value })}
+        />
+
         {errors.length > 0 && (
-          <div className="validation-errors" role="alert">
-            {errors.map((error) => (
-              <p key={error} className="error-text">{error}</p>
-            ))}
+          <div role="alert" className="text-[length:var(--type-caption)] font-medium text-[var(--calico-danger-strong)]">
+            {errors.map((error) => <p key={error}>{error}</p>)}
           </div>
         )}
-
-        <div className="modal-actions">
-          <Button id="cancel-slot-btn" variant="secondary" onClick={onClose} disabled={saving}>
-            {t('tutorAvailability.cancel')}
-          </Button>
-          <Button id="save-slot-btn" variant="primary" onClick={handleSave} disabled={saving}>
-            {saving ? t('tutorAvailability.creating') : t('tutorAvailability.save')}
-          </Button>
-        </div>
-      </div>
-    </div>
+      </form>
+    </Dialog>
   );
 }

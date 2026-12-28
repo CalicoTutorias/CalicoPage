@@ -66,7 +66,7 @@ it('links to Disponibilidad, where the preferences are edited', async () => {
   render(<TutorPreferences />);
 
   expect(screen.getByRole('region', { name: 'Configuración de tutorías' })).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /Cambiar en Disponibilidad/ })).toHaveAttribute('href', '/tutor/disponibilidad');
+  expect(screen.getByRole('link', { name: /Cambiar en Disponibilidad/ })).toHaveAttribute('href', '/tutor/disponibilidad/configuracion');
   await screen.findByText('Hasta 2 h');
 });
 

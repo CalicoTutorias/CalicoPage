@@ -54,6 +54,10 @@ function useCatalogue() {
     const { user, loading: authLoading } = useAuth();
     const isAdmin = Boolean(user?.isAdmin);
     const [loaded, setLoaded] = useState(null);
+    // Signing in from the calendar reads the session again: the open course has
+    // to stay on screen, or its sign-in window goes away before it can continue.
+    const [knowsVisitor, setKnowsVisitor] = useState(!authLoading);
+    if (!authLoading && !knowsVisitor) setKnowsVisitor(true);
 
     useEffect(() => {
         let active = true;
@@ -68,15 +72,15 @@ function useCatalogue() {
         return () => { active = false; };
     }, [isAdmin]);
 
-    const catalogue = !authLoading && loaded?.isAdmin === isAdmin ? loaded : null;
+    const catalogue = knowsVisitor && loaded?.isAdmin === isAdmin ? loaded : null;
     return { catalogue, careerId: user?.careerId ?? null };
 }
 
 /**
  * Agendar: el estudiante busca una materia y, al elegirla, ve directamente las
- * horas en que algún tutor la dicta (plan F8.5–F8.6). No hay lista de tutores:
- * a los estudiantes les importa más agendar pronto que escoger tutor. El perfil
- * de cada tutor sigue enlazado desde la vista conjunta.
+ * calendario del mes con las horas y los tutores de cada una (plan F8.5–F8.6). No
+ * hay búsqueda de tutores: a los estudiantes les importa más agendar pronto. El
+ * perfil de cada tutor sigue enlazado desde el calendario.
  *
  * The search, the filters, the order and the open course live in the URL, so
  * the list can be shared and the browser's back button goes from a course to
@@ -141,9 +145,6 @@ function BuscarTutoresContent() {
 
     const [showFilters, setShowFilters] = useState(false);
 
-    // Tutors of the open course, once its times load: the summary shows how many and their prices.
-    const [courseTutors, setCourseTutors] = useState(null);
-
     // Where the list was when a course was opened from it; null when the course
     // came in the link and there is no list to go back to.
     const listScroll = useRef(null);
@@ -152,7 +153,6 @@ function BuscarTutoresContent() {
     // wherever the student had scrolled to in the catalogue.
     const openCourse = (course) => {
         listScroll.current = window.scrollY;
-        setCourseTutors(null);
         pushUrl({ courseId: course.id });
         window.scrollTo({ top: 0, behavior: 'instant' });
     };
@@ -174,30 +174,9 @@ function BuscarTutoresContent() {
         const label = selectedCourse.label || selectedCourse.name;
         return (
             <div className="min-h-screen">
-                <div className="course-availability-shell course-availability-shell--wide">
-                    <div className="course-availability-shell__layout">
-                        <aside
-                            className="course-availability-shell__sidebar"
-                            aria-label={t('availability.courseSummary.sectionTitle')}
-                        >
-                            <CourseAvailabilitySummary
-                                courseId={selectedCourse.id}
-                                courseNameFallback={selectedCourse.name}
-                                tutors={courseTutors}
-                            />
-                        </aside>
-                        <div className="course-availability-shell__panel course-availability-shell__panel--scroll">
-                            <PageHeader back={{ onClick: closeCourse }} title={label} />
-                            <div className="course-availability-shell__main-body">
-                                <CourseAvailability
-                                    key={selectedCourse.id}
-                                    courseId={selectedCourse.id}
-                                    courseName={label}
-                                    onTutorsLoaded={setCourseTutors}
-                                />
-                            </div>
-                        </div>
-                    </div>
+                <div className="page-container">
+                    <CourseAvailabilitySummary course={selectedCourse} onBack={closeCourse} />
+                    <CourseAvailability key={selectedCourse.id} courseId={selectedCourse.id} courseName={label} />
                 </div>
             </div>
         );

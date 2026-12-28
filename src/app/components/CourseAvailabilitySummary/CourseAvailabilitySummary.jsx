@@ -1,219 +1,25 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
-import { Tag, Users } from 'lucide-react';
-import { useI18n } from '../../../lib/i18n';
-import CourseArt from '../CourseArt/CourseArt';
+import CourseArt from '@/app/components/CourseArt/CourseArt';
 import { DifficultyIcon } from '@/components/ui/difficulty-icon';
+import { PageHeader } from '@/components/ui/page-header';
 import { courseDetail } from '@/shared/courses/course-detail';
-import './CourseAvailabilitySummary.css';
 
-/** UUID v4 — Course.id en Prisma */
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function isUuid(s) {
-  return typeof s === 'string' && UUID_RE.test(s.trim());
-}
-
-/**
- * Resuelve curso por id UUID o, si falla, por lista (/api/courses) usando code o nombre.
- */
-async function resolveCourseRecord(courseId, courseNameFallback) {
-  if (courseId && isUuid(courseId.trim())) {
-    try {
-      const res = await fetch(`/api/courses/${encodeURIComponent(courseId.trim())}`);
-      const data = await res.json();
-      if (data.success && data.course) return data.course;
-    } catch {
-      /* fall through */
-    }
-  }
-
-  if (!courseId && !courseNameFallback) return null;
-
-  try {
-    const res = await fetch('/api/courses');
-    const data = await res.json();
-    const list = data.courses || [];
-    const cid = courseId?.trim();
-    if (cid) {
-      const byId = list.find((c) => c.id === cid);
-      if (byId) return byId;
-      const byCode = list.find(
-        (c) => c.code?.toLowerCase() === cid.toLowerCase()
-      );
-      if (byCode) return byCode;
-    }
-    if (courseNameFallback) {
-      const byName = list.find((c) => c.name === courseNameFallback);
-      if (byName) return byName;
-    }
-  } catch {
-    /* ignore */
-  }
-
-  return null;
-}
-
-/**
- * `tutors`: who can be booked for the course, each with their price per hour;
- * null until they load. The course's own count includes tutors students cannot
- * see (no photo, no hours), so it is not shown.
- */
-export default function CourseAvailabilitySummary({
-  courseId,
-  courseNameFallback,
-  onCourseResolved,
-  tutors = null,
-}) {
-  const { t, locale } = useI18n();
-  const [course, setCourse] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [fetchFailed, setFetchFailed] = useState(false);
-
-  const notifyResolved = useCallback(
-    (record) => {
-      if (typeof onCourseResolved === 'function') {
-        onCourseResolved(record);
-      }
-    },
-    [onCourseResolved]
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function run() {
-      setLoading(true);
-      setFetchFailed(false);
-      const record = await resolveCourseRecord(courseId, courseNameFallback);
-      if (cancelled) return;
-      setCourse(record);
-      setLoading(false);
-      if (!record && (courseId || courseNameFallback)) {
-        setFetchFailed(true);
-      }
-      notifyResolved(record ?? null);
-    }
-
-    run();
-    return () => {
-      cancelled = true;
-    };
-  }, [courseId, courseNameFallback, notifyResolved]);
-
-  const displayName =
-    course?.name || courseNameFallback || t('availability.calendar.defaultCourse');
-
-  const formatMoney = (value) => {
-    if (value == null || value === '') return null;
-    const n = Number(value);
-    if (Number.isNaN(n)) return String(value);
-    try {
-      return new Intl.NumberFormat(locale === 'en' ? 'en-CO' : 'es-CO', {
-        style: 'currency',
-        currency: 'COP',
-        maximumFractionDigits: 0,
-      }).format(n);
-    } catch {
-      return `${n}`;
-    }
-  };
-
-  const prices = (tutors ?? []).map((tutor) => tutor.pricePerHour).filter((price) => price > 0);
-  const [cheapest, dearest] = [Math.min(...prices), Math.max(...prices)];
-  // With nobody listed, the recommended price of the course.
-  const priceLabel = prices.length === 0 ? formatMoney(course?.basePrice)
-    : cheapest === dearest ? formatMoney(cheapest)
-      : t('availability.courseSummary.priceRange', { min: formatMoney(cheapest), max: formatMoney(dearest) });
-
-  const topics = Array.isArray(course?.topics) ? course.topics : [];
-  const tutorCount = tutors?.length ?? 0;
-
+/** The open course, at the top of its calendar and only there: back, name, career and code, difficulty and what it is about. */
+export default function CourseAvailabilitySummary({ course, onBack }) {
   return (
-    <section className="course-availability-summary" aria-labelledby="course-availability-summary-title">
-      <h2 id="course-availability-summary-title" className="course-availability-summary__heading">
-        {t('availability.courseSummary.sectionTitle')}
-      </h2>
-
-      {loading ? (
-        <div className="course-availability-summary__card course-availability-summary__card--skeleton">
-          <div className="course-availability-summary__sk-line course-availability-summary__sk-line--lg" />
-          <div className="course-availability-summary__sk-grid">
-            <div className="course-availability-summary__sk-line" />
-            <div className="course-availability-summary__sk-line" />
-            <div className="course-availability-summary__sk-line" />
-          </div>
+    <PageHeader back={{ onClick: onBack }} title={course.name}>
+      <div className="flex items-center gap-3 text-[length:var(--type-body-sm)] text-[var(--calico-body-muted)]">
+        <CourseArt name={course.name} code={course.code} className="size-12 shrink-0 rounded-[var(--radius-md)]" />
+        <div className="min-w-0">
+          <p>
+            {courseDetail(course)}
+            {' '}
+            <DifficultyIcon level={course.complexity} className="ml-1 align-middle" />
+          </p>
+          {course.description && <p className="line-clamp-3 max-w-[var(--form-wide)]">{course.description}</p>}
         </div>
-      ) : (
-        <div className="course-availability-summary__card">
-          <div className="course-availability-summary__hero">
-            <CourseArt name={displayName} code={course?.code} className="size-14 rounded-[var(--radius-md)]" />
-            <div className="course-availability-summary__hero-text">
-              <div className="flex items-start gap-2">
-                <p className="course-availability-summary__name">{displayName}</p>
-                <DifficultyIcon level={course?.complexity} className="mt-1" />
-              </div>
-              {courseDetail(course) ? (
-                <p className="course-availability-summary__code">
-                  {courseDetail(course)}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          {fetchFailed && !course ? (
-            <p className="course-availability-summary__fallback">
-              {t('availability.courseSummary.partialInfo')}
-            </p>
-          ) : null}
-
-          <dl className="course-availability-summary__meta">
-            {priceLabel ? (
-              <div className="course-availability-summary__meta-row">
-                <dt>
-                  <Tag size={16} aria-hidden />
-                  {t('availability.courseSummary.pricePerHour')}
-                </dt>
-                <dd>{priceLabel}</dd>
-              </div>
-            ) : null}
-
-            {tutorCount > 0 ? (
-              <div className="course-availability-summary__meta-row">
-                <dt>
-                  <Users size={16} aria-hidden />
-                  {t('availability.courseSummary.tutorsTeaching')}
-                </dt>
-                <dd>
-                  {t(`availability.courseSummary.tutorsTeaching${tutorCount === 1 ? 'One' : 'Many'}`, { count: tutorCount })}
-                </dd>
-              </div>
-            ) : null}
-          </dl>
-
-          {topics.length > 0 ? (
-            <div className="course-availability-summary__topics">
-              <p className="course-availability-summary__topics-label">
-                {t('availability.courseSummary.topicsHeading')}
-              </p>
-              <ul className="course-availability-summary__topic-chips">
-                {topics.slice(0, 10).map((topic) => (
-                  <li key={topic.id}>{topic.name}</li>
-                ))}
-              </ul>
-              {topics.length > 10 ? (
-                <p className="course-availability-summary__topics-more">
-                  {t('availability.courseSummary.moreTopics', {
-                    count: topics.length - 10,
-                  })}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      )}
-    </section>
+      </div>
+    </PageHeader>
   );
 }

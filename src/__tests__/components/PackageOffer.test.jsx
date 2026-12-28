@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import CourseAvailability from '@/app/components/CourseAvailability/CourseAvailability';
 import PackageHighlight from '@/app/components/PackageOffer/PackageHighlight';
 import PackageOffer from '@/app/components/PackageOffer/PackageOffer';
@@ -38,16 +38,14 @@ it('without a price or a course, only the discounts', () => {
   expect(buyLink()).toBeInTheDocument();
 });
 
-it.each([[[false, true], 1], [[false, false], 0]])('the course page offers packages only if a tutor accepts them: %j', async (accepts, count) => {
+// They are offered once the tutor is known: in the booking summary and in the tutor's profile.
+it('the course page does not announce packages', async () => {
   AvailabilityService.getCourseAvailability.mockResolvedValue({
-    success: true, slots: [], tutors: accepts.map((acceptsPackages, i) => ({ id: `t${i}`, name: `Tutor ${i}`, rating: 0, reviewCount: 0, acceptsPackages })),
+    success: true, slots: [], tutors: [{ id: 't1', name: 'Tutor 1', rating: 0, reviewCount: 0, acceptsPackages: true }],
   });
   render(<CourseAvailability courseId="c1" courseName="Cálculo" />);
-  await screen.findByText('Tutor 0');
-  const toggles = screen.queryAllByRole('button', { name: 'Paga hasta 20 % menos con un paquete' });
-  expect(toggles).toHaveLength(count);
-  toggles.forEach((toggle) => fireEvent.click(toggle));
-  expect(screen.queryAllByTestId('package-offer')).toHaveLength(count);
+  await screen.findByText('Tutor 1');
+  expect(screen.queryByText(/paquete/i)).toBeNull();
 });
 
 it.each([[true, 'Ver paquetes', '/home/paquetes'], [false, 'Elegir materia', '/home/buscar-tutores']])('the first screen shows the discounts and one way forward: %s', (showRules, name, href) => {

@@ -1,119 +1,86 @@
 "use client";
 
 import React from 'react';
-import { Star, Calendar, ChevronRight } from 'lucide-react';
+import { CircleCheck, Star } from 'lucide-react';
 import { useI18n } from '../../../../../lib/i18n';
 import CourseArt from '@/app/components/CourseArt/CourseArt';
 import { DifficultyIcon } from '@/components/ui/difficulty-icon';
+import { cn } from '@/lib/utils';
 import { courseDetail } from '@/shared/courses/course-detail';
 
 /**
- * Lists the subjects the tutor is approved to teach. Each card shows:
- *   - Subject name + code
- *   - Per-subject rating + review count (denormalized via Review.courseId)
- *   - Price and difficulty
- *   - "Ver disponibilidad" CTA which lifts the selection up to the page,
- *     where the AvailabilityCalendar reveals itself for that subject.
- *
- * The currently-selected subject is highlighted so the user always knows
- * which calendar they are looking at below.
+ * The courses the tutor is approved to teach, each with what they charge per
+ * hour and their rating in it. Picking one shows its calendar; the chosen one
+ * is marked, so it is always clear what the calendar is for.
  */
 export default function TutorSubjectsSection({ subjects, selectedCourseId, onSelectSubject }) {
-    const { t, locale } = useI18n();
-    const priceLocale = locale === 'en' ? 'en-US' : 'es-CO';
-
-    if (!subjects || subjects.length === 0) {
-        return (
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                <h2 className="text-lg font-bold text-gray-900 mb-1">{t('tutorProfile.subjects.titleFallback')}</h2>
-                <p className="text-sm text-gray-500">
-                    {t('tutorProfile.subjects.emptyTutor')}
-                </p>
-            </div>
-        );
-    }
+    const { t, locale, formatCurrency } = useI18n();
+    const localeTag = locale === 'en' ? 'en-US' : 'es-CO';
 
     return (
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-            <div className="flex items-center gap-2 mb-1">
-                <h2 className="text-lg font-bold text-gray-900">{t('tutorProfile.subjects.title')}</h2>
-                <span className="text-sm text-gray-400">({subjects.length})</span>
-            </div>
-            <p className="text-sm text-gray-500 mb-5">
-                {t('tutorProfile.subjects.subtitle')}
+        <section
+            aria-labelledby="tutor-subjects-title"
+            className="rounded-[var(--radius-xl)] bg-[var(--card)] p-[var(--space-3)] shadow-[var(--elev-1)] sm:p-[var(--space-4)]"
+        >
+            <h2 id="tutor-subjects-title" className="text-[length:var(--type-body-lg)] font-bold text-[var(--calico-ink)]">
+                {t('tutorProfile.subjects.title')}
+            </h2>
+            <p className="text-[length:var(--type-label)] text-[var(--calico-body-muted)]">
+                {t(subjects?.length ? 'tutorProfile.subjects.subtitle' : 'tutorProfile.subjects.emptyTutor')}
             </p>
 
-            <ul className="space-y-3">
-                {subjects.map((subject) => {
-                    const isSelected = subject.courseId === selectedCourseId;
-                    const hasRating = subject.reviewCount > 0;
-                    return (
-                        <li key={subject.courseId}>
-                            {/* The name is the control and its edge covers the row: the
-                                difficulty icon is a button of its own. */}
-                            <div
-                                className={`relative rounded-xl border p-4 transition-colors group flex items-start justify-between gap-4 ${
+            {subjects?.length > 0 && (
+                <ul className="mt-[var(--space-2)] flex flex-col gap-2">
+                    {subjects.map((subject) => {
+                        const isSelected = subject.courseId === selectedCourseId;
+                        const detail = courseDetail({ code: subject.courseCode, career: { name: subject.courseCareer } });
+                        return (
+                            // The name is the control and its edge covers the row: the
+                            // difficulty icon is a button of its own.
+                            <li
+                                key={subject.courseId}
+                                className={cn(
+                                    'relative flex items-start gap-3 rounded-[var(--radius-lg)] border p-3 transition-colors motion-reduce:transition-none',
                                     isSelected
-                                        ? 'border-orange-300 bg-orange-50/60 ring-1 ring-orange-200'
-                                        : 'border-gray-200 hover:border-orange-300 hover:bg-orange-50/30'
-                                }`}
+                                        ? 'border-[var(--role-solid)] bg-[var(--role-soft)]'
+                                        : 'border-[var(--calico-slate-200)] hover:border-[var(--role-line)]',
+                                )}
                             >
-                                <div className="flex items-start gap-3 min-w-0 flex-1">
-                                    <CourseArt name={subject.courseName} code={subject.courseCode} className="size-12 rounded-lg" />
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => onSelectSubject(subject)}
-                                                aria-pressed={isSelected}
-                                                className="min-w-0 cursor-pointer text-left text-sm font-semibold text-[var(--calico-ink)] outline-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-[var(--role-text)]"
-                                            >
-                                                {subject.courseName}
-                                            </button>
-                                            <DifficultyIcon level={subject.complexity} className="z-[1]" />
-                                        </div>
-                                        {courseDetail({ code: subject.courseCode, career: { name: subject.courseCareer } }) && (
-                                            <p className="text-xs text-gray-400 mt-0.5">{courseDetail({ code: subject.courseCode, career: { name: subject.courseCareer } })}</p>
+                                <CourseArt name={subject.courseName} code={subject.courseCode} className="size-11 shrink-0 rounded-[var(--radius-md)]" />
+                                <div className="min-w-0 flex-1 text-[length:var(--type-caption)] text-[var(--calico-body-muted)]">
+                                    <button
+                                        type="button"
+                                        onClick={() => onSelectSubject(subject)}
+                                        aria-pressed={isSelected}
+                                        className="cursor-pointer text-left text-[length:var(--type-body-sm)] font-semibold leading-[var(--leading-snug)] text-[var(--calico-ink)] outline-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-[var(--radius-lg)] focus-visible:after:ring-2 focus-visible:after:ring-[var(--role-text)]"
+                                    >
+                                        {subject.courseName}
+                                    </button>
+                                    {detail && <p>{detail}</p>}
+                                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                                        {subject.price > 0 && (
+                                            <strong className="font-semibold text-[var(--calico-ink)]">
+                                                {t('ui.course.price', { price: formatCurrency(subject.price) })}
+                                            </strong>
                                         )}
-                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-2 text-xs">
-                                            <span className="inline-flex items-center gap-1 text-[var(--calico-orange-text)]">
-                                                <Star className="w-3.5 h-3.5" fill="currentColor" />
-                                                <span className="font-semibold">
-                                                    {hasRating ? subject.rating.toFixed(1) : t('tutorProfile.subjects.noReviews')}
-                                                </span>
-                                                {hasRating && (
-                                                    <span className="text-gray-400">
-                                                        ({subject.reviewCount})
-                                                    </span>
-                                                )}
+                                        <DifficultyIcon level={subject.complexity} className="z-[1]" />
+                                        {subject.reviewCount > 0 ? (
+                                            <span>
+                                                <Star className="mr-1 inline size-3.5 fill-[var(--calico-orange)] align-[-0.125em] text-[var(--calico-orange)]" aria-hidden="true" />
+                                                <span className="sr-only">{t('ui.tutor.rating')} </span>
+                                                {subject.rating.toLocaleString(localeTag, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ({subject.reviewCount})
                                             </span>
-                                            {subject.price && (
-                                                <span className="text-gray-500">
-                                                    ${subject.price.toLocaleString(priceLocale)} COP
-                                                </span>
-                                            )}
-                                        </div>
+                                        ) : (
+                                            <span>{t('tutorProfile.subjects.noReviews')}</span>
+                                        )}
                                     </div>
                                 </div>
-
-                                <div
-                                    className={`inline-flex items-center gap-1 text-sm font-semibold flex-shrink-0 transition-colors ${
-                                        isSelected
-                                            ? 'text-orange-600'
-                                            : 'text-[var(--calico-orange-text)] group-hover:text-orange-600'
-                                    }`}
-                                >
-                                    <Calendar className="w-4 h-4" />
-                                    <span className="hidden sm:inline">
-                                        {isSelected ? t('tutorProfile.subjects.selected') : t('tutorProfile.subjects.viewAvailability')}
-                                    </span>
-                                    <ChevronRight className="w-4 h-4" />
-                                </div>
-                            </div>
-                        </li>
-                    );
-                })}
-            </ul>
-        </div>
+                                {isSelected && <CircleCheck className="size-5 shrink-0 text-[var(--role-text)]" aria-hidden="true" />}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </section>
     );
 }

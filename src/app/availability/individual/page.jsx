@@ -43,8 +43,8 @@ function IndividualAvailabilityContent() {
     return (
         <div className="individual-availability-container page-container">
             <PageHeader
-                back={{ href: routes.TUTOR_DETAIL(tutorId) }}
-                title={tutorName}
+                back={{ href: routes.TUTOR_DETAIL(tutorId, { courseId }) }}
+                title={<Link href={routes.TUTOR_DETAIL(tutorId, { courseId })} className="underline-offset-4 hover:underline">{tutorName}</Link>}
                 subtitle={course || undefined}
             >
                 {(location || rating) && (
@@ -55,13 +55,12 @@ function IndividualAvailabilityContent() {
                 )}
             </PageHeader>
 
-            <div className="availability-content">
+            <div className="rounded-[var(--radius-xl)] bg-[var(--card)] p-[var(--space-3)] shadow-[var(--elev-1)] sm:p-[var(--space-4)]">
                 <AvailabilityCalendar
                     tutorId={tutorId}
                     tutorName={tutorName}
                     course={course}
                     courseId={courseId}
-                    mode="individual"
                 />
             </div>
         </div>
