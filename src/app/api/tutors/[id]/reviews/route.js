@@ -6,6 +6,7 @@
  *
  * Query params:
  *   - courseId  (optional) — filter to a single course
+ *   - from, to  (optional) — Bogotá days 'YYYY-MM-DD' the student rated on, `to` exclusive
  *   - page      (default 1)
  *   - pageSize  (default 10, max 50)
  *   - sort      (default 'recent') — 'recent' | 'highest' | 'lowest'
@@ -15,6 +16,7 @@ export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
 import * as reviewService from '@/lib/services/review.service';
+import { bogotaDayToInstant, parseDay } from '@/shared/metrics/period';
 
 const VALID_SORTS = new Set(['recent', 'highest', 'lowest']);
 
@@ -27,6 +29,10 @@ export async function GET(request, { params }) {
 
   const { searchParams } = new URL(request.url);
   const courseId = searchParams.get('courseId') || null;
+  const days = { from: searchParams.get('from'), to: searchParams.get('to') };
+  if (Object.values(days).some((day) => day && !parseDay(day))) {
+    return NextResponse.json({ success: false, error: 'INVALID_DATE' }, { status: 400 });
+  }
   const sortRaw = searchParams.get('sort') || 'recent';
   const sort = VALID_SORTS.has(sortRaw) ? sortRaw : 'recent';
 
@@ -40,8 +46,10 @@ export async function GET(request, { params }) {
 
   const offset = (page - 1) * pageSize;
 
-  const { items, total } = await reviewService.getReviewsReceivedPaginated(tutorId, {
+  const { items, total, average } = await reviewService.getReviewsReceivedPaginated(tutorId, {
     courseId,
+    from: days.from ? bogotaDayToInstant(days.from) : null,
+    to: days.to ? bogotaDayToInstant(days.to) : null,
     limit: pageSize,
     offset,
     sort,
@@ -50,6 +58,7 @@ export async function GET(request, { params }) {
   return NextResponse.json({
     success: true,
     reviews: items,
+    average,
     pagination: {
       page,
       pageSize,
@@ -57,6 +66,6 @@ export async function GET(request, { params }) {
       totalPages: Math.max(1, Math.ceil(total / pageSize)),
       hasMore: offset + items.length < total,
     },
-    filter: { courseId, sort },
+    filter: { courseId, ...days, sort },
   });
 }

@@ -155,8 +155,8 @@ export async function getReviewStats(userId) {
 }
 
 /**
- * Paginated reviews received by a tutor, optionally filtered by course.
- * @returns {{ items: Array, total: number }}
+ * Paginated reviews received by a tutor, optionally filtered by course and by when they were rated.
+ * @returns {{ items: Array, total: number, average: number|null }}
  */
 export async function getReviewsReceivedPaginated(tutorId, options = {}) {
   return reviewRepo.findReviewsReceivedPaginated(tutorId, options);

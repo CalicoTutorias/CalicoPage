@@ -35,7 +35,6 @@ jest.mock('@/app/services/utils/TutorSearchService', () => ({ TutorSearchService
 jest.mock('@/app/components/CourseAvailability/CourseAvailability', () => ({
   __esModule: true, default: ({ courseName }) => <p>Horarios de {courseName}</p>,
 }));
-jest.mock('@/app/components/CourseAvailabilitySummary/CourseAvailabilitySummary', () => ({ __esModule: true, default: () => null }));
 
 const MATE = { id: 'k-mate', code: 'MATE', name: 'Matemáticas' };
 const ISIS = { id: 'k-isis', code: 'ISIS', name: 'Sistemas' };
@@ -155,6 +154,8 @@ describe('opening a course and coming back', () => {
     window.scrollY = 640;
     fireEvent.click(screen.getByRole('button', { name: 'Compiladores' }));
     expect(screen.getByText('Horarios de Compiladores')).toBeInTheDocument();
+    expect(screen.getAllByText('Compiladores')).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Compiladores' })).toBeInTheDocument();
     expect(query()).toEqual({ career: 'ISIS', sort: 'name', courseId: '1003' });
     expect(window.scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0 }));
 
@@ -175,6 +176,19 @@ describe('opening a course and coming back', () => {
     expect(back).not.toHaveBeenCalled();
     back.mockRestore();
   });
+});
+
+it('signing in from an open course keeps it on screen while the session is read again', async () => {
+  window.history.replaceState(null, '', '/home/buscar-tutores?courseId=1001');
+  mockAuth = { user: null, loading: false };
+  const { rerender } = render(<BuscarTutores />);
+  const calendar = await screen.findByText('Horarios de Álgebra');
+  mockAuth = { user: null, loading: true };
+  rerender(<BuscarTutores />);
+  expect(calendar).toBeInTheDocument();
+  mockAuth = { user: { careerId: 'k-isis' }, loading: false };
+  rerender(<BuscarTutores />);
+  expect(calendar).toBeInTheDocument();
 });
 
 it('asks for the test courses only for an admin', async () => {

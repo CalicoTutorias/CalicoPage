@@ -1,6 +1,6 @@
 /**
- * What the student had chosen in a course's calendar (day, length, time of
- * day), kept for this browser tab: opening a tutor's profile and coming back
+ * What the student had chosen in a course's calendar (day, length, order),
+ * kept for this browser tab: opening a tutor's profile and coming back
  * must not start over. Storage can be blocked; then it simply starts clean.
  */
 

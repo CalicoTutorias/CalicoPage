@@ -105,6 +105,11 @@ const routes = {
     TUTOR_COURSES_REQUEST_PARAM: 'pedir',
     TUTOR_COURSES_REQUEST: (courseId) => `/tutor/materias?pedir=${encodeURIComponent(courseId)}`,
     TUTOR_DISPONIBILIDAD: '/tutor/disponibilidad',
+    // Publishes the hours on arrival: where Google's consent screen comes back to.
+    TUTOR_DISPONIBILIDAD_SYNC: '/tutor/disponibilidad?calendar_connected=true',
+    // Everything the tutor sets about how they are booked.
+    TUTOR_AVAILABILITY_SETTINGS: '/tutor/disponibilidad/configuracion',
+    TUTOR_AVAILABILITY_SETTINGS_PUBLISH: '/tutor/disponibilidad/configuracion?publicar=1',
     TUTOR_STATISTICS: '/tutor/statistics',
     // Section of the statistics page where tutors read the reviews they received.
     TUTOR_REVIEWS_ANCHOR: 'resenas',

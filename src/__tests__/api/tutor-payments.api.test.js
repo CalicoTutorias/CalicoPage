@@ -38,6 +38,7 @@ function stored(overrides = {}) {
     session: {
       id: 'ses1',
       status: 'Accepted',
+      startTimestamp: new Date('2026-10-30T15:00:00.000Z'),
       endTimestamp: new Date('2026-10-30T16:00:00.000Z'),
       course: { id: 'c1', name: 'Estructuras de Datos', code: 'ISIS1225' },
     },
@@ -79,6 +80,14 @@ describe('GET /api/payments/tutor/[tutorId]', () => {
     expect(row.tutorPayoutAt).toBeNull();
     expect(row.tutorOwed).toBe(85000);
     expect(row.groupSurcharge).toBe(0);
+  });
+
+  it('test_should_say_when_the_session_is_so_its_money_counts_on_that_day', async () => {
+    const [row] = await (await GET(request())).json();
+
+    expect(row).toMatchObject({
+      sessionStart: '2026-10-30T15:00:00.000Z', sessionEnd: '2026-10-30T16:00:00.000Z', sessionStatus: 'Accepted',
+    });
   });
 
   it('test_should_send_the_group_surcharge_so_the_tutor_sees_why_the_commission_differs', async () => {

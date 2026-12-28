@@ -1,20 +1,20 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
-import { Star } from 'lucide-react';
 import ReviewCard from './ReviewCard';
 import { useI18n } from '../../../lib/i18n';
 import { Button } from '@/components/ui/button';
+import { FilterSelect, FilterTabs } from '@/components/ui/filters';
+import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 const PAGE_SIZE = 6;
 
+/** Above this many options the filter is a menu instead of tabs. */
+const MAX_TABS = 5;
+const ALL = 'all';
+
 /**
- * Reviews list with chip-style filter (All / per subject) and pagination.
- *
- * Chip-style was chosen over a dropdown because: (a) most tutors have a
- * handful of subjects, (b) chips are tappable on mobile without a second
- * click, (c) the active filter stays visible at all times. Overflows to
- * horizontal scroll on narrow screens to handle tutors with many subjects.
+ * Reviews list with a filter (all / per subject) and pagination.
  *
  * `variant="own"` is the tutor reading their own reviews (Statistics): same list,
  * but the copy speaks to them. `id` and `className` let the page anchor and style
@@ -26,7 +26,7 @@ export default function TutorReviewsSection({
     totalReviews,
     variant = 'public',
     id,
-    className = 'bg-white rounded-2xl shadow-sm border border-gray-100 p-6',
+    className = 'rounded-2xl bg-[var(--card)] p-[var(--space-3)] shadow-[var(--elev-1)] sm:p-[var(--space-4)]',
 }) {
     const { t } = useI18n();
     const [activeCourseId, setActiveCourseId] = useState(null); // null = all
@@ -35,11 +35,6 @@ export default function TutorReviewsSection({
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
-
-    // Reset to page 1 whenever the filter changes.
-    useEffect(() => {
-        setPage(1);
-    }, [activeCourseId]);
 
     useEffect(() => {
         if (!tutorId) return;
@@ -79,6 +74,8 @@ export default function TutorReviewsSection({
 
     const filterSubjects = subjects?.filter((s) => s.reviewCount > 0) ?? [];
 
+    const Filter = filterSubjects.length < MAX_TABS ? FilterTabs : FilterSelect;
+
     const own = variant === 'own';
     const copyBase = own ? 'tutorStats.reviews' : 'tutorProfile.reviews';
     // The tutor's own page has no other source for the count that is this fresh.
@@ -88,8 +85,8 @@ export default function TutorReviewsSection({
         <section id={id} className={className}>
             <header className="flex items-center justify-between gap-3 mb-4 flex-wrap">
                 <div>
-                    <h2 className="text-lg font-bold text-gray-900">{t('tutorProfile.reviews.title')}</h2>
-                    <p className="text-sm text-gray-500">
+                    <h2 className="text-[length:var(--type-body-lg)] font-bold text-[var(--calico-ink)]">{t('tutorProfile.reviews.title')}</h2>
+                    <p className="text-[length:var(--type-label)] text-[var(--calico-body-muted)]">
                         {total > 0
                             ? t(`${copyBase}.${total === 1 ? 'count_one' : 'count_other'}`, { count: total })
                             : t(`${copyBase}.countNone`)}
@@ -97,40 +94,30 @@ export default function TutorReviewsSection({
                 </div>
             </header>
 
-            {/* Filter chips — only render if there are reviews to filter on. */}
-            {filterSubjects.length > 0 && (
-                <div className="flex gap-2 mb-5 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-thin">
-                    <FilterChip
-                        active={activeCourseId === null}
-                        onClick={() => setActiveCourseId(null)}
-                    >
-                        {t('tutorProfile.reviews.all')}
-                    </FilterChip>
-                    {filterSubjects.map((s) => (
-                        <FilterChip
-                            key={s.courseId}
-                            active={activeCourseId === s.courseId}
-                            onClick={() => setActiveCourseId(s.courseId)}
-                        >
-                            <span>{s.courseLabel || s.courseName}</span>
-                            <span className="ml-1 inline-flex items-center gap-0.5 text-[10px] opacity-70">
-                                <Star className="w-2.5 h-2.5" fill="currentColor" />
-                                {s.rating.toFixed(1)}
-                            </span>
-                        </FilterChip>
-                    ))}
-                </div>
+            {/* Only if there is something to choose between. */}
+            {filterSubjects.length > 1 && (
+                <Filter
+                    label={t('tutorProfile.reviews.filterLabel')}
+                    value={activeCourseId ?? ALL}
+                    onChange={(value) => {
+                        setActiveCourseId(value === ALL ? null : value);
+                        setPage(1);
+                    }}
+                    options={[
+                        { value: ALL, label: t('tutorProfile.reviews.all') },
+                        ...filterSubjects.map((s) => ({ value: s.courseId, label: s.courseLabel || s.courseName })),
+                    ]}
+                    className="mb-[var(--space-3)]"
+                />
             )}
 
             {/* List */}
             {loading ? (
-                <div className="py-10 flex justify-center">
-                    <div className="w-6 h-6 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
-                </div>
+                <YarnLoader className="py-[var(--space-4)]" />
             ) : error ? (
-                <p className="text-sm text-red-600 text-center py-6">{error}</p>
+                <p className="text-[length:var(--type-label)] text-[var(--calico-danger-strong)] text-center py-6">{error}</p>
             ) : reviews.length === 0 ? (
-                <p className="text-sm text-gray-500 text-center py-6 italic">
+                <p className="text-[length:var(--type-label)] text-[var(--calico-body-muted)] text-center py-6">
                     {activeCourseId
                         ? t('tutorProfile.reviews.emptyForCourse')
                         : t(`${copyBase}.emptyAll`)}
@@ -145,7 +132,7 @@ export default function TutorReviewsSection({
 
             {/* Pagination */}
             {pagination && pagination.totalPages > 1 && (
-                <nav className="flex items-center justify-between gap-3 mt-5 pt-4 border-t border-gray-100">
+                <nav className="flex items-center justify-between gap-3 mt-5 pt-4 border-t border-[var(--calico-slate-200)]">
                     <Button
                       variant="text" size="sm"
                       type="button"
@@ -154,7 +141,7 @@ export default function TutorReviewsSection({
                     >
                         {t('tutorProfile.reviews.prev')}
                     </Button>
-                    <span className="text-xs text-gray-500">
+                    <span className="text-[length:var(--type-caption)] text-[var(--calico-body-muted)]">
                         {t('tutorProfile.reviews.pageOf', { page: pagination.page, total: pagination.totalPages })}
                     </span>
                     <Button
@@ -168,22 +155,5 @@ export default function TutorReviewsSection({
                 </nav>
             )}
         </section>
-    );
-}
-
-function FilterChip({ active, onClick, children }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-pressed={active}
-            className={`flex-shrink-0 inline-flex items-center text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors whitespace-nowrap ${
-                active
-                    ? 'bg-[var(--calico-orange)] text-[var(--calico-on-orange)] border-[color:var(--calico-orange)]'
-                    : 'bg-white text-gray-700 border-gray-200 hover:border-orange-300 hover:text-orange-600'
-            }`}
-        >
-            {children}
-        </button>
     );
 }
