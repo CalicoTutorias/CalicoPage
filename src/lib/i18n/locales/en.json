@@ -789,17 +789,17 @@
     "tutor": "Tutor"
   },
   "profile": {
-    "title": "User Profile",
+    "title": "My profile",
     "name": "Name:",
     "phone": "Phone:",
     "email": "Email:",
     "llave": "Key:",
     "major": "Major:",
     "notDefined": "Not defined",
-    "editProfile": "Edit Profile",
-    "logout": "Log Out",
+    "editProfile": "Edit profile",
+    "logout": "Log out",
     "becomeTutorTitle": "Want to be a tutor?",
-    "becomeTutorText": "You don't have a tutor profile enabled yet. Complete the form to request access.",
+    "becomeTutorText": "Fill in the form and the Calico team reviews your application.",
     "goToForm": "Go to form",
     "applyTutor": {
       "selectCourses": "Courses you can teach",
@@ -833,9 +833,8 @@
     },
     "close": "Close",
     "loadingProfile": "Loading profile...",
-    "about": "About",
+    "about": "About me",
     "aboutWrite": "Write my description",
-    "aboutEdit": "Edit",
     "preferences": {
       "title": "How students can book you",
       "maxDuration": "Longest session",
@@ -845,11 +844,10 @@
       "loadError": "We couldn't load your preferences."
     },
     "courses": "Courses",
-    "changeToTutorMode": "Change to Tutor Mode",
-    "changeToStudentMode": "Change to Student Mode",
-    "tutorModeActive": "Tutor mode active",
-    "studentModeActive": "Student mode active",
-    "changeRole": "Switch",
+    "changeToTutorMode": "Switch to tutor",
+    "changeToStudentMode": "Switch to student",
+    "tutorModeActive": "You are viewing Calico as a tutor.",
+    "studentModeActive": "You are viewing Calico as a student.",
     "tutorApplicationPending": "Application under review",
     "tutorApplicationPendingText": "We'll contact you soon via WhatsApp or email.",
     "reapplyAsTutor": "Reapply as tutor",
@@ -861,7 +859,7 @@
     "cancel": "Cancel",
     "description": "Description",
     "descriptionPlaceholder": "Tell students about yourself and your teaching style...",
-    "aboutTutorDescription": "This information will be visible when students check your profile before booking. You can edit it anytime.",
+    "aboutTutorDescription": "Students read it on your profile before booking.",
     "studentNoDescription": "Students do not have a description. Only tutors can add a description to their profile.",
     "specialization": "Specialization",
     "rating": "Rating",
@@ -870,34 +868,23 @@
     "noCourses": "No courses assigned yet",
     "addCourse": "Add Course",
     "removeCourse": "Remove",
-    "stats": {
-      "sessionsTaken": "Sessions taken",
-      "subjects": "Subjects",
-      "myRating": "My rating"
-    },
-    "nextSession": {
-      "title": "Next session",
-      "empty": "You have no upcoming sessions.",
-      "findTutor": "Find a tutor",
-      "viewAll": "View all"
-    },
-    "subjectsTaken": "Subjects in your history",
     "picture": {
       "change": "Change photo",
       "remove": "Remove photo",
-      "uploading": "Uploading...",
+      "uploading": "Saving the photo…",
       "errorUpload": "Could not upload the photo",
-      "errorRemove": "Could not remove the photo"
+      "errorRemove": "Could not remove the photo",
+      "add": "Upload photo"
     },
     "editModal": {
-      "title": "Edit Profile",
-      "name": "Full Name",
-      "phone": "Phone Number",
+      "title": "Edit profile",
+      "name": "Full name",
+      "phone": "Phone",
       "description": "Description",
       "llaveBreveLabel": "Bre-B key",
       "llaveBreveHelp": "Enter the Bre-B key where you want us to send your money.",
       "specialization": "Specialization",
-      "save": "Save Changes",
+      "save": "Save changes",
       "cancel": "Cancel",
       "saveError": "Changes could not be saved. Please try again.",
       "sessionExpired": "Your session expired. Please log in again to save your changes."
@@ -908,17 +895,16 @@
       "goToAvailability": "Go to Availability"
     },
     "security": {
-      "title": "Security",
-      "description": "Manage your account security",
-      "changePassword": "Change Password",
+      "title": "Password",
+      "description": "You use it to sign in with your email.",
+      "changePassword": "Change password",
       "currentPassword": "Current password",
       "currentPasswordPlaceholder": "Enter your current password",
       "newPassword": "New password",
       "newPasswordPlaceholder": "Enter your new password",
       "confirmPassword": "Confirm new password",
       "confirmPasswordPlaceholder": "Repeat your new password",
-      "save": "Change Password",
-      "saving": "Changing...",
+      "save": "Change password",
       "success": "Your password has been changed successfully.",
       "errorEmpty": "All fields are required.",
       "errorMinLength": "New password must be at least 12 characters.",
@@ -928,7 +914,86 @@
       "errorTooMany": "Too many attempts. Try again later.",
       "errorWeakPassword": "Password is too weak. Use at least 12 characters.",
       "errorNoUser": "Could not verify your session. Log out and sign in again.",
-      "errorGeneric": "An error occurred while changing the password. Try again."
+      "errorGeneric": "An error occurred while changing the password. Try again.",
+      "show": "Show password",
+      "hide": "Hide password"
+    },
+    "whoIAm": "Who I am",
+    "progress": {
+      "title": "How I'm doing",
+      "hours": "{hours} h",
+      "hoursMinutes": "{hours} h {minutes}",
+      "noRating": "No ratings yet",
+      "ratingError": "We couldn't load it",
+      "loadError": "We couldn't load your figures.",
+      "capped": "Counting your latest {count} sessions.",
+      "student": {
+        "sessions": {
+          "label": "Sessions taken",
+          "hint": "The ones that ended, leaving out cancellations and no-shows."
+        },
+        "hours": {
+          "label": "Study hours",
+          "hint": "How long those sessions lasted."
+        },
+        "courses": {
+          "label": "Courses",
+          "hint": "Different courses you took sessions in."
+        },
+        "rating": {
+          "label": "My rating",
+          "hint": "Your tutors' average. It is private: only you and the tutors you book see it."
+        },
+        "none": {
+          "title": "Book your first session",
+          "text": "Once it ends, your study hours and courses will show here.",
+          "cta": "Find a course"
+        },
+        "booked": {
+          "title": "You already have a session booked",
+          "text": "Once it ends, your study hours and courses will show here.",
+          "cta": "See my sessions"
+        }
+      },
+      "tutor": {
+        "sessions": {
+          "label": "Sessions given",
+          "hint": "The ones that ended, leaving out cancellations and no-shows."
+        },
+        "hours": {
+          "label": "Hours taught",
+          "hint": "How long those sessions lasted."
+        },
+        "courses": {
+          "label": "Courses",
+          "hint": "Different courses you gave sessions in."
+        },
+        "rating": {
+          "label": "My rating",
+          "hint": "The average of your reviews. Students see it on your profile."
+        },
+        "none": {
+          "title": "Your first session is on its way",
+          "text": "Publish your free hours so students can book with you.",
+          "cta": "Go to Availability"
+        },
+        "booked": {
+          "title": "You already have a session booked",
+          "text": "Once it ends, your hours taught and courses will show here.",
+          "cta": "See my sessions"
+        }
+      }
+    },
+    "account": {
+      "title": "My account",
+      "email": "Email",
+      "phone": "Phone",
+      "noPhone": "No number",
+      "add": "Add",
+      "addPhone": "Add phone",
+      "noLlave": "Add it so we can pay you.",
+      "addLlave": "Add Bre-B key",
+      "view": "Your view"
     }
   },
   "welcome": {
@@ -6068,23 +6133,17 @@
     }
   },
   "university": {
-    "title": "University email",
-    "loading": "Loading…",
     "retry": "Retry",
-    "description": "Verify your university email ({domains}). You can keep signing in with your usual email.",
+    "description": "Confirm your student email to verify your identity.",
     "emailLabel": "University email",
     "placeholder": "your.user@uniandes.edu.co",
     "send": "Send verification",
-    "sending": "Sending…",
     "cancel": "Cancel",
-    "change": "Change email",
-    "remove": "Remove",
-    "removeConfirm": "Remove your university email?",
+    "change": "Use another email",
     "sent": "We sent a link to {email}. Open it to confirm your email.",
     "pending": "{email} is not confirmed yet: check your inbox (and the spam folder).",
     "resend": "Resend email",
-    "verifiedOn": "Verified on {date}",
-    "privacy": "Your university email is not shown to anyone.",
+    "privacy": "Only @uniandes.edu.co for now. We don't show it to anyone.",
     "badge": {
       "label": "{university} verified",
       "title": "{university} email verified"
@@ -6115,7 +6174,8 @@
         "unsupported": "That email can no longer be verified. Write to us if you think this is a mistake.",
         "error": "Something went wrong. Try again in a moment."
       }
-    }
+    },
+    "confirmAction": "Confirm"
   },
   "sessionPreferences": {
     "title": "Length of your sessions",

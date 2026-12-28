@@ -40,6 +40,18 @@ The terms and the privacy policy open in a window on top of the form (`TermsModa
 
 Approved tutors can switch between student view and tutor view from the header (a label with the current role; pressing it changes role) or their profile page. The role toggle does not affect auth — it's a UI navigation state. Both roles share one account.
 
+### 1.5.1 My Profile ("Mi perfil", `/home/profile`)
+
+The same page for students and tutors, in three parts:
+
+- **Who I am:** photo, name, career, the verified university badge and "Editar perfil". A tutor also has the availability label, the description and how students can book them (read only; it is changed in Disponibilidad).
+- **How I am doing:** sessions taken (given, for a tutor), hours, courses and rating, each with a line that says what it means. A session counts when it ended, even if nobody marked it as completed; canceled ones and no-shows (confirmed or under review) do not. Hours add the real length of those sessions. The figures cover the latest 100 sessions, and the page says so when there may be more. With no session yet there are no zeros but an invitation to book the first one (to publish a schedule, for a tutor), or a line saying one is already booked. The student's rating is private: only they and the tutors they book see it.
+- **My account:** email, university email, phone, Bre-B key (tutors), password, change of view (or the tutor application) and log out.
+
+**University email:** one line that asks to confirm it. It is not shown to who signed up with a university email or already confirmed one.
+
+**Links to one part:** `#correo-universitario`, `#sobre-mi` (also opens the form, in the tutor view) and `#profile-photo`.
+
 ### 1.6 Terms and Privacy
 
 `/terms-and-conditions` and `/privacy-policy` share one template (`components/LegalPage`): site header, index, text and footer. The index is made from the titles of the texts and marks the section being read; on phones it is a drop-down that stays at the top. Links to a section work (`/terms-and-conditions#paquetes`, used by the package purchase). They open in the same tab, and "Volver" returns to the previous page of the site, or to the landing when there is none. The purchase, being a form, opens them in a new tab: there "Volver" closes it.

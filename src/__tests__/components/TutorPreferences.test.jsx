@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import TutorPreferencesCard from '@/app/home/profile/_components/TutorPreferencesCard';
+import TutorPreferences from '@/app/home/profile/_components/TutorPreferences';
 import { AvailabilityService } from '@/app/services/core/AvailabilityService';
 
 // Real Spanish strings, with {var} interpolation.
@@ -24,7 +24,7 @@ it('shows the preferences the tutor saved in Disponibilidad', async () => {
     success: true,
     schedule: { maxSessionMinutes: 90, maxHoursPerDay: 3, maxGroupSize: 4, acceptsPackages: false },
   });
-  render(<TutorPreferencesCard />);
+  render(<TutorPreferences />);
 
   expect(await screen.findByText('Hasta 1 h 30')).toBeInTheDocument();
   expect(valueOf('Duración máxima')).toHaveTextContent('Hasta 1 h 30');
@@ -35,7 +35,7 @@ it('shows the preferences the tutor saved in Disponibilidad', async () => {
 
 it('shows the booking defaults to a tutor who never saved preferences', async () => {
   AvailabilityService.getMySchedule.mockResolvedValue({ success: true, schedule: null });
-  render(<TutorPreferencesCard />);
+  render(<TutorPreferences />);
 
   expect(await screen.findByText('Hasta 2 h')).toBeInTheDocument();
   expect(valueOf('Horas por día')).toHaveTextContent('Hasta 5 h');
@@ -48,7 +48,7 @@ it('says "Solo individuales" when the tutor takes one person', async () => {
     success: true,
     schedule: { maxSessionMinutes: 60, maxHoursPerDay: 2, maxGroupSize: 1 },
   });
-  render(<TutorPreferencesCard />);
+  render(<TutorPreferences />);
 
   expect(await screen.findByText('Solo individuales')).toBeInTheDocument();
   expect(valueOf('Duración máxima')).toHaveTextContent('Solo 1 h');
@@ -56,7 +56,7 @@ it('says "Solo individuales" when the tutor takes one person', async () => {
 
 it('links to Disponibilidad, where the preferences are edited', async () => {
   AvailabilityService.getMySchedule.mockResolvedValue({ success: true, schedule: null });
-  render(<TutorPreferencesCard />);
+  render(<TutorPreferences />);
 
   expect(screen.getByRole('region', { name: 'Cómo te pueden agendar' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Cambiar en Disponibilidad/ })).toHaveAttribute('href', '/tutor/disponibilidad');
@@ -65,7 +65,7 @@ it('links to Disponibilidad, where the preferences are edited', async () => {
 
 it('says so when the preferences cannot be loaded, instead of showing defaults', async () => {
   AvailabilityService.getMySchedule.mockResolvedValue({ success: false, schedule: null });
-  render(<TutorPreferencesCard />);
+  render(<TutorPreferences />);
 
   expect(await screen.findByText('No pudimos cargar tus preferencias.')).toBeInTheDocument();
   expect(screen.queryByText('Duración máxima')).not.toBeInTheDocument();
