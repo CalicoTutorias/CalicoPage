@@ -1995,6 +1995,9 @@
         "userNotFound": "User not found.",
         "wrongPassword": "Wrong password.",
         "tooManyAttempts": "Too many failed attempts. Try again later.",
+        "accountDisabled": "Your account has been disabled.",
+        "emailNotVerified": "You must verify your email before logging in.",
+        "googleFailed": "We couldn't log you in with Google. Please try again.",
         "generic": "Error logging in. Please try again."
       },
       "sessionExpired": "Your session expired. Log in again to pick up where you left off."
@@ -2009,6 +2012,7 @@
       "phone": "Phone",
       "phonePlaceholder": "Phone number",
       "phoneHelp": "We'll reach out via WhatsApp at this number. Make sure you have WhatsApp installed on this phone.",
+      "countryCode": "Country code",
       "major": "Major",
       "majorPlaceholder": "Select...",
       "email": " Email",
@@ -2022,6 +2026,7 @@
       "termsAnd": " and the ",
       "dataProcessing": "data processing policy",
       "registerButton": "Sign Up",
+      "securityNote": "Your information is encrypted in transit and never shared with third parties.",
       "alreadyHaveAccount": "Already have an account?",
       "signIn": "Log In",
       "errors": {
@@ -2096,11 +2101,19 @@
       "showPassword": "Show password",
       "hidePassword": "Hide password"
     },
+    "termsModal": {
+      "terms": "Terms and Conditions",
+      "privacy": "Privacy Policy",
+      "close": "Close",
+      "understood": "Got it"
+    },
     "forgotPassword": {
       "title": "Forgot your password?",
       "description": "Enter your email and we'll send you a code to reset your password.",
       "submitButton": "Send code",
       "backToLogin": "Back to login",
+      "sentTitle": "Check your email",
+      "sentText": "If an account exists with that email, you'll get a link to reset your password. The link expires in 30 minutes.",
       "emailRequired": "Please enter your email.",
       "genericError": "Failed to send code. Please try again."
     },
@@ -2181,6 +2194,7 @@
     "lastUpdated": "Last updated: December 22, 2026",
     "intro": "Please read these Terms and Conditions carefully before using the Calico platform. By accessing or using our services, you agree to be bound by these terms. If you do not agree with any part of them, you must not use the platform.",
     "nav": {
+      "index": "Contents",
       "back": "Back to home"
     },
     "s1": {
@@ -2394,6 +2408,7 @@
     "lastUpdated": "Last updated: December 25, 2026",
     "footerCopyright": " 2026 Calico Tutorías. All rights reserved.",
     "nav": {
+      "index": "Contents",
       "back": "Back to home"
     },
     "s1": {

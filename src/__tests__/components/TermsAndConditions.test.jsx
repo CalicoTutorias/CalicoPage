@@ -7,6 +7,8 @@ import en from '@/lib/i18n/locales/en.json';
 import { PACKAGE_MIN_HOURS } from '@/shared/payments/package-math';
 import { PREPAID_MIN_VALID_DAYS, PREPAID_REFUND_CAUSES, PREPAID_REGRET_BUSINESS_DAYS, PREPAID_REMIND_DAYS, prepaidRefund } from '@/shared/payments/prepaid-package';
 
+jest.mock('next/navigation', () => ({ useRouter: () => ({ back: jest.fn() }) }));
+jest.mock('@/app/context/SecureAuthContext', () => ({ useAuth: () => ({ user: { isLoggedIn: false }, loading: false }) }));
 let mockDict;
 jest.mock('@/lib/i18n', () => ({
   useI18n: () => ({ t: (key) => key.split('.').reduce((acc, k) => acc?.[k], mockDict) ?? key }),

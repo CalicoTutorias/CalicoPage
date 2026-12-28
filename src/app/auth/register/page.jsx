@@ -1,18 +1,18 @@
 // app/auth/register/page.jsx
 "use client";
 
-import React, { Suspense, useState, useEffect } from 'react';
+import React, { Suspense, useCallback, useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useI18n } from '../../../lib/i18n';
 import routes from '../../../routes';
-import '../login/Login.css';
-import './register.css';
 import AuthBrandPanel from '../../components/AuthBrandPanel/AuthBrandPanel';
+import { CONTROL, Field, PasswordField, PasswordRules, TextField } from '../../components/Auth/AuthFields';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
 import { AuthService } from '../../services/utils/AuthService';
 import TermsModal from '../../components/TermsModal/TermsModal';
-import { Eye, EyeOff, Check, X, ShieldCheck, Loader2 } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import {
   PHONE_COUNTRY_CODES,
   DEFAULT_PHONE_COUNTRY_CODE,
@@ -24,7 +24,6 @@ import {
   isValidEmail,
   normalizeEmail,
   stripWhitespace,
-  PASSWORD_MIN_LENGTH,
   isValidPassword,
   hasLinkLikeText,
   isValidName,
@@ -33,7 +32,8 @@ import {
   NAME_MAX_LENGTH,
 } from '@/shared/utils/validation';
 import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
-import { PageTitle } from '@/components/ui/page-header';
+import { cn } from '@/lib/utils';
+import { PageHeader, PageTitle } from '@/components/ui/page-header';
 
 const FORM_STORAGE_KEY = 'register_form_data';
 
@@ -507,15 +507,6 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [activeModal, setActiveModal] = useState(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  const passwordRules = [
-    { key: 'minLength', test: (p) => p.length >= PASSWORD_MIN_LENGTH, label: t('auth.resetPassword.ruleMinLength') },
-    { key: 'uppercase', test: (p) => /[A-Z]/.test(p), label: t('auth.resetPassword.ruleUppercase') },
-    { key: 'special', test: (p) => /[^A-Za-z0-9]/.test(p), label: t('auth.resetPassword.ruleSpecial') },
-    { key: 'noSpaces', test: (p) => p.length > 0 && !/\s/.test(p), label: t('auth.resetPassword.ruleNoSpaces') },
-  ];
 
   useEffect(() => {
     fetch('/api/majors')
@@ -628,237 +619,153 @@ const Register = () => {
     }
   };
 
-  const handleOpenModal = (type) => {
-    setActiveModal(type);
-  };
-
-  const handleCloseModal = () => {
-    setActiveModal(null);
-  };
+  const handleCloseModal = useCallback(() => setActiveModal(null), []);
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row register-bg">
-
-      {/* ── BRANDING (izquierda en desktop, arriba en móvil) ── */}
+    <main className="flex min-h-dvh flex-col bg-[var(--card)] lg:flex-row">
       <AuthBrandPanel />
 
-      {/* ── FORMULARIO (derecha en desktop, abajo en móvil) ── */}
-      <section className="flex-1 flex flex-col items-center justify-center px-6 pt-10 pb-8 lg:py-12 lg:w-1/2 lg:px-8">
-        <div className="w-full max-w-xl flex flex-col items-center">
-          <PageTitle className="text-center">
-            {t('auth.register.title')}
-          </PageTitle>
-          <p className="text-[var(--calico-body-muted)] mt-1 mb-5 text-center">
-            {t('auth.register.subtitle')}
-          </p>
-        </div>
-        <form
-          onSubmit={handleRegister}
-          className="flex flex-col items-center w-full max-w-xl"
-        >
-          {/* Inputs en dos sub-columnas en md+ */}
-          <div className="flex flex-col gap-3 w-full md:flex-row">
+      <section className="flex flex-1 flex-col items-center justify-center px-[var(--space-3)] py-[var(--space-5)]">
+        <div className="flex w-full max-w-[var(--form-wide)] flex-col gap-[var(--space-3)]">
+          <PageHeader title={t('auth.register.title')} subtitle={t('auth.register.subtitle')} className="mb-0" />
 
-            {/* Sub-columna izquierda */}
-            <div className="flex flex-col flex-1 min-w-0">
-              <label className="login-label mb-1">{t('auth.register.name')}</label>
-              <input
-                type="text"
-                className="login-input w-full mb-3"
-                placeholder={t('auth.register.namePlaceholder')}
-                value={name}
-                maxLength={NAME_MAX_LENGTH}
-                onChange={(e) => setName(e.target.value)}
-              />
-
-              <label className="login-label mb-1">{t('auth.register.phone')}</label>
-              <div className="flex gap-2 mb-1">
-                <select
-                  className="login-input max-w-[6.5rem] flex-shrink-0"
-                  value={phoneCountryCode}
-                  onChange={(e) => setPhoneCountryCode(e.target.value)}
-                  aria-label="Código de país"
-                >
-                  {PHONE_COUNTRY_CODES.map((c) => (
-                    <option key={c.code} value={c.code} title={c.label}>
-                      {c.code}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  className="login-input flex-1 min-w-0"
-                  placeholder={t('auth.register.phonePlaceholder')}
-                  value={phoneNumber}
-                  maxLength={PHONE_MAX_DIGITS}
-                  onChange={(e) => setPhoneNumber(sanitizePhoneDigits(e.target.value).slice(0, PHONE_MAX_DIGITS))}
+          <form onSubmit={handleRegister} className="flex flex-col gap-[var(--space-3)]">
+            <div className="grid gap-[var(--space-3)] md:grid-cols-2">
+              <div className="flex min-w-0 flex-col gap-[var(--space-3)]">
+                <TextField
+                  label={t('auth.register.name')}
+                  type="text"
+                  autoComplete="name"
+                  placeholder={t('auth.register.namePlaceholder')}
+                  value={name}
+                  maxLength={NAME_MAX_LENGTH}
+                  onChange={(e) => setName(e.target.value)}
                 />
+                <Field label={t('auth.register.phone')} help={t('auth.register.phoneHelp')}>
+                  {(control) => (
+                    <div className="flex gap-2">
+                      <select
+                        className={cn(CONTROL, "w-24 shrink-0 px-2")}
+                        value={phoneCountryCode}
+                        onChange={(e) => setPhoneCountryCode(e.target.value)}
+                        aria-label={t('auth.register.countryCode')}
+                      >
+                        {PHONE_COUNTRY_CODES.map((c) => (
+                          <option key={c.code} value={c.code} title={c.label}>{c.code}</option>
+                        ))}
+                      </select>
+                      <input
+                        {...control}
+                        type="tel"
+                        inputMode="numeric"
+                        placeholder={t('auth.register.phonePlaceholder')}
+                        value={phoneNumber}
+                        maxLength={PHONE_MAX_DIGITS}
+                        onChange={(e) => setPhoneNumber(sanitizePhoneDigits(e.target.value).slice(0, PHONE_MAX_DIGITS))}
+                      />
+                    </div>
+                  )}
+                </Field>
+                <Field label={t('auth.register.major')}>
+                  {(control) => (
+                    <select {...control} value={selectedCareerId} onChange={(e) => setSelectedCareerId(e.target.value)}>
+                      <option value="">{t('auth.register.majorPlaceholder')}</option>
+                      {careers.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                  )}
+                </Field>
               </div>
-              <p className="text-xs text-gray-500 mb-3 leading-snug">
-                {t('auth.register.phoneHelp')}
-              </p>
 
-              <label className="login-label mb-1">{t('auth.register.major')}</label>
-              <select
-                className="login-input w-full"
-                value={selectedCareerId}
-                onChange={(e) => setSelectedCareerId(e.target.value)}
-              >
-                <option value="">{t('auth.register.majorPlaceholder')}</option>
-                {careers.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Sub-columna derecha */}
-            <div className="flex flex-col flex-1 min-w-0">
-              <label className="login-label mb-1">{t('auth.register.email')}</label>
-              <input
-                type="email"
-                className="login-input w-full mb-3"
-                placeholder={t('auth.register.emailPlaceholder')}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-
-              <label className="login-label mb-1">{t('auth.register.password')}</label>
-              <div className="relative mb-3 w-full">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  className="login-input w-full pr-10"
+              <div className="flex min-w-0 flex-col gap-[var(--space-3)]">
+                <TextField
+                  label={t('auth.register.email')}
+                  type="email"
+                  autoComplete="email"
+                  placeholder={t('auth.register.emailPlaceholder')}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+                <PasswordField
+                  label={t('auth.register.password')}
+                  autoComplete="new-password"
                   placeholder={t('auth.register.passwordPlaceholder')}
                   value={password}
                   onChange={(e) => setPassword(stripWhitespace(e.target.value))}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  tabIndex={-1}
-                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-
-              <label className="login-label mb-1">{t('auth.register.confirmPassword')}</label>
-              <div className="relative w-full">
-                <input
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  className="login-input w-full pr-10"
+                <PasswordRules password={password} />
+                <PasswordField
+                  label={t('auth.register.confirmPassword')}
+                  autoComplete="new-password"
                   placeholder={t('auth.register.confirmPasswordPlaceholder')}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(stripWhitespace(e.target.value))}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  tabIndex={-1}
-                  aria-label={showConfirmPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                >
-                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
               </div>
             </div>
-          </div>
 
-          {/* Reglas de contraseña — centradas, debajo de todos los inputs */}
-          {password && (
-            <div className="flex flex-col items-center gap-1 text-xs mt-4">
-              {passwordRules.map((rule) => {
-                const passed = rule.test(password);
-                return (
-                  <div key={rule.key} className="flex items-center gap-1.5">
-                    {passed ? (
-                      <Check className="w-3.5 h-3.5 text-green-500 flex-shrink-0" />
-                    ) : (
-                      <X className="w-3.5 h-3.5 text-red-400 flex-shrink-0" />
-                    )}
-                    <span className={passed ? 'text-green-600' : 'text-red-500'}>
-                      {rule.label}
-                    </span>
-                  </div>
-                );
-              })}
+            <div className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                id="termsCheckbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-0.5 size-5 shrink-0 cursor-pointer accent-[var(--role-text)]"
+              />
+              <label htmlFor="termsCheckbox" className="cursor-pointer text-[length:var(--type-label)] text-[var(--calico-ink)]">
+                {t('auth.register.termsCheckbox')}
+                <Button variant="link" className="inline-flex align-baseline underline" type="button" onClick={() => setActiveModal('terms')}>
+                  {t('auth.register.termsAndConditions')}
+                </Button>
+                {t('auth.register.termsAnd')}
+                <Button variant="link" className="inline-flex align-baseline underline" type="button" onClick={() => setActiveModal('privacy')}>
+                  {t('auth.register.dataProcessing')}
+                </Button>
+              </label>
             </div>
-          )}
 
-          {error && (
-            <p className="text-red-500 text-sm mt-3 text-center max-w-xs">{error}</p>
-          )}
+            {error && <Notice kind="error">{error}</Notice>}
 
-          {/* Términos y condiciones */}
-          <div className="flex items-start gap-3 mt-5 mb-2 w-full">
-            <input
-              type="checkbox"
-              id="termsCheckbox"
-              checked={termsAccepted}
-              onChange={(e) => setTermsAccepted(e.target.checked)}
-              className="w-5 h-5 cursor-pointer accent-orange-600 flex-shrink-0 mt-0.5"
-            />
-            <label htmlFor="termsCheckbox" className="text-sm text-gray-700 leading-relaxed cursor-pointer font-medium">
-              {t('auth.register.termsCheckbox')}
-              <Button
-                variant="link" className="inline-flex h-auto align-baseline underline"
-                type="button"
-                onClick={() => handleOpenModal('terms')}
-              >
-                {t('auth.register.termsAndConditions')}
-              </Button>
-              {t('auth.register.termsAnd')}
-              <Button
-                variant="link" className="inline-flex h-auto align-baseline underline"
-                type="button"
-                onClick={() => handleOpenModal('privacy')}
-              >
-                {t('auth.register.dataProcessing')}
-              </Button>
-            </label>
-          </div>
+            <Button type="submit" variant="primary" size="lg" loading={loading}>
+              {loading ? t('auth.login.loading') : t('auth.register.registerButton')}
+            </Button>
 
-          <Button type="submit" variant="primary" size="lg" className="w-full mt-3" disabled={loading}>
-            {loading && <Loader2 className="animate-spin" aria-hidden="true" />}
-            {loading ? t('auth.login.loading') : t('auth.register.registerButton')}
-          </Button>
+            <p className="flex items-center justify-center gap-1.5 text-[length:var(--type-caption)] text-[var(--calico-body-muted)]">
+              <ShieldCheck className="size-4 shrink-0 text-[var(--calico-green-success-text)]" aria-hidden="true" />
+              {t('auth.register.securityNote')}
+            </p>
+          </form>
 
-          <div className="flex items-center gap-1.5 mt-3 text-xs text-gray-500">
-            <ShieldCheck className="w-3.5 h-3.5 text-green-600" />
-            <span>Tu información viaja cifrada y nunca se comparte con terceros.</span>
-          </div>
-        </form>
-
-        <div className="flex gap-1 pt-3 text-sm">
-          <p className="text-gray-500">{t('auth.register.alreadyHaveAccount')}</p>
-          <Link href={withReturnTo(routes.LOGIN, returnTo)} className="text-[var(--calico-orange-text)] underline hover:text-[var(--calico-orange-text-hover)]">
-            {t('auth.register.signIn')}
-          </Link>
+          <p className="text-center text-[length:var(--type-label)] text-[var(--calico-body-muted)]">
+            {t('auth.register.alreadyHaveAccount')}{' '}
+            <Button asChild variant="link" className="align-baseline underline">
+              <Link href={withReturnTo(routes.LOGIN, returnTo)}>{t('auth.register.signIn')}</Link>
+            </Button>
+          </p>
         </div>
 
         <TermsModal
           isOpen={activeModal === 'terms'}
           onClose={handleCloseModal}
-          title="Términos y Condiciones"
+          title={t('auth.termsModal.terms')}
           content={<TermsContent />}
         />
         <TermsModal
           isOpen={activeModal === 'privacy'}
           onClose={handleCloseModal}
-          title="Política de Privacidad"
+          title={t('auth.termsModal.privacy')}
           content={<PrivacyContent />}
         />
       </section>
-
-    </div>
+    </main>
   );
 };
 
 // useSearchParams needs a Suspense boundary for the static prerender.
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen register-bg" />}>
+    <Suspense fallback={<div className="min-h-dvh bg-[var(--card)]" />}>
       <Register />
     </Suspense>
   );

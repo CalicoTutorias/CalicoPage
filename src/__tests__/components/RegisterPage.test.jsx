@@ -71,3 +71,19 @@ it('ignores an off-site target', () => {
   expect(hrefs).toContain('/auth/login');
   expect(AuthService.register).not.toHaveBeenCalled();
 });
+
+it('opens the terms on top of the form without losing what was typed', () => {
+  render(<RegisterPage />);
+  const [name] = document.querySelectorAll('input[type="text"]');
+  fireEvent.change(name, { target: { value: 'Ana' } });
+
+  const opener = screen.getByRole('button', { name: 'terms and conditions' });
+  opener.focus();
+  fireEvent.click(opener);
+  expect(screen.getByRole('dialog')).toHaveFocus();
+
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(opener).toHaveFocus();
+  expect(name).toHaveValue('Ana');
+});

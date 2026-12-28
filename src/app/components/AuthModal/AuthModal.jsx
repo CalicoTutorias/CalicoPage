@@ -23,13 +23,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { X, Eye, EyeOff, CalendarClock } from 'lucide-react';
+import { X, CalendarClock } from 'lucide-react';
 import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
 import routes from '../../../routes';
 import { withReturnTo } from '@/shared/utils/returnTo';
 import GoogleSignInButton from '../GoogleSignInButton/GoogleSignInButton';
-import { Button } from '../../../components/ui/button';
+import { AuthDivider, PasswordField, TextField } from '../Auth/AuthFields';
+import { googleErrorKey } from '../Auth/authErrors';
+import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
+import { PageTitle } from '@/components/ui/page-header';
 import './AuthModal.css';
 
 export default function AuthModal({ isOpen, bookingUrl, onClose, onAuthenticated }) {
@@ -38,7 +42,6 @@ export default function AuthModal({ isOpen, bookingUrl, onClose, onAuthenticated
   const { t } = useI18n();
 
   const [form, setForm] = useState({ email: '', password: '' });
-  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const notifiedRef = useRef(false);
@@ -139,88 +142,53 @@ export default function AuthModal({ isOpen, bookingUrl, onClose, onAuthenticated
         <span className="auth-modal-icon" aria-hidden="true">
           <CalendarClock size={22} />
         </span>
-        <h2 id="auth-modal-title" className="auth-modal-title">
-          {t('auth.authModal.title')}
-        </h2>
+        <PageTitle as="h2" id="auth-modal-title">{t('auth.authModal.title')}</PageTitle>
         <p className="auth-modal-subtitle">{t('auth.authModal.subtitle')}</p>
 
         <form onSubmit={handleSubmit} className="auth-modal-form" noValidate={false}>
-          <label htmlFor="auth-modal-email" className="auth-modal-label">
-            {t('auth.login.email')}
-          </label>
-          <input
-            id="auth-modal-email"
+          <TextField
+            label={t('auth.login.email')}
             name="email"
             type="email"
             autoComplete="email"
             required
             autoFocus
-            className="auth-modal-input"
             placeholder={t('auth.login.emailPlaceholder')}
             value={form.email}
             onChange={handleChange}
             disabled={submitting}
           />
+          <PasswordField
+            label={t('auth.login.password')}
+            name="password"
+            autoComplete="current-password"
+            required
+            placeholder={t('auth.login.passwordPlaceholder')}
+            value={form.password}
+            onChange={handleChange}
+            disabled={submitting}
+          />
 
-          <label htmlFor="auth-modal-password" className="auth-modal-label">
-            {t('auth.login.password')}
-          </label>
-          <div className="auth-modal-password">
-            <input
-              id="auth-modal-password"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              required
-              className="auth-modal-input"
-              placeholder={t('auth.login.passwordPlaceholder')}
-              value={form.password}
-              onChange={handleChange}
-              disabled={submitting}
-            />
-            <button
-              type="button"
-              className="auth-modal-eye"
-              onClick={() => setShowPassword((v) => !v)}
-              tabIndex={-1}
-              aria-label={
-                showPassword
-                  ? t('auth.authModal.hidePassword')
-                  : t('auth.authModal.showPassword')
-              }
-            >
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
+          {error && <Notice kind="error">{error}</Notice>}
 
-          {error && (
-            <p className="auth-modal-error" role="alert">
-              {error}
-            </p>
-          )}
+          <Button asChild variant="link" className="self-end underline">
+            <Link href={routes.FORGOT_PASSWORD}>{t('auth.login.forgotPassword')}</Link>
+          </Button>
 
-          <div className="auth-modal-forgot">
-            <Link href={routes.FORGOT_PASSWORD} className="auth-modal-link">
-              {t('auth.login.forgotPassword')}
-            </Link>
-          </div>
-
-          <Button type="submit" variant="primary" className="w-full" disabled={submitting}>
+          <Button type="submit" variant="primary" size="lg" loading={submitting}>
             {submitting ? t('auth.login.loading') : t('auth.login.loginButton')}
           </Button>
         </form>
 
-        <div className="auth-modal-divider">
-          <span>{t('auth.authModal.divider')}</span>
-        </div>
+        <AuthDivider />
 
-        <GoogleSignInButton onError={(msg) => setError(msg)} disabled={submitting} />
+        <GoogleSignInButton onError={(message) => setError(t(googleErrorKey(message)))} disabled={submitting} />
 
         <p className="auth-modal-register">
           {t('auth.login.noAccount')}{' '}
-          <Link href={withReturnTo(routes.REGISTER, bookingUrl)} className="auth-modal-link">
-            {t('auth.login.signUp')}
-          </Link>
+          <Button asChild variant="link" className="align-baseline underline">
+            <Link href={withReturnTo(routes.REGISTER, bookingUrl)}>{t('auth.login.signUp')}</Link>
+          </Button>
         </p>
       </div>
     </div>
