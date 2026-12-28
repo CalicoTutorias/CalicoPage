@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import routes from "@/routes";
+import LegalArticle from "./LegalArticle";
 import PublicFooter from "../PublicShell/PublicFooter";
 import PublicHeader from "../PublicShell/PublicHeader";
 
@@ -145,15 +146,7 @@ export default function LegalPage({ name, intro, sections }) {
           <aside className="sticky top-[var(--space-4)] hidden max-h-[calc(100dvh-2*var(--space-4))] self-start overflow-y-auto lg:block">
             <Index {...index} onChoose={choose} />
           </aside>
-          <article className="flex min-w-0 max-w-[var(--form-wide)] flex-col gap-[var(--space-5)] text-[length:var(--type-body)] leading-relaxed text-[var(--calico-ink)] [overflow-wrap:anywhere]">
-            {intro}
-            {sections.map(({ id, title, body }) => (
-              <section key={id} id={id} className="flex scroll-mt-20 flex-col gap-[var(--space-2)] lg:scroll-mt-[var(--space-4)]">
-                <h2 className="text-[length:var(--type-h3)] font-bold leading-[var(--leading-snug)]">{title}</h2>
-                {body}
-              </section>
-            ))}
-          </article>
+          <LegalArticle intro={intro} sections={sections} />
         </div>
       </main>
 

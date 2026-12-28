@@ -13,7 +13,7 @@ Describes what the system does from a user perspective: flows, rules, and edge c
 3. System creates account, sends verification email via Brevo
 4. **No JWT is issued at registration** — email must be verified before login is possible
 
-The terms and the privacy policy open in a window on top of the form (`TermsModal`; Escape closes it), so nothing typed is lost.
+The terms and the privacy policy open in a window on top of the form (`TermsModal`; Escape closes it), so nothing typed is lost. It shows the published documents, the same texts as their pages, in the person's language.
 
 ### 1.2 Email Verification
 

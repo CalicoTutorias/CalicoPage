@@ -2,7 +2,7 @@
  * Shows the terms or the privacy policy on top of the sign-up form, so nothing
  * typed there is lost.
  *
- * - `title`: name of the document. `content`: the document.
+ * `document`: the published one, from useTermsOfUse or usePrivacyPolicy; without it the window is closed.
  */
 
 "use client";
@@ -12,10 +12,12 @@ import styles from './TermsModal.module.css';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/ui/page-header';
 import { useI18n } from '@/lib/i18n';
+import LegalArticle from '../LegalPage/LegalArticle';
 import { X } from 'lucide-react';
 
-export const TermsModal = ({ isOpen, onClose, title, content }) => {
+export const TermsModal = ({ document: legal, onClose }) => {
   const { t } = useI18n();
+  const isOpen = Boolean(legal);
   const dialogRef = useRef(null);
 
   // Takes the focus, closes with Escape and gives the focus back to the link that opened it.
@@ -31,7 +33,8 @@ export const TermsModal = ({ isOpen, onClose, title, content }) => {
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!legal) return null;
+  const title = t(`${legal.name}.title`);
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -44,7 +47,8 @@ export const TermsModal = ({ isOpen, onClose, title, content }) => {
         </div>
 
         <div className={styles.content}>
-          {content}
+          <p className={styles.updated}>{t(`${legal.name}.lastUpdated`)}</p>
+          <LegalArticle intro={legal.intro} sections={legal.sections} />
         </div>
 
         <div className={styles.footer}>

@@ -7,6 +7,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import RegisterPage from '@/app/auth/register/page';
 import { AuthService } from '@/app/services/utils/AuthService';
+import en from '@/lib/i18n/locales/en.json';
 
 const mockPush = jest.fn();
 let mockSearch = new URLSearchParams();
@@ -86,4 +87,16 @@ it('opens the terms on top of the form without losing what was typed', () => {
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(opener).toHaveFocus();
   expect(name).toHaveValue('Ana');
+});
+
+it.each([
+  ['terms and conditions', 'termsOfUse'],
+  ['data processing policy', 'privacyPolicy'],
+])('%s: the window shows the published document', (name, group) => {
+  render(<RegisterPage />);
+  fireEvent.click(screen.getByRole('button', { name }));
+  const dialog = screen.getByRole('dialog', { name: en[group].title });
+  expect(dialog).toHaveTextContent(en[group].lastUpdated);
+  const titles = Object.entries(en[group]).filter(([key]) => /^s\d+$/.test(key)).map(([, section]) => section.title);
+  for (const title of titles) expect(dialog).toHaveTextContent(title);
 });
