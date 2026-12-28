@@ -36,7 +36,15 @@ jest.mock('@/app/services/integrations/CourseNotifyService', () => ({
 }));
 jest.mock('@/app/components/GroupSessionPanel/GroupSessionPanel', () => () => null);
 jest.mock('@/app/components/RescheduleRequest/RescheduleRequestPanel', () => () => null);
-jest.mock('@/app/components/SessionMaterials/SessionMaterials', () => () => null);
+const mockMaterialsMounted = jest.fn();
+jest.mock('@/app/components/SessionMaterials/SessionMaterials', () => function Materials() {
+  const { useEffect } = require('react');
+  useEffect(() => { mockMaterialsMounted(); }, []);
+  return null;
+});
+jest.mock('@/app/components/ReviewModal/ReviewModal', () => function Review({ onClose }) {
+  return <button type="button" onClick={onClose}>send-review</button>;
+});
 jest.mock('@/app/components/CancellationModal/CancellationModal', () => () => null);
 jest.mock('@/app/components/StudentReviewModal/StudentReviewModal', () => () => null);
 
@@ -72,7 +80,7 @@ describe('SessionDetailView', () => {
 
     expect(await screen.findByText(LOCALES[locale].attachmentList.empty)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: m.title.student })).toBeInTheDocument();
-    expect(screen.getByText(m.status.Accepted)).toBeInTheDocument();
+    expect(screen.getByText(LOCALES[locale].sessionsPanel.phase.scheduled)).toBeInTheDocument();
     expect(screen.getByText(m.banners.acceptedStudent)).toBeInTheDocument();
     expect(screen.getByText(m.policy.title)).toBeInTheDocument();
     expect(screen.getByText(m.actions.cancel)).toBeInTheDocument();
@@ -92,6 +100,40 @@ describe('SessionDetailView', () => {
     expect(await screen.findByText(m.noShow.decided.Refund.student)).toBeInTheDocument();
     expect(screen.getByText(m.sessionDetailView.unavailable.canceled)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: m.noShow.contact.cta })).toBeInTheDocument();
+  });
+
+  it('lets the student review a session that is over, which reads the material again', async () => {
+    const m = LOCALES.es.sessionDetailView;
+    const over = { ...session, startTimestamp: '2026-01-10T15:00:00.000Z', endTimestamp: '2026-01-10T16:00:00.000Z', price: undefined, payments: [{ amount: 52000 }], reviews: [] };
+    TutoringSessionService.getSessionById.mockResolvedValue({
+      ...over, reviews: [{ studentId: 'stu-1', status: 'done', rating: 4, comment: 'Muy clara' }],
+    });
+    renderIn('es', <SessionDetailView session={over} isModal onClose={jest.fn()} />);
+
+    expect(screen.getByText(LOCALES.es.sessionsPanel.phase.ended)).toBeInTheDocument();
+    expect(screen.queryByText(m.banners.acceptedStudent)).not.toBeInTheDocument();
+    expect(screen.getByText(/52\.000/)).toBeInTheDocument();
+    expect(mockMaterialsMounted).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: m.myReview.rate }));
+    fireEvent.click(screen.getByText('send-review'));
+
+    expect(await screen.findByText('Muy clara')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '4 de 5 estrellas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: m.myReview.edit })).toBeInTheDocument();
+    expect(mockMaterialsMounted).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens a canceled session in its window, with what it was and what it cost', () => {
+    const m = LOCALES.es.sessionDetailView;
+    const onClose = jest.fn();
+    renderIn('es', <SessionDetailView session={{ ...session, status: 'Canceled' }} isModal onClose={onClose} />);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent(m.unavailable.closed.Canceled);
+    expect(dialog).toHaveTextContent('Curso');
+    expect(dialog).toHaveTextContent('45.000');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it.each(['es', 'en'])('explains a session that does not exist in %s', async (locale) => {

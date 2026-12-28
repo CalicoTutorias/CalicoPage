@@ -196,13 +196,57 @@
     "loading": "Loading statistics..."
   },
   "studentHistory": {
-    "title": "My tutoring sessions",
-    "subtitle": "See what is coming up and browse past sessions in one place.",
+    "title": "My sessions",
+    "subtitle": {
+      "student": "Your tutoring sessions and events in one place.",
+      "tutor": "The tutoring sessions and events you give, in one place."
+    },
+    "loading": "Loading your sessions…",
+    "listLabel": "Sessions",
     "tabs": {
+      "label": "Session status",
       "upcoming": "Upcoming",
       "past": "Past",
-      "all": "All",
       "canceled": "Canceled"
+    },
+    "filters": {
+      "label": "Filters",
+      "type": "Show",
+      "all": "Everything",
+      "sessions": "Tutoring only",
+      "events": "Events only",
+      "course": "Subject",
+      "allCourses": "All",
+      "from": "From",
+      "to": "To"
+    },
+    "empty": {
+      "filtered": "No sessions match those filters",
+      "upcoming": "You have no upcoming sessions",
+      "past": "You have no past sessions yet",
+      "canceled": "You have no canceled sessions",
+      "book": "Book a session",
+      "availability": "Check my availability"
+    },
+    "loadError": {
+      "both": "We could not load your sessions.",
+      "sessions": "We could not load your tutoring sessions. Your events are shown.",
+      "events": "We could not load your events. Your tutoring sessions are shown."
+    },
+    "refundNotice": "You have {count} canceled sessions and still need to choose how to get your refunds.",
+    "refundNoticeOne": "You have a canceled session and still need to choose how to get your refund.",
+    "refundNoticeAction": "See canceled",
+    "event": {
+      "open": "See the event {title}",
+      "scheduled": "Scheduled",
+      "rejected": "Not approved",
+      "registrationCanceled": "Registration canceled",
+      "join": "Join",
+      "openLink": "Open link",
+      "rate": "Rate",
+      "detail": "See details",
+      "day": "Session {n} of {total}",
+      "with": "With {names}"
     },
     "status": {
       "Pending": "Pending",
@@ -210,48 +254,7 @@
       "Rejected": "Rejected",
       "Completed": "Completed",
       "Canceled": "Canceled"
-    },
-    "openDetails": "View details",
-    "stats": {
-      "title": "Your activity",
-      "total": "Total sessions",
-      "upcoming": "Upcoming",
-      "past": "Past",
-      "courses": "Subjects"
-    },
-    "filters": {
-      "title": "Search filters",
-      "searchCourse": "Search Course",
-      "selectDate": "Select date",
-      "startDate": "Start date",
-      "endDate": "End date"
-    },
-    "table": {
-      "title": "Tutoring history",
-      "date": "Date",
-      "course": "Course",
-      "tutor": "Tutor",
-      "performance": "Performance",
-      "performanceValues": {
-        "excellent": "Excellent",
-        "pending": "Pending",
-        "regular": "Regular"
-      },
-      "empty": "No tutoring sessions found"
-    },
-    "errors": {
-      "loading": "Error loading tutoring history",
-      "title": "Error loading history"
-    },
-    "loading": "Loading tutoring history...",
-    "tutor": "Tutor",
-    "amount": "Amount paid",
-    "rateTeacher": "Rate tutor",
-    "viewRating": "View rating",
-    "sessionRated": "Session rated",
-    "selectRefundMethod": "Select refund method",
-    "openChat": "Chat with your tutor",
-    "editReview": "Edit review"
+    }
   },
   "search": {
     "showMore": "Show {count} more courses",
@@ -663,11 +666,8 @@
   },
   "sessionDetailView": {
     "status": {
-      "Pending": "Pending",
-      "Accepted": "Accepted",
       "Rejected": "Rejected",
-      "Canceled": "Canceled",
-      "Completed": "Completed"
+      "Canceled": "Canceled"
     },
     "loading": "Loading session details…",
     "notFoundTitle": "Session not found",
@@ -681,7 +681,7 @@
     },
     "back": {
       "tutor": "Back to my sessions",
-      "student": "Back to my history"
+      "student": "Back to my sessions"
     },
     "close": "Close",
     "unavailable": {
@@ -690,7 +690,11 @@
       "takenByOther": "Another tutor already took this request.",
       "rejectedStudent": "Your tutoring request was rejected. You can look for another tutor.",
       "rejected": "This request was rejected.",
-      "canceled": "This session was canceled."
+      "canceled": "This session was canceled.",
+      "closed": {
+        "Canceled": "Session canceled",
+        "Rejected": "Request rejected"
+      }
     },
     "title": {
       "student": "Your tutoring session",
@@ -740,6 +744,20 @@
       "cancel": "Cancel session",
       "cannotCancel": "The session already started: it can no longer be canceled.",
       "cannotCancelTutor": "There are less than 6 hours left: you can't cancel it from here anymore. If it is an emergency, write to Calico."
+    },
+    "myReview": {
+      "title": "Your review",
+      "prompt": "How did it go with your tutor?",
+      "rate": "Rate tutor",
+      "edit": "Edit review",
+      "stars": "{rating} out of 5 stars"
+    },
+    "upload": {
+      "add": "Add files",
+      "submit": "Upload files",
+      "limit": "You already uploaded the maximum of {max} files.",
+      "unavailable": "The files are no longer available for this session.",
+      "failed": "The files could not be uploaded. Try again."
     }
   },
   "attachmentList": {
@@ -6025,11 +6043,18 @@
     },
     "student": "Student:",
     "tutor": "Tutor:",
-    "joinMeet": "Join Meet",
+    "joinMeet": "Join",
     "openDetail": "Open the {course} session details",
     "more": "See {count} more",
-    "reviewDue": "Rate it",
-    "error": "Sessions could not be loaded."
+    "error": "Sessions could not be loaded.",
+    "actions": {
+      "refund": "Choose refund",
+      "reschedule": "Answer time change",
+      "rate": "Rate",
+      "accept": "Accept",
+      "detail": "See details",
+      "acceptFailed": "We could not accept the session. Open it and try again."
+    }
   },
   "university": {
     "title": "University email",

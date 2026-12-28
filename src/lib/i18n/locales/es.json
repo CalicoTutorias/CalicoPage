@@ -196,13 +196,57 @@
     "loading": "Cargando estadísticas..."
   },
   "studentHistory": {
-    "title": "Mis tutorías",
-    "subtitle": "Consulta lo que tienes programado y revisa sesiones pasadas en un solo lugar.",
+    "title": "Mis sesiones",
+    "subtitle": {
+      "student": "Tus tutorías y eventos en un solo lugar.",
+      "tutor": "Las tutorías y los eventos que das, en un solo lugar."
+    },
+    "loading": "Cargando tus sesiones…",
+    "listLabel": "Sesiones",
     "tabs": {
+      "label": "Estado de las sesiones",
       "upcoming": "Próximas",
       "past": "Pasadas",
-      "all": "Todas",
       "canceled": "Canceladas"
+    },
+    "filters": {
+      "label": "Filtros",
+      "type": "Mostrar",
+      "all": "Todo",
+      "sessions": "Solo tutorías",
+      "events": "Solo eventos",
+      "course": "Materia",
+      "allCourses": "Todas",
+      "from": "Desde",
+      "to": "Hasta"
+    },
+    "empty": {
+      "filtered": "No hay sesiones con esos filtros",
+      "upcoming": "No tienes sesiones próximas",
+      "past": "Todavía no tienes sesiones pasadas",
+      "canceled": "No tienes sesiones canceladas",
+      "book": "Agendar una tutoría",
+      "availability": "Revisar mi disponibilidad"
+    },
+    "loadError": {
+      "both": "No pudimos cargar tus sesiones.",
+      "sessions": "No pudimos cargar tus tutorías. Los eventos sí aparecen.",
+      "events": "No pudimos cargar tus eventos. Las tutorías sí aparecen."
+    },
+    "refundNotice": "Tienes {count} tutorías canceladas sin elegir cómo recibir la devolución.",
+    "refundNoticeOne": "Tienes una tutoría cancelada sin elegir cómo recibir la devolución.",
+    "refundNoticeAction": "Ver canceladas",
+    "event": {
+      "open": "Ver el evento {title}",
+      "scheduled": "Programado",
+      "rejected": "No aprobada",
+      "registrationCanceled": "Inscripción cancelada",
+      "join": "Entrar",
+      "openLink": "Abrir enlace",
+      "rate": "Calificar",
+      "detail": "Ver detalle",
+      "day": "Sesión {n} de {total}",
+      "with": "Con {names}"
     },
     "status": {
       "Pending": "Pendiente",
@@ -210,48 +254,7 @@
       "Rejected": "Rechazada",
       "Completed": "Completada",
       "Canceled": "Cancelada"
-    },
-    "openDetails": "Ver detalles",
-    "stats": {
-      "title": "Tu actividad",
-      "total": "Sesiones totales",
-      "upcoming": "Próximas",
-      "past": "Pasadas",
-      "courses": "Materias"
-    },
-    "filters": {
-      "title": "Filtros de búsqueda",
-      "searchCourse": "Buscar Curso",
-      "selectDate": "Seleccionar fecha",
-      "startDate": "Fecha inicio",
-      "endDate": "Fecha fin"
-    },
-    "table": {
-      "title": "Historial de tutorías",
-      "date": "Fecha",
-      "course": "Materia",
-      "tutor": "Tutor",
-      "performance": "Rendimiento",
-      "performanceValues": {
-        "excellent": "Excelente",
-        "pending": "Pendiente",
-        "regular": "Regular"
-      },
-      "empty": "No se encontraron tutorías"
-    },
-    "errors": {
-      "loading": "Error al cargar el historial de tutorías",
-      "title": "Error al cargar historial"
-    },
-    "loading": "Cargando historial de tutorías...",
-    "tutor": "Tutor",
-    "amount": "Monto pagado",
-    "rateTeacher": "Calificar tutor",
-    "viewRating": "Ver calificación",
-    "sessionRated": "Sesión calificada",
-    "selectRefundMethod": "Seleccionar método de reembolso",
-    "openChat": "Chat con tu tutor",
-    "editReview": "Editar reseña"
+    }
   },
   "search": {
     "showMore": "Ver {count} materias más",
@@ -663,11 +666,8 @@
   },
   "sessionDetailView": {
     "status": {
-      "Pending": "Pendiente",
-      "Accepted": "Aceptada",
       "Rejected": "Rechazada",
-      "Canceled": "Cancelada",
-      "Completed": "Completada"
+      "Canceled": "Cancelada"
     },
     "loading": "Cargando detalles de la sesión…",
     "notFoundTitle": "Sesión no encontrada",
@@ -680,8 +680,8 @@
       "rejectFailed": "Error al rechazar la sesión."
     },
     "back": {
-      "tutor": "Volver a mis tutorías",
-      "student": "Volver a mi historial"
+      "tutor": "Volver a mis sesiones",
+      "student": "Volver a mis sesiones"
     },
     "close": "Cerrar",
     "unavailable": {
@@ -690,7 +690,11 @@
       "takenByOther": "Esta solicitud ya fue tomada por otro tutor.",
       "rejectedStudent": "Tu solicitud de tutoría fue rechazada. Puedes buscar otro tutor.",
       "rejected": "Esta solicitud fue rechazada.",
-      "canceled": "Esta sesión fue cancelada."
+      "canceled": "Esta sesión fue cancelada.",
+      "closed": {
+        "Canceled": "Tutoría cancelada",
+        "Rejected": "Solicitud rechazada"
+      }
     },
     "title": {
       "student": "Detalle de tu tutoría",
@@ -740,6 +744,20 @@
       "cancel": "Cancelar tutoría",
       "cannotCancel": "La tutoría ya empezó: no se puede cancelar.",
       "cannotCancelTutor": "Faltan menos de 6 horas: ya no puedes cancelarla desde aquí. Si es una emergencia, escríbele a Calico."
+    },
+    "myReview": {
+      "title": "Tu reseña",
+      "prompt": "¿Cómo te fue con tu tutor?",
+      "rate": "Calificar tutor",
+      "edit": "Editar reseña",
+      "stars": "{rating} de 5 estrellas"
+    },
+    "upload": {
+      "add": "Agregar archivos",
+      "submit": "Subir archivos",
+      "limit": "Ya subiste el máximo de {max} archivos.",
+      "unavailable": "Los archivos ya no están disponibles para esta tutoría.",
+      "failed": "No se pudieron subir los archivos. Intenta de nuevo."
     }
   },
   "attachmentList": {
@@ -5995,8 +6013,8 @@
   },
   "sessionsPanel": {
     "title": {
-      "tutor": "Mis tutorías",
-      "student": "Mis tutorías"
+      "tutor": "Mis sesiones",
+      "student": "Mis sesiones"
     },
     "viewAll": "Ver todas",
     "tabs": {
@@ -6025,11 +6043,18 @@
     },
     "student": "Estudiante:",
     "tutor": "Tutor:",
-    "joinMeet": "Unirse a Meet",
+    "joinMeet": "Entrar",
     "openDetail": "Ver el detalle de la tutoría de {course}",
     "more": "Ver {count} más",
-    "reviewDue": "Califícala",
-    "error": "No se pudieron cargar las tutorías."
+    "error": "No se pudieron cargar las tutorías.",
+    "actions": {
+      "refund": "Elegir devolución",
+      "reschedule": "Responder cambio de hora",
+      "rate": "Calificar",
+      "accept": "Aceptar",
+      "detail": "Ver detalle",
+      "acceptFailed": "No pudimos aceptar la tutoría. Ábrela e intenta de nuevo."
+    }
   },
   "university": {
     "title": "Correo universitario",

@@ -7,8 +7,7 @@ import {
   classifySessions,
   sessionPhase,
   canJoinNow,
-  needsStudentReview,
-} from '@/app/components/SessionsPanel/classifySessions';
+  needsStudentReview, sessionAction, sessionTab } from '@/app/components/SessionsPanel/classifySessions';
 
 // Local times: the panel groups by the browser's day.
 const at = (h, m = 0, dayOffset = 0) => new Date(2026, 10, 11 + dayOffset, h, m);
@@ -122,5 +121,56 @@ describe('needsStudentReview', () => {
     expect(needsStudentReview(ended([{ studentId: 'st1', status: 'done' }]), 'st1', NOW)).toBe(false);
     expect(needsStudentReview({ ...session('b', at(16, 0)), reviews: [] }, 'st1', NOW)).toBe(false);
     expect(needsStudentReview(ended([], 'Canceled'), 'st1', NOW)).toBe(false);
+  });
+});
+
+describe('sessionTab and sessionAction', () => {
+  const NOW_ = new Date('2026-10-03T15:00:00Z');
+  const make = (startMin, extra = {}) => ({
+    id: 's', tutorId: 't', status: 'Accepted', googleMeetLink: 'https://meet.example/x',
+    startTimestamp: new Date(NOW_.getTime() + startMin * 60_000).toISOString(),
+    endTimestamp: new Date(NOW_.getTime() + (startMin + 60) * 60_000).toISOString(),
+    participants: [{ studentId: 'stu' }], reviews: [], payments: [], ...extra,
+  });
+  const paid = [{ status: 'paid', amount: 45000 }];
+  const done = [{ studentId: 'stu', status: 'done', rating: 5 }];
+
+  it.each([
+    ['upcoming', make(600)],
+    ['upcoming', make(-10)],
+    ['upcoming', make(600, { status: 'Pending' })],
+    ['past', make(-120)],
+    ['past', make(-120, { status: 'Completed' })],
+    ['canceled', make(600, { status: 'Canceled' })],
+    ['canceled', make(-120, { status: 'Rejected' })],
+  ])('puts it in %s %#', (tab, session) => expect(sessionTab(session, NOW_)).toBe(tab));
+
+  it.each([
+    ['refund', make(-120, { status: 'Canceled', cancelledBy: 't', payments: paid }), false],
+    [null, make(-120, { status: 'Canceled', cancelledBy: 't', payments: paid, isOrganizer: false }), false],
+    [null, make(600, { status: 'Canceled', cancelledBy: 'stu', payments: paid }), false],
+    ['join', make(10), true],
+    ['reschedule', make(600), true],
+    [null, make(600), false],
+    [null, make(600, { status: 'Pending' }), false],
+    ['rate', make(-120), false],
+    ['rate', make(-120, { status: 'Completed' }), false],
+    [null, make(-120, { reviews: done }), false],
+    [null, make(-120, { noShows: [{ status: 'Reported', absentParty: 'Tutor' }] }), false],
+    [null, make(-120, { status: 'Completed', noShows: [{ status: 'Confirmed', absentParty: 'Student' }] }), false],
+  ])('student: %s %#', (action, session, answersChange) => {
+    expect(sessionAction(session, { role: 'student', userId: 'stu', answersChange, now: NOW_ })).toBe(action);
+  });
+
+  it.each([
+    ['accept', make(600, { status: 'Pending' }), true],
+    ['detail', make(-120, { status: 'Pending' }), false],
+    ['join', make(10), true],
+    ['reschedule', make(600), true],
+    ['detail', make(600), false],
+    ['detail', make(-120, { status: 'Completed' }), false],
+    ['detail', make(-120, { status: 'Canceled', payments: paid }), false],
+  ])('tutor: %s %#', (action, session, answersChange) => {
+    expect(sessionAction(session, { role: 'tutor', userId: 't', answersChange, now: NOW_ })).toBe(action);
   });
 });
