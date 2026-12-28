@@ -88,7 +88,7 @@ export default function TutorReviewsSection({
         <section id={id} className={className}>
             <header className="flex items-center justify-between gap-3 mb-4 flex-wrap">
                 <div>
-                    <h2 className="text-lg font-bold text-gray-900">{t('tutorProfile.reviews.title')}</h2>
+                    <h2 className="text-[length:var(--type-body-lg)] font-bold text-[var(--calico-ink)]">{t('tutorProfile.reviews.title')}</h2>
                     <p className="text-sm text-gray-500">
                         {total > 0
                             ? t(`${copyBase}.${total === 1 ? 'count_one' : 'count_other'}`, { count: total })
@@ -125,7 +125,7 @@ export default function TutorReviewsSection({
             {/* List */}
             {loading ? (
                 <div className="py-10 flex justify-center">
-                    <div className="w-6 h-6 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
+                    <div className="w-6 h-6 border-2 border-[var(--role-solid)] border-t-transparent rounded-full animate-spin" />
                 </div>
             ) : error ? (
                 <p className="text-sm text-red-600 text-center py-6">{error}</p>

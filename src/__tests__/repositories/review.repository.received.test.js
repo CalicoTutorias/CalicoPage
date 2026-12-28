@@ -12,7 +12,7 @@ jest.mock('@/lib/prisma', () => ({
   default: {
     review: {
       findMany: jest.fn(),
-      count: jest.fn(),
+      aggregate: jest.fn(),
     },
   },
 }));
@@ -23,21 +23,21 @@ const repo = require('@/lib/repositories/review.repository');
 beforeEach(() => {
   jest.clearAllMocks();
   prisma.review.findMany.mockResolvedValue([]);
-  prisma.review.count.mockResolvedValue(0);
+  prisma.review.aggregate.mockResolvedValue({ _count: { id: 0 }, _avg: { rating: null } });
 });
 
 describe('findReviewsReceivedPaginated (tutor profile)', () => {
   it('only returns submitted (done) reviews of that tutor and counts the same set', async () => {
     const done = { id: 'r1', rating: 5, comment: 'Explica muy claro', status: 'done' };
     prisma.review.findMany.mockResolvedValue([done]);
-    prisma.review.count.mockResolvedValue(1);
+    prisma.review.aggregate.mockResolvedValue({ _count: { id: 1 }, _avg: { rating: 5 } });
 
     const out = await repo.findReviewsReceivedPaginated('tutor-1', { limit: 6, offset: 0 });
 
-    expect(out).toEqual({ items: [done], total: 1 });
+    expect(out).toEqual({ items: [done], total: 1, average: 5 });
     const query = prisma.review.findMany.mock.calls[0][0];
     expect(query.where).toEqual({ tutorId: 'tutor-1', status: 'done' });
-    expect(prisma.review.count).toHaveBeenCalledWith({ where: { tutorId: 'tutor-1', status: 'done' } });
+    expect(prisma.review.aggregate.mock.calls[0][0].where).toEqual({ tutorId: 'tutor-1', status: 'done' });
   });
 
   it('selects what the review card shows: the comment comes with the row, plus the student and the course or event', async () => {
@@ -64,5 +64,15 @@ describe('findReviewsReceivedPaginated (tutor profile)', () => {
     await repo.findReviewsReceivedPaginated('tutor-1', { courseId: 'c1' });
 
     expect(prisma.review.findMany.mock.calls[0][0].where).toEqual({ tutorId: 'tutor-1', status: 'done', courseId: 'c1' });
+  });
+
+  it('narrows the list, the count and the average to when they were rated', async () => {
+    const from = new Date('2026-11-01T05:00:00.000Z');
+    const to = new Date('2026-12-01T05:00:00.000Z');
+    await repo.findReviewsReceivedPaginated('tutor-1', { from, to });
+
+    const where = { tutorId: 'tutor-1', status: 'done', submittedAt: { gte: from, lt: to } };
+    expect(prisma.review.findMany.mock.calls[0][0].where).toEqual(where);
+    expect(prisma.review.aggregate.mock.calls[0][0].where).toEqual(where);
   });
 });
