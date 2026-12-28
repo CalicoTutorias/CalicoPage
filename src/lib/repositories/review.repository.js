@@ -55,17 +55,22 @@ export async function findReviewsReceived(tutorId, limit = 50) {
 
 /**
  * Paginated, filterable variant for the tutor detail page.
- * Returns { items, total } so the caller can render pagination controls.
+ * Returns { items, total, average } so the caller can render pagination
+ * controls. `average` is the rating of every match, or null without one.
  *
  * @param {string} tutorId
  * @param {object} options
  * @param {string|null} options.courseId - filter to a single course
+ * @param {Date|null}   options.from     - rated from this instant on
+ * @param {Date|null}   options.to       - rated before this instant
  * @param {number}      options.limit    - page size
  * @param {number}      options.offset   - rows to skip
  * @param {'recent'|'highest'|'lowest'} options.sort
  */
 export async function findReviewsReceivedPaginated(tutorId, {
   courseId = null,
+  from = null,
+  to = null,
   limit = 10,
   offset = 0,
   sort = 'recent',
@@ -74,6 +79,7 @@ export async function findReviewsReceivedPaginated(tutorId, {
     tutorId,
     status: 'done',
     ...(courseId ? { courseId } : {}),
+    ...(from || to ? { submittedAt: { ...(from && { gte: from }), ...(to && { lt: to }) } } : {}),
   };
 
   // 'recent' is by when the student rated. Tiebreakers on id keep ordering
@@ -85,7 +91,7 @@ export async function findReviewsReceivedPaginated(tutorId, {
         ? [{ rating: 'asc' }, { id: 'desc' }]
         : [{ submittedAt: { sort: 'desc', nulls: 'last' } }, { id: 'desc' }];
 
-  const [items, total] = await Promise.all([
+  const [items, stats] = await Promise.all([
     prisma.review.findMany({
       where,
       include: {
@@ -97,10 +103,10 @@ export async function findReviewsReceivedPaginated(tutorId, {
       take: limit,
       skip: offset,
     }),
-    prisma.review.count({ where }),
+    prisma.review.aggregate({ where, _count: { id: true }, _avg: { rating: true } }),
   ]);
 
-  return { items: await withCourseLabels(items), total };
+  return { items: await withCourseLabels(items), total: stats._count.id, average: stats._avg.rating };
 }
 
 /**

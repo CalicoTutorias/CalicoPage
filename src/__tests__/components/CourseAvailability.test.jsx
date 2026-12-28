@@ -37,8 +37,8 @@ jest.mock('@/app/components/NotifyMeButton/NotifyMeButton', () => ({
 }));
 
 const COURSE_ID = 'course-1';
-const ANA = { id: 'ana', name: 'Ana Tutora', profilePictureUrl: null, rating: 4.8, reviewCount: 5 };
-const BETO = { id: 'beto', name: 'Beto Tutor', profilePictureUrl: null, rating: 0, reviewCount: 0, overallRating: 0, overallReviewCount: 0 };
+const ANA = { id: 'ana', name: 'Ana Tutora', profilePictureUrl: null, rating: 4.8, reviewCount: 5, pricePerHour: 50000 };
+const BETO = { id: 'beto', name: 'Beto Tutor', profilePictureUrl: null, rating: 0, reviewCount: 0, overallRating: 0, overallReviewCount: 0, pricePerHour: 40000 };
 // Two hours on one day, one on the next (12:00 and 13:00 UTC stay on the
 // same local day in any zone the suite could run in).
 const DAY1_A = '2030-03-04T12:00:00.000Z';
@@ -56,14 +56,18 @@ const AVAILABILITY = {
 
 const clock = new Intl.DateTimeFormat('es-CO', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const range = (iso, minutes) => `${clock.format(new Date(iso))} – ${clock.format(new Date(Date.parse(iso) + minutes * 60_000))}`;
-const chips = () => screen.queryAllByRole('button', { name: /^Agendar / }).map((b) => b.getAttribute('aria-label'));
+const booked = () => screen.queryAllByRole('button', { name: /^Agendar / }).map((b) => b.getAttribute('aria-label'));
+const hour = (label) => screen.getByRole('listitem', { name: label });
+const pick = (name) => fireEvent.click(screen.getByRole('radio', { name }));
+const day = (iso) => screen.getByRole('button', {
+  name: new RegExp(`^${new Date(iso).toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}`),
+});
+const openDay = () => screen.getByRole('gridcell', { selected: true }).textContent;
+const profileLinks = () => screen.getAllByRole('link').map((a) => a.getAttribute('href'));
 
 function renderView() {
   return render(<CourseAvailability courseId={COURSE_ID} courseName="Cálculo" />);
 }
-
-const card = (name) => screen.getByRole('heading', { level: 4, name }).closest('li');
-const press = (name) => fireEvent.click(screen.getByRole('button', { name }));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -72,21 +76,22 @@ beforeEach(() => {
   AvailabilityService.getCourseAvailability.mockResolvedValue(AVAILABILITY);
 });
 
-it('shows one card per tutor with their rating and their hours of the first day', async () => {
+it('opens on the first day with hours, each hour with its tutors, their rating and the total price', async () => {
   renderView();
 
-  await screen.findByRole('button', { name: /con Ana Tutora/ });
-  expect(AvailabilityService.getCourseAvailability).toHaveBeenCalledWith(COURSE_ID);
-  expect(chips()).toEqual([
+  await screen.findByRole('grid');
+  expect(AvailabilityService.getCourseAvailability).toHaveBeenCalledTimes(1);
+  expect(openDay()).toBe('4');
+  expect(booked()).toEqual([
     `Agendar ${range(DAY1_A, 60)} con Ana Tutora`,
     `Agendar ${range(DAY1_A, 60)} con Beto Tutor`,
     `Agendar ${range(DAY1_B, 60)} con Beto Tutor`,
   ]);
-  expect(card('Ana Tutora')).toHaveTextContent('4.8(5 reseñas)');
-  expect(card('Beto Tutor')).toHaveTextContent('Nuevo en Calico');
-  const days = within(screen.getByRole('group', { name: 'Días con horarios' })).getAllByRole('button');
-  expect(days).toHaveLength(2);
-  expect(days[0]).toHaveAttribute('aria-pressed', 'true');
+  const first = within(hour(range(DAY1_A, 60))).getAllByRole('listitem');
+  expect(first[0]).toHaveTextContent('4,8 (5 reseñas)$50000');
+  expect(first[1]).toHaveTextContent('Nuevo en Calico$40000');
+  expect(screen.queryByText(/^(Mañana|Tarde|Noche)$/)).toBeNull();
+  expect(screen.queryByText('Cálculo')).toBeNull(); // the page already says it
 });
 
 it('a tutor with reviews only in other courses shows those, not "Nuevo"', async () => {
@@ -94,85 +99,99 @@ it('a tutor with reviews only in other courses shows those, not "Nuevo"', async 
   AvailabilityService.getCourseAvailability.mockResolvedValue({ ...AVAILABILITY, tutors });
   renderView();
 
-  await screen.findByRole('button', { name: /con Ana Tutora/ });
-  expect(card('Beto Tutor')).toHaveTextContent('4.6en otras materias (26)');
-  expect(card('Beto Tutor')).not.toHaveTextContent('Nuevo');
+  await screen.findByRole('grid');
+  expect(hour(range(DAY1_B, 60))).toHaveTextContent('4,6 en otras materias (26)');
+  expect(screen.queryByText('Nuevo en Calico')).toBeNull();
 });
 
-it('a longer session only shows the tutors who accept it, with the matching end time', async () => {
+it('marks only the days with hours and does not leave the months that have them', async () => {
   renderView();
-  await screen.findByRole('button', { name: /con Ana Tutora/ });
+  await screen.findByRole('grid');
 
-  fireEvent.click(screen.getByRole('button', { name: '1 h 30' }));
+  expect(day(DAY1_A)).not.toHaveAttribute('aria-disabled');
+  expect(day(DAY2)).not.toHaveAttribute('aria-disabled');
+  expect(day('2030-03-06T12:00:00.000Z')).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled();
 
-  expect(chips()).toEqual([`Agendar ${range(DAY1_A, 90)} con Ana Tutora`]);
+  fireEvent.click(day(DAY2));
+  expect(booked()).toEqual([`Agendar ${range(DAY2, 60)} con Ana Tutora`]);
 });
 
-it("another day shows that day's hours", async () => {
+it('offers only the lengths someone gives, and a longer one leaves only its tutors and its price', async () => {
   renderView();
-  await screen.findByRole('button', { name: /con Ana Tutora/ });
-
-  const days = within(screen.getByRole('group', { name: 'Días con horarios' })).getAllByRole('button');
-  fireEvent.click(days[1]);
-
-  expect(chips()).toEqual([`Agendar ${range(DAY2, 60)} con Ana Tutora`]);
+  await screen.findByRole('grid');
+  pick('1 h 30');
+  expect(booked()).toEqual([`Agendar ${range(DAY1_A, 90)} con Ana Tutora`]);
+  expect(hour(range(DAY1_A, 90))).toHaveTextContent('$75000');
+  pick('2 h');
+  expect(hour(range(DAY1_A, 120))).toHaveTextContent('$100000');
 });
 
-it('a tutor without hours that day goes last and offers their next day', async () => {
+it('nobody gives 2 h: that length is not there', async () => {
+  AvailabilityService.getCourseAvailability.mockResolvedValue({ ...AVAILABILITY, slots: AVAILABILITY.slots.slice(2) });
   renderView();
-  await screen.findByRole('button', { name: /con Ana Tutora/ });
-  const days = within(screen.getByRole('group', { name: 'Días con horarios' })).getAllByRole('button');
-  fireEvent.click(days[1]);
-
-  expect(screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)).toEqual(['Ana Tutora', 'Beto Tutor']);
-  expect(card('Beto Tutor')).toHaveTextContent('Sin horas libres este día.');
-  fireEvent.click(within(card('Beto Tutor')).getByRole('button', { name: /^Ver / }));
-
-  expect(days[0]).toHaveAttribute('aria-pressed', 'true');
-  expect(chips()).toHaveLength(3);
+  await screen.findByRole('grid');
+  expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['1 h', '1 h 30', 'Hora', 'Precio', 'Calificación']);
 });
 
-it('the time of day narrows the hours', async () => {
-  const at = (hour) => new Date(2030, 2, 4, hour).toISOString(); // local, like the filter
+it('a length that leaves the chosen day without hours says so and offers the next day, in another month too', async () => {
+  const april = '2030-04-02T12:00:00.000Z';
   AvailabilityService.getCourseAvailability.mockResolvedValue({
     ...AVAILABILITY,
-    slots: [9, 12, 18].map((hour) => ({ startTimestamp: at(hour), options: [{ tutorId: 'ana', durations: [60] }] })),
+    slots: [...AVAILABILITY.slots, { startTimestamp: april, options: [{ tutorId: 'ana', durations: [60, 90, 120] }] }],
   });
   renderView();
-  await screen.findAllByRole('button', { name: /con Ana Tutora/ });
+  await screen.findByRole('grid');
+  fireEvent.click(day(DAY2));
+  pick('2 h');
 
-  for (const [name, hour] of [['Mañana', 9], ['Tarde', 12], ['Noche', 18]]) {
-    press(name);
-    expect(chips()).toEqual([`Agendar ${range(at(hour), 60)} con Ana Tutora`]);
-  }
-  press('Todo el día');
-  expect(chips()).toHaveLength(3);
+  expect(screen.getByText('No hay sesiones de 2 h este día.')).toBeInTheDocument();
+  expect(booked()).toEqual([]);
+  fireEvent.click(screen.getByRole('button', { name: /^Ver martes, 2 de abril/ }));
+
+  expect(screen.getByText(/abril de 2030/i, { selector: 'p' })).toBeInTheDocument();
+  expect(openDay()).toBe('2');
+  expect(booked()).toEqual([`Agendar ${range(april, 120)} con Ana Tutora`]);
 });
 
-it('with many hours shows the first ones and opens the rest', async () => {
-  const slots = Array.from({ length: 12 }, (_, i) => ({
-    startTimestamp: new Date(2030, 2, 4, 8 + i).toISOString(), options: [{ tutorId: 'ana', durations: [60] }],
-  }));
-  AvailabilityService.getCourseAvailability.mockResolvedValue({ ...AVAILABILITY, slots });
+it('by price the cheapest goes first; a tie goes to the nearest hour', async () => {
   renderView();
-  await screen.findAllByRole('button', { name: /con Ana Tutora/ });
-
-  expect(chips()).toHaveLength(7);
-  press('+5 más: ver todas las horas de Ana Tutora');
-  expect(chips()).toHaveLength(12);
-  expect(screen.getByRole('button', { name: /^Agendar 15:00/ })).toHaveFocus();
+  await screen.findByRole('grid');
+  pick('Precio');
+  expect(booked()).toEqual([
+    `Agendar ${range(DAY1_A, 60)} con Beto Tutor`,
+    `Agendar ${range(DAY1_A, 60)} con Ana Tutora`,
+    `Agendar ${range(DAY1_B, 60)} con Beto Tutor`,
+  ]);
 });
 
-it('coming back from a profile keeps the day and the length', async () => {
+it('an hour with more than three tutors shows three and opens the rest', async () => {
+  const tutors = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ ...ANA, id, name: `Tutor ${id}` }));
+  AvailabilityService.getCourseAvailability.mockResolvedValue({
+    success: true, tutors, slots: [{ startTimestamp: DAY1_A, options: tutors.map(({ id }) => ({ tutorId: id, durations: [60] })) }],
+  });
+  renderView();
+  await screen.findByRole('grid');
+
+  expect(booked()).toHaveLength(3);
+  fireEvent.click(screen.getByRole('button', { name: /^Ver más \(2\)/ }));
+  expect(booked()).toHaveLength(5);
+  expect(within(hour(range(DAY1_A, 60))).getAllByRole('link')[3]).toHaveFocus();
+});
+
+it('coming back from a profile keeps the day, the length and the order', async () => {
   const { unmount } = renderView();
-  await screen.findByRole('button', { name: /con Ana Tutora/ });
-  fireEvent.click(within(screen.getByRole('group', { name: 'Días con horarios' })).getAllByRole('button')[1]);
-  press('1 h 30');
+  await screen.findByRole('grid');
+  fireEvent.click(day(DAY2));
+  pick('1 h 30');
+  pick('Precio');
   unmount();
 
   renderView();
-  await screen.findByRole('button', { name: /con Ana Tutora/ });
-  expect(chips()).toEqual([`Agendar ${range(DAY2, 90)} con Ana Tutora`]);
+  await screen.findByRole('grid');
+  expect(booked()).toEqual([`Agendar ${range(DAY2, 90)} con Ana Tutora`]);
+  expect(screen.getByRole('radio', { name: 'Precio' })).toBeChecked();
 });
 
 it('tapping an hour books it with that tutor', async () => {
@@ -205,15 +224,14 @@ it('an anonymous visitor keeps the choice and is asked to sign in', async () => 
   expect(screen.getByRole('dialog')).toHaveAttribute('data-booking-url', bookingUrl);
 });
 
-it("links each tutor's profile with the course", async () => {
+it("every photo and name goes to the tutor's profile with the course chosen", async () => {
   renderView();
-  await screen.findByRole('button', { name: /con Ana Tutora/ });
+  await screen.findByRole('grid');
 
-  const links = screen.getAllByRole('link');
-  expect(links.map((a) => a.getAttribute('href'))).toEqual([
-    `/home/buscar-tutores/tutor/ana?courseId=${COURSE_ID}`,
-    `/home/buscar-tutores/tutor/beto?courseId=${COURSE_ID}`,
-  ]);
+  const profile = (id) => `/home/buscar-tutores/tutor/${id}?courseId=${COURSE_ID}`;
+  const row = screen.getByRole('region', { name: '¿Prefieres elegir por tutor?' });
+  expect(within(row).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([profile('ana'), profile('beto')]);
+  expect(new Set(profileLinks())).toEqual(new Set([profile('ana'), profile('beto')]));
 });
 
 it('with no hours, says so and offers the "Avísame" alert', async () => {
@@ -222,16 +240,15 @@ it('with no hours, says so and offers the "Avísame" alert', async () => {
 
   expect(await screen.findByText('Por ahora nadie tiene horarios para esta materia')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Avísame' })).toHaveAttribute('data-course-id', COURSE_ID);
-  expect(chips()).toEqual([]);
+  expect(screen.queryByRole('grid')).toBeNull();
 });
 
-it('with tutors but no free hours, still shows who they are and their profile', async () => {
+it('with tutors but no free hours, still links their profiles', async () => {
   AvailabilityService.getCourseAvailability.mockResolvedValue({ ...AVAILABILITY, slots: [] });
   renderView();
 
   expect(await screen.findByText('Por ahora nadie tiene horarios para esta materia')).toBeInTheDocument();
-  expect(card('Ana Tutora')).toHaveTextContent('Sin horas libres por ahora.');
-  expect(screen.getByRole('link', { name: 'Ver perfil de Ana Tutora' })).toBeInTheDocument();
+  expect(profileLinks()).toHaveLength(2);
 });
 
 it('after an error, "Reintentar" loads the hours again', async () => {
@@ -243,34 +260,6 @@ it('after an error, "Reintentar" loads the hours again', async () => {
   expect(await screen.findByText('No pudimos cargar los horarios.')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
 
-  expect(await screen.findByRole('button', { name: /con Ana Tutora/ })).toBeInTheDocument();
+  expect(await screen.findByRole('grid')).toBeInTheDocument();
   expect(AvailabilityService.getCourseAvailability).toHaveBeenCalledTimes(2);
-});
-
-it('each tutor shows what the session costs with them, and the total follows the length', async () => {
-  const tutors = [{ ...ANA, pricePerHour: 50000 }, { ...BETO, pricePerHour: 45000 }];
-  AvailabilityService.getCourseAvailability.mockResolvedValue({ ...AVAILABILITY, tutors });
-  const onTutorsLoaded = jest.fn();
-  render(<CourseAvailability courseId={COURSE_ID} courseName="Cálculo" onTutorsLoaded={onTutorsLoaded} />);
-
-  await screen.findByRole('button', { name: /con Ana Tutora/ });
-  expect(onTutorsLoaded).toHaveBeenCalledWith(tutors);
-  expect(card('Ana Tutora')).toHaveTextContent('$50000 por 1 h');
-  expect(card('Beto Tutor')).toHaveTextContent('$45000 por 1 h');
-
-  press('1 h 30');
-  expect(card('Ana Tutora')).toHaveTextContent('$75000 por 1 h 30');
-});
-
-it.each([[45000, true], [50000, false]])('the package block shows a price per hour only if every tutor charges the same (%i)', async (price, shown) => {
-  AvailabilityService.getCourseAvailability.mockResolvedValue({
-    ...AVAILABILITY,
-    tutors: [{ ...ANA, acceptsPackages: true, pricePerHour: 45000 }, { ...BETO, acceptsPackages: true, pricePerHour: price }],
-  });
-  renderView();
-  await screen.findByRole('button', { name: /con Ana Tutora/ });
-  expect(screen.queryByTestId('package-offer')).toBeNull();
-  press('Paga hasta 20 % menos con un paquete');
-  const offer = screen.getByTestId('package-offer');
-  expect(offer.textContent.includes('$40500')).toBe(shown); // 45.000 − 10 %
 });

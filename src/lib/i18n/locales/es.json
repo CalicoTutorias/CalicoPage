@@ -122,41 +122,88 @@
       "countNone": "Aquí verás las reseñas de tus tutorías y repasos.",
       "emptyAll": "Todavía no tienes reseñas."
     },
-    "title": "Ingresos y actividad",
-    "subtitle": "Aquí ves un resumen de pagos y tutorías registradas. Elige materia y rango de fechas; abajo aparece el detalle de cada transacción.",
+    "title": "Ingresos",
+    "subtitle": "Lo que has ganado, lo que Calico te debe y cómo vas.",
+    "loading": "Cargando tus ingresos...",
+    "loadError": "No pudimos cargar tus pagos.",
+    "range": "{from} – {to}",
     "filters": {
+      "label": "Filtros de ingresos",
       "course": "Materia",
+      "allCourses": "Todas las materias",
       "period": "Período",
-      "from": "Desde",
-      "to": "Hasta"
+      "invalidRange": "La fecha final debe ser igual o posterior a la inicial."
+    },
+    "periods": {
+      "week": "Semana",
+      "month": "Mes",
+      "semester": "Semestre",
+      "all": "Todo",
+      "custom": "Fechas"
+    },
+    "current": {
+      "week": "esta semana",
+      "month": "este mes",
+      "semester": "este semestre",
+      "all": "en total",
+      "custom": "en esas fechas"
+    },
+    "previous": {
+      "week": "la semana anterior",
+      "month": "el mes anterior",
+      "semester": "el semestre anterior",
+      "custom": "el período anterior"
+    },
+    "summary": {
+      "range": "{days}, {scope}.",
+      "days": "Del {from} al {to}",
+      "all": "Todos tus pagos, {scope}.",
+      "allCourses": "en todas las materias",
+      "course": "en {course}"
     },
     "cards": {
-      "totalSessions": "Total Sesiones",
-      "nextPayment": "Próximo Pago",
-      "totalEarnings": "Ganancias Totales",
-      "received": "Ya recibido: {amount}",
-      "averageRating": "Calificación Promedio",
-      "numReview": "Reseñas",
-      "noRating": "Aún no tienes reseñas"
+      "nextPayment": "Próximo pago",
+      "nextPaymentHint": "Lo que Calico te debe hoy. No cambia con los filtros.",
+      "nextPaymentNone": "No tienes pagos pendientes.",
+      "earnings": "Ingresos {period}",
+      "earningsHint": "Recibido: {received} · Por pagar: {pending}",
+      "sessions": "Tutorías {period}",
+      "sessionsHint": "Ya dictadas y pagadas",
+      "hours": "Horas {period}",
+      "hoursHint": "De esas tutorías",
+      "hoursValue": "{hours} h",
+      "rating": "Calificación {period}",
+      "noRating": "Sin reseñas en estas fechas",
+      "ratingError": "No pudimos cargarla",
+      "reviews_one": "{count} reseña",
+      "reviews_other": "{count} reseñas"
     },
-    "charts": {
-      "sessionsByMonth": "Tutorías por mes",
-      "viewDetails": "Ver detalles"
+    "change": {
+      "more": "{amount} más que {period}",
+      "less": "{amount} menos que {period}",
+      "same": "Igual que {period}"
+    },
+    "chart": {
+      "week": "Ingresos por semana. Toca una barra para ver sus pagos.",
+      "month": "Ingresos por mes. Toca una barra para ver sus pagos.",
+      "bar": "{period}: {amount}",
+      "clear": "Quitar filtro"
+    },
+    "empty": {
+      "title": "Todavía no tienes pagos",
+      "text": "Aquí verás cada tutoría y si ya te transferimos tu parte.",
+      "filteredTitle": "No hay pagos con estos filtros",
+      "showAll": "Ver todos los pagos"
     },
     "transactions": {
-      "title": "Historial de Pagos",
-      "subtitle": "Cada tutoría y si ya te transferimos tu parte",
-      "emptyTitle": "No hay transacciones",
-      "emptyText": "Las transacciones aparecerán aquí una vez que completes sesiones de tutoría.",
-      "columns": {
-        "date": "Fecha",
-        "concept": "Concepto",
-        "student": "Estudiante",
-        "amount": "Monto",
-        "status": "Tu pago",
-        "method": "Método",
-        "commission": "Comisión Calico"
-      },
+      "title": "Historial de pagos",
+      "courseFallback": "Tutoría",
+      "paidOn": "Te lo transferimos el {date}.",
+      "commission": "Comisión de Calico: {commission}",
+      "total_none": "Estos pagos todavía no suman a tus ingresos.",
+      "total_one": "{count} pago suma {amount}.",
+      "total_other": "{count} pagos suman {amount}.",
+      "showMore": "Ver más ({count})",
       "payoutState": {
         "paid": "Pagado",
         "owed": "Por pagar",
@@ -179,9 +226,6 @@
         "owedLateCancellation": "El estudiante canceló con menos de 1 hora: te corresponde el 40 % y Calico te lo va a transferir.",
         "owedLateCancellationPackage": "El estudiante canceló con menos de 1 hora y perdió esa hora de su paquete: la cobras completa y Calico te la va a transferir."
       },
-      "conceptPrefix": "Tutoría {course}",
-      "studentFallback": "Estudiante",
-      "methodDefault": "transferencia",
       "sharedCoupon": "{rate} · cupón compartido",
       "packageDiscount": "{rate} · descuento de paquete compartido con Calico",
       "groupSession": "{rate} · tutoría grupal",
@@ -192,8 +236,7 @@
       "lateCancellationPackage": "Pago completo · el estudiante canceló con menos de 1 hora",
       "studentNoShowPackage": "Pago completo · no llegó el estudiante",
       "splitCoupon": "{rate} · descuento de primera tutoría, mitad Calico y mitad tú"
-    },
-    "loading": "Cargando estadísticas..."
+    }
   },
   "studentHistory": {
     "title": "Mis sesiones",
@@ -317,24 +360,23 @@
     },
     "header": {
       "ratingLabel": "Calificación general",
-      "sessionsLabel": "Tutorías dadas",
-      "reviewLabel_one": "Reseña",
-      "reviewLabel_other": "Reseñas",
-      "about": "Sobre mí"
+      "about": "Sobre mí",
+      "reviews_one": "({count} reseña)",
+      "reviews_other": "({count} reseñas)",
+      "sessions_one": "{count} tutoría dada",
+      "sessions_other": "{count} tutorías dadas",
+      "moreAbout": "Leer más"
     },
     "subjects": {
-      "titleFallback": "Materias",
       "emptyTutor": "Este tutor todavía no tiene materias aprobadas para dictar.",
       "title": "Materias que dicta",
-      "subtitle": "Cada materia tiene su propia calificación. Selecciona una para ver los horarios disponibles.",
-      "noReviews": "Sin reseñas",
-      "selected": "Seleccionada",
-      "viewAvailability": "Ver disponibilidad"
+      "subtitle": "Elige una para ver sus horarios.",
+      "noReviews": "Sin reseñas"
     },
     "availability": {
-      "title": "Disponibilidad para {course}",
-      "subtitle": "Selecciona un horario disponible para continuar con la reserva.",
-      "selectSubjectHint": "Selecciona una materia arriba para ver los horarios disponibles."
+      "title": "Horarios de {course}",
+      "titleNoCourse": "Horarios disponibles",
+      "selectSubjectHint": "Elige una materia para ver sus horarios."
     },
     "reviews": {
       "title": "Reseñas",
@@ -347,10 +389,15 @@
       "emptyAll": "Este tutor aún no tiene reseñas.",
       "prev": "← Anterior",
       "next": "Siguiente →",
-      "pageOf": "Página {page} de {total}"
+      "pageOf": "Página {page} de {total}",
+      "filterLabel": "Filtrar reseñas por materia"
     },
     "reviewCard": {
       "studentFallback": "Estudiante"
+    },
+    "packages": {
+      "line": "Paga hasta {percent} % menos con un paquete de horas.",
+      "link": "Ver paquetes"
     }
   },
   "availability": {
@@ -398,53 +445,26 @@
       "hiddenOnboardingCta": "Ver los pasos"
     },
     "calendar": {
-      "header": {
-        "individualTitle": "Disponibilidad de {tutor}",
-        "individualFallback": "Disponibilidad Individual"
-      },
       "loading": "Cargando disponibilidad...",
       "slots": {
         "title": "Horarios Disponibles",
-        "noneTitle": "No hay horarios disponibles",
-        "noneHint": "Selecciona otro día en el calendario",
-        "tutorAvailable": "Tutor disponible",
+        "noneTitle": "Este tutor no tiene horas libres por ahora",
+        "noneHint": "Vuelve pronto: los horarios cambian cada semana.",
         "book": "Agendar"
       },
       "errors": {
-        "load": "Error cargando disponibilidad. Por favor intenta de nuevo.",
-        "generate": "Error generando horarios disponibles. Por favor intenta de nuevo.",
-        "slotNotAvailable": "El horario seleccionado ya no está disponible. Por favor selecciona otro.",
-        "selecting": "Error seleccionando el horario. Por favor intenta de nuevo.",
-        "createSession": "Error al crear la sesión: {message}",
-        "reserveError": " Error al reservar: {message}\n\nPor favor intenta nuevamente.",
-        "incompleteSessionInfo": "Información de sesión incompleta"
+        "load": "Error cargando disponibilidad. Por favor intenta de nuevo."
       },
-      "alerts": {
-        "proofUploadProblem": " La reserva se creó pero hubo un problema al subir el comprobante: {error}\n\nPuedes enviar el comprobante después."
-      },
-      "defaultCourse": "Tutoría",
-      "defaultTutorName": "Tutor",
       "duration": {
         "label": "Duración",
         "options": {
           "60": "1 h",
           "90": "1 h 30",
           "120": "2 h"
-        },
-        "hint": "El precio se ajusta a la duración: 1 h 30 cuesta 1,5 veces la hora y 2 h, el doble."
-      }
-    },
-    "courseSummary": {
-      "sectionTitle": "Sobre la materia",
-      "pricePerHour": "Precio por hora",
-      "priceRange": "{min} a {max}",
-      "tutorsTeaching": "En Calico",
-      "tutorsTeachingOne": "Puedes agendar con 1 tutor",
-      "tutorsTeachingMany": "Puedes agendar con {count} tutores",
-      "topicsHeading": "Temas del programa",
-      "moreTopics": "y {count} tema(s) más en el programa",
-      "partialInfo": "Mostramos el nombre indicado en la búsqueda. Conecta un identificador de materia en la URL para ver datos completos.",
-      "ratingShort": "Valoración"
+        }
+      },
+      "noHoursForDuration": "No hay sesiones de {duration} este día.",
+      "goToDay": "Ver {day}"
     },
     "scheduleSection": {
       "title": "Disponibilidad y reserva",
@@ -507,39 +527,31 @@
     }
   },
   "courseAvailability": {
-    "title": "Elige tu horario",
-    "subtitle": "Toca una hora para agendar con ese tutor.",
+    "title": "Elige día y hora",
     "loading": "Buscando horarios…",
     "error": "No pudimos cargar los horarios.",
     "retry": "Reintentar",
     "emptyTitle": "Por ahora nadie tiene horarios para esta materia",
     "emptyHint": "Activa el aviso y te escribimos cuando un tutor publique horarios.",
-    "daysLabel": "Días con horarios",
     "tutorsTitle": "Tutores de esta materia",
-    "periodLabel": "Momento del día",
-    "periods": {
-      "all": "Todo el día",
-      "morning": "Mañana",
-      "afternoon": "Tarde",
-      "evening": "Noche"
-    },
-    "packagesToggle": "Paga hasta {percent} % menos con un paquete",
     "timeRange": "{start} – {end}",
     "newTutor": "Nuevo en Calico",
     "ratingHereOne": "({count} reseña)",
     "ratingHereMany": "({count} reseñas)",
     "ratingElsewhere": "en otras materias ({count})",
-    "priceFor": "{price} por {duration}",
-    "viewProfile": "Ver perfil",
-    "viewProfileOf": "Ver perfil de {tutor}",
-    "hoursOf": "Horas libres de {tutor}",
     "bookWith": "Agendar {time} con {tutor}",
-    "moreHours": "+{count} más",
-    "moreHoursOf": "+{count} más: ver todas las horas de {tutor}",
-    "noHoursAtAll": "Sin horas libres por ahora.",
-    "noHoursDay": "Sin horas libres este día.",
-    "noHoursPeriod": "Sin horas libres en ese momento del día.",
-    "nextDay": "Ver {day}"
+    "orderLabel": "Ordenar por",
+    "orders": {
+      "time": "Hora",
+      "price": "Precio",
+      "rating": "Calificación"
+    },
+    "totalFor": "Precio total de la tutoría de {duration}.",
+    "hoursLabel": "Horas del día",
+    "byTutor": "¿Prefieres elegir por tutor?",
+    "allTutors": "Ver los {count} tutores",
+    "moreTutors": "Ver más ({count})",
+    "moreTutorsAt": "Ver más ({count}) tutores para {time}"
   },
   "payments": {
     "loading": "Cargando pagos...",

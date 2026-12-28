@@ -71,13 +71,6 @@ profundos; el `limit` se aplica con `.slice()` después de correr el semáforo s
 **Fix:** mover el corte a la query (o cachear el resultado del semáforo por unos segundos,
 como hace `admin-metrics.service`).
 
-### Estadísticas del tutor: N+1 desde el cliente
-
-**What:** `src/app/tutor/statistics/page.jsx` pide `/api/courses/:id` por cada materia y
-`/api/users/:id` por cada estudiante desconocido: 50+ invocaciones por visita.
-
-**Fix:** un endpoint que devuelva el agregado, o incluir curso y estudiante en los pagos.
-
 ### Doble lectura de `users` por request autenticado
 
 **What:** `authenticateRequest` lee `isActive`/`tokenVersion` y luego `requireTutor` /
