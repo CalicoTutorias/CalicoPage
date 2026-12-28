@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import PageSectionHeader from "../../components/PageSectionHeader/PageSectionHeader";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "../../../components/ui/button";
 import { useI18n } from "../../../lib/i18n";
 import { countKey, formatEventDate, formatEventTime } from "@/shared/utils/event-format";
@@ -10,7 +10,8 @@ import routes from "../../../routes";
 import { EventService } from "../../services/core/EventService";
 import { MaterialRatingSummary } from "../../components/MaterialRating/MaterialRating";
 import "./TutorEventos.css";
-import CalicoCat from "@/app/components/BrandMotion/CalicoCat";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 const isCanceled = (event) => event.status === "Canceled";
 /** Canceled events go after the active ones; `byDate` orders inside each group. */
@@ -34,7 +35,7 @@ function EventRow({ event, t, locale }) {
         <h3 className="tutor-eventos-row__title">
           <Link href={routes.EVENT_DETAIL(event.slug)}>{event.title}</Link>
           {event.status === "Canceled" && (
-            <span className="tutor-eventos-badge">{t("events.common.canceled")}</span>
+            <StatusBadge status="canceled">{t("events.common.canceled")}</StatusBadge>
           )}
         </h3>
         <p className="tutor-eventos-row__meta">
@@ -45,7 +46,7 @@ function EventRow({ event, t, locale }) {
         </p>
         <MaterialRatingSummary rating={event.materialRating} hideEmpty className="mt-1" />
       </div>
-      <Button asChild variant="tutor" size="sm">
+      <Button asChild variant="primary" size="sm">
         <Link href={routes.EVENT_DETAIL(event.slug)}>{t("events.tutor.publicLink")}</Link>
       </Button>
     </li>
@@ -98,14 +99,10 @@ export default function TutorEventos() {
 
   return (
     <div className="tutor-eventos-page">
-      <PageSectionHeader title={t("events.tutor.title")} subtitle={t("events.tutor.subtitle")} />
+      <PageHeader title={t("events.tutor.title")} subtitle={t("events.tutor.subtitle")} />
       {error && <p className="tutor-eventos-empty" role="alert">{t("events.tutor.loadError")}</p>}
       {data && data.total === 0 && (
-        <div className="tutor-eventos-empty">
-          <CalicoCat pose="gafas" />
-          <h2>{t("events.tutor.emptyTitle")}</h2>
-          <p>{t("events.tutor.emptyText")}</p>
-        </div>
+        <EmptyState as="h2" scene="emptyTutorEvents" title={t("events.tutor.emptyTitle")} text={t("events.tutor.emptyText")} />
       )}
       <Section id="tutor-events-upcoming" title={t("events.tutor.upcoming")} events={data?.upcoming ?? []} t={t} locale={locale} />
       <Section id="tutor-events-past" title={t("events.tutor.past")} events={data?.past ?? []} t={t} locale={locale} />

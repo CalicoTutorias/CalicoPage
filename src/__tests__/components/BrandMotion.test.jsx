@@ -20,10 +20,10 @@ it('test_should_name_the_logo_only_when_it_stands_alone', () => {
 });
 
 it('test_should_throw_confetti_only_when_celebrating', () => {
-  const { container, rerender } = render(<CalicoCat pose="leyendo" />);
+  const { container, rerender } = render(<CalicoCat scene="emptyHistory" />);
   expect(container.querySelectorAll('i')).toHaveLength(0);
   expect(container.firstChild).toHaveAttribute('aria-hidden', 'true');
-  rerender(<CalicoCat pose="celebrando" move="cheer" />);
+  rerender(<CalicoCat scene="success" move="cheer" />);
   expect(container.querySelectorAll('i').length).toBeGreaterThan(0);
 });
 

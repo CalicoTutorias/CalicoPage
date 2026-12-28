@@ -123,7 +123,7 @@ export default function NoShowPanel({ session, isTutor = false, onChanged }) {
       {!report && canReport && !open && (
         <div className="space-y-2">
           <p className="text-sm text-gray-600">{t(`${NS}.intro.${role === 'tutor' ? 'tutor' : 'student'}`)}</p>
-          <Button variant="outline" onClick={() => { setError(null); setOpen(true); }}>
+          <Button variant="secondary" onClick={() => { setError(null); setOpen(true); }}>
             <UserX aria-hidden="true" />
             {t(`${NS}.open.${side}`)}
           </Button>
@@ -147,10 +147,10 @@ export default function NoShowPanel({ session, isTutor = false, onChanged }) {
             />
           </label>
           <div className="flex flex-col-reverse sm:flex-row gap-2">
-            <Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => setOpen(false)}>
               {t(`${NS}.cancel`)}
             </Button>
-            <Button type="submit" variant={isTutor ? 'tutor' : 'cta'} className="flex-1" disabled={busy}>
+            <Button type="submit" variant="primary" tone={isTutor ? 'tutor' : 'student'} className="flex-1" disabled={busy}>
               {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <UserX aria-hidden="true" />}
               {busy ? t(`${NS}.sending`) : t(`${NS}.send`)}
             </Button>

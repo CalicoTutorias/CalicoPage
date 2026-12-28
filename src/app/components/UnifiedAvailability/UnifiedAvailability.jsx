@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { Calendar as CalendarIcon, Bell, Clock, RefreshCw, CalendarDays, CheckCircle, HelpCircle, X, ChevronDown, CalendarCheck, CalendarX, ShieldCheck, Layers, TriangleAlert } from "lucide-react";
+import { Calendar as CalendarIcon, Clock, RefreshCw, CalendarDays, CheckCircle, HelpCircle, X, ChevronDown, CalendarCheck, CalendarX, ShieldCheck, Layers, TriangleAlert } from "lucide-react";
 import "./UnifiedAvailability.css";
 import { AvailabilityService } from "../../services/core/AvailabilityService";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
@@ -20,11 +20,12 @@ import CalendarPickerModal from "../CalendarPickerModal/CalendarPickerModal";
 import SessionDetailView from "../SessionDetailView/SessionDetailView";
 import TutorWeekTimeGrid from "../TutorWeekTimeGrid/TutorWeekTimeGrid";
 import AddAvailabilityModal from "../AddAvailabilityModal/AddAvailabilityModal";
-import PageSectionHeader from "../PageSectionHeader/PageSectionHeader";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "../../../components/ui/button";
 import CalendarService from "../../services/integrations/CalendarService";
 import SessionPreferencesCard from "../SessionPreferencesCard/SessionPreferencesCard";
 import YarnLoader from "@/app/components/BrandMotion/YarnLoader";
+import { FilterTabs } from "@/components/ui/filters";
 
 /** Normalize API session start time (supports legacy + Prisma shapes). */
 function getSessionStart(session) {
@@ -462,15 +463,10 @@ export default function UnifiedAvailability() {
 
   return (
     <div className="unified-availability unified-availability--page" style={colorVars}>
-      <PageSectionHeader
+      <PageHeader
         title={t("tutorAvailability.title")}
         subtitle={t("tutorAvailability.pageHint")}
-        actions={
-          <div className="cal-header-actions">
-            <GoogleCalendarButton />
-            
-          </div>
-        }
+        action={<GoogleCalendarButton />}
       />
 
       {/* Calendar setup tip — dismissable, only shown when not connected */}
@@ -487,30 +483,27 @@ export default function UnifiedAvailability() {
               <li><span className="step-dot">2</span>{t("tutorAvailability.calendarWorkflowStep2")}</li>
               <li><span className="step-dot">3</span>{t("tutorAvailability.calendarWorkflowStep3")}</li>
               <li><span className="step-dot">4</span>{t("tutorAvailability.calendarWorkflowStep4")}</li>
-
             </ol>
             <p className="calendar-setup-tip__alt">{t("tutorAvailability.calendarWorkflowAlt")}</p>
           </div>
-          <button
+          <Button
+            variant="icon"
+            size="sm"
+            className="absolute right-1 top-1"
             type="button"
-            className="calendar-setup-tip__dismiss"
             onClick={dismissHint}
             aria-label={t("tutorAvailability.calendarHintDismiss")}
           >
-            <X size={14} aria-hidden="true" />
-          </button>
+            <X aria-hidden="true" />
+          </Button>
         </div>
       )}
 
       {!loading && !isConnected && hintDismissed && (
-        <button
-          type="button"
-          className="calendar-hint-restore"
-          onClick={() => setHintDismissed(false)}
-        >
+        <Button variant="text" size="sm" className="mb-3" type="button" onClick={() => setHintDismissed(false)}>
           <HelpCircle size={13} aria-hidden="true" />
           {t("tutorAvailability.calendarHintRestore")}
-        </button>
+        </Button>
       )}
 
       {!syncing && isConnected && !isBusyMode && weeklyRawBlocks.length === 0 && (
@@ -546,13 +539,9 @@ export default function UnifiedAvailability() {
               </span>
             )}
           </div>
-          <button
-            type="button"
-            className="cal-config-strip__change"
-            onClick={() => setPickerOpen(true)}
-          >
+          <Button variant="text" size="sm" type="button" onClick={() => setPickerOpen(true)}>
             {hasCalendars ? t('tutorAvailability.calendarConfigChange') : t('tutorAvailability.calendarConfigSetup')}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -685,25 +674,20 @@ export default function UnifiedAvailability() {
             <div className="slot-actions">
               <Button
                 id="add-slot-btn"
-                size="pill"
-                className="add-slot-btn"
                 onClick={() => handleAddForDay(date.getDay())}
               >
                 {t('tutorAvailability.addSlot')}
               </Button>
               <Button
                 id="edit-slots-btn"
-                type="button"
-                size="pill"
-                className="edit-slots-btn"
+                variant="secondary"
                 onClick={scrollToWeeklyEditor}
               >
                 {t('tutorAvailability.editSlots')}
               </Button>
               <Button
                 id="sync-calendar-btn"
-                size="pill"
-                className="sync-calendar-btn"
+                variant="soft"
                 // Without a choice it would read the main calendar as it comes: ask first.
                 onClick={() => (hasCalendars ? handleSyncCalendar() : setPickerOpen(true))}
                 disabled={syncing || !isConnected}
@@ -772,22 +756,13 @@ export default function UnifiedAvailability() {
             <h2 className="sessions-section__title">{t("tutorAvailability.sessionsColumnTitle")}</h2>
             <p className="sessions-section__subtitle">{t("tutorAvailability.sessionsColumnHint")}</p>
           </div>
-          <div className="session-tabs">
-            <button 
-              id="upcoming-tab"
-              className={`tab ${activeTab === "upcoming" ? "active" : ""}`}
-              onClick={() => setActiveTab("upcoming")}
-            >
-              {t('tutorAvailability.upcoming')}
-            </button>
-            <button 
-              id="past-tab"
-              className={`tab ${activeTab === "past" ? "active" : ""}`}
-              onClick={() => setActiveTab("past")}
-            >
-              {t('tutorAvailability.past')}
-            </button>
-          </div>
+          <FilterTabs
+            className="px-5 pt-3"
+            label={t('tutorAvailability.sessionsColumnTitle')}
+            value={activeTab}
+            onChange={setActiveTab}
+            options={["upcoming", "past"].map((name) => ({ value: name, label: t(`tutorAvailability.${name}`) }))}
+          />
 
           <div className="sessions-content">
             {activeTab === "upcoming" ? (

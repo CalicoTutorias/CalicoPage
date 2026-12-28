@@ -289,12 +289,6 @@
 .modalClose {
   flex-shrink: 0;
   margin: calc(var(--space-1) / -2) calc(var(--space-1) / -2) 0 auto;
-  color: var(--calico-body-muted);
-}
-
-.modalClose:hover {
-  background: var(--calico-slate-100);
-  color: var(--calico-ink);
 }
 
 .modalBody {
@@ -636,13 +630,6 @@
   gap: var(--space-1);
 }
 
-.choicePressed,
-.choicePressed:hover {
-  border-color: var(--calico-orange);
-  background: var(--calico-orange-soft);
-  color: var(--calico-ink);
-}
-
 .surveySection {
   display: flex;
   flex-direction: column;
@@ -664,10 +651,6 @@
   width: 2.75rem;
   height: 2.75rem;
   border-radius: var(--radius-md);
-}
-
-.starButton:hover {
-  background: var(--calico-orange-soft);
 }
 
 .starIcon {

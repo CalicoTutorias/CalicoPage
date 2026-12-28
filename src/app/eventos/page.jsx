@@ -20,7 +20,9 @@ import EventCard from '../components/Events/EventCard';
 import PastEventsList from '../components/Events/PastEventsList';
 import EventsHeader from './EventsHeader';
 import styles from './eventos.module.css';
-import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
+import { PageTitle } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
+import { FilterTabs } from '@/components/ui/filters';
 
 const SOURCE_RE = /^[a-z0-9_-]{1,40}$/;
 const TABS = ['upcoming', 'past'];
@@ -81,24 +83,17 @@ export default function EventosPage() {
           <span className={styles.heroIcon} aria-hidden="true">
             <CalendarDays />
           </span>
-          <h1 className={styles.title}>{t('events.list.pageTitle')}</h1>
+          <PageTitle>{t('events.list.pageTitle')}</PageTitle>
           <p className={styles.subtitle}>{t('events.list.pageSubtitle')}</p>
         </div>
 
-        <div role="tablist" aria-label={t('events.tabs.label')} className={styles.tabs}>
-          {TABS.map((name) => (
-            <Button
-              key={name}
-              type="button"
-              role="tab"
-              variant={tab === name ? 'cta' : 'outline'}
-              aria-selected={tab === name}
-              onClick={() => setTab(name)}
-            >
-              {t(`events.tabs.${name}`)}
-            </Button>
-          ))}
-        </div>
+        <FilterTabs
+          className="mb-[var(--space-4)] justify-center"
+          label={t('events.tabs.label')}
+          value={tab}
+          onChange={setTab}
+          options={TABS.map((name) => ({ value: name, label: t(`events.tabs.${name}`) }))}
+        />
 
         {tab === 'past' && <PastEventsList />}
 
@@ -114,18 +109,14 @@ export default function EventosPage() {
           <div className={styles.empty} role="alert">
             <span className={styles.emptyIcon} aria-hidden="true"><CalendarX2 /></span>
             <p className={styles.emptyTitle}>{t('events.list.loadError')}</p>
-            <Button type="button" variant="outline" onClick={retry}>
+            <Button type="button" variant="secondary" onClick={retry}>
               {t('common.retry')}
             </Button>
           </div>
         )}
 
         {tab === 'upcoming' && state.status === 'ready' && state.events.length === 0 && (
-          <div className={styles.empty}>
-            <CalicoCat pose="leyendo" />
-            <p className={styles.emptyTitle}>{t('events.list.emptyTitle')}</p>
-            <p className={styles.emptyText}>{t('events.list.emptyText')}</p>
-          </div>
+          <EmptyState scene="emptyEvents" title={t('events.list.emptyTitle')} text={t('events.list.emptyText')} />
         )}
 
         {tab === 'upcoming' && state.status === 'ready' && state.events.length > 0 && (

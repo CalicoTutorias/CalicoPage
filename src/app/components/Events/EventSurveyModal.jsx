@@ -25,8 +25,7 @@ function StarRating({ value, onChange, label }) {
         <Button
           key={n}
           type="button"
-          variant="ghost"
-          size="icon"
+          variant="icon"
           className={styles.starButton}
           aria-label={n === 1 ? t('events.survey.starOne') : t('events.survey.stars', { count: n })}
           aria-pressed={value === n}
@@ -50,9 +49,8 @@ function ChoiceGroup({ options, value, onChange, labelFor, label, className, opt
         <Button
           key={option}
           type="button"
-          variant="outline"
-          size="lg"
-          className={`${optionClassName ?? ''} ${value === option ? styles.choicePressed : ''}`.trim() || undefined}
+          variant={value === option ? 'primary' : 'secondary'}
+          className={optionClassName}
           aria-pressed={value === option}
           disabled={disabled}
           onClick={() => onChange(option)}
@@ -175,10 +173,10 @@ export default function EventSurveyModal({ event, sessionIndex = 0, onClose, onS
         </div>
         {materialsHref && (
           <div className={styles.actions}>
-            <Button type="button" variant="outline" onClick={finishThanks}>
+            <Button type="button" variant="secondary" onClick={finishThanks}>
               {t('events.survey.close')}
             </Button>
-            <Button asChild variant="cta">
+            <Button asChild variant="primary">
               <Link href={materialsHref}>
                 <FileText aria-hidden="true" />
                 {t('events.survey.seeMaterial')}
@@ -201,9 +199,7 @@ export default function EventSurveyModal({ event, sessionIndex = 0, onClose, onS
         <div className={styles.choiceRow}>
           <Button
             type="button"
-            variant="outline"
-            size="lg"
-            className={attended === true ? styles.choicePressed : undefined}
+            variant={attended === true ? 'primary' : 'secondary'}
             aria-pressed={attended === true}
             disabled={sending}
             onClick={() => setAttended(true)}
@@ -212,9 +208,7 @@ export default function EventSurveyModal({ event, sessionIndex = 0, onClose, onS
           </Button>
           <Button
             type="button"
-            variant="outline"
-            size="lg"
-            className={attended === false ? styles.choicePressed : undefined}
+            variant={attended === false ? 'primary' : 'secondary'}
             aria-pressed={attended === false}
             disabled={sending}
             onClick={() => setAttended(false)}
@@ -337,14 +331,13 @@ export default function EventSurveyModal({ event, sessionIndex = 0, onClose, onS
         )}
 
         <div className={styles.actions}>
-          <Button type="button" variant="ghost" size="lg" onClick={onClose}>
+          <Button type="button" variant="text" onClick={onClose}>
             {dismissLabel ?? t('events.survey.close')}
           </Button>
           {attended !== null && (
             <Button
               type="button"
-              variant="cta"
-              size="lg"
+              variant="primary"
               disabled={!complete || sending}
               onClick={submitAnswers}
             >

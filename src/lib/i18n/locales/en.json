@@ -74,9 +74,7 @@
     }
   },
   "courseCard": {
-    "findTutor": "See times",
     "viewDetails": "View details",
-    "defaultDescription": "Learn {course} with specialized tutors.",
     "availableTutors_one": "{count} available tutor",
     "availableTutors_other": "{count} available tutors",
     "noTutorsAvailable": "No tutors currently available",
@@ -93,7 +91,12 @@
     "label": "Difficulty",
     "Introductory": "Easy",
     "Foundational": "Intermediate",
-    "Challenging": "Hard"
+    "Challenging": "Hard",
+    "meaning": {
+      "Introductory": "You can start from scratch.",
+      "Foundational": "Best with the basics already clear.",
+      "Challenging": "You need a good hold of the earlier topics."
+    }
   },
   "courseSuggestion": {
     "open": "Suggest course",
@@ -133,7 +136,8 @@
       "totalEarnings": "Total Earnings",
       "received": "Already received: {amount}",
       "averageRating": "Average Rating",
-      "numReview": "Reviews"
+      "numReview": "Reviews",
+      "noRating": "No reviews yet"
     },
     "charts": {
       "sessionsByMonth": "Sessions per month",
@@ -246,7 +250,8 @@
     "viewRating": "View rating",
     "sessionRated": "Session rated",
     "selectRefundMethod": "Select refund method",
-    "openChat": "Chat with your tutor"
+    "openChat": "Chat with your tutor",
+    "editReview": "Edit review"
   },
   "search": {
     "showMore": "Show {count} more courses",
@@ -299,7 +304,6 @@
     }
   },
   "tutorProfile": {
-    "breadcrumb": "Search tutors",
     "breadcrumbCourse": "Back to the times",
     "tutorFallback": "Tutor",
     "error": {
@@ -447,7 +451,6 @@
       "errorTitle": "Data Error",
       "errorText": "Tutor data could not be loaded. Please go back and try again.",
       "back": "Back to Search",
-      "backShort": "Back",
       "loading": "Loading availability..."
     },
     "confirmationModal": {
@@ -677,8 +680,7 @@
     },
     "back": {
       "tutor": "Back to my sessions",
-      "student": "Back to my history",
-      "generic": "Back"
+      "student": "Back to my history"
     },
     "close": "Close",
     "unavailable": {
@@ -1791,7 +1793,6 @@
       "noExperience": "No experience yet",
       "experiencePlaceholder": "Tell students briefly about your experience with this course and how you can help them. Remember this message will be visible to students when they search for tutors for this course.",
       "save": "Save",
-      "saving": "Saving...",
       "cancel": "Cancel",
       "saveError": "Error saving experience. Please try again.",
       "viewEvidence": "View evidence →",
@@ -1800,7 +1801,8 @@
       "resume": "Resume course",
       "resumeAria": "Resume {name}",
       "pauseError": "The course could not be paused. Please try again.",
-      "resumeError": "The course could not be resumed. Reload the page and, if it keeps happening, contact us."
+      "resumeError": "The course could not be resumed. Reload the page and, if it keeps happening, contact us.",
+      "editExperienceAria": "Edit your experience with {name}"
     },
     "stats": {
       "activeCourses": "Enrolled Courses",
@@ -2179,7 +2181,7 @@
     "lastUpdated": "Last updated: December 22, 2026",
     "intro": "Please read these Terms and Conditions carefully before using the Calico platform. By accessing or using our services, you agree to be bound by these terms. If you do not agree with any part of them, you must not use the platform.",
     "nav": {
-      "back": "← Back to home"
+      "back": "Back to home"
     },
     "s1": {
       "title": "1. Acceptance of the Terms",
@@ -2383,14 +2385,16 @@
         "INVITE_TOO_MANY": "There are more emails than seats in the group."
       },
       "hintNoPrice": "You can take the session with friends. Each extra person adds {pct} of the price per hour. You pay the total and they accept the invitation for free."
-    }
+    },
+    "pageTitle": "Session confirmation",
+    "withTutor": "Book with {tutor}"
   },
   "privacyPolicy": {
     "title": "Privacy Policy",
     "lastUpdated": "Last updated: December 25, 2026",
     "footerCopyright": " 2026 Calico Tutorías. All rights reserved.",
     "nav": {
-      "back": "<- Back to home"
+      "back": "Back to home"
     },
     "s1": {
       "title": "1. Introduction",
@@ -6025,7 +6029,6 @@
       "student": "My sessions"
     },
     "viewAll": "See all",
-    "today": "Today",
     "tabs": {
       "today": "Today",
       "upcoming": "Upcoming",
@@ -6500,7 +6503,6 @@
     },
     "buy": {
       "title": "Buy a package",
-      "back": "Hour packages",
       "loading": "Loading…",
       "course": "Course",
       "tutor": "Tutor",
@@ -6539,7 +6541,8 @@
       "option": "{name} · {price}/h",
       "courseMissing": "Choose the course to continue.",
       "tutorMissing": "Choose the tutor to continue.",
-      "termsMissing": "Check this box to be able to pay."
+      "termsMissing": "Check this box to be able to pay.",
+      "backLabel": "Back to hour packages"
     },
     "booking": {
       "title": "You are using your package",
@@ -6570,5 +6573,27 @@
     "title": "We couldn't find this page",
     "text": "The link may have changed or be incomplete.",
     "home": "Back to home"
+  },
+  "ui": {
+    "tutor": {
+      "rating": "Rating",
+      "new": "New on Calico"
+    },
+    "session": {
+      "today": "Today",
+      "event": "Event"
+    },
+    "course": {
+      "tutorsOne": "{count} tutor",
+      "tutorsOther": "{count} tutors",
+      "priceFrom": "From {price}/h",
+      "price": "{price}/h",
+      "recommended": "Recommended: {price}/h"
+    },
+    "calendar": {
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "dayWithoutHours": "{day}, no hours available"
+    }
   }
 }

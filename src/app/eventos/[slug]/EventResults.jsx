@@ -109,7 +109,7 @@ export default function EventResults({ slug }) {
       {state.hasMore && (
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           size="sm"
           disabled={state.loadingMore}
           onClick={() => {

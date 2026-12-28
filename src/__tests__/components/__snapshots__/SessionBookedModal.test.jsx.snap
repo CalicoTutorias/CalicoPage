@@ -83,9 +83,9 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_stu
             <img
               alt=""
               class="drawing"
-              height="343"
+              height="640"
               src="/marca/mascota/celebrando.png"
-              width="254"
+              width="627"
             />
           </span>
         </div>
@@ -107,7 +107,8 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_stu
           class="modal-actions"
         >
           <button
-            class="close-modal-btn"
+            class="relative inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] text-center text-[length:var(--type-label)] font-semibold leading-[var(--leading-snug)] outline-none transition-[color,background-color,border-color,box-shadow,transform] duration-[var(--duration-fast)] active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 focus-visible:ring-2 focus-visible:ring-[var(--role-text)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-busy:text-transparent aria-busy:opacity-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-[var(--role-solid)] text-[var(--role-on-solid)] hover:bg-[var(--role-solid-hover)] min-h-[var(--control-h-md)] py-1 px-4 has-[>svg]:px-3.5 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-0.5 w-full"
+            data-slot="button"
           >
             Entendido
           </button>
@@ -201,9 +202,9 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_tut
             <img
               alt=""
               class="drawing"
-              height="343"
+              height="640"
               src="/marca/mascota/celebrando.png"
-              width="254"
+              width="627"
             />
           </span>
         </div>
@@ -225,7 +226,8 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_tut
           class="modal-actions"
         >
           <button
-            class="close-modal-btn"
+            class="relative inline-flex max-w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-md)] text-center text-[length:var(--type-label)] font-semibold leading-[var(--leading-snug)] outline-none transition-[color,background-color,border-color,box-shadow,transform] duration-[var(--duration-fast)] active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 focus-visible:ring-2 focus-visible:ring-[var(--role-text)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 aria-busy:text-transparent aria-busy:opacity-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-[var(--role-solid)] text-[var(--role-on-solid)] hover:bg-[var(--role-solid-hover)] min-h-[var(--control-h-md)] py-1 px-4 has-[>svg]:px-3.5 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-0.5 w-full"
+            data-slot="button"
           >
             Entendido
           </button>

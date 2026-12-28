@@ -5,8 +5,8 @@ import { useAuth } from '../../context/SecureAuthContext';
 import { PaymentService } from '../../services/core/PaymentService';
 import PaymentCard from '../PaymentCard/PaymentCard';
 import { useI18n } from '../../../lib/i18n';
-import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export default function PaymentHistory({ courseQuery = '', startDate = null, endDate = null, onCountChange, showEmpty = false }) {
   const { user } = useAuth();
@@ -87,10 +87,7 @@ export default function PaymentHistory({ courseQuery = '', startDate = null, end
     if (!showEmpty) return null;
     const fallbackEmail = (typeof window !== 'undefined' ? (window.localStorage?.getItem?.('userEmail') || window.localStorage?.getItem?.('email') || window.localStorage?.getItem?.('mail')) : '');
     return (
-      <div className="payment-history-empty">
-        <CalicoCat pose="laptop" />
-        <p>{t('payments.emptyFor', { email: user?.email || fallbackEmail })}</p>
-      </div>
+      <EmptyState scene="emptyPayments" title={t('payments.emptyFor', { email: user?.email || fallbackEmail })} />
     );
   }
 

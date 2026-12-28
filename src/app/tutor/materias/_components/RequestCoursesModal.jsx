@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { X, CheckCircle, ArrowLeft, Search } from "lucide-react";
+import { X, CheckCircle, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { authFetch } from "@/app/services/authFetch";
 import { tutorPayout, TUTOR_SHARE_PCT } from "@/shared/payments/fees";
 import { coursesMissingVideo, needsVideo } from "@/shared/tutors/interview";
+import { BackButton } from '@/components/ui/back-button';
 
 const NS = "tutorCourses.request";
 
@@ -136,7 +137,7 @@ export default function RequestCoursesModal({ availableCourses, initialCourseId 
               {step === "choose" ? t(`${NS}.catalog.subtitle`, { share: TUTOR_SHARE_PCT }) : t(`${NS}.modalSubtitle`)}
             </p>
           </div>
-          <Button type="button" variant="ghost" size="icon-sm" onClick={onClose} aria-label={t(`${NS}.cancel`)}>
+          <Button type="button" variant="icon" size="sm" onClick={onClose} aria-label={t(`${NS}.cancel`)}>
             <X className="w-5 h-5" />
           </Button>
         </div>
@@ -254,8 +255,8 @@ export default function RequestCoursesModal({ availableCourses, initialCourseId 
               <p className="text-xs text-[var(--calico-body-muted)] sm:mr-auto">
                 {t(`${NS}.catalog.selectedCount`, { count: selected.length })}
               </p>
-              <Button type="button" variant="outline" onClick={onClose}>{t(`${NS}.cancel`)}</Button>
-              <Button type="button" variant="tutor" disabled={selected.length === 0} onClick={() => setStep("details")}>
+              <Button type="button" variant="secondary" onClick={onClose}>{t(`${NS}.cancel`)}</Button>
+              <Button type="button" variant="primary" disabled={selected.length === 0} onClick={() => setStep("details")}>
                 {t(`${NS}.catalog.continue`, { count: selected.length })}
               </Button>
             </div>
@@ -278,7 +279,7 @@ export default function RequestCoursesModal({ availableCourses, initialCourseId 
                           {[c.career?.name, price && `${price}${t(`${NS}.catalog.perHour`)}`].filter(Boolean).join(" · ")}
                         </p>
                       </div>
-                      <Button type="button" variant="ghost" size="sm" onClick={() => toggle(id)}>
+                      <Button type="button" variant="text" size="sm" onClick={() => toggle(id)}>
                         {t(`${NS}.removeRow`)}
                       </Button>
                     </div>
@@ -311,11 +312,8 @@ export default function RequestCoursesModal({ availableCourses, initialCourseId 
             </div>
 
             <div className="flex flex-col-reverse sm:flex-row gap-3 p-6 pt-4 border-t border-[var(--calico-slate-100)] flex-shrink-0">
-              <Button type="button" variant="outline" className="sm:mr-auto" onClick={() => setStep("choose")}>
-                <ArrowLeft />
-                {t(`${NS}.catalog.back`)}
-              </Button>
-              <Button type="submit" variant="tutor" disabled={submitting || selected.length === 0}>
+              <BackButton className="self-center sm:mr-auto" onClick={() => setStep("choose")} label={t(`${NS}.catalog.back`)} />
+              <Button type="submit" variant="primary" disabled={submitting || selected.length === 0}>
                 {submitting ? t(`${NS}.submitting`) : t(`${NS}.submit`)}
               </Button>
             </div>

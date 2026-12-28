@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import MarkdownContent from './MarkdownContent';
 import styles from './NewsFeed.module.css';
+import { Button } from '@/components/ui/button';
 
 /**
  * Full-post reader. Escape closes it and body scroll is locked while open, so
@@ -35,14 +36,14 @@ export default function NewsReaderModal({ post, t, formatDate, onClose }) {
         aria-modal="true"
         aria-label={post.title}
       >
-        <button
+        <Button
+          variant="icon" className={styles.modalClose}
           type="button"
-          className={styles.modalClose}
           onClick={onClose}
           aria-label={t('news.close')}
         >
-          <X />
-        </button>
+          <X aria-hidden="true" />
+        </Button>
         {post.imageUrl && (
           <img className={styles.modalImage} src={post.imageUrl} alt={post.title} />
         )}

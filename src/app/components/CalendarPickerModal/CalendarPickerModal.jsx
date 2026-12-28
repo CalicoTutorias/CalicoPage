@@ -333,7 +333,7 @@ export default function CalendarPickerModal({
         {/* Footer */}
         <div className="cal-picker-footer">
           {error && <p className="cal-picker-error" role="alert">{error}</p>}
-          <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>
+          <Button type="button" variant="text" onClick={onClose} disabled={saving}>
             {t('calendarPicker.cancel')}
           </Button>
           <Button

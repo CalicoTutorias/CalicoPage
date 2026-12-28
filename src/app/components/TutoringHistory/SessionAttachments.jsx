@@ -15,11 +15,13 @@
  */
 
 import { useState, useCallback } from 'react';
-import { Paperclip, ChevronDown, UploadCloud, Loader2 } from 'lucide-react';
+import { Paperclip, ChevronDown, UploadCloud,
+} from 'lucide-react';
 import { authFetch } from '../../services/authFetch';
 import AttachmentList from '../AttachmentList/AttachmentList';
 import FileUploader from '../FileUploader/FileUploader';
 import { useFileUpload } from '../../hooks/useFileUpload';
+import { Button } from '@/components/ui/button';
 
 const MAX_PER_SESSION = 5;
 
@@ -166,19 +168,16 @@ export default function SessionAttachments({ sessionId, canUpload = false }) {
                     <p className="text-xs text-red-600 mt-2">{uploadError}</p>
                   )}
 
-                  <button
+                  <Button
+                    className="mt-3"
+                    loading={submitting}
                     type="button"
                     onClick={handleSubmit}
                     disabled={!hasPending || submitting}
-                    className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white bg-[#FF8C00] hover:bg-[#e07d00] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {submitting ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <UploadCloud className="w-4 h-4" />
-                    )}
+                    <UploadCloud aria-hidden="true" />
                     {submitting ? 'Subiendo…' : 'Subir archivos'}
-                  </button>
+                  </Button>
                 </>
               )}
             </div>

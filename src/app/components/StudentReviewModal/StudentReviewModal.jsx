@@ -171,10 +171,10 @@ export default function StudentReviewModal({ session, onClose, onSubmitted }) {
               {error && <p className="student-review-error">{error}</p>}
 
               <div className="student-review-actions">
-                <Button type="button" variant="outline" onClick={onClose}>
+                <Button type="button" variant="secondary" tone="tutor" onClick={onClose}>
                   {t("studentReview.buttons.close")}
                 </Button>
-                <Button type="submit" variant="tutor" disabled={ratedCount === 0 || isSubmitting}>
+                <Button type="submit" tone="tutor" disabled={ratedCount === 0} loading={isSubmitting}>
                   {isSubmitting
                     ? t("studentReview.buttons.saving")
                     : t("studentReview.buttons.submit")}

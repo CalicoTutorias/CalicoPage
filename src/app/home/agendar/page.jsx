@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CalendarSearch, ChevronLeft } from 'lucide-react';
+import { CalendarSearch } from 'lucide-react';
 import { useAuth } from '../../context/SecureAuthContext';
 import { useI18n } from '../../../lib/i18n';
 import { SlotService } from '../../services/utils/SlotService';
@@ -18,6 +18,7 @@ import {
   clearPendingBooking,
 } from '../../services/utils/pendingBooking';
 import { Button } from '../../../components/ui/button';
+import { PageHeader, PageTitle } from '../../../components/ui/page-header';
 import PackageOffer from '../../components/PackageOffer/PackageOffer';
 import BookingSummary from './BookingSummary';
 import BookingForm from './BookingForm';
@@ -222,11 +223,11 @@ function AgendarContent() {
         return (
             <div className="page-container py-12">
                 <div className="max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
-                    <h1 className="text-xl font-bold text-gray-900 mb-2">
+                    <PageTitle className="mb-2">
                         {isUnavailable
                             ? t('booking.slotGone.title')
                             : t('booking.slotCheckError.title')}
-                    </h1>
+                    </PageTitle>
                     <p className="text-sm text-gray-500 mb-6">
                         {isUnavailable
                             ? t('booking.slotGone.message')
@@ -234,7 +235,7 @@ function AgendarContent() {
                     </p>
                     <div className="flex flex-col gap-3">
                         {tutorCalendarUrl && (
-                            <Button asChild variant="cta" size="lg">
+                            <Button asChild variant="primary">
                                 <Link href={tutorCalendarUrl}>
                                     <CalendarSearch className="w-4 h-4" />
                                     {t('booking.slotGone.viewTutorSlots', {
@@ -245,9 +246,8 @@ function AgendarContent() {
                                 </Link>
                             </Button>
                         )}
-                        <Button asChild variant="outline" size="lg">
+                        <Button asChild variant="secondary">
                             <Link href={routes.SEARCH_TUTORS}>
-                                <ChevronLeft className="w-4 h-4" />
                                 {t('booking.slotGone.backToSearch')}
                             </Link>
                         </Button>
@@ -296,25 +296,13 @@ function AgendarContent() {
 
     return (
         <main ref={containerRef} className="page-container py-6 lg:py-10 min-h-[calc(100vh-5rem)]">
-            <nav className="flex items-center gap-1.5 text-sm text-gray-500 mb-4 flex-wrap">
-                <Link
-                    href={routes.SEARCH_TUTORS}
-                    className="inline-flex items-center gap-1 hover:text-gray-900 transition-colors"
-                >
-                    <ChevronLeft className="w-4 h-4" />
-                    Buscar tutores
-                </Link>
-                <span className="text-gray-300">/</span>
-                <span className="text-gray-900 font-medium truncate min-w-0">
-                    Agendar con {fullSession.tutorName || 'tutor'}
-                </span>
-            </nav>
+            <PageHeader
+                back={{ href: routes.TUTOR_DETAIL(fullSession.tutorId, { courseId: fullSession.courseId }) }}
+                title={t('booking.pageTitle')}
+                subtitle={t('booking.withTutor', { tutor: fullSession.tutorName || t('booking.slotGone.tutorFallback') })}
+            />
 
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-6">
-                Confirmación de Sesión
-            </h1>
-
-            <div className="grid lg:grid-cols-[minmax(280px,1fr)_2fr] gap-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(280px,1fr)_2fr] gap-6 items-start">
                 <aside data-reveal className="lg:sticky lg:top-24 flex flex-col gap-4">
                     <BookingSummary
                         session={fullSession}

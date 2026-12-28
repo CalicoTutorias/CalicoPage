@@ -61,30 +61,18 @@ export default function CoursePriceEditor({ tutorCourse, onSaved }) {
   };
 
   return (
-    <div className="rounded-lg bg-[var(--calico-slate-100)] px-3 py-2 mb-3" data-testid="course-price">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-[var(--calico-slate-700)]">{t(`${NS}.label`)}</span>
-        <span className="flex items-center gap-1">
-          <span className="text-sm font-semibold tabular-nums text-[var(--calico-ink)]">
-            {t(`${NS}.perHour`, { price: formatCurrency(price) })}
-          </span>
-          {!editing && (
-            <Button type="button" variant="ghost" size="sm" aria-label={t(`${NS}.editAria`, { name: course.name })} onClick={open}>
-              <Edit2 aria-hidden="true" />
-              {t(`${NS}.edit`)}
-            </Button>
-          )}
-        </span>
-      </div>
-
+    <div data-testid="course-price">
       {!editing && (
-        <p className="text-xs text-[var(--calico-slate-500)]">
-          {isRecommended
-            ? t(`${NS}.isRecommended`)
-            : t(`${NS}.recommended`, { price: formatCurrency(range.recommended) })}
-          {" · "}
-          {t(`${NS}.youGet`, { price: formatCurrency(tutorPayout(price)) })}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-[var(--calico-body-muted)]">
+            {isRecommended && `${t(`${NS}.isRecommended`)} · `}
+            {t(`${NS}.youGet`, { price: formatCurrency(tutorPayout(price)) })}
+          </p>
+          <Button type="button" variant="text" size="sm" aria-label={t(`${NS}.editAria`, { name: course.name })} onClick={open}>
+            <Edit2 aria-hidden="true" />
+            {t(`${NS}.edit`)}
+          </Button>
+        </div>
       )}
 
       {editing && (
@@ -110,14 +98,14 @@ export default function CoursePriceEditor({ tutorCourse, onSaved }) {
             {allowed && ` ${t(`${NS}.youGet`, { price: formatCurrency(tutorPayout(typed)) })}.`}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="tutor" size="sm" disabled={!allowed || saving}>
+            <Button type="submit" variant="primary" size="sm" disabled={!allowed || saving}>
               {t(`${NS}.${saving ? "saving" : "save"}`)}
             </Button>
-            <Button type="button" variant="outline" size="sm" disabled={saving} onClick={() => setEditing(false)}>
+            <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => setEditing(false)}>
               {t(`${NS}.cancel`)}
             </Button>
             {!isRecommended && (
-              <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => save(null)}>
+              <Button type="button" variant="text" size="sm" disabled={saving} onClick={() => save(null)}>
                 {t(`${NS}.useRecommended`, { price: formatCurrency(range.recommended) })}
               </Button>
             )}

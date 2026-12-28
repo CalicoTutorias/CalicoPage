@@ -127,14 +127,14 @@ export default function AuthModal({ isOpen, bookingUrl, onClose, onAuthenticated
         aria-modal="true"
         aria-labelledby="auth-modal-title"
       >
-        <button
+        <Button
+          variant="icon" size="sm" className="auth-modal-close"
           type="button"
-          className="auth-modal-close"
           onClick={onClose}
           aria-label={t('auth.authModal.close')}
         >
-          <X size={18} />
-        </button>
+          <X aria-hidden="true" />
+        </Button>
 
         <span className="auth-modal-icon" aria-hidden="true">
           <CalendarClock size={22} />
@@ -205,7 +205,7 @@ export default function AuthModal({ isOpen, bookingUrl, onClose, onAuthenticated
             </Link>
           </div>
 
-          <Button type="submit" variant="cta" size="lg" className="w-full" disabled={submitting}>
+          <Button type="submit" variant="primary" className="w-full" disabled={submitting}>
             {submitting ? t('auth.login.loading') : t('auth.login.loginButton')}
           </Button>
         </form>

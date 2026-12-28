@@ -136,9 +136,7 @@
 }
 
 .student-review-success-img {
-  width: 220px;
-  height: auto;
-  display: block;
+  display: flex;
   margin: var(--space-3) auto;
 }
 

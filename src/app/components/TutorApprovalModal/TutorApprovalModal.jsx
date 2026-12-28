@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Calendar, Clock, MapPin, User, GraduationCap, MessageSquare, AlertTriangle, CheckCircle, Star } from "lucide-react";
+import { X, Calendar, Clock, MapPin, User, GraduationCap, MessageSquare, AlertTriangle, Star } from "lucide-react";
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import SessionBookedModal from "../SessionBookedModal/SessionBookedModal";
 import "./TutorApprovalModal.css";
+import { Button } from '@/components/ui/button';
 
 export default function TutorApprovalModal({ 
   session, 
@@ -89,13 +90,9 @@ export default function TutorApprovalModal({
       <div role="dialog" aria-modal="true" className="tutor-approval-modal">
         <div className="modal-header">
           <h2>Solicitud de Tutoría</h2>
-          <button 
-            className="close-btn" 
-            onClick={onClose}
-            disabled={loading}
-          >
-            <X size={20} />
-          </button>
+          <Button variant="icon" size="sm" aria-label="Cerrar" onClick={onClose} disabled={loading}>
+            <X aria-hidden="true" />
+          </Button>
         </div>
 
         <div className="modal-content">
@@ -186,20 +183,12 @@ export default function TutorApprovalModal({
           </div>
 
           <div className="modal-actions">
-            <button 
-              className="decline-btn"
-              onClick={handleDecline}
-              disabled={loading}
-            >
+            <Button variant="danger" className="flex-1" onClick={handleDecline} disabled={loading}>
               {loading ? 'Rechazando...' : 'Rechazar'}
-            </button>
-            <button 
-              className="accept-btn"
-              onClick={handleAccept}
-              disabled={loading}
-            >
+            </Button>
+            <Button className="flex-1" onClick={handleAccept} disabled={loading}>
               {loading ? 'Aprobando...' : 'Aprobar'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

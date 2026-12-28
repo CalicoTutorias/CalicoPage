@@ -218,10 +218,10 @@ export default function AddAvailabilityModal({ initial, onClose, onCreated }) {
         )}
 
         <div className="modal-actions">
-          <Button id="cancel-slot-btn" variant="outline" onClick={onClose} disabled={saving}>
+          <Button id="cancel-slot-btn" variant="secondary" onClick={onClose} disabled={saving}>
             {t('tutorAvailability.cancel')}
           </Button>
-          <Button id="save-slot-btn" variant="success" onClick={handleSave} disabled={saving}>
+          <Button id="save-slot-btn" variant="primary" onClick={handleSave} disabled={saving}>
             {saving ? t('tutorAvailability.creating') : t('tutorAvailability.save')}
           </Button>
         </div>

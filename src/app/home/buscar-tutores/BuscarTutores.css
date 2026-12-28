@@ -124,18 +124,6 @@
   box-shadow: 0 0 0 3px rgba(253, 174, 30, 0.12) !important;
 }
 
-.course-filter-toggle {
-  align-self: stretch;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding-inline: var(--space-3) !important;
-  border: 1.5px solid rgba(253, 174, 30, 0.2) !important;
-  border-radius: var(--radius-lg) !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04) !important;
-  white-space: nowrap;
-}
-
 /* ============================================ */
 /*           TABS MENU STYLES                   */
 /* ============================================ */
@@ -420,54 +408,9 @@
   box-shadow: var(--elev-1);
 }
 
-.course-filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: min(100%, 15rem);
-}
-
-.course-filter-label {
-  color: var(--calico-body-muted);
-  font-size: var(--type-caption);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--leading-snug);
-}
-
-.course-filter-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.course-filter-select {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: min(100%, 14rem);
-}
-
-.course-filter-select select {
-  min-height: var(--control-h-sm);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--page-section-border);
-  border-radius: var(--radius-sm);
-  background: var(--page-section-surface-bg);
-  color: var(--calico-ink);
-  font-family: var(--font-sans-stack);
-  font-size: var(--type-label);
-  font-weight: var(--font-weight-medium);
-}
-
-.course-filter-select select:focus {
-  outline: none;
-  border-color: var(--calico-orange);
-  box-shadow: 0 0 0 3px var(--calico-orange-soft);
-}
-
-@media (min-width: 480px) {
+@media (min-width: 640px) {
   .course-cards-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
   }
 }
@@ -477,27 +420,16 @@
     flex-direction: column;
   }
 
-  .course-filter-toggle {
-    justify-content: center;
-    min-height: 3rem !important;
-  }
-
-  .course-filter-bar,
-  .course-filter-group,
-  .course-filter-select {
+  .course-filter-bar {
     align-items: stretch;
     width: 100%;
-  }
-
-  .course-filter-options > button {
-    flex: 1 1 auto;
   }
 }
 
 @media (min-width: 1024px) {
   .course-cards-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.25rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
   }
 }
 
@@ -546,29 +478,6 @@
 
 @media (min-width: 768px) {
   .loading-text {
-    font-size: var(--type-body);
-  }
-}
-
-.results-empty {
-  text-align: center;
-  padding: 3rem 1rem;
-}
-
-@media (min-width: 768px) {
-  .results-empty {
-    padding: 4rem 2rem;
-  }
-}
-
-.empty-text {
-  color: var(--calico-body-muted);
-  font-size: var(--type-body-sm);
-  line-height: 1.6;
-}
-
-@media (min-width: 768px) {
-  .empty-text {
     font-size: var(--type-body);
   }
 }
@@ -855,20 +764,6 @@
 
 .course-availability-shell__main-body {
   padding-bottom: var(--space-4);
-}
-
-/* In this master-detail flow the banner should be part of the content, not an overlay. */
-.course-availability-shell .page-section-header--sticky,
-.course-availability-shell .page-section-header--sticky-high {
-  position: relative;
-  top: auto;
-  z-index: 1;
-}
-
-.course-availability-shell .page-section-header--surface {
-  max-width: 100%;
-  box-sizing: border-box;
-  overflow: visible;
 }
 
 .course-availability-shell__main-body {

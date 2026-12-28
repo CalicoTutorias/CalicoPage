@@ -27,7 +27,7 @@ export default function PackageHoursBox({ pkg, minutes, inUse, onToggle, disable
           ? t('packages.booking.body', { hours: hours(minutes), left: hours(pkg.remainingMinutes - minutes), total: hours(pkg.hours * 60) })
           : t('packages.booking.available', { left: hours(pkg.remainingMinutes) })}
       </p>
-      <Button type="button" variant="outline" size="sm" className="self-start" onClick={onToggle} disabled={disabled}>
+      <Button type="button" variant="secondary" size="sm" className="self-start" onClick={onToggle} disabled={disabled}>
         {t(inUse ? 'packages.booking.payApart' : 'packages.booking.usePackage')}
       </Button>
     </div>

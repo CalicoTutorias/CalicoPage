@@ -7,8 +7,7 @@ import TutoringHistoryService from "../../services/utils/TutoringHistoryService"
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import UserService from "../../services/core/UserService";
 import "./TutoringHistory.css";
-import PageSectionHeader from "../PageSectionHeader/PageSectionHeader";
-import PaymentHistory from "../PaymentHistory/PaymentHistory";
+import { PageHeader } from "@/components/ui/page-header";
 import ReviewModal from "../ReviewModal/ReviewModal";
 import CancellationModal from "../CancellationModal/CancellationModal";
 import { needsRefundMethod } from "@/shared/sessions/cancellation";
@@ -16,12 +15,15 @@ import { isChatOpen } from "@/shared/sessions/session-chat";
 import routes from "../../../routes";
 import SessionAttachments from "./SessionAttachments";
 import SessionMaterials from "../SessionMaterials/SessionMaterials";
-import { sessionPhase } from "../SessionsPanel/classifySessions";
+import { sessionPhase, PHASE_BADGE } from "../SessionsPanel/classifySessions";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "../../../lib/i18n";
-import { CalendarDays, CalendarClock, History, GraduationCap, AlertCircle, MessageSquare, Star } from "lucide-react";
-import CalicoCat from "@/app/components/BrandMotion/CalicoCat";
+import { AlertCircle, MessageSquare, Star } from "lucide-react";
 import YarnLoader from "@/app/components/BrandMotion/YarnLoader";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FilterTabs } from "@/components/ui/filters";
+import { MetricCard } from "@/components/ui/metric-card";
+import { StatusBadge } from "@/components/ui/status-badge";
 
 function mapApiStatusToPaymentDisplay(status) {
   if (status === "Completed") return "paid";
@@ -381,9 +383,9 @@ const TutoringHistory = () => {
           <div className="error-icon"></div>
           <h3>{t("studentHistory.errors.title")}</h3>
           <p>{error}</p>
-          <button onClick={loadTutoringHistory} className="retry-btn">
+          <Button onClick={loadTutoringHistory}>
             {t("common.retry")}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -393,7 +395,7 @@ const TutoringHistory = () => {
   return (
     <div className="tutoring-history-container">
       <div className="tutoring-history-shell">
-        <PageSectionHeader
+        <PageHeader
           title={t("studentHistory.title")}
           subtitle={t("studentHistory.subtitle")}
         />
@@ -404,42 +406,10 @@ const TutoringHistory = () => {
           <h2 className="history-stats-title">{t("studentHistory.stats.title")}</h2>
         </div>
         <div className="history-stats" role="region" aria-label={t("studentHistory.stats.title")}>
-          <div className="history-stat-card">
-            <div className="history-stat-card__icon" aria-hidden>
-              <CalendarDays size={22} strokeWidth={2} />
-            </div>
-            <div className="history-stat-card__body">
-              <span className="history-stat-card__value">{sessionStats.total}</span>
-              <span className="history-stat-card__label">{t("studentHistory.stats.total")}</span>
-            </div>
-          </div>
-          <div className="history-stat-card">
-            <div className="history-stat-card__icon" aria-hidden>
-              <CalendarClock size={22} strokeWidth={2} />
-            </div>
-            <div className="history-stat-card__body">
-              <span className="history-stat-card__value">{sessionStats.upcoming}</span>
-              <span className="history-stat-card__label">{t("studentHistory.stats.upcoming")}</span>
-            </div>
-          </div>
-          <div className="history-stat-card">
-            <div className="history-stat-card__icon" aria-hidden>
-              <History size={22} strokeWidth={2} />
-            </div>
-            <div className="history-stat-card__body">
-              <span className="history-stat-card__value">{sessionStats.past}</span>
-              <span className="history-stat-card__label">{t("studentHistory.stats.past")}</span>
-            </div>
-          </div>
-          <div className="history-stat-card">
-            <div className="history-stat-card__icon" aria-hidden>
-              <GraduationCap size={22} strokeWidth={2} />
-            </div>
-            <div className="history-stat-card__body">
-              <span className="history-stat-card__value">{sessionStats.coursesCount}</span>
-              <span className="history-stat-card__label">{t("studentHistory.stats.courses")}</span>
-            </div>
-          </div>
+          <MetricCard label={t("studentHistory.stats.total")} value={sessionStats.total} />
+          <MetricCard label={t("studentHistory.stats.upcoming")} value={sessionStats.upcoming} />
+          <MetricCard label={t("studentHistory.stats.past")} value={sessionStats.past} />
+          <MetricCard label={t("studentHistory.stats.courses")} value={sessionStats.coursesCount} />
         </div>
       </div>
 
@@ -507,7 +477,7 @@ const TutoringHistory = () => {
 
           {/* The filters apply as you type; the only action left is undoing them. */}
           {hasActiveFilters() && (
-            <Button type="button" variant="outline" className="w-full" onClick={clearFilters}>
+            <Button type="button" variant="secondary" className="w-full" onClick={clearFilters}>
               {t("common.clearFilters")}
             </Button>
           )}
@@ -518,32 +488,22 @@ const TutoringHistory = () => {
           <h2 className="section-title">{t("studentHistory.table.title")}</h2>
 
           {/* Tabs para filtrar por estado */}
-          <div role="tablist" aria-label={t("studentHistory.title")} className="flex flex-wrap gap-2 mb-5">
-            {LIST_TABS.map((name) => (
-              <Button
-                key={name}
-                type="button"
-                role="tab"
-                size="sm"
-                variant={listTab === name ? "cta" : "outline"}
-                aria-selected={listTab === name}
-                onClick={() => setListTab(name)}
-              >
-                {t(`studentHistory.tabs.${name}`)}
-              </Button>
-            ))}
-          </div>
+          <FilterTabs
+            className="mb-5"
+            label={t("studentHistory.table.title")}
+            value={listTab}
+            onChange={setListTab}
+            options={LIST_TABS.map((name) => ({ value: name, label: t(`studentHistory.tabs.${name}`) }))}
+          />
 
           {tabFilteredSessions.length === 0 ? (
-            <div className="empty-results">
-              <CalicoCat pose="leyendo" />
-              <p>{t("studentHistory.table.empty")}</p>
-              {hasActiveFilters() && (
-                <button onClick={clearFilters} className="clear-filters-link">
-                  {t("common.clearFilters")}
-                </button>
+            <EmptyState
+              scene="emptyHistory"
+              title={t("studentHistory.table.empty")}
+              action={hasActiveFilters() && (
+                <Button variant="secondary" onClick={clearFilters}>{t("common.clearFilters")}</Button>
               )}
-            </div>
+            />
           ) : (
             <div className="history-cards" aria-hidden={false}>
                 {tabFilteredSessions.map((session) => {
@@ -609,9 +569,9 @@ const TutoringHistory = () => {
                         {/* 1. Materia y estado */}
                         <div className="history-card__head">
                           <div className="history-card__course">{getCourseName(session)}</div>
-                          <span className={`history-card__status history-card__status--${phase}`}>
+                          <StatusBadge status={PHASE_BADGE[phase]}>
                             {t(`sessionsPanel.phase.${phase}`)}
-                          </span>
+                          </StatusBadge>
                         </div>
                         
                         {/* 2. Fecha de la tutoría */}
@@ -630,7 +590,7 @@ const TutoringHistory = () => {
                       
                       {session.endDateTime && isChatOpen({ status: session.status, endTimestamp: session.endDateTime }) && (
                         <div className="history-card__actions">
-                          <Button asChild size="sm" variant="outline">
+                          <Button asChild size="sm" variant="secondary">
                             <Link href={routes.SESSION_CHAT(session.id)}>
                               <MessageSquare aria-hidden="true" />
                               {t("studentHistory.openChat")}
@@ -642,40 +602,32 @@ const TutoringHistory = () => {
                       {/* 5. Action buttons: refund for canceled, rate for completed */}
                       {needsRefundMethod(session) && session.isOrganizer !== false ? (
                         <div className="history-card__actions">
-                          <button
+                          <Button
+                            variant="danger" size="sm"
                             type="button"
-                            className="history-card__rate-btn"
                             onClick={() => {
                               setCancelSession(session);
                               setShowCancelModal(true);
                             }}
-                            style={{ backgroundColor: "var(--calico-danger)", color: "#fff" }}
                           >
-                            <AlertCircle className="w-4 h-4" style={{ marginRight: "6px" }} />
-                            {t("studentHistory.selectRefundMethod") || "Select refund method"}
-                          </button>
+                            <AlertCircle aria-hidden="true" />
+                            {t("studentHistory.selectRefundMethod")}
+                          </Button>
                         </div>
                       ) : isPast && (
                         <div className="history-card__actions">
                           {canRate ? (
-                            <button
-                              type="button"
-                              className="history-card__rate-btn"
-                              onClick={() => openModal(session)}
-                              title={t("studentHistory.rateTeacher")}
-                            >
+                            <Button size="sm" type="button" onClick={() => openModal(session)}>
                               {t("studentHistory.rateTeacher")}
-                            </button>
+                            </Button>
                           ) : hasRating ? (
-                            <button
+                            <Button
+                              variant="secondary" size="sm"
                               type="button"
-                              className="history-card__rate-btn"
                               onClick={() => openModal(session, { edit: true })}
-                              title="Editar reseña"
-                              style={{ backgroundColor: "#fff", color: "var(--calico-orange-text)", border: "1px solid var(--calico-orange)" }}
                             >
-                              Editar reseña
-                            </button>
+                              {t("studentHistory.editReview")}
+                            </Button>
                           ) : null}
                         </div>
                       )}

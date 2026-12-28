@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useI18n } from "../../../lib/i18n";
-import { Clock, CheckCircle, XCircle, Info, Edit2, Save, Lightbulb, PauseCircle, PlayCircle } from "lucide-react";
-import PageSectionHeader from "../../components/PageSectionHeader/PageSectionHeader";
+import { Edit2, Lightbulb, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "../../../components/ui/button";
 import { useAuth } from "@/app/context/SecureAuthContext";
 import { authFetch } from "@/app/services/authFetch";
@@ -13,7 +13,11 @@ import SuggestCourseModal from "../../components/SuggestCourseModal/SuggestCours
 import RequestCoursesModal from "./_components/RequestCoursesModal";
 import CoursePriceEditor from "./_components/CoursePriceEditor";
 import routes from "@/routes";
-import { courseDetail } from "@/shared/courses/course-detail";
+import { CourseCard } from "@/components/ui/course-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FilterTabs } from "@/components/ui/filters";
+import { MetricCard } from "@/components/ui/metric-card";
+import { tutorPricePerHour, tutorPriceRange } from "@/shared/payments/tutor-price";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -31,33 +35,19 @@ function takeRequestParam() {
   return courseId;
 }
 
-const STATUS_CONFIG = {
-  Approved: {
-    color: "bg-emerald-100 text-emerald-800",
-    icon: CheckCircle,
-    cardBorder: "border-emerald-100",
-  },
-  Pending: {
-    color: "bg-amber-100 text-amber-800",
-    icon: Clock,
-    cardBorder: "border-amber-100",
-  },
-  Rejected: {
-    color: "bg-red-100 text-red-800",
-    icon: XCircle,
-    cardBorder: "border-red-100",
-  },
-  Paused: {
-    color: "bg-[var(--calico-slate-100)] text-[var(--calico-slate-700)]",
-    icon: PauseCircle,
-    cardBorder: "border-[var(--calico-slate-200)]",
-  },
+const STATUS_BADGE = { Approved: "confirmed", Pending: "review", Rejected: "canceled", Paused: "paused" };
+
+/** What each state means for the tutor, next to the course. */
+const STATUS_INFO = {
+  Pending: "tutorCourses.pendingInfo",
+  Rejected: "tutorCourses.rejectedInfo",
+  Paused: "tutorCourses.pausedInfo",
 };
 
 // ─── component ────────────────────────────────────────────────────────────────
 
 export default function TutorMaterias() {
-  const { t } = useI18n();
+  const { t, formatCurrency } = useI18n();
   const { user } = useAuth();
   const isAdmin = Boolean(user?.isAdmin);
 
@@ -230,6 +220,17 @@ export default function TutorMaterias() {
     setEditingExperience("");
   }
 
+  /** Their price, and Calico's when they charge another one. */
+  function priceLabels({ course, pricePerHour }) {
+    const range = tutorPriceRange(course?.basePrice);
+    if (!range) return {};
+    const price = tutorPricePerHour({ basePrice: course.basePrice, tutorPrice: pricePerHour });
+    return {
+      price: formatCurrency(price),
+      recommendedPrice: price === range.recommended ? undefined : formatCurrency(range.recommended),
+    };
+  }
+
   function emptyLabel() {
     if (activeTab === "all") return t("tutorCourses.noCourses");
     if (activeTab === "approved") return t("tutorCourses.noApproved");
@@ -243,26 +244,21 @@ export default function TutorMaterias() {
 
   return (
     <div className="page-container">
-      <PageSectionHeader
+      <PageHeader
         title={t("tutorCourses.title")}
         subtitle={t("tutorCourses.subtitle")}
-        actions={
+        action={
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex flex-col items-start gap-1.5 md:items-end">
               <p className="text-xs text-[var(--calico-body-muted)]">{t("courseSuggestion.hint")}</p>
-              <Button
-                type="button"
-                variant="outline"
-                className="border-[var(--calico-blue-tutor)] text-[var(--calico-blue-tutor)] hover:bg-[var(--calico-blue-tutor)] hover:text-white"
-                onClick={() => setShowSuggestCourse(true)}
-              >
+              <Button type="button" variant="secondary" onClick={() => setShowSuggestCourse(true)}>
                 <Lightbulb size={16} aria-hidden="true" />
                 {t("courseSuggestion.open")}
               </Button>
             </div>
             <Button
               type="button"
-              variant="tutor"
+              variant="primary"
               onClick={openModal}
               disabled={availableCourses.length === 0}
             >
@@ -273,44 +269,19 @@ export default function TutorMaterias() {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
-        <div className="bg-white rounded-xl p-4 shadow-sm text-center border border-emerald-100">
-          <p className="text-2xl font-bold text-emerald-600">{approved.length}</p>
-          <p className="text-xs text-gray-500 mt-1">{t("tutorCourses.stats.approvedCourses")}</p>
-        </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm text-center border border-amber-100">
-          <p className="text-2xl font-bold text-amber-500">{pending.length}</p>
-          <p className="text-xs text-gray-500 mt-1">{t("tutorCourses.stats.pendingCourses")}</p>
-        </div>
-        <div className="bg-white rounded-xl p-4 shadow-sm text-center border border-sky-100">
-          <p className="text-2xl font-bold text-[var(--calico-blue-tutor)]">{availableCourses.length}</p>
-          <p className="text-xs text-gray-500 mt-1">{t("tutorCourses.stats.availableCourses")}</p>
-        </div>
+      <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-4">
+        <MetricCard label={t("tutorCourses.stats.approvedCourses")} value={approved.length} loading={loading} />
+        <MetricCard label={t("tutorCourses.stats.pendingCourses")} value={pending.length} loading={loading} />
+        <MetricCard label={t("tutorCourses.stats.availableCourses")} value={availableCourses.length} loading={loading} />
       </div>
 
-      {/* Tab filter */}
-      <div className="flex gap-2 mb-5 flex-wrap">
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-              activeTab === tab.key
-                ? "bg-[var(--calico-blue-tutor)] text-white"
-                : "bg-white text-gray-600 border border-gray-200 hover:border-blue-300"
-            }`}
-          >
-            {tab.label}
-            {tab.count > 0 && (
-              <span className={`ml-1.5 text-xs rounded-full px-1.5 ${
-                activeTab === tab.key ? "bg-white/20" : "bg-gray-100"
-              }`}>
-                {tab.count}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      <FilterTabs
+        className="mb-5"
+        label={t("tutorCourses.title")}
+        value={activeTab}
+        onChange={setActiveTab}
+        options={tabs.map(({ key, label, count }) => ({ value: key, label, count: count || undefined }))}
+      />
 
       {/* Course grid */}
       {loading ? (
@@ -318,86 +289,89 @@ export default function TutorMaterias() {
           {t("tutorCourses.loading")}
         </div>
       ) : filteredCourses.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-gray-400">
-          <p className="text-base">{emptyLabel()}</p>
-          {activeTab === "approved" && availableCourses.length > 0 && (
-            <button onClick={openModal} className="mt-3 text-[var(--calico-blue-tutor)] underline text-sm">
-              {t("tutorCourses.request.button")}
-            </button>
+        <EmptyState
+          scene="emptyCourses"
+          title={emptyLabel()}
+          action={availableCourses.length > 0 && (activeTab === "approved" || activeTab === "all") && (
+            <Button onClick={openModal}>{t("tutorCourses.request.button")}</Button>
           )}
-        </div>
+        />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 items-start md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredCourses.map((tc) => {
-            const cfg = STATUS_CONFIG[tc.status] ?? STATUS_CONFIG.Pending;
-            const StatusIcon = cfg.icon;
             const isEditing = editingCourseId === tc.courseId;
             // Approved by Calico: a paused course keeps its approval.
             const isApproved = tc.status === "Approved" || tc.status === "Paused";
 
             return (
-              <div
+              <CourseCard
                 key={tc.courseId}
-                className={`bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-200 p-5 border ${cfg.cardBorder}`}
+                mode="manage"
+                course={tc.course ?? {}}
+                status={{
+                  key: STATUS_BADGE[tc.status] ?? "review",
+                  label: t(`tutorCourses.status.${tc.status.toLowerCase()}`),
+                }}
+                {...(isApproved && priceLabels(tc))}
+                action={isApproved && (
+                  <Button
+                    type="button"
+                    variant="soft"
+                    size="sm"
+                    loading={pausingId === tc.courseId}
+                    aria-label={t(tc.status === "Approved" ? "tutorCourses.card.pauseAria" : "tutorCourses.card.resumeAria", { name: tc.course?.name })}
+                    onClick={() => togglePause(tc)}
+                  >
+                    {tc.status === "Approved" ? <PauseCircle aria-hidden="true" /> : <PlayCircle aria-hidden="true" />}
+                    {t(tc.status === "Approved" ? "tutorCourses.card.pause" : "tutorCourses.card.resume")}
+                  </Button>
+                )}
+                menu={!isApproved && (
+                  <Button
+                    variant="icon"
+                    size="sm"
+                    aria-label={`${t("tutorCourses.card.remove")}: ${tc.course?.name}`}
+                    title={t("tutorCourses.card.remove")}
+                    loading={removingId === tc.courseId}
+                    onClick={() => handleRemove(tc.courseId)}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                )}
               >
-                {/* Course header */}
-                <div className="flex justify-between items-start gap-2 mb-3">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-base font-semibold text-gray-800 leading-snug break-words">
-                      {tc.course?.name}
-                    </h3>
-                    <p className="text-xs text-gray-400 mt-0.5">{courseDetail(tc.course)}</p>
-                  </div>
-                  <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium flex-shrink-0 ${cfg.color}`}>
-                    <StatusIcon className="w-3 h-3" />
-                    {t(`tutorCourses.status.${tc.status.toLowerCase()}`)}
-                  </span>
-                </div>
+                {pauseError?.courseId === tc.courseId && (
+                  <p role="alert" className="text-xs text-[var(--calico-danger-strong)]">{t(pauseError.key)}</p>
+                )}
+
+                {STATUS_INFO[tc.status] && (
+                  <p className="text-xs text-[var(--calico-body-muted)]">{t(STATUS_INFO[tc.status])}</p>
+                )}
 
                 {/* What the tutor charges per hour (approved only) */}
                 {isApproved && <CoursePriceEditor tutorCourse={tc} onSaved={(price) => updatePrice(tc.courseId, price)} />}
 
-                {/* Comisión Calico - all statuses */}
-                <div className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2 mb-3">
-                  <span className="text-xs text-gray-500">{t("tutorCourses.card.commissionLabel")}</span>
-                  <span className="text-sm font-semibold text-gray-800">{CALICO_COMMISSION_PCT}</span>
-                </div>
-
-                {/* Status info banners */}
-                {tc.status === "Pending" && (
-                  <div className="flex items-start gap-1.5 bg-amber-50 rounded-lg px-3 py-2 mb-3">
-                    <Info className="w-3.5 h-3.5 text-amber-500 flex-shrink-0 mt-0.5" />
-                    <p className="text-xs text-amber-700">{t("tutorCourses.pendingInfo")}</p>
-                  </div>
-                )}
-                {tc.status === "Rejected" && (
-                  <div className="flex items-start gap-1.5 bg-red-50 rounded-lg px-3 py-2 mb-3">
-                    <Info className="w-3.5 h-3.5 text-red-400 flex-shrink-0 mt-0.5" />
-                    <p className="text-xs text-red-600">{t("tutorCourses.rejectedInfo")}</p>
-                  </div>
-                )}
-                {tc.status === "Paused" && (
-                  <div className="flex items-start gap-1.5 bg-[var(--calico-slate-100)] rounded-lg px-3 py-2 mb-3">
-                    <Info className="w-3.5 h-3.5 text-[var(--calico-slate-700)] flex-shrink-0 mt-0.5" />
-                    <p className="text-xs text-[var(--calico-slate-700)]">{t("tutorCourses.pausedInfo")}</p>
-                  </div>
-                )}
+                <p className="flex items-center justify-between gap-2 text-xs text-[var(--calico-body-muted)]">
+                  {t("tutorCourses.card.commissionLabel")}
+                  <span className="font-semibold text-[var(--calico-ink)]">{CALICO_COMMISSION_PCT}</span>
+                </p>
 
                 {/* Experience section */}
                 {isApproved && (
-                  <div className="mb-3">
+                  <div>
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <label className="text-xs font-medium text-gray-600">
                         {t("tutorCourses.card.experience")}
                       </label>
                       {!isEditing && (
-                        <button
+                        <Button
+                          variant="text"
+                          size="sm"
+                          aria-label={t("tutorCourses.card.editExperienceAria", { name: tc.course?.name })}
                           onClick={() => startEditExperience(tc.courseId, tc.experience)}
-                          className="text-xs text-[var(--calico-blue-tutor)] hover:text-[var(--calico-blue-tutor-dark)] flex items-center gap-1"
                         >
-                          <Edit2 className="w-3 h-3" />
+                          <Edit2 aria-hidden="true" />
                           {t("tutorCourses.card.edit")}
-                        </button>
+                        </Button>
                       )}
                     </div>
 
@@ -411,32 +385,12 @@ export default function TutorMaterias() {
                           rows="3"
                         />
                         <div className="flex gap-2">
-                          <button
-                            onClick={() => saveExperience(tc.courseId)}
-                            disabled={savingCourseId === tc.courseId}
-                            className="flex-1 flex items-center justify-center gap-1 bg-[var(--calico-blue-tutor)] hover:bg-[var(--calico-blue-tutor-dark)] text-white text-xs py-1.5 rounded-lg font-medium transition-colors disabled:opacity-60"
-                          >
-                            {savingCourseId === tc.courseId ? (
-                              <>
-                                <svg className="animate-spin h-3 w-3" viewBox="0 0 24 24" fill="none">
-                                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                                </svg>
-                                {t("tutorCourses.card.saving")}
-                              </>
-                            ) : (
-                              <>
-                                <Save className="w-3 h-3" />
-                                {t("tutorCourses.card.save")}
-                              </>
-                            )}
-                          </button>
-                          <button
-                            onClick={cancelEditExperience}
-                            className="px-3 py-1.5 border border-gray-200 text-gray-600 text-xs rounded-lg hover:bg-gray-50 transition-colors"
-                          >
+                          <Button size="sm" onClick={() => saveExperience(tc.courseId)} loading={savingCourseId === tc.courseId}>
+                            {t("tutorCourses.card.save")}
+                          </Button>
+                          <Button size="sm" variant="secondary" onClick={cancelEditExperience}>
                             {t("tutorCourses.card.cancel")}
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     ) : (
@@ -453,42 +407,13 @@ export default function TutorMaterias() {
                     href={tc.workSampleUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-[var(--calico-blue-tutor)] underline truncate block mb-3"
+                    className="text-xs text-[var(--role-text)] underline truncate block"
                   >
                     {t("tutorCourses.card.viewEvidence")}
                   </a>
                 )}
 
-                {/* Pause / resume (approved only) */}
-                {isApproved && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="w-full"
-                    disabled={pausingId === tc.courseId}
-                    aria-label={t(tc.status === "Approved" ? "tutorCourses.card.pauseAria" : "tutorCourses.card.resumeAria", { name: tc.course?.name })}
-                    onClick={() => togglePause(tc)}
-                  >
-                    {tc.status === "Approved" ? <PauseCircle aria-hidden="true" /> : <PlayCircle aria-hidden="true" />}
-                    {t(tc.status === "Approved" ? "tutorCourses.card.pause" : "tutorCourses.card.resume")}
-                  </Button>
-                )}
-                {pauseError?.courseId === tc.courseId && (
-                  <p role="alert" className="text-xs text-[var(--calico-danger-strong)] mt-2">{t(pauseError.key)}</p>
-                )}
-
-                {/* Remove button (only pending/rejected) */}
-                {!isApproved && (
-                  <button
-                    onClick={() => handleRemove(tc.courseId)}
-                    disabled={removingId === tc.courseId}
-                    className="w-full text-xs text-gray-300 hover:text-red-400 transition-colors py-1 disabled:opacity-50"
-                  >
-                    {removingId === tc.courseId ? "…" : t("tutorCourses.card.remove")}
-                  </button>
-                )}
-              </div>
+              </CourseCard>
             );
           })}
         </div>

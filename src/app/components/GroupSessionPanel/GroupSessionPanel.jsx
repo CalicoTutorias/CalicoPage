@@ -147,7 +147,7 @@ export default function GroupSessionPanel({ session, isTutor = false, userId = n
                       {inv.canResend && (
                         <Button
                           type="button"
-                          variant="outline"
+                          variant="secondary"
                           size="sm"
                           disabled={Boolean(busy)}
                           onClick={() => run(
@@ -162,7 +162,7 @@ export default function GroupSessionPanel({ session, isTutor = false, userId = n
                       )}
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="text"
                         size="sm"
                         disabled={Boolean(busy)}
                         aria-label={t('groupSession.revokeLabel', { email: inv.email })}
@@ -201,7 +201,7 @@ export default function GroupSessionPanel({ session, isTutor = false, userId = n
               disabled={Boolean(busy)}
               className="flex-1 min-w-0 rounded-[var(--control-radius)] border border-gray-200 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[var(--calico-orange-soft)] focus:border-[var(--calico-orange)] disabled:opacity-50"
             />
-            <Button type="submit" variant="cta" disabled={Boolean(busy) || !email.trim()}>
+            <Button type="submit" variant="primary" disabled={Boolean(busy) || !email.trim()}>
               <Mail aria-hidden="true" />
               {busy === 'invite' ? t('groupSession.inviting') : t('groupSession.invite')}
             </Button>

@@ -29,6 +29,7 @@ import "./NotificationDropdown.css";
 import { useRouter } from "next/navigation";
 import routes from "../../../routes";
 import { UNIVERSITY_VERIFICATION_TYPE } from "@/shared/universities/universities";
+import { Button } from '@/components/ui/button';
 
 /** Group tutoring sessions: invitations and people joining or leaving. */
 const GROUP_TYPES = new Set([
@@ -566,21 +567,21 @@ export default function NotificationDropdown() {
             </h3>
             <div className="notification-actions">
               {unreadCount > 0 && (
-                <button
-                  className="mark-all-read-btn"
+                <Button
+                  variant="icon" size="sm" aria-label={t('notifications.markAllAsRead')}
                   onClick={handleMarkAllAsRead}
                   title={t('notifications.markAllAsRead')}
                 >
-                  ✓
-                </button>
+                  <Check aria-hidden="true" />
+                </Button>
               )}
-              <button 
-                className="close-dropdown-btn"
+              <Button
+                variant="icon" size="sm" aria-label={t('notifications.close')}
                 onClick={() => setIsOpen(false)}
                 title={t('notifications.close')}
               >
-                <X size={16} />
-              </button>
+                <X aria-hidden="true" />
+              </Button>
             </div>
           </div>
 
@@ -634,15 +635,15 @@ export default function NotificationDropdown() {
 
           {!isTutor && notifications.length > 0 && (
             <div className="notification-footer">
-              <button
-                className="view-all-btn"
+              <Button
+                variant="link" className="w-full py-2"
                 onClick={() => {
                   router.push(routes.HISTORY);
                   setIsOpen(false);
                 }}
               >
                 {t('notifications.viewAll')}
-              </button>
+              </Button>
             </div>
           )}
         </div>

@@ -4,26 +4,20 @@ import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { 
-  ArrowLeft, 
-  GraduationCap, 
-  Users, 
-  Calendar, 
-  Clock, 
-  Star, 
-  DollarSign,
-  CheckCircle,
-  XCircle,
-  Clock3,
-  Edit,
-  BarChart3
+  GraduationCap,
 } from "lucide-react";
-import PageSectionHeader from "@/app/components/PageSectionHeader/PageSectionHeader";
+import { PageHeader, PageTitle } from "@/components/ui/page-header";
 import { authFetch } from "@/app/services/authFetch";
 import { TutoringSessionService } from "@/app/services/core/TutoringSessionService";
 import { useAuth } from "@/app/context/SecureAuthContext";
 import { useI18n } from "@/lib/i18n";
 import routes from "@/routes";
 import { courseDetail } from "@/shared/courses/course-detail";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { MetricCard } from "@/components/ui/metric-card";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { STATUS_BADGE } from "@/app/components/SessionsPanel/classifySessions";
 
 export default function TutorCourseDetail() {
   const { t, formatCurrency, formatDate } = useI18n();
@@ -88,11 +82,9 @@ export default function TutorCourseDetail() {
       <div className="page-container">
         <div className="text-center py-12">
           <GraduationCap className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-gray-600 mb-2">{t("tutorCourseDetail.notFound.title")}</h2>
+          <PageTitle className="mb-2">{t("tutorCourseDetail.notFound.title")}</PageTitle>
           <p className="text-gray-500 mb-4">{t("tutorCourseDetail.notFound.description")}</p>
-          <Link href={routes.TUTOR_COURSES} className="text-[var(--calico-blue-tutor)] hover:underline">
-            {t("tutorCourseDetail.notFound.backLink")}
-          </Link>
+          <Button asChild><Link href={routes.TUTOR_COURSES}>{t("tutorCourseDetail.notFound.backLink")}</Link></Button>
         </div>
       </div>
     );
@@ -100,91 +92,27 @@ export default function TutorCourseDetail() {
 
   return (
     <div className="page-container">
-      <Link 
-        href={routes.TUTOR_COURSES}
-        className="inline-flex items-center gap-2 text-gray-500 hover:text-[var(--calico-blue-tutor)] mb-6 transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        {t("common.goBack")}
-      </Link>
-
-      <PageSectionHeader
-        titleClassName="page-section-title--inline"
-        title={
-          <>
-            <GraduationCap className="page-section-header__title-icon" size={26} />
-            {course.name}
-          </>
-        }
+      <PageHeader
+        back={{ href: routes.TUTOR_COURSES }}
+        title={course.name}
         subtitle={courseDetail(course) || t("tutorCourseDetail.subtitleFallback")}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white rounded-xl p-5 shadow-md border border-sky-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-[var(--calico-blue-tutor)]/10 rounded-lg">
-              <Calendar className="w-5 h-5 text-[var(--calico-blue-tutor)]" />
-            </div>
-            <div>
-              <p className="text-xs text-gray-500 uppercase">{t("tutorCourseDetail.stats.sessions")}</p>
-              <p className="text-2xl font-bold text-[var(--calico-blue-tutor)]">{sessions.length}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-5 shadow-md border border-sky-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-emerald-100 rounded-lg">
-              <CheckCircle className="w-5 h-5 text-emerald-600" />
-            </div>
-            <div>
-              <p className="text-xs text-gray-500 uppercase">{t("tutorCourseDetail.stats.completed")}</p>
-              <p className="text-2xl font-bold text-emerald-600">{heldCount}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-5 shadow-md border border-sky-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-amber-100 rounded-lg">
-              <Clock3 className="w-5 h-5 text-amber-600" />
-            </div>
-            <div>
-              <p className="text-xs text-gray-500 uppercase">{t("tutorCourseDetail.stats.upcoming")}</p>
-              <p className="text-2xl font-bold text-amber-600">{upcomingSessions.length}</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-5 shadow-md border border-sky-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-green-100 rounded-lg">
-              <DollarSign className="w-5 h-5 text-green-600" />
-            </div>
-            <div>
-              <p className="text-xs text-gray-500 uppercase">{t("tutorCourseDetail.stats.earnings")}</p>
-              <p className="text-2xl font-bold text-green-600">{formatCurrency(totalEarnings)}</p>
-            </div>
-          </div>
-        </div>
+      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricCard label={t("tutorCourseDetail.stats.sessions")} value={sessions.length} />
+        <MetricCard label={t("tutorCourseDetail.stats.completed")} value={heldCount} />
+        <MetricCard label={t("tutorCourseDetail.stats.upcoming")} value={upcomingSessions.length} />
+        <MetricCard label={t("tutorCourseDetail.stats.earnings")} value={formatCurrency(totalEarnings)} />
       </div>
 
       <div className="bg-white rounded-xl p-6 shadow-md border border-sky-100">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-bold text-[#003d66]">{t("tutorCourseDetail.recentSessions.title")}</h3>
-          <Link
-            href={routes.TUTOR_MIS_TUTORIAS}
-            className="text-[var(--calico-blue-tutor)] hover:underline text-sm"
-          >
-            {t("tutorCourseDetail.recentSessions.viewAll")}
-          </Link>
+          <h3 className="text-lg font-bold text-[var(--calico-ink)]">{t("tutorCourseDetail.recentSessions.title")}</h3>
+          <Button asChild variant="link"><Link href={routes.TUTOR_MIS_TUTORIAS}>{t("tutorCourseDetail.recentSessions.viewAll")}</Link></Button>
         </div>
 
         {sessions.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <Calendar className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-            <p>{t("tutorCourseDetail.recentSessions.empty")}</p>
-          </div>
+          <EmptyState scene="emptyTutorSessions" title={t("tutorCourseDetail.recentSessions.empty")} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -209,17 +137,7 @@ export default function TutorCourseDetail() {
                     </td>
                     <td className="py-3 px-2">{studentLabel(session)}</td>
                     <td className="py-3 px-2">
-                      <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
-                        session.status === "Completed"
-                          ? "bg-emerald-100 text-emerald-700"
-                          : session.status === "Pending"
-                          ? "bg-amber-100 text-amber-700"
-                          : "bg-gray-100 text-gray-700"
-                      }`}>
-                        {session.status === "Completed" && <CheckCircle className="w-3 h-3" />}
-                        {session.status === "Pending" && <Clock3 className="w-3 h-3" />}
-                        {t(`studentHistory.status.${session.status}`)}
-                      </span>
+                      <StatusBadge status={STATUS_BADGE[session.status] ?? "pending"}>{t(`studentHistory.status.${session.status}`)}</StatusBadge>
                     </td>
                     <td className="py-3 px-2 text-right font-medium">
                       {formatCurrency(Number(session.payments?.[0]?.amount) || 0)}

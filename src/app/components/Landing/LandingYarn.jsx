@@ -22,7 +22,7 @@ function readRoute(root) {
   const width = root.clientWidth;
   const box = (el) => {
     const r = el.getBoundingClientRect();
-    return { left: r.left - origin.left, top: r.top - origin.top, bottom: r.bottom - origin.top, width: r.width, height: r.height };
+    return { left: r.left - origin.left, right: r.right - origin.left, top: r.top - origin.top, bottom: r.bottom - origin.top, width: r.width, height: r.height };
   };
   const centre = (el) => {
     const b = box(el);
@@ -39,7 +39,7 @@ function readRoute(root) {
 
   for (const el of root.querySelectorAll("[data-yarn]")) {
     const kind = (width < NARROW && el.dataset.yarnNarrow) || el.dataset.yarn;
-    const { top, bottom } = box(el);
+    const { left, right, top, bottom } = box(el);
     if (kind === "rest") {
       rest = centre(el);
       heroBottom = box(el.closest("section")).bottom;
@@ -52,7 +52,7 @@ function readRoute(root) {
         branch = numbers;
       } else {
         // Down the margin until the title is over, unless it is already there.
-        const x = Math.min(points.at(-1)?.x ?? width, yarnMargin(width).x + yarnMargin(width).sway);
+        const x = Math.min(points.at(-1)?.x ?? width, yarnMargin(width, left).far);
         if (points.at(-1)?.x !== x) points.push({ x, y: top - 24 });
         points.push({ x, y: box(el.firstElementChild).bottom }, ...numbers, { x: numbers.at(-1).x, y: bottom - 8 });
       }
@@ -63,7 +63,7 @@ function readRoute(root) {
       while (points.at(-1)?.y > end.y - 140) points.pop();
       points.push(end);
     } else {
-      points.push(...sidePoints({ side: kind, top, bottom, width }));
+      points.push(...sidePoints({ side: kind, top, bottom, width, room: kind === "left" ? left : width - right }));
     }
   }
   return { width, height: root.scrollHeight, heroBottom, stageTop, rest, points, branch, steps };
@@ -108,6 +108,8 @@ export default function LandingYarn({ rootRef }) {
     const tipHeight = () => thread.getPointAtLength(length).y;
 
     const draw = () => {
+      // Leaving the page removes the drawing before the last frame is cancelled.
+      if (!ballRef.current || !branchRef.current) return;
       const tip = thread.getPointAtLength(length);
       const size = route.width < 640 ? 0.75 : 1.1;
       const turn = (length / (YARN_BALL_RADIUS * size)) * (180 / Math.PI);
@@ -166,6 +168,7 @@ export default function LandingYarn({ rootRef }) {
 
     const measure = () => {
       const height = samples && length > introLength ? tipHeight() : null;
+      if (!svgRef.current || !gradientRef.current || !branchRef.current) return;
       route = readRoute(root);
       if (!route.rest) return;
       svgRef.current.setAttribute("viewBox", `0 0 ${route.width} ${route.height}`);

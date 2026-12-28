@@ -71,9 +71,9 @@ export default function SuggestCourseModal({ open, onClose }) {
               <p className="mt-1 text-xs leading-relaxed text-gray-500">{t("courseSuggestion.subtitle")}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <X className="h-5 w-5" />
-          </button>
+          <Button variant="icon" size="sm" aria-label={t('common.close')} type="button" onClick={onClose}>
+            <X aria-hidden="true" />
+          </Button>
         </div>
 
         {success ? (
@@ -120,10 +120,10 @@ export default function SuggestCourseModal({ open, onClose }) {
             </label>
 
             <div className="flex justify-end gap-2 pt-1">
-              <Button type="button" onClick={onClose} variant="outline">
+              <Button type="button" onClick={onClose} variant="secondary">
                 {t("common.cancel")}
               </Button>
-              <Button type="submit" disabled={submitting} variant="cta">
+              <Button type="submit" disabled={submitting} variant="primary">
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {t("courseSuggestion.submit")}
               </Button>

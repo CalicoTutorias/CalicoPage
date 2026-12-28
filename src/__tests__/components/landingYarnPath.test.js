@@ -3,15 +3,32 @@ import { introPath, lengthAt, scrollPath, sidePoints, yarnMargin } from '@/app/c
 /** End point of every curve of a path. */
 const ends = (d) => [...d.matchAll(/C \S+ \S+ \S+ \S+ (\S+) (\S+)/g)].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
 
-it.each([360, 390, 1024, 1440, 2560])('test_should_keep_the_thread_inside_the_page_at_%ipx', (width) => {
-  const { x, sway } = yarnMargin(width);
-  expect(x - sway / 2).toBeGreaterThan(0);
+it.each([[360, 16], [390, 16], [1024, 32], [1440, 240], [2560, 800]])('test_should_keep_the_thread_beside_the_content_at_%ipx', (width, room) => {
   for (const side of ['left', 'right']) {
-    const points = sidePoints({ side, top: 100, bottom: 1400, width });
-    expect(points[0].y).toBe(100);
-    expect(points.at(-1).y).toBe(1400);
-    points.forEach((p) => expect(side === 'left' ? p.x < width / 4 : p.x > (width * 3) / 4).toBe(true));
+    const points = sidePoints({ side, top: 100, bottom: 1400, width, room });
+    expect(points[0].y).toBeGreaterThan(100);
+    expect(points.at(-1).y).toBeLessThan(1400);
+    points.forEach((p) => {
+      const fromEdge = side === 'left' ? p.x : width - p.x;
+      expect(fromEdge).toBeGreaterThan(0);
+      expect(fromEdge).toBeLessThan(Math.max(room, 24));
+    });
   }
+});
+
+it('test_should_never_run_straight_along_a_margin', () => {
+  const { near, far } = yarnMargin(1440, 240);
+  const points = sidePoints({ side: 'left', top: 0, bottom: 1500, width: 1440, room: 240 });
+  points.slice(1).forEach((p, i) => expect(Math.abs(p.x - points[i].x)).toBeCloseTo(far - near));
+});
+
+it('test_should_pass_every_point_going_straight_down_so_no_corner_shows', () => {
+  const d = scrollPath({ x: 20, y: 0 }, [{ x: 900, y: 300 }, { x: 860, y: 500 }, { x: 40, y: 800 }]);
+  const curves = [...d.matchAll(/C (\S+) \S+ (\S+) \S+ (\S+) \S+/g)].map((m) => m.slice(1).map(Number));
+  curves.forEach(([, arriving, end], i) => {
+    expect(arriving).toBe(end);
+    if (curves[i + 1]) expect(curves[i + 1][0]).toBe(end);
+  });
 });
 
 it('test_should_never_go_up_so_each_scroll_position_has_one_spot', () => {

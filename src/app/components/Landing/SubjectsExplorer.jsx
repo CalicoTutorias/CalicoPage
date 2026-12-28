@@ -53,7 +53,7 @@ export default function SubjectsExplorer({ courses }) {
             key={career.id}
             type="button"
             size="sm"
-            variant={career.id === active.id ? "cta" : "outline"}
+            variant={career.id === active.id ? "primary" : "secondary"}
             aria-pressed={career.id === active.id}
             onClick={() => selectCareer(career.id)}
           >
@@ -75,7 +75,7 @@ export default function SubjectsExplorer({ courses }) {
       </div>
 
       {active.courses.length > VISIBLE_SUBJECTS && (
-        <Button type="button" variant="outline" size="lg" className="self-center" onClick={() => setShowAll((v) => !v)}>
+        <Button type="button" variant="secondary" className="self-center" onClick={() => setShowAll((v) => !v)}>
           {showAll
             ? t("landing.subjects.showLess")
             : t("landing.subjects.showAll", { count: active.courses.length })}

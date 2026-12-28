@@ -27,6 +27,7 @@ import { useAuth } from '../../context/SecureAuthContext';
 import { SessionInvitationService } from '../../services/core/SessionInvitationService';
 import { clearPendingBooking, savePendingBooking } from '../../services/utils/pendingBooking';
 import EventsHeader from '../../eventos/EventsHeader';
+import { PageTitle } from '@/components/ui/page-header';
 
 /** Server refusals of accept / decline → i18n keys. */
 const ERROR_KEYS = {
@@ -146,43 +147,43 @@ export default function InvitationView({ invitationKey }) {
   } else if (status === 'missing') {
     body = (
       <div className="space-y-4 text-center">
-        <h1 className="text-xl font-bold text-gray-900">{t('invitation.missing.title')}</h1>
+        <PageTitle>{t('invitation.missing.title')}</PageTitle>
         <p className="text-sm text-gray-600">{t('invitation.missing.body')}</p>
-        <Button asChild variant="outline"><Link href={routes.LANDING}>{t('invitation.goHome')}</Link></Button>
+        <Button asChild variant="secondary"><Link href={routes.LANDING}>{t('invitation.goHome')}</Link></Button>
       </div>
     );
   } else if (status === 'login-required') {
     body = (
       <div className="space-y-4 text-center">
-        <h1 className="text-xl font-bold text-gray-900">{t('invitation.loginRequired.title')}</h1>
+        <PageTitle>{t('invitation.loginRequired.title')}</PageTitle>
         <p className="text-sm text-gray-600">{t('invitation.loginRequired.body')}</p>
-        <Button variant="cta" size="lg" onClick={() => goAuth(routes.LOGIN)}>{t('invitation.login')}</Button>
+        <Button variant="primary" onClick={() => goAuth(routes.LOGIN)}>{t('invitation.login')}</Button>
       </div>
     );
   } else if (status === 'error') {
     body = (
       <div className="space-y-4 text-center">
-        <h1 className="text-xl font-bold text-gray-900">{t('invitation.loadError.title')}</h1>
+        <PageTitle>{t('invitation.loadError.title')}</PageTitle>
         <p className="text-sm text-gray-600">{t('invitation.loadError.body')}</p>
-        <Button variant="outline" onClick={() => { setStatus('loading'); reload(); }}>{t('invitation.retry')}</Button>
+        <Button variant="secondary" onClick={() => { setStatus('loading'); reload(); }}>{t('invitation.retry')}</Button>
       </div>
     );
   } else if (joined) {
     body = (
       <div className="space-y-5 text-center">
         <CheckCircle2 className="w-12 h-12 mx-auto text-[var(--calico-green-success)]" aria-hidden="true" />
-        <h1 className="text-xl font-bold text-gray-900">{t('invitation.joined.title')}</h1>
+        <PageTitle>{t('invitation.joined.title')}</PageTitle>
         <p className="text-sm text-gray-600">{t('invitation.joined.body')}</p>
         <div className="flex flex-col gap-3">
           {joined.googleMeetLink && (
-            <Button asChild variant="cta" size="lg">
+            <Button asChild variant="primary">
               <a href={joined.googleMeetLink} target="_blank" rel="noopener noreferrer">
                 <Video aria-hidden="true" />
                 {t('invitation.joined.meet')}
               </a>
             </Button>
           )}
-          <Button asChild variant="outline" size="lg">
+          <Button asChild variant="secondary">
             <Link href={routes.HISTORY}>{t('invitation.joined.history')}</Link>
           </Button>
         </div>
@@ -191,9 +192,9 @@ export default function InvitationView({ invitationKey }) {
   } else if (declined) {
     body = (
       <div className="space-y-4 text-center">
-        <h1 className="text-xl font-bold text-gray-900">{t('invitation.declined.title')}</h1>
+        <PageTitle>{t('invitation.declined.title')}</PageTitle>
         <p className="text-sm text-gray-600">{t('invitation.declined.body')}</p>
-        <Button asChild variant="outline"><Link href={routes.LANDING}>{t('invitation.goHome')}</Link></Button>
+        <Button asChild variant="secondary"><Link href={routes.LANDING}>{t('invitation.goHome')}</Link></Button>
       </div>
     );
   } else {
@@ -219,11 +220,11 @@ export default function InvitationView({ invitationKey }) {
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--calico-orange-text)]">
             {t('invitation.eyebrow')}
           </p>
-          <h1 className="text-xl font-bold text-gray-900 mt-1">
+          <PageTitle className="mt-1">
             {invitation.inviterName
               ? t('invitation.title', { name: invitation.inviterName })
               : t('invitation.titleNoName')}
-          </h1>
+          </PageTitle>
           {canAnswer && <p className="text-sm text-gray-600 mt-2">{t('invitation.subtitle')}</p>}
         </div>
 
@@ -244,17 +245,17 @@ export default function InvitationView({ invitationKey }) {
         {errorText && <Notice tone="error">{errorText}</Notice>}
 
         {mine && (
-          <Button asChild variant="cta" size="lg" className="w-full">
+          <Button asChild variant="primary" className="w-full">
             <Link href={routes.HISTORY}>{t('invitation.joined.history')}</Link>
           </Button>
         )}
 
         {canAnswer && isLoggedIn && (
           <div className="flex flex-col gap-3">
-            <Button variant="cta" size="lg" onClick={accept} disabled={Boolean(busy)}>
+            <Button variant="primary" onClick={accept} disabled={Boolean(busy)}>
               {busy === 'accept' ? t('invitation.accepting') : t('invitation.accept')}
             </Button>
-            <Button variant="outline" size="lg" onClick={decline} disabled={Boolean(busy)}>
+            <Button variant="secondary" onClick={decline} disabled={Boolean(busy)}>
               {busy === 'decline' ? t('invitation.declining') : t('invitation.decline')}
             </Button>
           </div>
@@ -263,9 +264,9 @@ export default function InvitationView({ invitationKey }) {
         {canAnswer && !isLoggedIn && (
           <div className="flex flex-col gap-3">
             <p className="text-sm text-gray-600">{t('invitation.needAccount')}</p>
-            <Button variant="cta" size="lg" onClick={() => goAuth(routes.LOGIN)}>{t('invitation.login')}</Button>
-            <Button variant="outline" size="lg" onClick={() => goAuth(routes.REGISTER)}>{t('invitation.register')}</Button>
-            <Button variant="ghost" onClick={decline} disabled={Boolean(busy)}>
+            <Button variant="primary" onClick={() => goAuth(routes.LOGIN)}>{t('invitation.login')}</Button>
+            <Button variant="secondary" onClick={() => goAuth(routes.REGISTER)}>{t('invitation.register')}</Button>
+            <Button variant="text" onClick={decline} disabled={Boolean(busy)}>
               {busy === 'decline' ? t('invitation.declining') : t('invitation.decline')}
             </Button>
           </div>

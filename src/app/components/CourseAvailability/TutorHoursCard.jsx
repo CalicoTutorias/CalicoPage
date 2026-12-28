@@ -104,7 +104,7 @@ export default function TutorHoursCard({ tutor, courseId, hasBioLine, price, hou
               key={hour.start.toISOString()}
               ref={index === MAX_CELLS - 1 ? firstRevealedRef : undefined}
               type="button"
-              variant="outline"
+              variant="secondary"
               className="h-11 px-1 font-semibold tabular-nums"
               aria-label={t('courseAvailability.bookWith', {
                 time: t('courseAvailability.timeRange', { start: formatTime(hour.start), end: formatTime(hour.end) }),
@@ -118,8 +118,8 @@ export default function TutorHoursCard({ tutor, courseId, hasBioLine, price, hou
           {folded && (
             <Button
               type="button"
-              variant="ghost"
-              className="h-11 px-1 text-[var(--calico-orange-text)]"
+              variant="text"
+              className="h-11 px-1"
               aria-label={t('courseAvailability.moreHoursOf', { count: hours.length - shown.length, tutor: tutor.name })}
               onClick={() => setExpanded(true)}
             >
@@ -131,7 +131,7 @@ export default function TutorHoursCard({ tutor, courseId, hasBioLine, price, hou
         <div className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl bg-[var(--calico-slate-50)] p-2 text-center text-sm text-[var(--calico-slate-500)]">
           <span>{emptyText}</span>
           {nextDay && (
-            <Button type="button" variant="outline" className="h-11" onClick={nextDay.onSelect}>
+            <Button type="button" variant="secondary" className="h-11" onClick={nextDay.onSelect}>
               {t('courseAvailability.nextDay', { day: nextDay.label })}
             </Button>
           )}

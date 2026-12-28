@@ -62,11 +62,11 @@ export default function PackageRefundForm({ pkg, onlyMethod, onCancel, onDone })
       </div>
       {error && <p role="alert" className="text-[var(--calico-danger)]">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant={onlyMethod ? 'cta' : 'destructive'} disabled={sending || !details.trim()}>
+        <Button type="submit" variant={onlyMethod ? 'primary' : 'danger'} disabled={sending || !details.trim()}>
           {t(sending ? 'packages.refund.sending' : 'packages.refund.confirm')}
         </Button>
         {!onlyMethod && (
-          <Button type="button" variant="outline" onClick={onCancel} disabled={sending}>{t('packages.refund.keep')}</Button>
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={sending}>{t('packages.refund.keep')}</Button>
         )}
       </div>
     </form>

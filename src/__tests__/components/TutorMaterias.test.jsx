@@ -33,6 +33,7 @@ jest.mock('lucide-react', () => ({
   Lightbulb: () => <div data-testid="icon-lightbulb" />,
   PauseCircle: () => <div data-testid="icon-pause" />,
   PlayCircle: () => <div data-testid="icon-play" />,
+  Loader2: () => <div data-testid="icon-loader" />,
   ArrowLeft: () => <div data-testid="icon-arrow-left" />,
   Search: () => <div data-testid="icon-search" />,
 }));
@@ -148,7 +149,7 @@ describe('TutorMaterias Component', () => {
 
     await waitFor(() => {
       const approvedBadge = screen.getByText('tutorCourses.status.approved');
-      expect(approvedBadge.closest('span')).toHaveClass('bg-emerald-100', 'text-emerald-800');
+      expect(approvedBadge).toHaveAttribute('data-status', 'confirmed');
     });
   });
 
@@ -163,7 +164,7 @@ describe('TutorMaterias Component', () => {
     await waitFor(() => {
       expect(screen.getByText('CALC101')).toBeInTheDocument();
       // The tutor's own price; only the approved course shows one
-      expect(screen.getByText('tutorCourses.price.perHour $55.000')).toBeInTheDocument();
+      expect(screen.getByText('ui.course.price $55.000')).toBeInTheDocument();
       expect(screen.getAllByTestId('course-price')).toHaveLength(1);
     });
   });
@@ -187,7 +188,7 @@ describe('TutorMaterias Component', () => {
     });
 
     // Click Approved tab
-    const approvedTab = screen.getByRole('button', { name: /tutorCourses\.tabs\.approved/i });
+    const approvedTab = screen.getByRole('radio', { name: /tutorCourses\.tabs\.approved/i });
     fireEvent.click(approvedTab);
 
     // Should only show approved courses
@@ -210,7 +211,7 @@ describe('TutorMaterias Component', () => {
       expect(screen.getByText('Cálculo I')).toBeInTheDocument();
     });
 
-    const pendingTab = screen.getByRole('button', { name: /tutorCourses\.tabs\.pending/i });
+    const pendingTab = screen.getByRole('radio', { name: /tutorCourses\.tabs\.pending/i });
     fireEvent.click(pendingTab);
 
     await waitFor(() => {
@@ -232,7 +233,7 @@ describe('TutorMaterias Component', () => {
       expect(screen.getByText('Cálculo I')).toBeInTheDocument();
     });
 
-    const rejectedTab = screen.getByRole('button', { name: /tutorCourses\.tabs\.rejected/i });
+    const rejectedTab = screen.getByRole('radio', { name: /tutorCourses\.tabs\.rejected/i });
     fireEvent.click(rejectedTab);
 
     await waitFor(() => {
@@ -273,7 +274,7 @@ describe('TutorMaterias Component', () => {
       expect(screen.getByText('Cálculo I')).toBeInTheDocument();
     });
 
-    const pendingTab = screen.getByRole('button', { name: /tutorCourses\.tabs\.pending/i });
+    const pendingTab = screen.getByRole('radio', { name: /tutorCourses\.tabs\.pending/i });
     fireEvent.click(pendingTab);
 
     await waitFor(() => {
@@ -450,10 +451,7 @@ describe('TutorMaterias Component', () => {
     });
 
     // Find and click delete button for Álgebra course (pending/rejected have remove buttons)
-    const algebraCard = screen.getByText('Álgebra').closest('.bg-white');
-    const removeButtons = algebraCard.querySelectorAll('button');
-    const deleteButton = removeButtons[removeButtons.length - 1]; // Last button is the remove button
-    fireEvent.click(deleteButton);
+    fireEvent.click(screen.getByRole('button', { name: 'tutorCourses.card.remove: Álgebra' }));
 
     await waitFor(() => {
       expect(authFetch.authFetch).toHaveBeenCalledWith(
@@ -484,7 +482,7 @@ describe('TutorMaterias Component', () => {
     }
 
     const changed = (status) => ({ ok: true, status: 200, data: { success: true, tutorCourse: { status } } });
-    const card = (name) => screen.getByText(name).closest('.grid > div');
+    const card = (name) => screen.getByText(name).closest('article');
 
     it('offers it only on approved courses', async () => {
       mockApi(mockCourses);
@@ -515,7 +513,7 @@ describe('TutorMaterias Component', () => {
       render(<TutorMaterias />);
       await screen.findByText('Cálculo I');
 
-      expect(screen.getByText('tutorCourses.price.perHour $55.000')).toBeInTheDocument();
+      expect(screen.getByText('ui.course.price $55.000')).toBeInTheDocument();
       expect(screen.getByText('5 years')).toBeInTheDocument();
       expect(screen.queryByText('tutorCourses.card.remove')).toBeNull();
 
@@ -530,7 +528,7 @@ describe('TutorMaterias Component', () => {
       render(<TutorMaterias />);
       await screen.findByText('Cálculo I');
 
-      fireEvent.click(screen.getByRole('button', { name: /tutorCourses\.tabs\.approved/ }));
+      fireEvent.click(screen.getByRole('radio', { name: /tutorCourses\.tabs\.approved/ }));
       expect(screen.queryByText('Cálculo I')).toBeNull();
       expect(screen.getByText('tutorCourses.noApproved')).toBeInTheDocument();
     });
@@ -550,19 +548,19 @@ describe('TutorMaterias Component', () => {
       mockApi(mockCourses);
       const { unmount } = render(<TutorMaterias />);
       await screen.findByText('Cálculo I');
-      expect(screen.queryByRole('button', { name: /tutorCourses\.tabs\.paused/ })).toBeNull();
+      expect(screen.queryByRole('radio', { name: /tutorCourses\.tabs\.paused/ })).toBeNull();
       unmount();
 
       mockApi([pausedCourse, mockCourses[1]], changed('Approved'));
       render(<TutorMaterias />);
       await screen.findByText('Cálculo I');
-      fireEvent.click(screen.getByRole('button', { name: /tutorCourses\.tabs\.paused/ }));
+      fireEvent.click(screen.getByRole('radio', { name: /tutorCourses\.tabs\.paused/ }));
       expect(screen.queryByText('Álgebra')).toBeNull();
 
       fireEvent.click(within(card('Cálculo I')).getByRole('button', { name: 'tutorCourses.card.resumeAria' }));
 
       expect(await screen.findByText('tutorCourses.noPaused')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /tutorCourses\.tabs\.paused/ })).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: /tutorCourses\.tabs\.paused/ })).toBeInTheDocument();
     });
   });
 
@@ -570,7 +568,7 @@ describe('TutorMaterias Component', () => {
   // Status Indicators
   // ─────────────────────────────────────────────────────────────────────
 
-  it('should display correct status icon and color for each status', async () => {
+  it('says the state of each course in words', async () => {
     authFetch.authFetch.mockResolvedValue({
       ok: true,
       data: { success: true, courses: mockCourses },
@@ -579,17 +577,10 @@ describe('TutorMaterias Component', () => {
     render(<TutorMaterias />);
 
     await waitFor(() => {
-      // Approved should have checkmark icon - find the card by the course name and its parent grid container
-      const approvedCard = screen.getByText('Cálculo I').closest('.grid > div');
-      expect(within(approvedCard).getByTestId('icon-check')).toBeInTheDocument();
-
-      // Pending should have clock icon
-      const pendingCard = screen.getByText('Álgebra').closest('.grid > div');
-      expect(within(pendingCard).getByTestId('icon-clock')).toBeInTheDocument();
-
-      // Rejected should have x-circle icon
-      const rejectedCard = screen.getByText('Geometría').closest('.grid > div');
-      expect(within(rejectedCard).getByTestId('icon-x-circle')).toBeInTheDocument();
+      const stateIn = (name) => screen.getByText(name).closest('article').querySelector('[data-status]');
+      expect(stateIn('Cálculo I')).toHaveTextContent('tutorCourses.status.approved');
+      expect(stateIn('Álgebra')).toHaveAttribute('data-status', 'review');
+      expect(stateIn('Geometría')).toHaveAttribute('data-status', 'canceled');
     });
   });
 
@@ -610,7 +601,7 @@ describe('TutorMaterias Component', () => {
     });
 
     // All, Approved, Pending tabs are always shown; Rejected is shown when there are rejected courses
-    const tabs = screen.getAllByRole('button', { name: /tutorCourses\.tabs\.(all|approved|pending|rejected)/i });
+    const tabs = screen.getAllByRole('radio', { name: /tutorCourses\.tabs\.(all|approved|pending|rejected)/i });
     
     expect(tabs.length).toBeGreaterThanOrEqual(3); // At least All, Approved, Pending
   });
@@ -656,7 +647,7 @@ describe('TutorMaterias Component', () => {
       fireEvent.change(input, { target: { value: '60.000' } });
       fireEvent.click(screen.getByRole('button', { name: `${P}.save` }));
 
-      expect(await screen.findByText(`${P}.perHour $60.000`)).toBeInTheDocument();
+      expect(await screen.findByText(`ui.course.price $60.000`)).toBeInTheDocument();
       expect(screen.getByTestId('course-price')).toHaveTextContent(`${P}.youGet $48.000`);
       expect(screen.queryByRole('textbox')).toBeNull();
       expect(authFetch.authFetch).toHaveBeenCalledWith('/api/tutor/courses/course-1/price', { method: 'PUT', body: '{"pricePerHour":60000}' });
@@ -676,7 +667,7 @@ describe('TutorMaterias Component', () => {
       mockApi(saved(null));
       await openEditor();
       fireEvent.click(screen.getByRole('button', { name: `${P}.useRecommended $50.000` }));
-      expect(await screen.findByText(`${P}.perHour $50.000`)).toBeInTheDocument();
+      expect(await screen.findByText(`ui.course.price $50.000`)).toBeInTheDocument();
       expect(screen.getByTestId('course-price')).toHaveTextContent(`${P}.isRecommended`);
       expect(authFetch.authFetch).toHaveBeenCalledWith(expect.stringContaining('/price'), { method: 'PUT', body: '{"pricePerHour":null}' });
     });

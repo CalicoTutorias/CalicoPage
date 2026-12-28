@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
-import { useI18n } from "../../../lib/i18n"; 
+import { Button } from "@/components/ui/button";
+import { useI18n } from "../../../lib/i18n";
+import CalicoCat from "../BrandMotion/CalicoCat";
 
 export default function SuccessModal({ onClose }) {
   const { t } = useI18n(); 
@@ -24,16 +26,7 @@ export default function SuccessModal({ onClose }) {
         </h3>
 
         <div style={{ marginTop: 14, marginBottom: 12, textAlign: "center" }}>
-          <img
-            src="/happy-calico.png"
-            alt="Happy cat"
-            style={{
-              width: 220,
-              height: "auto",
-              display: "block",
-              margin: "0 auto",
-            }}
-          />
+          <CalicoCat scene="reviewThanks" move="cheer" />
         </div>
 
         <p
@@ -48,20 +41,7 @@ export default function SuccessModal({ onClose }) {
           {t("successModal.message")}
         </p>
 
-        <button
-          onClick={onClose}
-          style={{
-            marginTop: 16,
-            backgroundColor: "var(--calico-orange)",
-            color: "var(--calico-on-orange)",
-            padding: "8px 16px",
-            border: "none",
-            borderRadius: 8,
-            cursor: "pointer",
-          }}
-        >
-          {t("successModal.close")}
-        </button>
+        <Button className="mt-4" onClick={onClose}>{t("successModal.close")}</Button>
       </div>
     </div>
   );

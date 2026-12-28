@@ -5,7 +5,6 @@ import {
   HelpCircle,
   X,
   ChevronRight,
-  ChevronLeft,
   MessageCircle,
   Bug,
   GraduationCap,
@@ -20,6 +19,8 @@ import {
   buildWhatsAppLink,
 } from "./supportConfig";
 import "./SupportFAB.css";
+import { Button } from '@/components/ui/button';
+import { BackButton } from '@/components/ui/back-button';
 
 const VIEW_MENU = "menu";
 const VIEW_CONTACT = "contact";
@@ -123,14 +124,9 @@ export default function SupportFAB() {
                 </h2>
                 <p className="support-fab-subtitle">{t("support.subtitle")}</p>
               </div>
-              <button
-                type="button"
-                className="support-fab-close"
-                onClick={close}
-                aria-label={t("support.close")}
-              >
-                <X size={16} aria-hidden />
-              </button>
+              <Button variant="icon" size="sm" className="-mr-1 -mt-1" onClick={close} aria-label={t("support.close")}>
+                <X aria-hidden="true" />
+              </Button>
             </header>
 
             <nav className="support-fab-menu">
@@ -210,15 +206,8 @@ export default function SupportFAB() {
         ) : (
           <>
             <header className="support-fab-header">
-              <button
-                type="button"
-                className="support-fab-back"
-                onClick={() => setView(VIEW_MENU)}
-                aria-label={t("support.back")}
-              >
-                <ChevronLeft size={16} aria-hidden />
-              </button>
               <div className="support-fab-header-text">
+                <BackButton onClick={() => setView(VIEW_MENU)} label={t("support.back")} />
                 <h2 id="support-fab-title" className="support-fab-title">
                   {t("support.contact.title")}
                 </h2>
@@ -226,14 +215,9 @@ export default function SupportFAB() {
                   {t("support.contact.subtitle")}
                 </p>
               </div>
-              <button
-                type="button"
-                className="support-fab-close"
-                onClick={close}
-                aria-label={t("support.close")}
-              >
-                <X size={16} aria-hidden />
-              </button>
+              <Button variant="icon" size="sm" className="-mr-1 -mt-1" onClick={close} aria-label={t("support.close")}>
+                <X aria-hidden="true" />
+              </Button>
             </header>
 
             <ul className="support-fab-channels">

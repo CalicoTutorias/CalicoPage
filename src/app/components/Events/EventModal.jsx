@@ -57,8 +57,8 @@ export default function EventModal({ title, onClose, children, labelledBy }) {
           {title && <h2 id={titleId} className={styles.modalTitle}>{title}</h2>}
           <Button
             type="button"
-            variant="ghost"
-            size="icon-sm"
+            variant="icon"
+            size="sm"
             className={styles.modalClose}
             onClick={onClose}
             aria-label={t('common.close')}

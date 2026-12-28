@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Bell, Check, Loader2 } from 'lucide-react';
+import { Bell, Check } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import CourseNotifyService from '../../services/integrations/CourseNotifyService';
-import './NotifyMeButton.css';
+import { Button } from '@/components/ui/button';
 
 export default function NotifyMeButton({ courseId, source = 'unknown', className = '', onCourseAvailable }) {
   const { t } = useI18n();
@@ -43,47 +43,20 @@ export default function NotifyMeButton({ courseId, source = 'unknown', className
     setState('error');
   };
 
-  const content = {
-    idle: (
-      <>
-        <Bell size={16} aria-hidden />
-        <span>{t('notifyMe.idle')}</span>
-      </>
-    ),
-    loading: (
-      <>
-        <Loader2 size={16} aria-hidden className="notify-me-button__spinner" />
-        <span>{t('notifyMe.loading')}</span>
-      </>
-    ),
-    success: (
-      <>
-        <Check size={16} aria-hidden />
-        <span>{t('notifyMe.success')}</span>
-      </>
-    ),
-    subscribed: (
-      <>
-        <Check size={16} aria-hidden />
-        <span>{t('notifyMe.subscribed')}</span>
-      </>
-    ),
-    error: (
-      <>
-        <Bell size={16} aria-hidden />
-        <span>{t('notifyMe.error')}</span>
-      </>
-    ),
-  };
+  const Icon = state === 'success' || state === 'subscribed' ? Check : Bell;
 
   return (
-    <button
+    <Button
       type="button"
-      className={`notify-me-button notify-me-button--${state} ${className}`}
+      variant="secondary"
+      size="sm"
+      className={className}
       onClick={subscribe}
-      disabled={state === 'loading' || state === 'success' || state === 'subscribed'}
+      loading={state === 'loading'}
+      disabled={state === 'success' || state === 'subscribed'}
     >
-      {content[state] || content.idle}
-    </button>
+      <Icon aria-hidden="true" />
+      {t(`notifyMe.${state}`)}
+    </Button>
   );
 }

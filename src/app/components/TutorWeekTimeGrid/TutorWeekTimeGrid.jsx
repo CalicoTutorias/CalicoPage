@@ -1,43 +1,17 @@
 "use client";
 
 import { useMemo, useCallback, useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, Trash2, Plus, Repeat, CalendarDays } from "lucide-react";
+import { Trash2, Repeat, CalendarDays } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { WeekCalendar, minutesToHHMM, startOfWeekSunday } from "@/components/ui/week-calendar";
 import { AvailabilityService } from "../../services/core/AvailabilityService";
-import { useBlockDrawing } from "./useBlockDrawing";
 import "./TutorWeekTimeGrid.css";
-
-/* Rango visible por defecto. Si algún bloque empieza antes o termina después,
-   el rango se amplía (ver `hourRange`) en vez de dibujar el bloque sobre la
-   cabecera o fuera de la columna. */
-const DEFAULT_START_HOUR = 6;
-const DEFAULT_END_HOUR = 22;
-const PIXELS_PER_HOUR = 48;
-
-function startOfWeekSunday(d) {
-  const x = new Date(d);
-  const day = x.getDay();
-  x.setDate(x.getDate() - day);
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
 
 function toLocalISODate(d) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
-}
-
-function sameDay(a, b) {
-  return (
-    a.getDate() === b.getDate() &&
-    a.getMonth() === b.getMonth() &&
-    a.getFullYear() === b.getFullYear()
-  );
-}
-
-function sameWeek(a, b) {
-  return startOfWeekSunday(a).getTime() === startOfWeekSunday(b).getTime();
 }
 
 function timeToMinutesSinceMidnightUTC(value) {
@@ -53,12 +27,6 @@ function timeToMinutesSinceMidnightUTC(value) {
   const dt = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(dt.getTime())) return 0;
   return dt.getUTCHours() * 60 + dt.getUTCMinutes();
-}
-
-function minutesToHHMM(totalMin) {
-  const h = Math.floor(totalMin / 60);
-  const m = totalMin % 60;
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
 function apiTimeToHHMMInput(value) {
@@ -97,86 +65,6 @@ function hhmmToMinutes(hhmm) {
   return h * 60 + (Number.isNaN(m) ? 0 : m);
 }
 
-/**
- * Reparte en carriles los intervalos que se solapan dentro de una columna
- * (como Google Calendar): dos bloques a la misma hora se pintan lado a lado
- * en vez de uno encima del otro, donde el de abajo quedaba inalcanzable.
- *
- * @param {Array<{ key: string, start: number, end: number }>} items minutos
- * @returns {Map<string, { lane: number, lanes: number }>}
- */
-export function layoutLanes(items) {
-  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
-  const result = new Map();
-  let cluster = [];
-  let laneEnds = [];
-  let clusterEnd = -Infinity;
-
-  const flush = () => {
-    const lanes = laneEnds.length;
-    for (const it of cluster) result.set(it.key, { lane: it.lane, lanes });
-    cluster = [];
-    laneEnds = [];
-    clusterEnd = -Infinity;
-  };
-
-  for (const it of sorted) {
-    if (cluster.length && it.start >= clusterEnd) flush();
-    let lane = laneEnds.findIndex((end) => end <= it.start);
-    if (lane < 0) {
-      lane = laneEnds.length;
-      laneEnds.push(it.end);
-    } else {
-      laneEnds[lane] = it.end;
-    }
-    cluster.push({ ...it, lane });
-    clusterEnd = Math.max(clusterEnd, it.end);
-  }
-  flush();
-  return result;
-}
-
-function formatHourLabel(h, locale) {
-  const d = new Date(Date.UTC(2000, 0, 1, h, 0, 0));
-  return d.toLocaleTimeString(locale === "en" ? "en-US" : "es-ES", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: locale === "en",
-    timeZone: "UTC", // `d` is built in UTC: in local time Colombia read 5 h less
-  });
-}
-
-/** 6 rows × 7 cols, Sunday-first, aligned with column index 0 = Sunday */
-function buildMonthWeeks(anchorDate) {
-  const y = anchorDate.getFullYear();
-  const m = anchorDate.getMonth();
-  const first = new Date(y, m, 1);
-  const pad = first.getDay();
-  const start = new Date(y, m, 1 - pad);
-  const cells = [];
-  const cur = new Date(start);
-  for (let i = 0; i < 42; i++) {
-    cells.push(new Date(cur));
-    cur.setDate(cur.getDate() + 1);
-  }
-  const weeks = [];
-  for (let w = 0; w < 6; w++) {
-    weeks.push(cells.slice(w * 7, w * 7 + 7));
-  }
-  return { weeks, displayMonth: m, displayYear: y };
-}
-
-function addDays(d, n) {
-  const x = new Date(d);
-  x.setDate(x.getDate() + n);
-  return x;
-}
-
-function addMonthsFirstDay(d, delta) {
-  const x = new Date(d.getFullYear(), d.getMonth() + delta, 1);
-  return x;
-}
-
 export default function TutorWeekTimeGrid({
   anchorDate,
   blocks,
@@ -208,27 +96,6 @@ export default function TutorWeekTimeGrid({
 
   const weekDayISOs = useMemo(() => weekDays.map(toLocalISODate), [weekDays]);
 
-  const { weeks, displayMonth, displayYear } = useMemo(
-    () => buildMonthWeeks(anchorDate),
-    [anchorDate]
-  );
-
-  const monthTitle = useMemo(() => {
-    const d = new Date(displayYear, displayMonth, 1);
-    return d.toLocaleDateString(locale === "en" ? "en-US" : "es-ES", {
-      month: "long",
-      year: "numeric",
-    });
-  }, [displayMonth, displayYear, locale]);
-
-  const weekdayLabels = useMemo(() => {
-    const localeStr = locale === "en" ? "en-US" : "es-ES";
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(2024, 0, 7 + i);
-      return d.toLocaleDateString(localeStr, { weekday: "narrow" });
-    });
-  }, [locale]);
-
   const dayOptions = useMemo(() => {
     const localeStr = locale === "en" ? "en-US" : "es-ES";
     return [0, 1, 2, 3, 4, 5, 6].map((dow) => {
@@ -239,54 +106,6 @@ export default function TutorWeekTimeGrid({
       };
     });
   }, [locale]);
-
-  // Rango de horas visible: el por defecto ampliado hasta cubrir todos los
-  // bloques, para que ninguno se dibuje fuera de la cuadrícula.
-  const hourRange = useMemo(() => {
-    let start = DEFAULT_START_HOUR;
-    let end = DEFAULT_END_HOUR;
-    for (const b of blocks || []) {
-      const s = timeToMinutesSinceMidnightUTC(b.startTime);
-      const e = timeToMinutesSinceMidnightUTC(b.endTime);
-      if (e > s) {
-        start = Math.min(start, Math.floor(s / 60));
-        end = Math.max(end, Math.ceil(e / 60));
-      }
-    }
-    for (const slot of datedSlots || []) {
-      const s = hhmmToMinutes(slot?.startTime);
-      const e = hhmmToMinutes(slot?.endTime);
-      if (e > s) {
-        start = Math.min(start, Math.floor(s / 60));
-        end = Math.max(end, Math.ceil(e / 60));
-      }
-    }
-    return { start: Math.max(0, start), end: Math.min(24, end) };
-  }, [blocks, datedSlots]);
-
-  const startHour = hourRange.start;
-  const numHours = hourRange.end - hourRange.start;
-  const bodyHeightPx = numHours * PIXELS_PER_HOUR;
-
-  const hours = useMemo(
-    () => Array.from({ length: numHours }, (_, i) => startHour + i),
-    [numHours, startHour]
-  );
-
-  const rangeLabel = useMemo(() => {
-    const a = weekDays[0];
-    const b = weekDays[6];
-    const localeStr = locale === "en" ? "en-US" : "es-ES";
-    if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear()) {
-      return `${a.toLocaleDateString(localeStr, { day: "numeric" })} – ${b.toLocaleDateString(localeStr, { day: "numeric", month: "long", year: "numeric" })}`;
-    }
-    return `${a.toLocaleDateString(localeStr, { day: "numeric", month: "short", year: "numeric" })} – ${b.toLocaleDateString(localeStr, { day: "numeric", month: "short", year: "numeric" })}`;
-  }, [weekDays, locale]);
-
-  const isToday = useCallback((d) => {
-    const t0 = new Date();
-    return sameDay(d, t0);
-  }, []);
 
   const blocksByColumn = useMemo(() => {
     const map = new Map();
@@ -334,80 +153,6 @@ export default function TutorWeekTimeGrid({
     }
     return map;
   }, [datedSlots, weekDayISOs, blocksByColumn]);
-
-  const layoutBlock = useCallback((block) => {
-    const startMin = timeToMinutesSinceMidnightUTC(block.startTime);
-    const endMin = timeToMinutesSinceMidnightUTC(block.endTime);
-    const startFromGrid = startMin - startHour * 60;
-    const durMin = Math.max(endMin - startMin, 15);
-    const topPx = (startFromGrid / 60) * PIXELS_PER_HOUR;
-    const heightPx = Math.max((durMin / 60) * PIXELS_PER_HOUR, 22);
-    return { topPx, heightPx };
-  }, [startHour]);
-
-  const layoutDatedSlot = useCallback((slot) => {
-    const startMin = hhmmToMinutes(slot.startTime);
-    const endMin = hhmmToMinutes(slot.endTime);
-    const startFromGrid = startMin - startHour * 60;
-    const durMin = Math.max(endMin - startMin, 15);
-    const topPx = (startFromGrid / 60) * PIXELS_PER_HOUR;
-    const heightPx = Math.max((durMin / 60) * PIXELS_PER_HOUR, 22);
-    return { topPx, heightPx };
-  }, [startHour]);
-
-  /**
-   * Carriles por columna. En modo «ocupado» los bloques derivados no entran en
-   * el reparto: se dibujan a todo el ancho sobre su base (lo que queda rayado
-   * sin cubrir es tiempo ocupado en Google) y no capturan clics.
-   */
-  const lanesByColumn = useMemo(() => {
-    const map = new Map();
-    for (let i = 0; i < 7; i++) {
-      const items = [];
-      for (const b of blocksByColumn.get(i) || []) {
-        const isDerived = syncMode === "busy" && b.source === "calendar_sync";
-        if (isDerived) continue;
-        const start = timeToMinutesSinceMidnightUTC(b.startTime);
-        const end = timeToMinutesSinceMidnightUTC(b.endTime);
-        items.push({ key: `block:${b.id}`, start, end: Math.max(end, start + 15) });
-      }
-      (datedByColumn.get(i) || []).forEach((slot, si) => {
-        const start = hhmmToMinutes(slot.startTime);
-        const end = hhmmToMinutes(slot.endTime);
-        items.push({ key: `dated:${slot.id || si}:${slot.date}`, start, end: Math.max(end, start + 15) });
-      });
-      map.set(i, layoutLanes(items));
-    }
-    return map;
-  }, [blocksByColumn, datedByColumn, syncMode]);
-
-  const laneStyle = useCallback((dow, key) => {
-    const info = lanesByColumn.get(dow)?.get(key);
-    if (!info || info.lanes <= 1) return { style: {}, narrow: false };
-    return {
-      style: { "--lane": info.lane, "--lanes": info.lanes },
-      narrow: true,
-    };
-  }, [lanesByColumn]);
-
-  const { draft, drawHandlers } = useBlockDrawing({
-    grid: { start: startHour * 60, end: hourRange.end * 60 },
-    pixelsPerHour: PIXELS_PER_HOUR,
-    busyOf: (dow) => [
-      ...blocksByColumn.get(dow).map((b) => ({
-        start: timeToMinutesSinceMidnightUTC(b.startTime),
-        end: timeToMinutesSinceMidnightUTC(b.endTime),
-      })),
-      ...datedByColumn.get(dow).map((slot) => ({
-        start: hhmmToMinutes(slot.startTime),
-        end: hhmmToMinutes(slot.endTime),
-      })),
-    ],
-    onDraw: (dow, { start, end }) => onAddForDay?.(dow, {
-      startTime: minutesToHHMM(start),
-      endTime: minutesToHHMM(end),
-    }),
-  });
 
   const [editModal, setEditModal] = useState(null);
   const [editSaving, setEditSaving] = useState(false);
@@ -524,8 +269,52 @@ export default function TutorWeekTimeGrid({
     }
   }, [editModal, onReload, t]);
 
-  const goPrevMonth = () => onSelectDay?.(addMonthsFirstDay(anchorDate, -1));
-  const goNextMonth = () => onSelectDay?.(addMonthsFirstDay(anchorDate, 1));
+  /** Everything on the grid, the way WeekCalendar draws it. */
+  const calendarBlocks = [0, 1, 2, 3, 4, 5, 6].flatMap((day) => [
+    ...blocksByColumn.get(day).map((block) => {
+      const once = block.recurring === false;
+      const isSynced = block.source === "calendar_sync";
+      // Modo «eventos = ocupado»: los manuales son la base (no se publican
+      // solos) y los sincronizados son la disponibilidad real, recalculada en
+      // cada sincronización: no se editan a mano, se cambia la base o el
+      // calendario de Google.
+      const isBase = syncMode === "busy" && !isSynced;
+      const isDerived = syncMode === "busy" && isSynced;
+      let kind = "weekly";
+      let badge = null;
+      if (isBase) [kind, badge] = ["base", "baseBlockBadge"];
+      else if (isDerived) [kind, badge] = ["published", "publishedBlockBadge"];
+      else if (isSynced) [kind, badge] = ["synced", "syncedBlockBadge"];
+      else if (once) [kind, badge] = ["once", "onceBlockBadge"];
+      return {
+        key: `block:${block.id}`,
+        day,
+        start: timeToMinutesSinceMidnightUTC(block.startTime),
+        end: timeToMinutesSinceMidnightUTC(block.endTime),
+        kind: once && kind !== "once" ? `${kind}Once` : kind,
+        badge: badge && t(`tutorAvailability.${badge}`),
+        badgeTitle: isDerived ? t("tutorAvailability.derivedBlockTitle") : undefined,
+        label: block.label?.trim?.() || "",
+        onEdit: isDerived ? undefined : () => openEditRecurringBlock(block),
+        onDelete: isDerived ? undefined : async () => {
+          const r = await AvailabilityService.deleteAvailability(block.id);
+          if (r.success) onReload?.();
+        },
+      };
+    }),
+    ...datedByColumn.get(day).map((slot, index) => {
+      const title = String(slot.title ?? "").trim();
+      return {
+        key: `dated:${slot.id || index}:${slot.date}`,
+        day,
+        start: hhmmToMinutes(slot.startTime),
+        end: hhmmToMinutes(slot.endTime),
+        kind: "dated",
+        label: slot.label?.trim?.() || (title !== t("tutorAvailability.defaultSlotTitle") ? title : ""),
+        onEdit: slot.availabilityBlockId ? () => openEditDatedSlot(slot, day) : undefined,
+      };
+    }),
+  ]);
 
   return (
     <section className={`tutor-week-time-grid${hideHead ? ' tutor-week-time-grid--embedded' : ''}`} id="weekly-availability-editor">
@@ -536,221 +325,24 @@ export default function TutorWeekTimeGrid({
         </div>
       )}
 
-      <div className="tutor-week-time-grid__toolbar">
-        <button
-          type="button"
-          className="tutor-week-time-grid__nav-btn"
-          onClick={() => onSelectDay?.(addDays(anchorDate, -7))}
-          aria-label={t("tutorAvailability.weekPrev")}
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <span className="tutor-week-time-grid__range">{rangeLabel}</span>
-        <button
-          type="button"
-          className="tutor-week-time-grid__nav-btn"
-          onClick={() => onSelectDay?.(addDays(anchorDate, 7))}
-          aria-label={t("tutorAvailability.weekNext")}
-        >
-          <ChevronRight size={18} />
-        </button>
-        <button
-          type="button"
-          className="tutor-week-time-grid__today"
-          onClick={() => onSelectDay?.(new Date())}
-        >
-          {t("tutorAvailability.weekToday")}
-        </button>
-      </div>
-
-      <div className="tutor-week-time-grid__sheet">
-        {/* Una sola grilla CSS para cabecera y columnas: cabecera (8 celdas) y
-            cuerpo (8 celdas) comparten exactamente los mismos grid-template-columns,
-            por construcción, en lugar de ser dos grids independientes que podían
-            desincronizarse en mobile. */}
-        <div className="tutor-week-time-grid__sheet-scroll">
-          <div className="tutor-week-time-grid__corner" aria-hidden />
-          {weekDays.map((d, i) => (
-            <div
-              key={i}
-              className={`tutor-week-time-grid__day-head ${isToday(d) ? "tutor-week-time-grid__day-head--today" : ""}`}
-            >
-              <button
-                type="button"
-                className="tutor-week-time-grid__day-main"
-                onClick={() => onSelectDay?.(d)}
-              >
-                <span className="tutor-week-time-grid__dow">
-                  {d.toLocaleDateString(locale === "en" ? "en-US" : "es-ES", { weekday: "short" })}
-                </span>
-                <span className="tutor-week-time-grid__dom">{d.getDate()}</span>
-              </button>
-              <button
-                type="button"
-                className="tutor-week-time-grid__add-mini"
-                onClick={() => onAddForDay?.(i)}
-                title={t("tutorAvailability.addBlockForDay")}
-                aria-label={t("tutorAvailability.addBlockForDay")}
-              >
-                <Plus size={14} />
-              </button>
-            </div>
-          ))}
-
-          <div className="tutor-week-time-grid__labels" style={{ height: bodyHeightPx }}>
-            {hours.map((h) => (
-              <div key={h} className="tutor-week-time-grid__hour-label">
-                {formatHourLabel(h, locale)}
-              </div>
-            ))}
-          </div>
-
-          {[0, 1, 2, 3, 4, 5, 6].map((dow) => (
-              <div
-                key={dow}
-                className="tutor-week-time-grid__col"
-                style={{ height: bodyHeightPx }}
-                {...drawHandlers(dow)}
-              >
-                <div className="tutor-week-time-grid__col-bg" aria-hidden />
-                {draft?.dow === dow && (
-                  <div
-                    className="tutor-week-time-grid__draft"
-                    style={{
-                      top: ((draft.start - startHour * 60) / 60) * PIXELS_PER_HOUR,
-                      height: ((draft.end - draft.start) / 60) * PIXELS_PER_HOUR,
-                    }}
-                    aria-hidden
-                  >
-                    {`${minutesToHHMM(draft.start)}–${minutesToHHMM(draft.end)}`}
-                  </div>
-                )}
-                {(blocksByColumn.get(dow) || []).map((block) => {
-                  const { topPx, heightPx } = layoutBlock(block);
-                  const start = timeToMinutesSinceMidnightUTC(block.startTime);
-                  const end = timeToMinutesSinceMidnightUTC(block.endTime);
-                  const sh = Math.floor(start / 60);
-                  const sm = start % 60;
-                  const eh = Math.floor(end / 60);
-                  const em = end % 60;
-                  const timeStr = `${String(sh).padStart(2, "0")}:${String(sm).padStart(2, "0")}–${String(eh).padStart(2, "0")}:${String(em).padStart(2, "0")}`;
-                  const labelStr = block.label?.trim?.() || "";
-                  const isRecurring = block.recurring !== false;
-                  const isSynced = block.source === "calendar_sync";
-                  // Modo «eventos = ocupado»: los manuales son la base (no se
-                  // publican solos) y los sincronizados son la disponibilidad
-                  // real, recalculada en cada sincronización: no se editan a
-                  // mano, se cambia la base o el calendario de Google.
-                  const isBase = syncMode === "busy" && !isSynced;
-                  const isDerived = syncMode === "busy" && isSynced;
-                  let badge = null;
-                  if (isBase) badge = t("tutorAvailability.baseBlockBadge");
-                  else if (isDerived) badge = t("tutorAvailability.publishedBlockBadge");
-                  else if (isSynced) badge = t("tutorAvailability.syncedBlockBadge");
-                  else if (!isRecurring) badge = t("tutorAvailability.onceBlockBadge");
-                  const { style: lane, narrow } = laneStyle(dow, `block:${block.id}`);
-                  const className = [
-                    "tutor-week-time-grid__block",
-                    isRecurring ? "tutor-week-time-grid__block--recurring" : "tutor-week-time-grid__block--one-time",
-                    isSynced ? "tutor-week-time-grid__block--synced" : "",
-                    isBase ? "tutor-week-time-grid__block--base" : "",
-                    isDerived ? "tutor-week-time-grid__block--derived" : "",
-                    narrow ? "tutor-week-time-grid__block--narrow" : "",
-                  ].filter(Boolean).join(" ");
-
-                  return (
-                    <div
-                      key={block.id}
-                      className={className}
-                      style={{ top: topPx, height: heightPx, ...lane }}
-                    >
-                      {!isDerived && (
-                        <button
-                          type="button"
-                          className="tutor-week-time-grid__block-edit-hit"
-                          aria-label={t("tutorAvailability.editBlockAria")}
-                          title={t("tutorAvailability.editBlockAria")}
-                          onClick={() => openEditRecurringBlock(block)}
-                        />
-                      )}
-                      <div className="tutor-week-time-grid__block-inner">
-                        <span className="tutor-week-time-grid__block-time">{timeStr}</span>
-                        {badge ? (
-                          <span
-                            className="tutor-week-time-grid__block-badge"
-                            title={isDerived ? t("tutorAvailability.derivedBlockTitle") : undefined}
-                          >
-                            {badge}
-                          </span>
-                        ) : null}
-                        {labelStr ? (
-                          <span className="tutor-week-time-grid__block-label">{labelStr}</span>
-                        ) : null}
-                      </div>
-                      {!isDerived && (
-                        <button
-                          type="button"
-                          className="tutor-week-time-grid__block-del"
-                          onClick={async (e) => {
-                            e.stopPropagation();
-                            const r = await AvailabilityService.deleteAvailability(block.id);
-                            if (r.success) onReload?.();
-                          }}
-                          title={t("tutorAvailability.removeBlock")}
-                          aria-label={t("tutorAvailability.removeBlock")}
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-                {(datedByColumn.get(dow) || []).map((slot, si) => {
-                  const { topPx, heightPx } = layoutDatedSlot(slot);
-                  const timeStr = `${slot.startTime}–${slot.endTime}`;
-                  const canEdit = !!slot.availabilityBlockId;
-                  const datedLabel =
-                    slot.label?.trim?.() ||
-                    (slot.title &&
-                    String(slot.title).trim() &&
-                    slot.title !== t("tutorAvailability.defaultSlotTitle")
-                      ? String(slot.title).trim()
-                      : "");
-                  const { style: lane, narrow } = laneStyle(dow, `dated:${slot.id || si}:${slot.date}`);
-                  return (
-                    <div
-                      key={`dated-${slot.id || si}-${slot.date}`}
-                      className={`tutor-week-time-grid__block tutor-week-time-grid__block--dated${
-                        canEdit ? " tutor-week-time-grid__block--dated-editable" : ""
-                      }${narrow ? " tutor-week-time-grid__block--narrow" : ""}`}
-                      style={{ top: topPx, height: heightPx, ...lane }}
-                    >
-                      {canEdit ? (
-                        <button
-                          type="button"
-                          className="tutor-week-time-grid__block-edit-hit"
-                          aria-label={t("tutorAvailability.editBlockAria")}
-                          title={t("tutorAvailability.editBlockAria")}
-                          onClick={() => openEditDatedSlot(slot, dow)}
-                        />
-                      ) : null}
-                      <div className="tutor-week-time-grid__block-inner">
-                        <span className="tutor-week-time-grid__block-time">{timeStr}</span>
-                        {datedLabel ? (
-                          <span className="tutor-week-time-grid__block-label">{datedLabel}</span>
-                        ) : null}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-          ))}
-        </div>
-      </div>
-
-      <p className="tutor-week-time-grid__scroll-hint" role="note">
-        {t('tutorAvailability.weekGridScrollHint')}
-      </p>
+      <WeekCalendar
+        date={anchorDate}
+        onDateChange={onSelectDay}
+        locale={locale}
+        blocks={calendarBlocks}
+        onAdd={(day, range) => (range
+          ? onAddForDay?.(day, { startTime: minutesToHHMM(range.start), endTime: minutesToHHMM(range.end) })
+          : onAddForDay?.(day))}
+        labels={{
+          previousWeek: t("tutorAvailability.weekPrev"),
+          nextWeek: t("tutorAvailability.weekNext"),
+          today: t("tutorAvailability.weekToday"),
+          add: t("tutorAvailability.addBlockForDay"),
+          edit: t("tutorAvailability.editBlockAria"),
+          remove: t("tutorAvailability.removeBlock"),
+          scrollHint: t("tutorAvailability.weekGridScrollHint"),
+        }}
+      />
 
       {editModal ? (
         <div
@@ -875,32 +467,32 @@ export default function TutorWeekTimeGrid({
             ) : null}
 
             <div className="tutor-week-time-grid__modal-actions">
-              <button
+              <Button
                 type="button"
-                className="tutor-week-time-grid__modal-btn tutor-week-time-grid__modal-btn--danger"
+                variant="danger"
                 onClick={deleteFromEditModal}
                 disabled={editSaving || editDeleting}
               >
                 <Trash2 size={14} aria-hidden="true" />
                 {editDeleting ? t("tutorAvailability.removingBlock") : t("tutorAvailability.removeBlock")}
-              </button>
+              </Button>
               <div className="tutor-week-time-grid__modal-actions-main">
-                <button
+                <Button
                   type="button"
-                  className="tutor-week-time-grid__modal-btn tutor-week-time-grid__modal-btn--ghost"
+                  variant="text"
                   onClick={closeEditModal}
                   disabled={editSaving || editDeleting}
                 >
                   {t("tutorAvailability.cancel")}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="tutor-week-time-grid__modal-btn tutor-week-time-grid__modal-btn--primary"
+                  variant="primary"
                   onClick={submitEditModal}
                   disabled={editSaving || editDeleting}
                 >
                   {editSaving ? t("tutorAvailability.savingEdit") : t("tutorAvailability.save")}
-                </button>
+                </Button>
               </div>
             </div>
           </div>

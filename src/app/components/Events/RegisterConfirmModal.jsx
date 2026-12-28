@@ -246,7 +246,7 @@ export default function RegisterConfirmModal({ event, source, onClose, onRegiste
             </p>
           </div>
           <div className={styles.actions}>
-            <Button type="button" variant="cta" size="lg" onClick={onClose}>
+            <Button type="button" variant="primary" onClick={onClose}>
               {t('events.register.done')}
             </Button>
           </div>
@@ -363,18 +363,17 @@ export default function RegisterConfirmModal({ event, source, onClose, onRegiste
 
         <div className={styles.actions}>
           {phase === 'slow' ? (
-            <Button type="button" variant="cta" size="lg" onClick={onClose}>
+            <Button type="button" variant="primary" onClick={onClose}>
               {t('events.register.done')}
             </Button>
           ) : (
             <>
-              <Button type="button" variant="outline" size="lg" onClick={onClose} disabled={busy}>
+              <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
                 {t('events.register.notNow')}
               </Button>
               <Button
                 type="button"
-                variant="cta"
-                size="lg"
+                variant="primary"
                 onClick={handleConfirm}
                 disabled={phase !== 'confirm' || (askPhone && phoneLocal === '')}
               >

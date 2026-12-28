@@ -62,9 +62,8 @@ export function MaterialRatingInput({ initialRating = null, onRate }) {
           <Button
             key={n}
             type="button"
-            variant="ghost"
-            size="icon"
-            className="size-11 rounded-[var(--radius-md)] hover:bg-[var(--calico-orange-soft)]"
+            variant="icon"
+            className="size-11"
             aria-label={n === 1 ? t('materialRating.starOne') : t('materialRating.stars', { count: n })}
             aria-pressed={rating === n}
             onClick={() => rate(n)}

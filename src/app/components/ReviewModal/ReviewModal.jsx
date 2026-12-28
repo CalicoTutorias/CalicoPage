@@ -7,6 +7,7 @@ import SuccessModal from "./NotificationReview";
 import { useAuth } from "../../context/SecureAuthContext";
 import { useI18n } from "../../../lib/i18n"; 
 import { TutoringSessionService } from "../../services/core/TutoringSessionService";
+import { Button } from '@/components/ui/button';
 
 const reviewSchema = z.object({
   stars: z.number().min(1, "Debes seleccionar al menos 1 estrella").max(5),
@@ -190,27 +191,16 @@ export default function ReviewModal({ session, onClose, currentUser = null, allo
               </div>
 
               <div className="flex justify-end gap-2">
-                <button
-                  type="submit"
-                  disabled={stars === 0 || isSubmitting}
-                  className="px-4 py-2 rounded text-white font-semibold"
-                  style={{
-                    background: stars > 0 && !isSubmitting ? "#ff9505" : "#9ca3af",
-                  }}
-                >
+                <Button loading={isSubmitting} disabled={stars === 0} type="submit">
                   {isSubmitting
                     ? t("review.buttons.saving")
                     : hasExistingReview
                     ? t("review.buttons.update")
                     : t("review.buttons.submit")}
-                </button>
-                <button
-                  type="button"
-                  className="px-4 py-2 rounded border"
-                  onClick={onClose}
-                >
+                </Button>
+                <Button variant="secondary" type="button" onClick={onClose}>
                   {t("review.buttons.close")}
-                </button>
+                </Button>
               </div>
             </form>
           </div>

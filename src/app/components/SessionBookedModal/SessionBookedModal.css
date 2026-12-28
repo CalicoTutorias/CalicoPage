@@ -338,31 +338,6 @@
   animation: fadeInUp 0.6s var(--ease-standard) 1.4s both;
 }
 
-.close-modal-btn {
-  background: var(--calico-orange);
-  color: var(--calico-on-orange);
-  border: none;
-  padding: 14px 32px;
-  border-radius: var(--radius-lg);
-  font-size: var(--type-body-lg);
-  font-weight: var(--font-weight-bold);
-  cursor: pointer;
-  transition: all var(--duration-slow) var(--ease-standard);
-  box-shadow: 0 4px 12px rgba(255, 149, 5, 0.3);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.close-modal-btn:hover {
-  background: var(--calico-orange-strong);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(255, 149, 5, 0.4);
-}
-
-.close-modal-btn:active {
-  transform: translateY(0);
-}
-
 /* ====== RESPONSIVE ====== */
 
 /* Collapse the two columns into a single centered column on narrow screens
@@ -448,7 +423,6 @@
     font-size: var(--type-body);
   }
 }
-
 
 @keyframes fadeOut {
   from {

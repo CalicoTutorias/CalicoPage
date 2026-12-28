@@ -15,6 +15,7 @@ import './Login.css';
 import AuthBrandPanel from '../../components/AuthBrandPanel/AuthBrandPanel';
 import { Button } from '@/components/ui/button';
 import { Eye, EyeOff } from 'lucide-react';
+import { PageTitle } from '@/components/ui/page-header';
 
 export default function LoginPage() {
   // Suspense boundary required by useSearchParams under static rendering.
@@ -129,9 +130,9 @@ function Login() {
       {/* ── FORMULARIO (derecha en desktop, abajo en móvil) ── */}
       <section className="flex-1 flex flex-col items-center justify-center px-6 pt-10 pb-8 lg:py-12 lg:w-1/2 lg:px-8">
         <div className="w-full max-w-md">
-          <h2 className="text-3xl lg:text-4xl font-bold text-[var(--calico-ink)] text-center">
+          <PageTitle className="text-center">
             {t('auth.login.title')}
-          </h2>
+          </PageTitle>
           <p className="text-[var(--calico-body-muted)] mt-1 mb-5 text-center">
             {t('auth.login.subtitle')}
           </p>
@@ -187,7 +188,7 @@ function Login() {
               </Link>
             </div>
 
-            <Button type="submit" variant="cta" size="xl" className="mt-1" disabled={loading}>
+            <Button type="submit" variant="primary" size="lg" className="mt-1" disabled={loading}>
               {loading ? t('auth.login.loading') : t('auth.login.loginButton')}
             </Button>
           </form>

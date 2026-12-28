@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import CalicoCat from '@/app/components/BrandMotion/CalicoCat';
 import Logo from '../../../public/CalicoLogo.png';
 
 export const metadata = {
@@ -20,14 +21,7 @@ export default function MaintenancePage() {
           priority
         />
 
-        <Image
-          src="/happy-calico.png"
-          alt="Calico descansando"
-          width={180}
-          height={180}
-          priority
-          style={styles.mascot}
-        />
+        <CalicoCat scene="maintenance" className="mb-5" />
 
         <div style={styles.badge}>Mantenimiento programado</div>
 
@@ -104,10 +98,6 @@ const styles = {
     width: 'auto',
     objectFit: 'contain',
     marginBottom: '1.5rem',
-  },
-  mascot: {
-    marginBottom: '1.25rem',
-    objectFit: 'contain',
   },
   badge: {
     display: 'inline-block',

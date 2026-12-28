@@ -13,6 +13,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { Upload, X, FileText, Image, FileWarning, RotateCcw, Check } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const ACCEPT = '.pdf,.png,.jpg,.jpeg,.doc,.docx';
 
@@ -211,25 +212,25 @@ function FileRow({ entry, onRemove, onRetry, disabled }) {
       {/* Actions */}
       <div className="flex items-center gap-1 shrink-0">
         {status === 'error' && onRetry && (
-          <button
+          <Button
+            variant="icon" size="sm" aria-label="Reintentar"
             type="button"
             onClick={onRetry}
             disabled={disabled}
-            className="p-1.5 rounded-md text-gray-400 hover:text-[var(--calico-orange-text-hover)] hover:bg-orange-50 transition-colors disabled:opacity-40"
             title="Reintentar"
           >
-            <RotateCcw className="w-4 h-4" />
-          </button>
+            <RotateCcw aria-hidden="true" />
+          </Button>
         )}
-        <button
+        <Button
+          variant="icon" size="sm" aria-label="Eliminar"
           type="button"
           onClick={onRemove}
           disabled={disabled}
-          className="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors disabled:opacity-40"
           title="Eliminar"
         >
-          <X className="w-4 h-4" />
-        </button>
+          <X aria-hidden="true" />
+        </Button>
       </div>
     </li>
   );

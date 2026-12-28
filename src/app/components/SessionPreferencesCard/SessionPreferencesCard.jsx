@@ -108,7 +108,7 @@ export default function SessionPreferencesCard({ className = '' }) {
                   key={minutes}
                   type="button"
                   size="sm"
-                  variant={maxMinutes === minutes ? 'tutor' : 'outline'}
+                  variant={maxMinutes === minutes ? 'primary' : 'secondary'}
                   aria-pressed={maxMinutes === minutes}
                   onClick={() => setMaxMinutes(minutes)}
                 >
@@ -150,7 +150,7 @@ export default function SessionPreferencesCard({ className = '' }) {
                   key={size}
                   type="button"
                   size="sm"
-                  variant={groupSize === size ? 'tutor' : 'outline'}
+                  variant={groupSize === size ? 'primary' : 'secondary'}
                   aria-pressed={groupSize === size}
                   onClick={() => setGroupSize(size)}
                 >
@@ -189,7 +189,7 @@ export default function SessionPreferencesCard({ className = '' }) {
                   key={String(agrees)}
                   type="button"
                   size="sm"
-                  variant={packages === agrees ? 'tutor' : 'outline'}
+                  variant={packages === agrees ? 'primary' : 'secondary'}
                   aria-pressed={packages === agrees}
                   onClick={() => setPackages(agrees)}
                 >
@@ -201,7 +201,7 @@ export default function SessionPreferencesCard({ className = '' }) {
           </fieldset>
 
           <div className="flex flex-wrap items-center gap-3">
-            <Button type="submit" variant="tutor" disabled={saving || !dirty || !hoursValid}>
+            <Button type="submit" variant="primary" disabled={saving || !dirty || !hoursValid}>
               {saving ? t('sessionPreferences.saving') : t('sessionPreferences.save')}
             </Button>
             {message && (

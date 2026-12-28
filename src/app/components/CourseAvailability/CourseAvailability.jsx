@@ -203,7 +203,7 @@ export default function CourseAvailability({ courseId, courseName = '', onTutors
         {status === 'error' && (
           <div className="flex flex-col items-center gap-3 py-12 text-center" role="alert">
             <p className="text-sm text-[var(--calico-slate-700)]">{t('courseAvailability.error')}</p>
-            <Button type="button" variant="outline" onClick={retry}>{t('courseAvailability.retry')}</Button>
+            <Button type="button" variant="secondary" onClick={retry}>{t('courseAvailability.retry')}</Button>
           </div>
         )}
 
@@ -226,9 +226,8 @@ export default function CourseAvailability({ courseId, courseName = '', onTutors
                   <Button
                     key={minutes}
                     type="button"
-                    size="lg"
                     className="px-4"
-                    variant={duration === minutes ? 'cta' : 'outline'}
+                    variant={duration === minutes ? 'primary' : 'secondary'}
                     aria-pressed={duration === minutes}
                     onClick={() => choose({ minutes })}
                   >
@@ -249,7 +248,7 @@ export default function CourseAvailability({ courseId, courseName = '', onTutors
                   <Button
                     key={day.key}
                     type="button"
-                    variant={selected ? 'cta' : 'outline'}
+                    variant={selected ? 'primary' : 'secondary'}
                     aria-pressed={selected}
                     aria-label={formats.longDay.format(day.date)}
                     className="h-auto min-w-16 flex-col gap-0 px-3 py-2"
@@ -267,9 +266,8 @@ export default function CourseAvailability({ courseId, courseName = '', onTutors
                 <Button
                   key={id}
                   type="button"
-                  size="lg"
                   className="grow px-2 sm:grow-0 sm:px-4"
-                  variant={period === id ? 'cta' : 'outline'}
+                  variant={period === id ? 'primary' : 'secondary'}
                   aria-pressed={period === id}
                   onClick={() => choose({ period: id })}
                 >
@@ -285,7 +283,7 @@ export default function CourseAvailability({ courseId, courseName = '', onTutors
         <div className="flex flex-col gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             className="h-auto min-h-11 w-full justify-start whitespace-normal rounded-2xl px-4 text-left font-semibold"
             aria-expanded={showPackages}
             aria-controls={`${uid}-packages`}

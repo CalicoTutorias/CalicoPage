@@ -15,6 +15,8 @@
 
 import React from 'react';
 import styles from './TermsModal.module.css';
+import { Button } from '@/components/ui/button';
+import { X } from 'lucide-react';
 
 export const TermsModal = ({ isOpen, onClose, title, content }) => {
   if (!isOpen) return null;
@@ -24,14 +26,9 @@ export const TermsModal = ({ isOpen, onClose, title, content }) => {
       <div role="dialog" aria-modal="true" aria-label={title} className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <div className={styles.header}>
           <h2 className={styles.title}>{title}</h2>
-          <button
-            className={styles.closeButton}
-            onClick={onClose}
-            aria-label="Cerrar modal"
-            type="button"
-          >
-            ✕
-          </button>
+          <Button variant="icon" onClick={onClose} aria-label="Cerrar modal" type="button">
+            <X aria-hidden="true" />
+          </Button>
         </div>
 
         <div className={styles.content}>
@@ -39,13 +36,9 @@ export const TermsModal = ({ isOpen, onClose, title, content }) => {
         </div>
 
         <div className={styles.footer}>
-          <button
-            className={styles.closeButtonFooter}
-            onClick={onClose}
-            type="button"
-          >
+          <Button onClick={onClose} type="button">
             Entendido
-          </button>
+          </Button>
         </div>
       </div>
     </div>

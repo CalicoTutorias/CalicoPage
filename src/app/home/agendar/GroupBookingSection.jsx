@@ -55,8 +55,7 @@ export default function GroupBookingSection({
             <div className="flex items-center gap-3" role="group" aria-label={t('booking.group.title')}>
                 <Button
                     type="button"
-                    variant="outline"
-                    size="icon"
+                    variant="icon"
                     aria-label={t('booking.group.fewer')}
                     disabled={disabled || groupSize <= 1}
                     onClick={() => onGroupSizeChange(groupSize - 1)}
@@ -68,8 +67,7 @@ export default function GroupBookingSection({
                 </p>
                 <Button
                     type="button"
-                    variant="outline"
-                    size="icon"
+                    variant="icon"
                     aria-label={t('booking.group.more')}
                     disabled={disabled || groupSize >= maxGroupSize}
                     onClick={() => onGroupSizeChange(groupSize + 1)}

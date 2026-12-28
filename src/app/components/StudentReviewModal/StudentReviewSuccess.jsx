@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useI18n } from "../../../lib/i18n";
+import CalicoCat from "../BrandMotion/CalicoCat";
 
 export default function StudentReviewSuccess({ onClose }) {
   const { t } = useI18n();
@@ -20,11 +21,7 @@ export default function StudentReviewSuccess({ onClose }) {
       >
         <h3 className="student-review-success-title">{t("studentReview.success.title")}</h3>
 
-        <img
-          src="/happy-calico.png"
-          alt=""
-          className="student-review-success-img"
-        />
+        <CalicoCat scene="reviewThanks" move="cheer" className="student-review-success-img" />
 
         <p className="student-review-success-message">{t("studentReview.success.message")}</p>
       </div>

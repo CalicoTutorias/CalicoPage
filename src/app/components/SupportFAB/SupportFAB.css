@@ -138,40 +138,6 @@
   line-height: 1.4;
 }
 
-.support-fab-close,
-.support-fab-back {
-  background: transparent;
-  border: none;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  color: var(--calico-slate-500);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
-}
-
-.support-fab-close:hover {
-  background: var(--calico-slate-100);
-  color: var(--calico-slate-900);
-}
-
-.support-fab-back:hover {
-  background: var(--calico-slate-100);
-  color: var(--calico-orange-text);
-}
-
-.support-fab-close:focus-visible,
-.support-fab-back:focus-visible {
-  outline: 2px solid var(--calico-orange, #ff9505);
-  outline-offset: 1px;
-}
-
 /* ====== MENU ====== */
 .support-fab-menu {
   display: flex;
@@ -469,12 +435,6 @@ body:has(.tutor-app-root, .tutor-app-canvas-fill) .support-fab-button:focus-visi
     0 12px 28px -8px rgba(15, 45, 31, 0.35);
 }
 
-body:has(.tutor-app-root, .tutor-app-canvas-fill) .support-fab-back:hover {
-  color: var(--tutor-accent);
-}
-
-body:has(.tutor-app-root, .tutor-app-canvas-fill) .support-fab-close:focus-visible,
-body:has(.tutor-app-root, .tutor-app-canvas-fill) .support-fab-back:focus-visible,
 body:has(.tutor-app-root, .tutor-app-canvas-fill) .support-fab-menu-item:focus-visible,
 body:has(.tutor-app-root, .tutor-app-canvas-fill) .support-fab-channel:focus-visible {
   outline-color: var(--tutor-accent);

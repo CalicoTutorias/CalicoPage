@@ -1,17 +1,19 @@
 'use client';
 
 import React, { Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { MapPin, Star, ArrowLeft, AlertCircle } from 'lucide-react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { MapPin, Star, AlertCircle } from 'lucide-react';
 import AvailabilityCalendar from '../../components/AvailabilityCalendar/AvailabilityCalendar';
-import PageSectionHeader from '../../components/PageSectionHeader/PageSectionHeader';
+import { PageHeader } from "@/components/ui/page-header";
+import { Button } from '@/components/ui/button';
+import routes from '@/routes';
 import './IndividualAvailability.css';
 import { useI18n } from '../../../lib/i18n';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 
 function IndividualAvailabilityContent() {
     const searchParams = useSearchParams();
-    const router = useRouter();
     const { t } = useI18n();
     
     const tutorId = searchParams.get('tutorId');
@@ -29,49 +31,29 @@ function IndividualAvailabilityContent() {
                     <h3>{t('availability.individual.errorTitle')}</h3>
                     <p>{t('availability.individual.errorText')}</p>
                     <div className="availability-error-panel__actions">
-                        <button
-                            type="button"
-                            className="availability-error-panel__back"
-                            onClick={() => router.push('/home/buscar-tutores')}
-                        >
-                            <ArrowLeft size={20} aria-hidden />
-                            {t('availability.individual.back')}
-                        </button>
+                        <Button asChild>
+                            <Link href={routes.SEARCH_TUTORS}>{t('availability.individual.back')}</Link>
+                        </Button>
                     </div>
                 </div>
             </div>
         );
     }
 
-    const metaBelow =
-        location || rating ? (
-            <div className="page-section-header__meta-row">
-                {location ? (
-                    <div className="page-section-header__meta-item">
-                        <MapPin size={18} aria-hidden />
-                        <span>{location}</span>
-                    </div>
-                ) : null}
-                {rating ? (
-                    <div className="page-section-header__meta-item">
-                        <Star size={18} aria-hidden />
-                        <span>{rating}</span>
-                    </div>
-                ) : null}
-            </div>
-        ) : null;
-
     return (
         <div className="individual-availability-container page-container">
-            <PageSectionHeader
-                backAction={{
-                    onClick: () => router.back(),
-                    ariaLabel: t('availability.individual.backShort'),
-                }}
+            <PageHeader
+                back={{ href: routes.TUTOR_DETAIL(tutorId) }}
                 title={tutorName}
                 subtitle={course || undefined}
-                below={metaBelow}
-            />
+            >
+                {(location || rating) && (
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[length:var(--type-body-sm)] text-[var(--calico-body-muted)] [&_svg]:size-4 [&_svg]:text-[var(--role-text)]">
+                        {location && <span className="inline-flex items-center gap-2"><MapPin aria-hidden />{location}</span>}
+                        {rating && <span className="inline-flex items-center gap-2"><Star aria-hidden />{rating}</span>}
+                    </div>
+                )}
+            </PageHeader>
 
             <div className="availability-content">
                 <AvailabilityCalendar

@@ -119,7 +119,7 @@ export default function UniversityEmailCard({ onBadgeChange, delay = '0.06s' }) 
       ) : loadError ? (
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm text-gray-500">{t('university.errors.load')}</p>
-          <Button type="button" variant="outline" size="sm" onClick={load}>{t('university.retry')}</Button>
+          <Button type="button" variant="secondary" size="sm" onClick={load}>{t('university.retry')}</Button>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
@@ -146,7 +146,6 @@ export default function UniversityEmailCard({ onBadgeChange, delay = '0.06s' }) 
                   type="button"
                   variant="link"
                   size="sm"
-                  className="h-auto px-0 text-[var(--calico-info-text)]"
                   disabled={busy}
                   onClick={() => send(pending)}
                 >
@@ -182,7 +181,7 @@ export default function UniversityEmailCard({ onBadgeChange, delay = '0.06s' }) 
                   {busy ? t('university.sending') : t('university.send')}
                 </Button>
                 {editing && (
-                  <Button type="button" variant="outline" disabled={busy} onClick={() => { setEditing(false); setEmail(''); setMessage(null); }}>
+                  <Button type="button" variant="secondary" disabled={busy} onClick={() => { setEditing(false); setEmail(''); setMessage(null); }}>
                     {t('university.cancel')}
                   </Button>
                 )}
@@ -190,10 +189,10 @@ export default function UniversityEmailCard({ onBadgeChange, delay = '0.06s' }) 
             </form>
           ) : (
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { setEditing(true); setMessage(null); }}>
+              <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => { setEditing(true); setMessage(null); }}>
                 {t('university.change')}
               </Button>
-              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={remove}>
+              <Button type="button" variant="text" size="sm" disabled={busy} onClick={remove}>
                 {t('university.remove')}
               </Button>
             </div>

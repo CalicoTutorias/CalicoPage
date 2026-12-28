@@ -34,6 +34,7 @@ import EventsHeader from '../EventsHeader';
 import EventMaterials from './EventMaterials';
 import EventResults from './EventResults';
 import styles from '../eventos.module.css';
+import { PageTitle } from '@/components/ui/page-header';
 
 const SOURCE_RE = /^[a-z0-9_-]{1,40}$/;
 
@@ -234,7 +235,7 @@ export default function EventDetailView({ slug }) {
               title={t('events.detail.endedTitle')}
               text={t('events.detail.surveyPendingText')}
             />
-            <Button type="button" variant="cta" size="xl" className={styles.ctaButton} onClick={() => setModal('survey')}>
+            <Button type="button" variant="primary" className={styles.ctaButton} onClick={() => setModal('survey')}>
               {surveyLabel}
             </Button>
           </>
@@ -251,8 +252,7 @@ export default function EventDetailView({ slug }) {
               />
               <Button
                 type="button"
-                variant="cta"
-                size="xl"
+                variant="primary"
                 className={styles.ctaButton}
                 onClick={() => authForAttendance(routes.REGISTER)}
               >
@@ -260,8 +260,7 @@ export default function EventDetailView({ slug }) {
               </Button>
               <Button
                 type="button"
-                variant="outline"
-                size="lg"
+                variant="secondary"
                 className={styles.ctaButton}
                 onClick={() => authForAttendance(routes.LOGIN)}
               >
@@ -297,8 +296,7 @@ export default function EventDetailView({ slug }) {
               />
               <Button
                 type="button"
-                variant="outline"
-                size="lg"
+                variant="secondary"
                 className={styles.ctaButton}
                 onClick={() => {
                   setAttendance('pending');
@@ -324,7 +322,7 @@ export default function EventDetailView({ slug }) {
                   title={t('events.detail.sessionSurveyTitle', { n: surveySession + 1 })}
                   text={t('events.detail.sessionSurveyText')}
                 />
-                <Button type="button" variant="cta" size="xl" className={styles.ctaButton} onClick={() => setModal('survey')}>
+                <Button type="button" variant="primary" className={styles.ctaButton} onClick={() => setModal('survey')}>
                   {surveyLabel}
                 </Button>
               </>
@@ -334,7 +332,7 @@ export default function EventDetailView({ slug }) {
               {t('events.detail.registeredBadge')}
             </span>
             {isVirtual && myRegistration.meetingUrl && (
-              <Button asChild variant="cta" size="xl" className={styles.ctaButton}>
+              <Button asChild variant="primary" className={styles.ctaButton}>
                 <a href={myRegistration.meetingUrl} target="_blank" rel="noopener noreferrer">
                   <Video aria-hidden="true" />
                   {t('events.detail.joinSession')}
@@ -342,7 +340,7 @@ export default function EventDetailView({ slug }) {
               </Button>
             )}
             {isVirtual && myRegistration.whatsappUrl && (
-              <Button asChild variant="cta" size="xl" className={styles.ctaButton}>
+              <Button asChild variant="primary" className={styles.ctaButton}>
                 <a href={myRegistration.whatsappUrl} target="_blank" rel="noopener noreferrer">
                   <MessageCircle aria-hidden="true" />
                   {t('events.detail.joinWhatsapp')}
@@ -361,7 +359,7 @@ export default function EventDetailView({ slug }) {
             {myRegistration.canCancel && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="text"
                 className={styles.ctaButton}
                 onClick={() => {
                   setNotice(null);
@@ -385,7 +383,7 @@ export default function EventDetailView({ slug }) {
             {myRegistration.canCancel && (
               <Button
                 type="button"
-                variant="ghost"
+                variant="text"
                 className={styles.ctaButton}
                 onClick={() => {
                   setNotice(null);
@@ -422,7 +420,7 @@ export default function EventDetailView({ slug }) {
               )}
             />
             {event.registrationOpen && (
-              <Button type="button" variant="outline" size="lg" className={styles.ctaButton} onClick={startRegister}>
+              <Button type="button" variant="secondary" className={styles.ctaButton} onClick={startRegister}>
                 {t('events.detail.retryPayment')}
               </Button>
             )}
@@ -443,7 +441,7 @@ export default function EventDetailView({ slug }) {
         }
         return (
           <>
-            <Button type="button" variant="cta" size="xl" className={styles.ctaButton} onClick={startRegister}>
+            <Button type="button" variant="primary" className={styles.ctaButton} onClick={startRegister}>
               {label}
             </Button>
             {event.requiresApproval && <p className={styles.hint}>{t('events.detail.approvalHint')}</p>}
@@ -494,7 +492,7 @@ export default function EventDetailView({ slug }) {
               {modalityLabel}
             </span>
           </div>
-          <h1 className={styles.detailTitle}>{event.title}</h1>
+          <PageTitle>{event.title}</PageTitle>
           {tutors.length > 0 && (
             <p className={styles.byline}>
               {t('events.common.with')} {joinNames(tutors.map((tutor) => tutor.name), locale)}
@@ -553,7 +551,7 @@ export default function EventDetailView({ slug }) {
             <EventPriceTag
               price={event.price}
               earlyBird={event.registrationOpen ? event.earlyBird : null}
-              size="lg"
+              size="md"
             />
           )}
           <div className={styles.cta}>{renderCta()}</div>
@@ -625,8 +623,8 @@ export default function EventDetailView({ slug }) {
             <span className={styles.noticeText}>{t(`events.detail.${notice}`)}</span>
             <Button
               type="button"
-              variant="ghost"
-              size="icon-sm"
+              variant="icon"
+              size="sm"
               aria-label={t('events.detail.dismissNotice')}
               onClick={() => setNotice(null)}
             >
@@ -649,9 +647,9 @@ export default function EventDetailView({ slug }) {
         {data.status === 'notFound' && (
           <div className={styles.empty}>
             <span className={styles.emptyIcon} aria-hidden="true"><CalendarX2 /></span>
-            <h1 className={styles.emptyTitle}>{t('events.detail.notFound')}</h1>
+            <PageTitle>{t('events.detail.notFound')}</PageTitle>
             <p className={styles.emptyText}>{t('events.detail.notFoundText')}</p>
-            <Button asChild variant="cta">
+            <Button asChild variant="primary">
               <Link href={routes.EVENTS}>{t('events.detail.seeAllEvents')}</Link>
             </Button>
           </div>
@@ -661,7 +659,7 @@ export default function EventDetailView({ slug }) {
           <div className={styles.empty} role="alert">
             <span className={styles.emptyIcon} aria-hidden="true"><CalendarX2 /></span>
             <p className={styles.emptyTitle}>{t('events.detail.loadError')}</p>
-            <Button type="button" variant="outline" onClick={load}>
+            <Button type="button" variant="secondary" onClick={load}>
               {t('common.retry')}
             </Button>
           </div>

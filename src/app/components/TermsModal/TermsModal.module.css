@@ -39,27 +39,6 @@
   color: var(--calico-ink);
 }
 
-.closeButton {
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  cursor: pointer;
-  color: var(--calico-body-muted);
-  padding: 0;
-  width: 2rem;
-  height: 2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-xs);
-  transition: all var(--duration-normal) var(--ease-standard);
-}
-
-.closeButton:hover {
-  background-color: var(--calico-slate-100);
-  color: var(--calico-ink);
-}
-
 .content {
   flex: 1;
   overflow-y: auto;
@@ -118,26 +97,6 @@
   padding: var(--space-4);
   border-top: 1px solid var(--calico-slate-200);
   background-color: var(--calico-slate-50);
-}
-
-.closeButtonFooter {
-  background-color: var(--calico-orange);
-  color: var(--calico-on-orange);
-  border: none;
-  padding: 0.6rem 1.8rem;
-  border-radius: var(--radius-sm);
-  font-size: var(--type-body-sm);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  transition: all var(--duration-normal) var(--ease-standard);
-}
-
-.closeButtonFooter:hover {
-  background-color: var(--calico-orange-strong);
-}
-
-.closeButtonFooter:active {
-  transform: scale(0.98);
 }
 
 /* Scrollbar styling */

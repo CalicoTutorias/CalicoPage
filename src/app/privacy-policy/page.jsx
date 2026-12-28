@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useI18n } from "../../lib/i18n";
 import routes from "../../routes";
 import styles from "./privacy-policy.module.css";
+import { BackButton } from '@/components/ui/back-button';
+import { PageTitle } from '@/components/ui/page-header';
 
 function Paragraph({ children }) {
   if (children == null || typeof children !== "string" || !children.trim()) return null;
@@ -27,13 +29,11 @@ export default function PrivacyPolicy() {
   return (
     <div className={styles.container}>
       <header className={styles.header}>
-        <Link href={routes.LANDING} className={styles.backButton}>
-          {t("privacyPolicy.nav.back")}
-        </Link>
+        <BackButton href={routes.LANDING} label={t("privacyPolicy.nav.back")} />
       </header>
 
       <main className={styles.main}>
-        <h1 className={styles.title}>{t("privacyPolicy.title")}</h1>
+        <PageTitle className="mb-2 text-center">{t("privacyPolicy.title")}</PageTitle>
         <p className={styles.lastUpdated}>{t("privacyPolicy.lastUpdated")}</p>
 
         {/* 1 */}

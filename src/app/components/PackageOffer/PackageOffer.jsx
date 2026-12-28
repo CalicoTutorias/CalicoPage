@@ -58,7 +58,7 @@ export default function PackageOffer({ pricePerHour = null, courseId, tutorId })
         ))}
       </ul>
 
-      <Button asChild variant="cta" className="w-full">
+      <Button asChild variant="primary" className="w-full">
         <Link href={routes.PACKAGE_BUY({ tutorId, courseId })}>{t('packageOffer.buy')}</Link>
       </Button>
       <Link

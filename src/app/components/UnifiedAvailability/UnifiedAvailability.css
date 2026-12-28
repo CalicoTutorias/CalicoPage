@@ -24,8 +24,6 @@
   }
 }
 
-/* Page header styles: ../PageSectionHeader/PageSectionHeader.css */
-
 /*
  * Dos columnas: disponibilidad (prioriza ancho útil del calendario) + sesiones.
  * minmax evita que la columna derecha aplaste el calendario en tablets.
@@ -103,9 +101,6 @@
   gap: 10px;
   flex-shrink: 0;
 }
-
-/* .edit-slots-btn / .cancel-btn / .save-btn — base styling provided by <Button>.
-   .edit-slots-btn keeps a pill-specific color override below (search "Toolbar pills"). */
 
 .save-error {
   font-size: var(--type-label);
@@ -459,14 +454,6 @@
     width: 100%;
   }
 
-  .edit-slots-btn,
-  .save-btn,
-  .cancel-btn {
-    flex: 1;
-    justify-content: center;
-    padding: 12px 8px;
-  }
-
   /*
    * On mobile the grid is horizontally scrollable.
    * Increase cell height for better touch targets (≥ 44 px recommended).
@@ -592,59 +579,9 @@
 }
 
 @media (max-width: 640px) {
-  .slot-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.45rem;
+  .slot-actions > * {
+    flex: 1 1 auto;
   }
-
-  .slot-actions .sync-calendar-btn {
-    grid-column: 1 / -1;
-  }
-
-  .add-slot-btn,
-  .edit-slots-btn,
-  .sync-calendar-btn {
-    width: 100%;
-    justify-content: center;
-  }
-}
-
-/* Toolbar pills — shape/typography from <Button size="pill">; only color overrides here. */
-
-.add-slot-btn {
-  background: linear-gradient(135deg, var(--tutor-accent), var(--tutor-accent-dark));
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(40, 150, 86, 0.35);
-}
-
-.add-slot-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(40, 150, 86, 0.4);
-}
-
-.edit-slots-btn {
-  background: #fff;
-  color: #003d66;
-  border: 2px solid rgba(40, 150, 86, 0.35);
-}
-
-.edit-slots-btn:hover {
-  background: rgba(40, 150, 86, 0.06);
-}
-
-.sync-calendar-btn {
-  background: #fff7ed;
-  color: #9a3412;
-  border: 2px solid rgba(255, 149, 5, 0.45);
-}
-
-.sync-calendar-btn:hover:not(:disabled) {
-  background: #ffedd5;
-}
-
-.sync-calendar-btn:disabled {
-  box-shadow: none;
 }
 
 .spinning {
@@ -887,15 +824,6 @@
   background: transparent;
 }
 
-/* ── Google Calendar button + active hint in header ─────────────────────── */
-
-.cal-header-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
 .cal-header-active-hint {
   display: flex;
   align-items: center;
@@ -935,21 +863,6 @@
   color: #1d4ed8;
   padding: 1px 7px;
   border-radius: 999px;
-}
-
-.cal-config-strip__change {
-  background: none;
-  border: none;
-  font-size: var(--type-caption, 0.875rem);
-  color: var(--calico-blue-tutor, #006bb3);
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: var(--radius-xs, 4px);
-  white-space: nowrap;
-}
-
-.cal-config-strip__change:hover {
-  background: #dbeafe;
 }
 
 /* ── Calendar help collapsible ──────────────────────────────────────────── */
@@ -1052,8 +965,6 @@
   line-height: 1.5;
 }
 
-/* Google Calendar button layout: see PageSectionHeader.css */
-
 /* ── Calendar setup tip (dismissable) ───────────────────────────────────── */
 
 .calendar-setup-tip {
@@ -1134,50 +1045,6 @@
   color: #6b7280;
   line-height: 1.45;
   font-style: italic;
-}
-
-.calendar-setup-tip__dismiss {
-  position: absolute;
-  top: 0.55rem;
-  right: 0.55rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: none;
-  background: none;
-  color: #9ca3af;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  padding: 0;
-  transition: background 0.15s, color 0.15s;
-}
-
-.calendar-setup-tip__dismiss:hover {
-  background: rgba(0, 0, 0, 0.06);
-  color: #374151;
-}
-
-/* Restore link shown after dismissal */
-.calendar-hint-restore {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: none;
-  border: none;
-  padding: 0 0 1rem;
-  font-size: var(--type-caption);
-  color: var(--calico-green, #289656);
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  text-decoration-color: rgba(40, 150, 86, 0.4);
-  transition: color 0.15s;
-}
-
-.calendar-hint-restore:hover {
-  color: #166534;
 }
 
 /* ── Calendar connected hint ────────────────────────────────────────────── */

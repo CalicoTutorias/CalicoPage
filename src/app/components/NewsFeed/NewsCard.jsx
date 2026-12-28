@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Megaphone, Pin } from 'lucide-react';
 import MarkdownContent from './MarkdownContent';
 import styles from './NewsFeed.module.css';
+import { Button } from '@/components/ui/button';
 
 /**
  * A single news post as a card. Shared by the home carousel and the /noticias
@@ -73,14 +74,9 @@ export default function NewsCard({ post, t, formatDate, onOpen }) {
           <MarkdownContent content={post.content} />
         </div>
         {showReadMore && (
-          <button
-            type="button"
-            className={styles.readMore}
-            onClick={onOpen}
-            aria-label={`${t('news.readMore')}: ${post.title}`}
-          >
+          <Button variant="link" type="button" onClick={onOpen} aria-label={`${t('news.readMore')}: ${post.title}`}>
             {t('news.readMore')}
-          </button>
+          </Button>
         )}
       </div>
     </article>

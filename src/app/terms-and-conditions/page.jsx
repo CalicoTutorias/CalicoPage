@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useI18n } from "../../lib/i18n";
 import routes from "../../routes";
 import styles from "../privacy-policy/privacy-policy.module.css";
+import { BackButton } from '@/components/ui/back-button';
+import { PageTitle } from '@/components/ui/page-header';
 
 function Paragraph({ children }) {
   if (children == null || typeof children !== "string" || !children.trim()) return null;
@@ -36,13 +38,11 @@ export default function TermsAndConditionsPage() {
   return (
     <div className={styles.container}>
       <header className={styles.header}>
-        <Link href={routes.LANDING} className={styles.backButton}>
-          {t("termsOfUse.nav.back")}
-        </Link>
+        <BackButton href={routes.LANDING} label={t("termsOfUse.nav.back")} />
       </header>
 
       <main className={styles.main}>
-        <h1 className={styles.title}>{t("termsOfUse.title")}</h1>
+        <PageTitle className="mb-2 text-center">{t("termsOfUse.title")}</PageTitle>
         <p className={styles.lastUpdated}>{t("termsOfUse.lastUpdated")}</p>
 
         <Paragraph>{t("termsOfUse.intro")}</Paragraph>

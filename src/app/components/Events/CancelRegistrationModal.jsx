@@ -126,13 +126,12 @@ export default function CancelRegistrationModal({ event, myRegistration, onClose
         )}
 
         <div className={styles.actions}>
-          <Button type="button" variant="outline" size="lg" onClick={onClose} disabled={submitting}>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={submitting}>
             {t(withdraw ? 'events.cancel.keepRequest' : 'events.cancel.keep')}
           </Button>
           <Button
             type="button"
-            variant="destructive"
-            size="lg"
+            variant="danger"
             onClick={handleConfirm}
             disabled={!canConfirm}
           >

@@ -77,30 +77,6 @@
   color: var(--calico-ink);
 }
 
-.close-btn {
-  background: none;
-  border: none;
-  padding: var(--space-1);
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  color: var(--calico-body-muted);
-  transition: all var(--duration-normal) var(--ease-standard);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.close-btn:hover {
-  background-color: var(--calico-slate-100);
-  color: var(--calico-slate-700);
-  transform: scale(1.1);
-}
-
-.close-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .modal-content {
   padding: 0 var(--space-4) var(--space-4) var(--space-4);
 }
@@ -283,57 +259,6 @@
   justify-content: flex-end;
 }
 
-.decline-btn, .accept-btn {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
-  font-weight: var(--font-weight-medium);
-  font-size: var(--type-label);
-  cursor: pointer;
-  transition: all var(--duration-normal) var(--ease-standard);
-  border: none;
-  min-width: 100px;
-}
-
-.decline-btn {
-  background: linear-gradient(
-    135deg,
-    var(--calico-slate-100),
-    var(--calico-slate-200)
-  );
-  color: var(--calico-body-muted);
-  border: 2px solid var(--calico-slate-300);
-  font-weight: var(--font-weight-semibold);
-  transition: all var(--duration-slow) var(--ease-standard);
-}
-
-.decline-btn:hover:not(:disabled) {
-  background: var(--calico-danger-soft);
-  border-color: rgba(220, 38, 38, 0.45);
-  color: var(--calico-danger);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);
-}
-
-.accept-btn {
-  background: var(--calico-orange);
-  color: var(--calico-on-orange);
-  border: 2px solid transparent;
-  font-weight: var(--font-weight-semibold);
-  box-shadow: 0 4px 12px rgba(255, 149, 5, 0.3);
-  transition: all var(--duration-slow) var(--ease-standard);
-}
-
-.accept-btn:hover:not(:disabled) {
-  background: var(--calico-orange-strong);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(255, 149, 5, 0.4);
-}
-
-.decline-btn:disabled, .accept-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 @media (max-width: 640px) {
   .tutor-approval-modal-overlay {
     padding: 10px;
@@ -349,9 +274,5 @@
 
   .modal-actions {
     flex-direction: column-reverse;
-  }
-
-  .decline-btn, .accept-btn {
-    width: 100%;
   }
 }

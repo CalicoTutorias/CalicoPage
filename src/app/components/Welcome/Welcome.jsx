@@ -49,7 +49,7 @@ export default function WelcomeBanner({ usuario, isTutor = false }) {
             {isTutor ? t("welcome.tutorSubtitle") : t("studentHome.needHelpText")}
           </p>
           {!isTutor && (
-            <Button asChild variant="outline" size="xl" className={styles.action}>
+            <Button asChild onColor className={styles.action}>
               <Link href={routes.SEARCH_TUTORS}>
                 <CalendarPlus aria-hidden="true" />
                 {t("studentHome.bookSession")}

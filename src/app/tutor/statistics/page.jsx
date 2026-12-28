@@ -5,19 +5,13 @@ import { useAuth } from "../../context/SecureAuthContext";
 import { PaymentService } from "../../services/core/PaymentService";
 import { UserService } from "../../services/core/UserService";
 import {
-  BarChart3,
-  TrendingUp,
-  Wallet,
-  Star,
   Calendar,
-  ChevronDown,
   ChevronLeft,
-  CalendarDays,
-  MessageSquare,
+  ChevronRight,
 } from "lucide-react";
 import "./Statistics.css";
 import { useI18n } from "../../../lib/i18n";
-import PageSectionHeader from "../../components/PageSectionHeader/PageSectionHeader";
+import { PageHeader } from "@/components/ui/page-header";
 import TutorReviewsSection from "../../components/TutorProfile/TutorReviewsSection";
 import routes from "../../../routes";
 import { API_URL } from "@/config/api";
@@ -26,8 +20,11 @@ import {
   tutorPayout,
   commissionPctOf,
 } from "@/shared/payments/fees";
-import CalicoCat from "@/app/components/BrandMotion/CalicoCat";
 import YarnLoader from "@/app/components/BrandMotion/YarnLoader";
+import { Button } from '@/components/ui/button';
+import { EmptyState } from "@/components/ui/empty-state";
+import { FilterSelect } from "@/components/ui/filters";
+import { MetricCard } from "@/components/ui/metric-card";
 
 
 /**
@@ -665,61 +662,30 @@ export default function TutorStatistics() {
   return (
     <div className="statistics-container statistics-page">
       <div className="statistics-inner">
-        <PageSectionHeader
-          titleClassName="page-section-title--inline"
-          title={
-            <>
-              <BarChart3
-                className="page-section-header__title-icon statistics-page__title-icon"
-                size={26}
-                strokeWidth={2}
-                aria-hidden
-              />
-              {t("tutorStats.title")}
-            </>
-          }
-          subtitle={t("tutorStats.subtitle")}
-        />
+        <PageHeader title={t("tutorStats.title")} subtitle={t("tutorStats.subtitle")} />
 
         {/* Filters */}
         <div className="filters-section">
-          <div className="filter-group">
-            <label className="filter-label">{t("tutorStats.filters.course")}</label>
-            <div className="filter-select">
-              <select
-                value={selectedCourse}
-                onChange={(e) => setSelectedCourse(e.target.value)}
-              >
-                <option value="all">{t("common.allCourses")}</option>
-                {coursesForFilter.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="select-icon" />
-            </div>
-          </div>
-
-          <div className="filter-group">
-            <label className="filter-label">{t("common.period")}</label>
-            <div className="filter-select">
-              <select
-                value={selectedTimeframe}
-                onChange={(e) => setSelectedTimeframe(e.target.value)}
-              >
-                <option value="week">{t("common.week")}</option>
-                <option value="month">{t("common.month")}</option>
-                <option value="quarter">{t("common.quarter")}</option>
-                <option value="year">{t("common.year")}</option>
-                <option value="all">
-                  {t("common.allTime", { defaultValue: "Todo el tiempo" })}
-                </option>
-                <option value="custom">{t("common.custom")}</option>
-              </select>
-              <ChevronDown className="select-icon" />
-            </div>
-          </div>
+          <FilterSelect
+            className="filter-group"
+            label={t("tutorStats.filters.course")}
+            value={selectedCourse}
+            onChange={setSelectedCourse}
+            options={[
+              { value: "all", label: t("common.allCourses") },
+              ...coursesForFilter.map((name) => ({ value: name, label: name })),
+            ]}
+          />
+          <FilterSelect
+            className="filter-group"
+            label={t("common.period")}
+            value={selectedTimeframe}
+            onChange={setSelectedTimeframe}
+            options={["week", "month", "quarter", "year", "allTime", "custom"].map((name) => ({
+              value: name === "allTime" ? "all" : name,
+              label: t(`common.${name}`),
+            }))}
+          />
 
           {selectedTimeframe === "custom" && (
             <>
@@ -784,52 +750,19 @@ export default function TutorStatistics() {
           )}
         </div>
 
-        {/* Summary Cards — 5 cards */}
         <div className="summary-cards">
-          <div className="stat-card">
-            <div className="card-icon sessions">
-              <CalendarDays size={22} strokeWidth={2} aria-hidden />
-            </div>
-            <div className="card-content">
-              <h3 className="card-title">{t("tutorStats.cards.totalSessions")}</h3>
-              <p className="card-value">{stats.totalSessions}</p>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="card-icon rating">
-              <Star size={22} strokeWidth={2} aria-hidden />
-            </div>
-            <div className="card-content">
-              <h3 className="card-title">{t("tutorStats.cards.averageRating")}</h3>
-              <p className="card-value">{(stats.averageRating || 0).toFixed(1)}</p>
-            </div>
-          </div>
-
-          {/* Reviews card removed per design request — remaining cards redistribute */}
-
-          <div className="stat-card">
-            <div className="card-icon pending">
-              <Wallet size={22} strokeWidth={2} aria-hidden />
-            </div>
-            <div className="card-content">
-              <h3 className="card-title">{t("tutorStats.cards.nextPayment")}</h3>
-              <p className="card-value card-value--money">{formatCurrency(stats.nextPayment)}</p>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="card-icon total">
-              <TrendingUp size={22} strokeWidth={2} aria-hidden />
-            </div>
-            <div className="card-content">
-              <h3 className="card-title">{t("tutorStats.cards.totalEarnings")}</h3>
-              <p className="card-value card-value--money">{formatCurrency(stats.totalEarnings)}</p>
-              <p className="card-note">
-                {t("tutorStats.cards.received", { amount: formatCurrency(stats.received) })}
-              </p>
-            </div>
-          </div>
+          <MetricCard label={t("tutorStats.cards.totalSessions")} value={stats.totalSessions} />
+          <MetricCard
+            label={t("tutorStats.cards.averageRating")}
+            value={stats.averageRating ? stats.averageRating.toFixed(1) : null}
+            empty={t("tutorStats.cards.noRating")}
+          />
+          <MetricCard label={t("tutorStats.cards.nextPayment")} value={formatCurrency(stats.nextPayment)} />
+          <MetricCard
+            label={t("tutorStats.cards.totalEarnings")}
+            value={formatCurrency(stats.totalEarnings)}
+            hint={t("tutorStats.cards.received", { amount: formatCurrency(stats.received) })}
+          />
         </div>
 
         {/* Chart Section */}
@@ -838,29 +771,28 @@ export default function TutorStatistics() {
             <h2 className="chart-title">{t("tutorStats.charts.sessionsByMonth")}</h2>
             {selectedTimeframe === "all" && (
               <div className="chart-nav">
-                <button
-                  className="chart-nav-btn"
+                <Button
+                  variant="icon"
+                  aria-label={t("common.previous")}
                   onClick={() => setYearOffset((o) => Math.min(o + 1, 5))}
                   disabled={yearOffset >= 5}
                   title={t("common.previous")}
                 >
-                  <ChevronLeft size={18} />
-                </button>
+                  <ChevronLeft aria-hidden="true" />
+                </Button>
                 <span className="chart-nav-label">
                   {new Date().getFullYear() - yearOffset}
                   {yearOffset > 0 && ` - ${new Date().getFullYear() - yearOffset + 1}`}
                 </span>
-                <button
-                  className="chart-nav-btn"
+                <Button
+                  variant="icon"
+                  aria-label={t("common.next")}
                   onClick={() => setYearOffset((o) => Math.max(o - 1, 0))}
                   disabled={yearOffset === 0}
                   title={t("common.next")}
                 >
-                  <ChevronLeft
-                    size={18}
-                    style={{ transform: "rotate(180deg)" }}
-                  />
-                </button>
+                  <ChevronRight aria-hidden="true" />
+                </Button>
               </div>
             )}
           </div>
@@ -976,16 +908,13 @@ export default function TutorStatistics() {
           </div>
 
           {transactions.length === 0 && (
-            <div className="empty-state">
-              <CalicoCat pose="laptop" />
-              <h3>{t("common.noTransactions")}</h3>
-              <p>{t("common.transactionsAppearAfter")}</p>
-              {payments.length > 0 && (
-                <div style={{ marginTop: "1rem", color: "orange", fontSize: "0.9rem" }}>
-                  {t("tutorStats.filters.hiddenByFilters", { count: payments.length })}
-                </div>
-              )}
-            </div>
+            <EmptyState
+              scene="emptyPayments"
+              title={t("common.noTransactions")}
+              text={payments.length > 0
+                ? t("tutorStats.filters.hiddenByFilters", { count: payments.length })
+                : t("common.transactionsAppearAfter")}
+            />
           )}
         </div>
       </div>

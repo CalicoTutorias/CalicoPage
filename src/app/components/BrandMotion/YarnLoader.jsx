@@ -9,7 +9,7 @@ export default function YarnLoader({ label, tone = "student", className = "" }) 
   return (
     <div role="status" className={`${styles.loader} ${className}`} data-tone={tone}>
       <svg className={styles.drawing} viewBox="0 0 120 48" aria-hidden="true">
-        <path className={styles.thread} d="M -20 43 C 0 43 6 34 20 38 S 48 43 60 43" />
+        <path className={styles.thread} d="M 4 34 C 2 26 14 25 15 33 S 30 44 60 43" />
         <g transform="translate(60 23)">
           <g className={styles.spin}>
             <YarnBall fill="var(--yarn)" />

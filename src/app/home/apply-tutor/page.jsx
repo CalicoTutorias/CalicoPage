@@ -2,14 +2,13 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle, FileText, GraduationCap, Clock, Users, ChevronRight, ArrowLeft, Video } from "lucide-react";
+import { CheckCircle, FileText, GraduationCap, Clock, Users, Video } from "lucide-react";
 import { useAuth } from "../../context/SecureAuthContext";
 import { TutorApplicationService } from "../../services/core/TutorApplicationService";
 import { useI18n } from "../../../lib/i18n";
 import routes from "../../../routes";
 import {
   PHONE_COUNTRY_CODES,
-  DEFAULT_PHONE_COUNTRY_CODE,
   splitPhone,
   joinPhone,
 } from "@/shared/utils/phone";
@@ -20,6 +19,8 @@ import {
 } from "@/shared/utils/validation";
 import { courseDetail } from "@/shared/courses/course-detail";
 import { GRADES_ACCEPT, coursesMissingVideo, gradesFileError, needsVideo } from "@/shared/tutors/interview";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import "./ApplyTutor.css";
 
 const NS = "profile.applyTutor";
@@ -190,15 +191,11 @@ const RESPONSIBILITIES = [
 
 function TutorIntroScreen({ onProceed }) {
   const { t } = useI18n();
-  const router = useRouter();
 
   return (
     <div className="apply-tutor-page">
       <div className="apply-tutor-container">
-        <div className="apply-tutor-header">
-          <h1>¿Quieres ser tutor en Calico?</h1>
-          <p>Antes de continuar, lee con atención lo que implica ser parte de nuestra red de tutores.</p>
-        </div>
+        <PageHeader title="¿Quieres ser tutor en Calico?" subtitle="Antes de continuar, lee con atención lo que implica ser parte de nuestra red de tutores." back={{ href: routes.PROFILE, label: "Volver a mi perfil" }} />
 
         <div className="apply-tutor-card">
           <div className="intro-responsibilities">
@@ -238,15 +235,7 @@ function TutorIntroScreen({ onProceed }) {
           </div>
 
           <div className="intro-actions">
-            <button className="apply-submit-btn" onClick={onProceed}>
-              Sí, quiero aplicar <ChevronRight size={16} style={{ display: "inline", marginLeft: 4 }} />
-            </button>
-            <button
-              className="intro-back-btn"
-              onClick={() => router.push(routes.PROFILE)}
-            >
-              <ArrowLeft size={15} /> Volver a mi perfil
-            </button>
+            <Button onClick={onProceed}>Sí, quiero aplicar</Button>
           </div>
         </div>
       </div>
@@ -302,10 +291,7 @@ export default function ApplyTutorPage() {
   return (
     <div className="apply-tutor-page">
       <div className="apply-tutor-container">
-        <div className="apply-tutor-header">
-          <h1>Solicitud de tutor</h1>
-          <p>Cuéntanos sobre ti. Revisaremos tu solicitud y te contactaremos pronto.</p>
-        </div>
+        <PageHeader title="Solicitud de tutor" subtitle="Cuéntanos sobre ti. Revisaremos tu solicitud y te contactaremos pronto." back={step === "form" ? { onClick: () => setStep("intro") } : undefined} />
 
         <div className="apply-tutor-card">
           {step === "success" ? (
@@ -509,15 +495,9 @@ export default function ApplyTutorPage() {
                 </span>
               )}
 
-              <button
-                type="button"
-                className="apply-submit-btn"
-                onClick={submit}
-                disabled={isLoading}
-              >
-                {isLoading && <span className="apply-submit-spinner" aria-hidden="true" />}
+              <Button type="button" size="md" className="w-full" onClick={submit} loading={isLoading}>
                 {isLoading ? "Enviando…" : "Enviar solicitud"}
-              </button>
+              </Button>
             </>
           )}
         </div>

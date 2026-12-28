@@ -12,23 +12,6 @@
   max-width: var(--form-wide);
 }
 
-.apply-tutor-header {
-  margin-bottom: 2rem;
-}
-
-.apply-tutor-header h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--foreground);
-  margin: 0 0 0.5rem;
-}
-
-.apply-tutor-header p {
-  color: var(--muted-foreground, var(--calico-body-muted));
-  font-size: var(--type-body-sm);
-  margin: 0;
-}
-
 /* Form card */
 .apply-tutor-card {
   background: var(--card, #fff);
@@ -150,58 +133,6 @@
   cursor: pointer;
 }
 
-/* Submit */
-.apply-submit-btn {
-  width: 100%;
-  padding: 0.75rem;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: var(--primary, #ff9505);
-  color: var(--calico-on-orange);
-  font-size: var(--type-body-sm);
-  font-weight: 600;
-  cursor: pointer;
-  /* Provide instant feedback on hover/press so users can tell the click
-     registered, even when the network request is slow. */
-  transition: filter 0.15s ease, transform 0.08s ease, box-shadow 0.15s ease,
-    opacity 0.15s ease;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.apply-submit-btn:hover:not(:disabled) {
-  filter: brightness(0.95);
-  box-shadow: 0 4px 12px rgba(255, 149, 5, 0.25);
-}
-
-.apply-submit-btn:active:not(:disabled) {
-  transform: scale(0.985);
-  filter: brightness(0.9);
-  box-shadow: none;
-}
-
-.apply-submit-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(255, 149, 5, 0.4);
-}
-
-.apply-submit-btn:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-/* Inline spinner used inside the submit button while the request is in flight. */
-.apply-submit-spinner {
-  width: 1rem;
-  height: 1rem;
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  border-top-color: #fff;
-  border-radius: 50%;
-  animation: apply-submit-spin 0.7s linear infinite;
-}
-
 @keyframes apply-submit-spin {
   to { transform: rotate(360deg); }
 }
@@ -295,26 +226,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-}
-
-.intro-back-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  width: 100%;
-  padding: 0.65rem;
-  background: none;
-  border: 1px solid var(--border, var(--calico-slate-200));
-  border-radius: var(--radius-sm);
-  font-size: var(--type-label);
-  color: var(--muted-foreground, var(--calico-body-muted));
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.intro-back-btn:hover {
-  background: var(--muted, var(--calico-slate-100));
 }
 
 /* Experience fields for selected courses */

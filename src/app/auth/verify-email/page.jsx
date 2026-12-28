@@ -10,10 +10,12 @@ import { consumePendingBooking } from '../../services/utils/pendingBooking';
 import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
 import routes from '../../../routes';
 import CalicoLogo from '../../../../public/CalicoLogo.png';
-import { BrandMascot } from '../../components/BrandMascot/BrandMascot';
+import CalicoCat from '../../components/BrandMotion/CalicoCat';
 import { AlertCircle } from 'lucide-react';
 import '../login/Login.css';
 import { Button } from '@/components/ui/button';
+import { PageTitle } from '@/components/ui/page-header';
+import { BackButton } from '@/components/ui/back-button';
 
 const POLL_INTERVAL_MS = 3000;
 const RESEND_COOLDOWN_S = 120;
@@ -128,8 +130,8 @@ function VerifyEmailContent() {
         <div className="login-card">
           <div className="flex flex-col justify-center items-center">
             <Image src={CalicoLogo} alt="Calico" className="logoImg w-28 md:w-36" priority />
-            <BrandMascot className="mt-3" alt="" />
-            <h2 className="login-title mt-4">{t('auth.verifyEmail.title')}</h2>
+            <CalicoCat scene="verifyEmail" className="mt-3" />
+            <PageTitle className="mb-1 mt-4">{t('auth.verifyEmail.title')}</PageTitle>
           </div>
 
           <p className="text-gray-600 mt-4 text-sm">
@@ -162,7 +164,7 @@ function VerifyEmailContent() {
           <Button
             onClick={handleResend}
             disabled={countdown > 0 || resending}
-            variant="cta" size="xl" className="w-full mt-6"
+            variant="primary" size="lg" className="w-full mt-6"
           >
             {countdown > 0
               ? `${t('auth.verifyEmail.resendButton')} (${countdown}s)`
@@ -172,12 +174,7 @@ function VerifyEmailContent() {
           </Button>
 
           <p className="login-text">
-            <button
-              onClick={() => router.push(withReturnTo(routes.LOGIN, returnTo))}
-              className="login-link"
-            >
-              {t('auth.verifyEmail.backToLogin')}
-            </button>
+            <BackButton href={withReturnTo(routes.LOGIN, returnTo)} label={t('auth.verifyEmail.backToLogin')} />
           </p>
         </div>
       </section>

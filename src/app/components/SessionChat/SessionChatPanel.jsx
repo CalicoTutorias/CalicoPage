@@ -187,7 +187,7 @@ export default function SessionChatPanel({ session, isTutor = false }) {
             key={key}
             type="button"
             size="sm"
-            variant="outline"
+            variant="secondary"
             className="rounded-full"
             disabled={busy}
             onClick={() => deliver(t(`${NS}.quick.${key}`), { fromDraft: false })}
@@ -212,7 +212,7 @@ export default function SessionChatPanel({ session, isTutor = false }) {
             className="flex-1 min-w-0 rounded-[var(--control-radius)] border border-[var(--calico-slate-200)] bg-white px-3 py-2 text-base sm:text-sm text-gray-900 resize-none focus:outline-none focus:ring-2 focus:ring-[var(--calico-orange-soft)] focus:border-[var(--calico-orange)]"
           />
           {!warned && (
-            <Button type="submit" variant={isTutor ? 'tutor' : 'cta'} disabled={busy || !draft.trim()}>
+            <Button type="submit" variant="primary" tone={isTutor ? 'tutor' : 'student'} disabled={busy || !draft.trim()}>
               {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}
               {busy ? t(`${NS}.sending`) : t(`${NS}.send`)}
             </Button>
@@ -227,10 +227,10 @@ export default function SessionChatPanel({ session, isTutor = false }) {
             </p>
             <p className="text-xs">{t(`${NS}.warning.body`)}</p>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" variant={isTutor ? 'tutor' : 'cta'} onClick={() => { setWarned(false); inputRef.current?.focus(); }}>
+              <Button type="button" size="sm" variant="primary" tone={isTutor ? 'tutor' : 'student'} onClick={() => { setWarned(false); inputRef.current?.focus(); }}>
                 {t(`${NS}.warning.edit`)}
               </Button>
-              <Button type="submit" size="sm" variant="outline" disabled={busy}>
+              <Button type="submit" size="sm" variant="secondary" disabled={busy}>
                 {busy ? t(`${NS}.sending`) : t(`${NS}.warning.sendAnyway`)}
               </Button>
             </div>

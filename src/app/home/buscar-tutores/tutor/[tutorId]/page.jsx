@@ -1,9 +1,11 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft } from 'lucide-react';
+import { BackButton } from '@/components/ui/back-button';
+import { Button } from '@/components/ui/button';
+import { PageTitle } from '@/components/ui/page-header';
 import AvailabilityCalendar from '../../../../components/AvailabilityCalendar/AvailabilityCalendar';
 import routes from '../../../../../routes';
 import { useI18n } from '../../../../../lib/i18n';
@@ -102,23 +104,12 @@ function TutorDetailContent() {
         });
     };
 
-    const breadcrumb = useMemo(
-        () => (
-            <nav className="flex items-center gap-1.5 text-sm text-gray-500 mb-4 flex-wrap">
-                <Link
-                    href={backHref}
-                    className="inline-flex items-center gap-1 hover:text-gray-900 transition-colors"
-                >
-                    <ChevronLeft className="w-4 h-4" />
-                    {t(initialCourseId ? 'tutorProfile.breadcrumbCourse' : 'tutorProfile.breadcrumb')}
-                </Link>
-                <span className="text-gray-300">/</span>
-                <span className="text-gray-900 font-medium truncate min-w-0">
-                    {tutor?.name || t('tutorProfile.tutorFallback')}
-                </span>
-            </nav>
-        ),
-        [tutor?.name, t, backHref, initialCourseId],
+    const back = (
+        <BackButton
+            href={backHref}
+            label={t(initialCourseId ? 'tutorProfile.breadcrumbCourse' : 'tutorProfile.error.back')}
+            className="mb-4"
+        />
     );
 
     if (loading) return <PageSpinner />;
@@ -126,21 +117,17 @@ function TutorDetailContent() {
     if (error || !tutor) {
         return (
             <main className="page-container py-12">
-                {breadcrumb}
+                {back}
                 <div className="max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
-                    <h1 className="text-xl font-bold text-gray-900 mb-2">
+                    <PageTitle className="mb-2">
                         {t('tutorProfile.error.title')}
-                    </h1>
+                    </PageTitle>
                     <p className="text-sm text-gray-500 mb-6">
                         {error || t('tutorProfile.error.body')}
                     </p>
-                    <Link
-                        href={backHref}
-                        className="inline-flex items-center gap-2 bg-[#FF8C00] text-white px-5 py-2.5 rounded-lg font-semibold hover:bg-[#e07d00] transition-colors"
-                    >
-                        <ChevronLeft className="w-4 h-4" />
-                        {t('tutorProfile.error.back')}
-                    </Link>
+                    <Button asChild>
+                        <Link href={backHref}>{t('tutorProfile.error.back')}</Link>
+                    </Button>
                 </div>
             </main>
         );
@@ -148,7 +135,7 @@ function TutorDetailContent() {
 
     return (
         <main ref={containerRef} className="page-container py-6 lg:py-10 min-h-[calc(100vh-5rem)]">
-            {breadcrumb}
+            {back}
 
             <div className="grid lg:grid-cols-[minmax(320px,1fr)_2fr] gap-6 items-start">
                 {/* Left column on desktop, top stack on mobile.

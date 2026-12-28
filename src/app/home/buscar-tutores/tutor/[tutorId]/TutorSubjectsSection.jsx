@@ -4,7 +4,7 @@ import React from 'react';
 import { Star, Calendar, ChevronRight } from 'lucide-react';
 import { useI18n } from '../../../../../lib/i18n';
 import CourseArt from '@/app/components/CourseArt/CourseArt';
-import CourseLevelDot from '@/app/components/CourseLevelDot/CourseLevelDot';
+import { DifficultyIcon } from '@/components/ui/difficulty-icon';
 import { courseDetail } from '@/shared/courses/course-detail';
 
 /**
@@ -49,11 +49,10 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                     const hasRating = subject.reviewCount > 0;
                     return (
                         <li key={subject.courseId}>
-                            <button
-                                type="button"
-                                onClick={() => onSelectSubject(subject)}
-                                aria-pressed={isSelected}
-                                className={`w-full text-left rounded-xl border p-4 transition-colors group flex items-start justify-between gap-4 ${
+                            {/* The name is the control and its edge covers the row: the
+                                difficulty icon is a button of its own. */}
+                            <div
+                                className={`relative rounded-xl border p-4 transition-colors group flex items-start justify-between gap-4 ${
                                     isSelected
                                         ? 'border-orange-300 bg-orange-50/60 ring-1 ring-orange-200'
                                         : 'border-gray-200 hover:border-orange-300 hover:bg-orange-50/30'
@@ -63,10 +62,15 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                                     <CourseArt name={subject.courseName} code={subject.courseCode} className="size-12 rounded-lg" />
                                     <div className="min-w-0 flex-1">
                                         <div className="flex items-center gap-2">
-                                            <p className="font-semibold text-gray-900 text-sm break-words min-w-0">
+                                            <button
+                                                type="button"
+                                                onClick={() => onSelectSubject(subject)}
+                                                aria-pressed={isSelected}
+                                                className="min-w-0 cursor-pointer text-left text-sm font-semibold text-[var(--calico-ink)] outline-none [overflow-wrap:anywhere] after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-[var(--role-text)]"
+                                            >
                                                 {subject.courseName}
-                                            </p>
-                                            <CourseLevelDot level={subject.complexity} />
+                                            </button>
+                                            <DifficultyIcon level={subject.complexity} className="z-[1]" />
                                         </div>
                                         {courseDetail({ code: subject.courseCode, career: { name: subject.courseCareer } }) && (
                                             <p className="text-xs text-gray-400 mt-0.5">{courseDetail({ code: subject.courseCode, career: { name: subject.courseCareer } })}</p>
@@ -105,7 +109,7 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                                     </span>
                                     <ChevronRight className="w-4 h-4" />
                                 </div>
-                            </button>
+                            </div>
                         </li>
                     );
                 })}
