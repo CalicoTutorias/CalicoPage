@@ -1,73 +1,6 @@
 /* ============================================ */
-/*           PAGE HEADER                        */
-/* ============================================ */
-
-.search-page-header {
-  padding: 1.75rem 0 1.25rem;
-}
-
-.search-page-title {
-  font-size: 1.75rem;
-  font-weight: 800;
-  color: var(--calico-ink);
-  margin: 0 0 0.375rem 0;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-}
-
-@media (min-width: 640px) {
-  .search-page-title {
-    font-size: 2.125rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  .search-page-title {
-    font-size: 2.5rem;
-  }
-}
-
-.search-page-subtitle {
-  color: var(--calico-body-muted);
-  font-size: var(--type-body-sm);
-  margin: 0;
-  line-height: 1.5;
-}
-
-@media (min-width: 768px) {
-  .search-page-subtitle {
-    font-size: var(--type-body);
-  }
-}
-
-/* ============================================ */
 /*           SEARCH BAR STYLES                  */
 /* ============================================ */
-
-.search-wrapper {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: 1.25rem;
-}
-
-.search-filter-row {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-2);
-}
-
-@media (min-width: 640px) {
-  .search-wrapper {
-    margin-bottom: 1.5rem;
-  }
-}
-
-@media (min-width: 768px) {
-  .search-wrapper {
-    margin-bottom: 2rem;
-  }
-}
 
 .search-container {
   position: relative;
@@ -381,31 +314,22 @@
   width: 100%;
 }
 
-.course-filter-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.25rem;
-  height: 1.25rem;
-  padding: 0 0.35rem;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--page-section-surface-bg) 88%, transparent);
-  color: inherit;
-  font-size: var(--type-xs);
-  font-weight: var(--font-weight-bold);
+/* Career, difficulty and order in one row, also on a phone: they stay in
+   sight without pushing the courses down. The career has the longest names. */
+.course-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--space-1);
 }
 
-.course-filter-bar {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-3);
-  background: color-mix(in srgb, var(--calico-orange) 3%, var(--page-section-surface-bg));
-  border: 1px solid color-mix(in srgb, var(--page-section-border) 78%, transparent);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--elev-1);
+@media (max-width: 359px) {
+  .course-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .course-filters > :first-child {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (min-width: 640px) {
@@ -415,14 +339,10 @@
   }
 }
 
-@media (max-width: 640px) {
-  .search-filter-row {
-    flex-direction: column;
-  }
-
-  .course-filter-bar {
-    align-items: stretch;
-    width: 100%;
+@media (min-width: 768px) {
+  .course-filters {
+    grid-template-columns: minmax(0, 16rem) repeat(2, minmax(0, 10.5rem));
+    gap: var(--space-2);
   }
 }
 
@@ -487,7 +407,6 @@
 /* ============================================ */
 
 @media (max-width: 480px) {
-  .search-wrapper    { margin-bottom: 1.25rem; }
   .tabs-wrapper      { margin-bottom: 1.25rem; padding: 0; }
   .results-container { gap: 0.5rem; }
   .tab-trigger {

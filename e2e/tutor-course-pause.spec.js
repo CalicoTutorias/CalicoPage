@@ -72,17 +72,23 @@ test('el tutor pausa una materia, los estudiantes no la encuentran ni la reserva
   await loginThroughForm(page, TUTOR_EMAIL);
   await expect(page).toHaveURL(/\/tutor\/materias/);
 
-  const card = page.locator('div.grid > div').filter({ has: page.getByRole('heading', { name: course.name }) });
+  const card = page.locator('article').filter({ has: page.getByRole('heading', { name: course.name }) });
   await expect(card.getByText('Aprobada')).toBeVisible();
 
-  await card.getByRole('button', { name: `Pausar ${course.name}` }).click();
+  const choose = async (action) => {
+    await card.getByRole('button', { name: `Más acciones de ${course.name}` }).click();
+    await card.getByRole('menuitem', { name: action }).click();
+  };
+  await choose('Pausar materia');
 
   // Paused: says what it means, keeps the approval's details, and cannot be removed by mistake.
   await expect(card.getByText('Pausada')).toBeVisible();
   await expect(card.getByText(/no te ven ni te pueden reservar/)).toBeVisible();
-  await expect(card.getByText('Precio Calico')).toBeVisible();
-  await expect(card.getByRole('button', { name: 'Retirar' })).toHaveCount(0);
-  await page.getByRole('button', { name: /^Pausadas/ }).click();
+  await expect(card.getByRole('button', { name: `Editar precio de ${course.name}` })).toBeVisible();
+  await card.getByRole('button', { name: `Más acciones de ${course.name}` }).click();
+  await expect(card.getByRole('menuitem', { name: 'Retirar solicitud' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('radio', { name: /^Pausadas/ }).click();
   await expect(card).toBeVisible();
 
   // Students: not in the search, not on the tutor's profile, not bookable.
@@ -119,9 +125,9 @@ test('el tutor pausa una materia, los estudiantes no la encuentran ni la reserva
   await adminContext.close();
 
   // The tutor resumes it with no admin involved, and is back in the search.
-  await card.getByRole('button', { name: `Reactivar ${course.name}` }).click();
+  await choose('Reactivar materia');
   await expect(page.getByText('No tienes materias pausadas.')).toBeVisible();
-  await page.getByRole('button', { name: /^Aprobadas/ }).click();
+  await page.getByRole('radio', { name: /^Aprobadas/ }).click();
   await expect(card.getByText('Aprobada')).toBeVisible();
   expect(await tutorsFor(course.id)).toContain(tutorId);
 });

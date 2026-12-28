@@ -274,13 +274,13 @@
     },
     "filters": {
       "label": "Course filters",
-      "toggle": "Filter",
       "all": "All",
       "complexity": "Difficulty",
-      "career": "Area",
+      "career": "Major",
       "sort": "Sort",
       "sortOptions": {
-        "availability": "Available tutors",
+        "suggested": "For you",
+        "availability": "Most tutors",
         "name": "Name A-Z",
         "complexity": "Difficulty"
       },
@@ -1769,7 +1769,7 @@
   },
   "tutorCourses": {
     "title": "Courses you offer",
-    "subtitle": "Request the courses you want to tutor. Calico will review your evidence and approve each one individually.",
+    "subtitle": "Request the courses you want to teach; Calico reviews your evidence and approves each one.",
     "addCourse": "+ Add Course",
     "categories": {
       "all": "All courses",
@@ -1782,27 +1782,27 @@
       "medium": "medium",
       "low": "low"
     },
+    "commissionNote": "Calico's commission is {commission} of the price of each course. Each card shows what you get per hour.",
     "card": {
+      "editPrice": "Edit price",
+      "moreAria": "More actions for {name}",
+      "editExperience": "Edit experience",
+      "removeRequest": "Withdraw request",
+      "removeError": "The request could not be withdrawn. Please try again.",
       "active": "Active",
       "students": " Students",
       "ratePerHour": " Rate/hour",
-      "edit": "Edit",
-      "remove": "Remove",
-      "commissionLabel": "Calico commission",
       "experience": "Experience",
       "noExperience": "No experience yet",
       "experiencePlaceholder": "Tell students briefly about your experience with this course and how you can help them. Remember this message will be visible to students when they search for tutors for this course.",
       "save": "Save",
       "cancel": "Cancel",
       "saveError": "Error saving experience. Please try again.",
-      "viewEvidence": "View evidence →",
+      "viewEvidence": "View evidence",
       "pause": "Pause course",
-      "pauseAria": "Pause {name}",
       "resume": "Resume course",
-      "resumeAria": "Resume {name}",
       "pauseError": "The course could not be paused. Please try again.",
-      "resumeError": "The course could not be resumed. Reload the page and, if it keeps happening, contact us.",
-      "editExperienceAria": "Edit your experience with {name}"
+      "resumeError": "The course could not be resumed. Reload the page and, if it keeps happening, contact us."
     },
     "stats": {
       "activeCourses": "Enrolled Courses",
@@ -1913,8 +1913,7 @@
     "price": {
       "label": "Your price per hour",
       "perHour": "{price}/h",
-      "edit": "Change",
-      "editAria": "Change the price of {name}",
+      "editAria": "Edit price of {name}",
       "isRecommended": "Calico's recommended price",
       "recommended": "Calico recommends {price}",
       "youGet": "You get {price} per hour",

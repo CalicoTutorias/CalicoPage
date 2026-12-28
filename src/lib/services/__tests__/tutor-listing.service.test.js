@@ -54,6 +54,35 @@ describe('filterListedTutors', () => {
   });
 });
 
+describe('summarizeListedTutorsForCourses', () => {
+  const pair = (courseId, tutorId, tutorPrice = null, basePrice = '40000') => ({ courseId, tutorId, basePrice, tutorPrice });
+
+  it('takes the lowest price of the visible tutors, theirs or the recommended one', async () => {
+    notifyRepo.findListingCandidatesForCourses.mockResolvedValue([
+      pair('own', 't1', '45000'), pair('own', 't2', '38000'), pair('own', 'hidden', '36000'),
+      pair('recommended', 't1'), pair('recommended', 't2', '45000'),
+      pair('out-of-range', 't1', '10000'),
+      pair('no-price', 't1', null, null),
+      pair('nobody', 'hidden'),
+    ]);
+    statusService.getAvailabilityStatusForTutors.mockResolvedValue(
+      new Map([['t1', LISTED], ['t2', LISTED], ['hidden', HIDDEN]]),
+    );
+
+    const summaries = await listing.summarizeListedTutorsForCourses(['own', 'recommended', 'out-of-range', 'no-price', 'nobody']);
+
+    expect(Object.fromEntries(summaries)).toEqual({
+      own: { count: 2, priceFrom: 38000 },
+      recommended: { count: 2, priceFrom: 40000 },
+      // The nearest limit is what is charged (tutor-price.js).
+      'out-of-range': { count: 1, priceFrom: 36000 },
+      'no-price': { count: 1, priceFrom: null },
+    });
+    expect(notifyRepo.findListingCandidatesForCourses).toHaveBeenCalledTimes(1);
+    expect(statusService.getAvailabilityStatusForTutors).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('countListedTutorsForCourses', () => {
   it('counts visible tutors per course from the candidate pairs, in one status batch', async () => {
     notifyRepo.findListingCandidatesForCourses.mockResolvedValue([

@@ -29,6 +29,8 @@ jest.mock('lucide-react', () => ({
   XCircle: () => <div data-testid="icon-x-circle" />,
   Info: () => <div data-testid="icon-info" />,
   Edit2: () => <div data-testid="icon-edit2" />,
+  FileText: () => <div data-testid="icon-file" />,
+  MoreVertical: () => <div data-testid="icon-more" />,
   Save: () => <div data-testid="icon-save" />,
   Lightbulb: () => <div data-testid="icon-lightbulb" />,
   PauseCircle: () => <div data-testid="icon-pause" />,
@@ -37,6 +39,14 @@ jest.mock('lucide-react', () => ({
   ArrowLeft: () => <div data-testid="icon-arrow-left" />,
   Search: () => <div data-testid="icon-search" />,
 }));
+
+/** The card of a course and its ⋯ menu. */
+const card = (name) => screen.getByText(name).closest('article');
+const openMenu = (name) => fireEvent.click(within(card(name)).getByRole('button', { name: 'tutorCourses.card.moreAria' }));
+const choose = (name, action) => {
+  openMenu(name);
+  fireEvent.click(within(card(name)).getByRole('menuitem', { name: `tutorCourses.card.${action}` }));
+};
 
 describe('TutorMaterias Component', () => {
   const mockCourses = [
@@ -450,8 +460,8 @@ describe('TutorMaterias Component', () => {
       expect(screen.getByText('Álgebra')).toBeInTheDocument();
     });
 
-    // Find and click delete button for Álgebra course (pending/rejected have remove buttons)
-    fireEvent.click(screen.getByRole('button', { name: 'tutorCourses.card.remove: Álgebra' }));
+    // Only a request under review or rejected can be withdrawn, from its menu
+    choose('Álgebra', 'removeRequest');
 
     await waitFor(() => {
       expect(authFetch.authFetch).toHaveBeenCalledWith(
@@ -464,6 +474,102 @@ describe('TutorMaterias Component', () => {
     await waitFor(() => {
       expect(screen.queryByText('Álgebra')).not.toBeInTheDocument();
     });
+  });
+
+  it('a request that could not be withdrawn stays and says so', async () => {
+    authFetch.authFetch.mockImplementation(async (url, options) => (options?.method === 'DELETE'
+      ? { ok: false, data: {} }
+      : { ok: true, data: { success: true, courses: mockCourses } }));
+    render(<TutorMaterias />);
+    await screen.findByText('Álgebra');
+
+    choose('Álgebra', 'removeRequest');
+
+    expect(await within(card('Álgebra')).findByRole('alert')).toHaveTextContent('tutorCourses.card.removeError');
+  });
+
+  // ─────────────────────────────────────────────────────────────────────
+  // Experience, evidence and the menu
+  // ─────────────────────────────────────────────────────────────────────
+
+  describe('the menu of a course', () => {
+    const mockSave = (ok) => authFetch.authFetch.mockImplementation(async (url, options) => (options?.method === 'PATCH'
+      ? { ok, data: {} }
+      : { ok: true, data: { success: true, courses: mockCourses } }));
+
+    it('edits the experience in the card', async () => {
+      mockSave(true);
+      render(<TutorMaterias />);
+      await screen.findByText('Cálculo I');
+
+      choose('Cálculo I', 'editExperience');
+      const input = screen.getByLabelText('tutorCourses.card.experience');
+      expect(input).toHaveValue('5 years');
+      fireEvent.change(input, { target: { value: '6 years' } });
+      fireEvent.submit(input.closest('form'));
+
+      await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+      expect(screen.getByText('6 years')).toBeInTheDocument();
+      expect(authFetch.authFetch).toHaveBeenCalledWith('/api/tutor/courses/course-1', { method: 'PATCH', body: '{"experience":"6 years"}' });
+    });
+
+    it('keeps what was typed when the experience cannot be saved', async () => {
+      mockSave(false);
+      render(<TutorMaterias />);
+      await screen.findByText('Cálculo I');
+
+      choose('Cálculo I', 'editExperience');
+      const input = screen.getByLabelText('tutorCourses.card.experience');
+      fireEvent.change(input, { target: { value: '6 years' } });
+      fireEvent.submit(input.closest('form'));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('tutorCourses.card.saveError');
+      expect(input).toHaveValue('6 years');
+    });
+
+    it('opens the evidence in another tab', async () => {
+      mockSave(true);
+      render(<TutorMaterias />);
+      await screen.findByText('Cálculo I');
+      openMenu('Cálculo I');
+      const link = screen.getByRole('menuitem', { name: 'tutorCourses.card.viewEvidence' });
+      expect(link).toHaveAttribute('href', 'https://example.com/sample1.pdf');
+      expect(link).toHaveAttribute('target', '_blank');
+    });
+
+    it('works with the keyboard and closes with Escape or a press elsewhere', async () => {
+      mockSave(true);
+      render(<TutorMaterias />);
+      await screen.findByText('Cálculo I');
+      const items = () => screen.getAllByRole('menuitem');
+
+      openMenu('Cálculo I');
+      expect(items()[0]).toHaveFocus();
+      fireEvent.keyDown(items()[0], { key: 'ArrowUp' });
+      expect(items()[2]).toHaveFocus();
+      fireEvent.keyDown(items()[2], { key: 'ArrowDown' });
+      expect(items()[0]).toHaveFocus();
+      fireEvent.keyDown(items()[0], { key: 'Escape' });
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(within(card('Cálculo I')).getByRole('button', { name: 'tutorCourses.card.moreAria' })).toHaveFocus();
+
+      openMenu('Cálculo I');
+      fireEvent.pointerDown(document.body);
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+  });
+
+  it('explains the commission once, not in each card, and only with an approved course', async () => {
+    authFetch.authFetch.mockResolvedValue({ ok: true, data: { success: true, courses: mockCourses } });
+    const { unmount } = render(<TutorMaterias />);
+    await screen.findByText('Cálculo I');
+    expect(screen.getAllByText('tutorCourses.commissionNote')).toHaveLength(1);
+    unmount();
+
+    authFetch.authFetch.mockResolvedValue({ ok: true, data: { success: true, courses: [mockCourses[1]] } });
+    render(<TutorMaterias />);
+    await screen.findByText('Álgebra');
+    expect(screen.queryByText('tutorCourses.commissionNote')).toBeNull();
   });
 
   // ─────────────────────────────────────────────────────────────────────
@@ -482,16 +588,21 @@ describe('TutorMaterias Component', () => {
     }
 
     const changed = (status) => ({ ok: true, status: 200, data: { success: true, tutorCourse: { status } } });
-    const card = (name) => screen.getByText(name).closest('article');
 
     it('offers it only on approved courses', async () => {
       mockApi(mockCourses);
       render(<TutorMaterias />);
       await screen.findByText('Cálculo I');
 
-      expect(within(card('Cálculo I')).getByRole('button', { name: 'tutorCourses.card.pauseAria' })).toBeInTheDocument();
-      expect(within(card('Álgebra')).queryByRole('button', { name: 'tutorCourses.card.pauseAria' })).toBeNull();
-      expect(within(card('Geometría')).queryByRole('button', { name: 'tutorCourses.card.pauseAria' })).toBeNull();
+      const actions = (name) => {
+        openMenu(name);
+        const names = within(card(name)).getAllByRole('menuitem').map((item) => item.textContent.replace('tutorCourses.card.', ''));
+        openMenu(name);
+        return names;
+      };
+      expect(actions('Cálculo I')).toEqual(['editExperience', 'viewEvidence', 'pause']);
+      expect(actions('Álgebra')).toEqual(['removeRequest']);
+      expect(actions('Geometría')).toEqual(['viewEvidence', 'removeRequest']);
     });
 
     it('pauses it and shows what that means, without reloading the list', async () => {
@@ -500,7 +611,7 @@ describe('TutorMaterias Component', () => {
       await screen.findByText('Cálculo I');
       const loads = authFetch.authFetch.mock.calls.length;
 
-      fireEvent.click(within(card('Cálculo I')).getByRole('button', { name: 'tutorCourses.card.pauseAria' }));
+      choose('Cálculo I', 'pause');
 
       expect(await within(card('Cálculo I')).findByText('tutorCourses.status.paused')).toBeInTheDocument();
       expect(within(card('Cálculo I')).getByText('tutorCourses.pausedInfo')).toBeInTheDocument();
@@ -515,9 +626,11 @@ describe('TutorMaterias Component', () => {
 
       expect(screen.getByText('ui.course.price $55.000')).toBeInTheDocument();
       expect(screen.getByText('5 years')).toBeInTheDocument();
-      expect(screen.queryByText('tutorCourses.card.remove')).toBeNull();
+      openMenu('Cálculo I');
+      expect(screen.queryByRole('menuitem', { name: 'tutorCourses.card.removeRequest' })).toBeNull();
+      openMenu('Cálculo I');
 
-      fireEvent.click(within(card('Cálculo I')).getByRole('button', { name: 'tutorCourses.card.resumeAria' }));
+      choose('Cálculo I', 'resume');
 
       expect(await within(card('Cálculo I')).findByText('tutorCourses.status.approved')).toBeInTheDocument();
       expect(authFetch.authFetch).toHaveBeenCalledWith('/api/tutor/courses/course-1/pause', { method: 'DELETE' });
@@ -538,7 +651,7 @@ describe('TutorMaterias Component', () => {
       render(<TutorMaterias />);
       await screen.findByText('Cálculo I');
 
-      fireEvent.click(within(card('Cálculo I')).getByRole('button', { name: 'tutorCourses.card.pauseAria' }));
+      choose('Cálculo I', 'pause');
 
       expect(await within(card('Cálculo I')).findByRole('alert')).toHaveTextContent('tutorCourses.card.pauseError');
       expect(within(card('Cálculo I')).getByText('tutorCourses.status.approved')).toBeInTheDocument();
@@ -557,7 +670,7 @@ describe('TutorMaterias Component', () => {
       fireEvent.click(screen.getByRole('radio', { name: /tutorCourses\.tabs\.paused/ }));
       expect(screen.queryByText('Álgebra')).toBeNull();
 
-      fireEvent.click(within(card('Cálculo I')).getByRole('button', { name: 'tutorCourses.card.resumeAria' }));
+      choose('Cálculo I', 'resume');
 
       expect(await screen.findByText('tutorCourses.noPaused')).toBeInTheDocument();
       expect(screen.getByRole('radio', { name: /tutorCourses\.tabs\.paused/ })).toBeInTheDocument();

@@ -15,17 +15,20 @@ import { StatusBadge } from "./status-badge"
  * - `mode="explore"` (student): the whole card opens it (`href` or `onSelect`).
  *   `tutorCount`, `priceFrom` and, without tutors, `action` ("Avísame").
  * - `mode="manage"` (tutor): `status` ({ key, label }), own `price`,
- *   `recommendedPrice`, `action` to edit it and `menu` with the rest.
+ *   `recommendedPrice`, `action` to edit it and `menu` with the rest. While the
+ *   menu is open (`aria-expanded`) it goes over the cards below.
  *
  * Prices come formatted. What is missing is left out: never a "0" or a "—".
- * `children` hold what a screen still needs under it (the price editor).
+ * `children` hold what a screen still needs before the action (the price editor).
  */
 export function CourseCard({
   mode = "explore", course, tutorCount, priceFrom, price, recommendedPrice, status, href, onSelect, action, menu,
   children, tone, className,
 }) {
   const { t } = useI18n()
-  const detail = courseDetail(course)
+  // "Career · CODE" on one line: a long career is cut, never the code.
+  const career = course.career?.name
+  const code = courseDetail({ code: course.code })
   const explore = mode === "explore"
   const unavailable = explore && tutorCount === 0
 
@@ -70,7 +73,13 @@ export function CourseCard({
           <h3 className="text-[length:var(--type-body-sm)] font-semibold leading-[var(--leading-snug)] text-[var(--calico-ink)]">
             {heading}
           </h3>
-          {detail && <p className="mt-0.5 text-[length:var(--type-caption)] text-[var(--calico-body-muted)]">{detail}</p>}
+          {(career || code) && (
+            <p className="mt-0.5 flex text-[length:var(--type-caption)] text-[var(--calico-body-muted)]">
+              {career && <span className="truncate" title={career}>{career}</span>}
+              {career && code && <span className="shrink-0 whitespace-pre"> · </span>}
+              {code && <span className="shrink-0">{code}</span>}
+            </p>
+          )}
           {explore && course.description && (
             <p className="mt-0.5 line-clamp-2 text-[length:var(--type-caption)] text-[var(--calico-ink)]">{course.description}</p>
           )}
@@ -80,10 +89,10 @@ export function CourseCard({
             {facts.filter(Boolean).map((fact, index) => <span key={index}>{fact}</span>)}
           </div>
         </div>
-        {menu && <div className="relative z-[2] -mr-1 -mt-1 shrink-0">{menu}</div>}
+        {menu && <div className="relative z-[2] -mr-1 -mt-1 shrink-0 has-[[aria-expanded=true]]:z-[3]">{menu}</div>}
       </div>
-      {action && <div className="relative z-[2] mt-auto flex flex-wrap items-center gap-2">{action}</div>}
       {children}
+      {action && <div className="relative z-[2] mt-auto flex flex-wrap items-center gap-2">{action}</div>}
     </article>
   )
 }
