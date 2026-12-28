@@ -374,12 +374,18 @@ Pending requests appear in the availability page sidebar.
 
 ### 3.7 Payments & Statistics
 
-`/tutor/pagos` shows:
-- Total sessions, next payout, average rating, sessions this month
-- **Next payout:** what Calico owes the tutor today, the same figure the admin sees in "Pagos a tutores": the student paid, the session happened and it was not transferred yet.
-- **Total earnings:** that plus what was already received, shown underneath. Sessions still to come or canceled count for neither.
-- Transaction history filterable by subject and date range. Each row says where the tutor's payment stands: **Pagado** (with the transfer date), **Por pagar**, **Por dictar**, **Sin cobrar** (a manual session the student has not paid), **Cancelada** or **Fallido**.
-- Earnings = the tutor's share stored on each payment: 80 % of the tutor payout base since 2027-1 (85 % before), plus half of a group surcharge (the base is the list price, or the discounted amount when the student used a coupon the tutor agreed to share; Wompi fees deducted from Calico's share). The transaction history shows the commission each payment had (15 %, 20 %, or the blend of a group session, marked as such) and flags shared coupons
+`/tutor/statistics` ("Ingresos"; `/tutor/pagos` redirects here) shows what the tutor earned, what Calico owes them and how it goes:
+- **One calculation:** the payments are read once. Metrics, chart and history come from the same filtered list, so they always add up to the same (`src/app/tutor/statistics/_lib/income.js`).
+- **Day of a payment:** the day its session is given, in Bogotá time, as in the tutor home and the admin metrics. Not the day the student paid.
+- **Filters:** week (Monday to Sunday), month, semester (January to June, July to December; the default), all, or custom dates, plus the course.
+- **Next payment:** what Calico owes the tutor today, the same figure the admin sees in "Pagos a tutores": the student paid, the session happened and it was not transferred yet. The filters do not change it.
+- **Earnings:** what was already received plus what is owed. Sessions still to come, canceled in time or not collected count for neither.
+- **Sessions and hours:** those given and paid. A late cancellation adds to the earnings but is not a session given.
+- **Rating:** the average of the reviews received in the period, for the chosen course.
+- **Comparison:** each metric against the period before, of the same length. Not shown for "all" nor when that period had no earnings.
+- **Chart:** earnings per week (month, or custom dates up to 92 days) or per month. Tapping a bar filters the history to its days; "Quitar filtro" clears it. With fewer than two bars with money it is not shown.
+- **History:** day, course, student, the tutor's share, and where the payment stands with its explanation: **Pagado** (with the transfer date), **Por pagar**, **En revisión**, **Por dictar**, **Sin cobrar** (a manual session the student has not paid), **Cancelada** or **Fallido**.
+- The tutor's share is the one stored on each payment: 80 % of the tutor payout base since 2027-1 (85 % before), plus half of a group surcharge (the base is the list price, or the discounted amount when the student used a coupon the tutor agreed to share; Wompi fees deducted from Calico's share). The history shows the commission each payment had (15 %, 20 %, or the blend of a group session, marked as such) and flags shared coupons
 - Payout to Bre-B key on withdrawal request
 
 ---

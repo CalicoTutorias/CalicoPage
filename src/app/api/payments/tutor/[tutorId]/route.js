@@ -39,6 +39,7 @@ export async function GET(request) {
             id: true,
             status: true,
             cancellationRule: true,
+            startTimestamp: true,
             endTimestamp: true,
             course: { select: { id: true, name: true, code: true } },
             noShows: { select: { status: true, absentParty: true } },
@@ -64,6 +65,10 @@ export async function GET(request) {
         id: p.id,
         courseId: p.session?.course?.id,
         course: p.session?.course?.name,
+        // When the session is given: the day its money counts on, and its hours.
+        sessionStart: p.session?.startTimestamp ?? null,
+        sessionEnd: p.session?.endTimestamp ?? null,
+        sessionStatus: p.session?.status ?? null,
         studentId: p.student?.id,
         studentName: p.student?.name,
         amount: breakdown.amount,
