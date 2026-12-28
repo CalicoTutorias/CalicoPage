@@ -1,6 +1,6 @@
 /**
  * GET /api/landing/stats — Figures of the public landing (no login).
- * { success, stats: { students, tutors, courses, rating, reviews } }
+ * { success, stats: { tutors, sessions, rating, reviews } }
  */
 
 import { NextResponse } from 'next/server';
