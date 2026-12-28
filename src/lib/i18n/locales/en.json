@@ -1119,9 +1119,15 @@
     "settings": {
       "open": "Settings",
       "title": "Settings",
+      "subtitle": "How students can book you and which calendar we read.",
+      "back": "Go back to Availability",
+      "loadError": "We could not load your settings.",
       "unsaved": "You have unsaved changes.",
+      "saved": "Changes saved.",
       "discard": "Discard changes",
-      "stay": "Keep editing"
+      "stay": "Keep editing",
+      "leave": "Leave without saving",
+      "leaveHint": "If you leave now, you will lose them."
     }
   },
   "calendarHelp": {

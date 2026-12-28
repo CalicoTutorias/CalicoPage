@@ -26,13 +26,8 @@ jest.mock('@/app/services/core/TutoringSessionService', () => ({
 jest.mock('@/app/services/integrations/CalendarService', () => ({
   __esModule: true, default: { getSchedule: jest.fn() },
 }));
-jest.mock('@/app/components/UnifiedAvailability/SettingsPanel', () => function Panel({ publish, onSaved, onClose }) {
-  return (
-    <div data-testid="panel" data-publish={String(publish)}>
-      <button type="button" onClick={() => { onSaved({ preferences: { maxHoursPerDay: 7 } }); onClose(); }}>save</button>
-    </div>
-  );
-});
+const mockRouter = { push: jest.fn(), replace: jest.fn() };
+jest.mock('next/navigation', () => ({ useRouter: () => mockRouter }));
 jest.mock('@/app/components/SessionDetailView/SessionDetailView', () => function Detail({ session }) {
   return <div data-testid="detail">{session.id}</div>;
 });
@@ -58,13 +53,13 @@ it('with the calendars already chosen, it syncs once by itself and says so', asy
   await open({ url: BACK, schedule: CHOSEN });
   await waitFor(() => expect(AvailabilityService.intelligentSync).toHaveBeenCalledTimes(1));
   expect(await screen.findByText(/Tu horario quedó publicado/)).toBeInTheDocument();
-  expect(screen.queryByTestId('panel')).toBeNull();
+  expect(mockRouter.replace).not.toHaveBeenCalled();
   expect(window.location.search).toBe(''); // a reload is not another connection
 });
 
-it('without calendars chosen, it opens the settings to publish instead', async () => {
+it('without calendars chosen, it goes to the settings to publish instead', async () => {
   await open({ url: BACK, schedule: { calendarSyncIds: [] } });
-  expect(screen.getByTestId('panel')).toHaveAttribute('data-publish', 'true');
+  expect(mockRouter.replace).toHaveBeenCalledWith('/tutor/disponibilidad/configuracion?publicar=1');
   expect(AvailabilityService.intelligentSync).not.toHaveBeenCalled();
 });
 
@@ -74,7 +69,7 @@ it.each([
 ])('%s does neither', async (_name, props) => {
   await open(props);
   expect(AvailabilityService.intelligentSync).not.toHaveBeenCalled();
-  expect(screen.queryByTestId('panel')).toBeNull();
+  expect(mockRouter.replace).not.toHaveBeenCalled();
 });
 
 describe('the calendar', () => {
@@ -85,14 +80,10 @@ describe('the calendar', () => {
   const published = { ...own, id: 'sync', startTime: '10:00:00', recurring: false, specificDate: iso, source: 'calendar_sync' };
   const press = (name) => fireEvent.click(screen.getByRole('button', { name }));
 
-  it('says the state in one line, and the new limit once the settings are saved', async () => {
+  it('says the state in one line, and leads to the settings', async () => {
     await open({ url: VISIT, connected: false, schedule: { maxSessionMinutes: 90, maxHoursPerDay: 4 } });
     expect(screen.getByText(/Google Calendar sin conectar · Tutorías de hasta 1 h 30 · Máximo 4 h al día/)).toBeInTheDocument();
-    press('Configurar');
-    expect(screen.getByTestId('panel')).toHaveAttribute('data-publish', 'false');
-    press('save');
-    expect(screen.getByText(/Máximo 7 h al día/)).toBeInTheDocument();
-    expect(AvailabilityService.intelligentSync).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'Configuración' })).toHaveAttribute('href', '/tutor/disponibilidad/configuracion');
   });
 
   it('a free block opens to change or remove it, and the week reloads', async () => {
@@ -139,8 +130,7 @@ describe('the calendar', () => {
     expect(screen.queryByText('Volver a conectar')).toBeNull();
     AvailabilityService.getAvailabilityWithFallback.mockResolvedValue({ blocks: [own], connected: false, connectionStatus: 'reauth_required' });
     await act(async () => { window.dispatchEvent(new Event('calendar-status-update')); });
-    press('Volver a conectar');
-    expect(screen.getByTestId('panel')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Volver a conectar' })).toHaveAttribute('href', '/tutor/disponibilidad/configuracion');
   });
 
   it('explains how it works in three steps', async () => {

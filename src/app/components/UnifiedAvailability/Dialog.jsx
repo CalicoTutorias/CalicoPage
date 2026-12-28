@@ -4,29 +4,18 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], summary, [tabindex="0"]';
-
-const SHAPES = {
-  center: {
-    place: 'items-center justify-center p-[var(--space-3)]',
-    box: 'max-h-[90dvh] max-w-[var(--form-narrow)] rounded-[var(--modal-radius)]',
-  },
-  // Beside the page on a computer, the whole screen on a phone.
-  side: { place: 'justify-end', box: 'h-dvh sm:max-w-[var(--form-default)]' },
-};
 
 /**
  * The windows of Disponibilidad. Escape, the X and a click outside ask to
  * close (`onClose`); the focus stays inside and goes back where it was.
  */
-export default function Dialog({ title, shape = 'center', onClose, footer, children }) {
+export default function Dialog({ title, onClose, footer, children }) {
   const { t } = useI18n();
   const titleId = useId();
   const boxRef = useRef(null);
-  const { place, box } = SHAPES[shape];
 
   useEffect(() => {
     const before = document.activeElement;
@@ -57,7 +46,7 @@ export default function Dialog({ title, shape = 'center', onClose, footer, child
   return createPortal(
     <div
       data-tone="tutor"
-      className={cn('fixed inset-0 z-[var(--z-modal)] flex bg-[var(--modal-backdrop)]', place)}
+      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--modal-backdrop)] p-[var(--space-3)]"
       onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
       <div
@@ -66,7 +55,7 @@ export default function Dialog({ title, shape = 'center', onClose, footer, child
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={cn('flex w-full flex-col overflow-hidden bg-[var(--card)] text-[var(--calico-ink)] shadow-[var(--elev-modal)] outline-none', box)}
+        className="flex max-h-[90dvh] w-full max-w-[var(--form-narrow)] flex-col overflow-hidden rounded-[var(--modal-radius)] bg-[var(--card)] text-[var(--calico-ink)] shadow-[var(--elev-modal)] outline-none"
       >
         <header className="flex shrink-0 items-center justify-between gap-3 px-[var(--space-4)] pb-[var(--space-1)] pt-[var(--space-3)]">
           <h2 id={titleId} className="text-[length:var(--type-body-lg)] font-bold">{title}</h2>

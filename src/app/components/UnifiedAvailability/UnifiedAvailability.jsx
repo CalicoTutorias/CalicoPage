@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { HelpCircle, Plus, RefreshCw, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
@@ -8,6 +10,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { WeekCalendar, minutesToHHMM, startOfWeekSunday } from '@/components/ui/week-calendar';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 import { useI18n } from '@/lib/i18n';
+import routes from '@/routes';
 import {
   AVAILABILITY_SOURCE_CALENDAR_SYNC,
   CALENDAR_SYNC_MODE_BUSY,
@@ -23,7 +26,6 @@ import CalendarService from '../../services/integrations/CalendarService';
 import AddAvailabilityModal from '../AddAvailabilityModal/AddAvailabilityModal';
 import SessionDetailView from '../SessionDetailView/SessionDetailView';
 import Dialog from './Dialog';
-import SettingsPanel from './SettingsPanel';
 import { BLOCK_COLORS_EVENT, readBlockColors } from './blockColors';
 import { timeToMinutes, toLocalIso, weekBlocks, weeklyManualHours } from './weekBlocks';
 import './UnifiedAvailability.css';
@@ -39,18 +41,19 @@ const hoursOf = ({ start, end }) => `${minutesToHHMM(start)}–${minutesToHHMM(e
 /**
  * Disponibilidad: the week of the tutor in one calendar. Their hours are
  * created, changed and removed on it; the bookings and what Google takes are
- * there too. Everything that is set once lives in "Configurar" (SettingsPanel).
+ * there too. How they are booked is set in "Configuración" (AvailabilitySettings).
  */
 export default function UnifiedAvailability() {
   const { user } = useAuth();
   const { t, locale } = useI18n();
+  const router = useRouter();
   const [date, setDate] = useState(() => new Date());
   const [data, setData] = useState(null); // { blocks, connection, schedule, sessions }
   const [loadFailed, setLoadFailed] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState(null); // { kind, text }
   const [colors, setColors] = useState({ recurring: '', onetime: '' });
-  // The one window open: { type: 'settings', publish? } | { type: 'help' }
+  // The one window open: { type: 'help' }
   // | { type: 'new', initial } | { type: 'edit', block } | { type: 'google', block } | { type: 'session', session }
   const [open, setOpen] = useState(null);
   const close = useCallback(() => setOpen(null), []);
@@ -126,15 +129,14 @@ export default function UnifiedAvailability() {
       backFromGoogleRef.current = false;
       if (!loaded.connected) return;
       // Connecting is enough: publish with what they had chosen, or ask it now
-      // (saving the panel syncs too).
+      // (saving it comes back here to publish).
       if (syncCalendarIdsOf(loaded.schedule).length > 0) latest.current.sync();
-      else setOpen({ type: 'settings', publish: true });
+      else router.replace(routes.TUTOR_AVAILABILITY_SETTINGS_PUBLISH);
     });
 
-    // Disconnected from the panel.
     window.addEventListener('calendar-status-update', reload);
     return () => window.removeEventListener('calendar-status-update', reload);
-  }, [tutorKey]);
+  }, [tutorKey, router]);
 
   const { blocks = [], sessions = [], schedule = null, connected = false, connectionStatus } = data ?? {};
   const busyMode = isBusySyncMode(schedule);
@@ -146,20 +148,8 @@ export default function UnifiedAvailability() {
    */
   const onBlocksChanged = () => (busyMode && connected ? sync() : load());
 
-  const onSettingsSaved = ({ preferences, calendar }) => {
-    setData((previous) => ({
-      ...previous,
-      schedule: {
-        ...previous.schedule,
-        ...preferences,
-        ...(calendar && { calendarSyncIds: calendar.ids, calendarSyncMode: calendar.mode }),
-      },
-    }));
-    if (calendar) sync();
-  };
-
   /** Without a choice Google's main calendar would be read as it comes: ask first. */
-  const onSyncPressed = () => (hasCalendars ? sync() : setOpen({ type: 'settings', publish: true }));
+  const onSyncPressed = () => (hasCalendars ? sync() : router.push(routes.TUTOR_AVAILABILITY_SETTINGS_PUBLISH));
 
   const addHours = (day, range) => {
     const first = startOfWeekSunday(date);
@@ -243,7 +233,11 @@ export default function UnifiedAvailability() {
 
   const syncedCount = blocks.filter((block) => getBlockSource(block) === AVAILABILITY_SOURCE_CALENDAR_SYNC).length;
   const ownCount = blocks.length - syncedCount;
-  const openSettings = (publish = false) => setOpen({ type: 'settings', publish });
+  const toSettings = (label, publish = false) => (
+    <Button asChild size="sm" variant="secondary">
+      <Link href={publish ? routes.TUTOR_AVAILABILITY_SETTINGS_PUBLISH : routes.TUTOR_AVAILABILITY_SETTINGS}>{label}</Link>
+    </Button>
+  );
 
   /** One at a time, the most pressing first. */
   const notice = (() => {
@@ -257,24 +251,24 @@ export default function UnifiedAvailability() {
       return {
         ...syncResult,
         onDismiss: () => setSyncResult(null),
-        action: failed && <Button size="sm" variant="secondary" onClick={() => openSettings(ownCount === 0)}>{text('settings.open')}</Button>,
+        action: failed && toSettings(text('settings.open'), ownCount === 0),
       };
     }
     if (connectionStatus === RECONNECT || (busyMode && connectionStatus === 'not_connected')) {
       return {
         kind: 'warning', text: text('reconnectHint'),
-        action: <Button size="sm" variant="secondary" onClick={() => openSettings()}>{text('reconnect')}</Button>,
+        action: toSettings(text('reconnect')),
       };
     }
     if (connected && busyMode && ownCount === 0) {
-      return { kind: 'warning', text: text('busyModeNoBaseHint'), action: <Button size="sm" variant="secondary" onClick={() => openSettings(true)}>{text('busyModeNoBaseCta')}</Button> };
+      return { kind: 'warning', text: text('busyModeNoBaseHint'), action: toSettings(text('busyModeNoBaseCta'), true) };
     }
     if (connected && busyMode && syncedCount === 0) {
       return { kind: 'warning', text: text('busyModeNeedsSyncHint') };
     }
     if (blocks.length > 0) return null;
     return connected
-      ? { text: text('calendarConnectedNoBlocks'), action: <Button size="sm" variant="secondary" onClick={() => openSettings(true)}>{text('settings.open')}</Button> }
+      ? { text: text('calendarConnectedNoBlocks'), action: toSettings(text('settings.open'), true) }
       : { text: text('emptyHint') };
   })();
 
@@ -298,9 +292,11 @@ export default function UnifiedAvailability() {
         className="mb-[var(--space-2)]"
         title={t('tutorAvailability.title')}
         action={(
-          <Button variant="secondary" onClick={() => openSettings()}>
-            <Settings aria-hidden="true" />
-            {t('tutorAvailability.settings.open')}
+          <Button asChild variant="secondary">
+            <Link href={routes.TUTOR_AVAILABILITY_SETTINGS}>
+              <Settings aria-hidden="true" />
+              {t('tutorAvailability.settings.open')}
+            </Link>
           </Button>
         )}
       >
@@ -349,17 +345,6 @@ export default function UnifiedAvailability() {
           add: t('tutorAvailability.addBlockForDay'),
         }}
       />
-
-      {open?.type === 'settings' && (
-        <SettingsPanel
-          schedule={schedule}
-          connected={connected}
-          weeklyHours={weeklyManualHours(blocks)}
-          publish={open.publish}
-          onClose={close}
-          onSaved={onSettingsSaved}
-        />
-      )}
 
       {(open?.type === 'new' || open?.type === 'edit') && (
         <AddAvailabilityModal

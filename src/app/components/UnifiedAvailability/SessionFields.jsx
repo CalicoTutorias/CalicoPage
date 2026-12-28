@@ -25,7 +25,7 @@ export default function SessionFields({ value, onChange }) {
     <>
       <section className="flex flex-col gap-[var(--space-3)]">
         <div>
-          <h3 className="font-bold">{t('sessionPreferences.title')}</h3>
+          <h2 className="font-bold">{t('sessionPreferences.title')}</h2>
           <p className={HINT}>{t('sessionPreferences.description')}</p>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -67,7 +67,7 @@ export default function SessionFields({ value, onChange }) {
       </section>
 
       <section className="flex flex-col gap-[var(--space-2)]">
-        <h3 className="font-bold">{t('sessionPreferences.packages.label')}</h3>
+        <h2 className="font-bold">{t('sessionPreferences.packages.label')}</h2>
         <p className={HINT}>{t('sessionPreferences.packages.hint', { min: PACKAGE_MIN_HOURS })}</p>
         <ul className={`list-disc pl-5 ${HINT}`}>
           {PACKAGE_TIER_RANGES.map((range) => (
