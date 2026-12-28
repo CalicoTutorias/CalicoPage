@@ -273,6 +273,7 @@
       "jointTitle": "Disponibilidad"
     },
     "filters": {
+      "toggle": "Filtrar",
       "label": "Filtros de materias",
       "all": "Todas",
       "complexity": "Dificultad",
@@ -1799,11 +1800,12 @@
       "cancel": "Cancelar",
       "saveError": "Error al guardar la experiencia. Intenta de nuevo.",
       "viewEvidence": "Ver evidencia",
-      "pause": "Pausar materia",
-      "resume": "Reactivar materia",
+      "pause": "Pausar",
+      "pauseAria": "Pausar {name}",
+      "resume": "Reactivar",
+      "resumeAria": "Reactivar {name}",
       "pauseError": "No se pudo pausar la materia. Intenta de nuevo.",
-      "resumeError": "No se pudo reactivar la materia. Recarga la página y, si sigue igual, contáctanos.",
-      "editExperienceAria": "Editar la experiencia de {name}"
+      "resumeError": "No se pudo reactivar la materia. Recarga la página y, si sigue igual, contáctanos."
     },
     "stats": {
       "activeCourses": "Materias Inscritas",

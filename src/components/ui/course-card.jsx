@@ -15,14 +15,15 @@ import { StatusBadge } from "./status-badge"
  * - `mode="explore"` (student): the whole card opens it (`href` or `onSelect`).
  *   `tutorCount`, `priceFrom` and, without tutors, `action` ("Avísame").
  * - `mode="manage"` (tutor): `status` ({ key, label }), own `price`,
- *   `recommendedPrice`, `action` to edit it and `menu` with the rest. While the
+ *   `recommendedPrice`, `priceAction` next to it (the pencil that edits it),
+ *   `action` for the most frequent one and `menu` with the rest. While the
  *   menu is open (`aria-expanded`) it goes over the cards below.
  *
  * Prices come formatted. What is missing is left out: never a "0" or a "—".
  * `children` hold what a screen still needs before the action (the price editor).
  */
 export function CourseCard({
-  mode = "explore", course, tutorCount, priceFrom, price, recommendedPrice, status, href, onSelect, action, menu,
+  mode = "explore", course, tutorCount, priceFrom, price, priceAction, recommendedPrice, status, href, onSelect, action, menu,
   children, tone, className,
 }) {
   const { t } = useI18n()
@@ -48,7 +49,12 @@ export function CourseCard({
         priceFrom && t("ui.course.priceFrom", { price: priceFrom }),
       ]
     : [
-        price && <strong key="price" className="font-semibold text-[var(--calico-ink)]">{t("ui.course.price", { price })}</strong>,
+        price && (
+          <span key="price" className="inline-flex items-center gap-0.5">
+            <strong className="font-semibold text-[var(--calico-ink)]">{t("ui.course.price", { price })}</strong>
+            {priceAction && <span className="relative z-[2]">{priceAction}</span>}
+          </span>
+        ),
         recommendedPrice && t("ui.course.recommended", { price: recommendedPrice }),
       ]
 

@@ -36,7 +36,7 @@ function takeRequestParam() {
 // ─── component ────────────────────────────────────────────────────────────────
 
 export default function TutorMaterias() {
-  const { t, formatCurrency } = useI18n();
+  const { t } = useI18n();
   const { user } = useAuth();
   const isAdmin = Boolean(user?.isAdmin);
 
@@ -165,17 +165,6 @@ export default function TutorMaterias() {
 
   function updateCourse(courseId, changes) {
     setTutorCourses((prev) => prev.map((tc) => (tc.courseId === courseId ? { ...tc, ...changes } : tc)));
-  }
-
-  /** Their price, and Calico's when they charge another one. */
-  function priceLabels({ course, pricePerHour }) {
-    const range = tutorPriceRange(course?.basePrice);
-    if (!range) return {};
-    const price = tutorPricePerHour({ basePrice: course.basePrice, tutorPrice: pricePerHour });
-    return {
-      price: formatCurrency(price),
-      recommendedPrice: price === range.recommended ? undefined : formatCurrency(range.recommended),
-    };
   }
 
   function emptyLabel() {

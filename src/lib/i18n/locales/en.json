@@ -273,6 +273,7 @@
       "jointTitle": "Availability"
     },
     "filters": {
+      "toggle": "Filter",
       "label": "Course filters",
       "all": "All",
       "complexity": "Difficulty",
@@ -1799,11 +1800,12 @@
       "cancel": "Cancel",
       "saveError": "Error saving experience. Please try again.",
       "viewEvidence": "View evidence",
-      "pause": "Pause course",
-      "resume": "Resume course",
+      "pause": "Pause",
+      "pauseAria": "Pause {name}",
+      "resume": "Resume",
+      "resumeAria": "Resume {name}",
       "pauseError": "The course could not be paused. Please try again.",
-      "resumeError": "The course could not be resumed. Reload the page and, if it keeps happening, contact us.",
-      "editExperienceAria": "Edit your experience with {name}"
+      "resumeError": "The course could not be resumed. Reload the page and, if it keeps happening, contact us."
     },
     "stats": {
       "activeCourses": "Enrolled Courses",

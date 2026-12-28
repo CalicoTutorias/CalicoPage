@@ -52,6 +52,7 @@ const COURSES = [
 
 const names = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
 const query = () => Object.fromEntries(new URLSearchParams(window.location.search));
+const filterButton = () => screen.getByRole('button', { name: /^Filtrar/ });
 const select = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 async function open(search = '', { user = null } = {}) {
@@ -97,10 +98,22 @@ describe('the card', () => {
   });
 });
 
+it('keeps the filters closed until "Filtrar" is pressed', async () => {
+  await open();
+  expect(filterButton()).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('group', { name: 'Filtros de materias' })).toBeNull();
+  fireEvent.click(filterButton());
+  expect(screen.getByRole('group', { name: 'Filtros de materias' })).toBeInTheDocument();
+  fireEvent.click(filterButton());
+  expect(screen.queryByRole('group', { name: 'Filtros de materias' })).toBeNull();
+});
+
 describe('filters in the URL', () => {
   it('reads them on arrival and writes them on change', async () => {
     await open('?career=ISIS&tab=tutors');
     expect(names()).toEqual(['Bases de Datos', 'Compiladores']);
+    expect(filterButton()).toHaveTextContent('Filtrar(1)');
+    fireEvent.click(filterButton());
     expect(screen.getByLabelText('Carrera')).toHaveValue('ISIS');
 
     select('Dificultad', 'Challenging');

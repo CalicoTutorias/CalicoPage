@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect, Suspense, useMemo, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import { TutorSearchService } from '../../services/utils/TutorSearchService';
 import { createCourseSearcher } from '../../services/utils/CourseSearch';
 import { useAuth } from '../../context/SecureAuthContext';
@@ -139,6 +139,8 @@ function BuscarTutoresContent() {
         if (catalogue && courseId && !selectedCourse) replaceUrl({ courseId: null });
     }, [catalogue, courseId, selectedCourse]);
 
+    const [showFilters, setShowFilters] = useState(false);
+
     // Tutors of the open course, once its times load: the summary shows how many and their prices.
     const [courseTutors, setCourseTutors] = useState(null);
 
@@ -203,7 +205,7 @@ function BuscarTutoresContent() {
 
     // Until the URL has what was typed, the list still answers the previous search.
     const isLoading = !catalogue || Boolean(courseId) || searchTerm.trim() !== search;
-    const hasFilters = Boolean(career || complexity) || sort !== DEFAULT_SORT;
+    const filterCount = [career, complexity, sort !== DEFAULT_SORT].filter(Boolean).length;
     const allOption = { value: ALL, label: t('search.filters.all') };
     const onFilter = (key, none = ALL) => (value) => replaceUrl({ [key]: value === none ? null : value });
 
@@ -213,7 +215,7 @@ function BuscarTutoresContent() {
                 <PageHeader title={t('search.header.title')} subtitle={t('search.header.subtitle')} />
 
                 <div className="mb-[var(--space-3)] flex flex-col gap-[var(--space-2)]">
-                    <div className="flex flex-col gap-[var(--space-2)] lg:flex-row lg:items-end">
+                    <div className="flex flex-col gap-[var(--space-2)] sm:flex-row sm:items-center">
                         <div className="search-container">
                             <Search className="search-icon" aria-hidden="true" />
                             <Input
@@ -225,8 +227,21 @@ function BuscarTutoresContent() {
                                 className="search-input h-11"
                             />
                         </div>
+                        <Button
+                            type="button"
+                            variant={showFilters || filterCount > 0 ? 'primary' : 'secondary'}
+                            aria-expanded={showFilters}
+                            aria-controls="course-filters"
+                            onClick={() => setShowFilters((value) => !value)}
+                        >
+                            <SlidersHorizontal aria-hidden="true" />
+                            {t('search.filters.toggle')}
+                            {filterCount > 0 && <span className="tabular-nums">({filterCount})</span>}
+                        </Button>
+                    </div>
 
-                        <div role="group" aria-label={t('search.filters.label')} className="course-filters lg:shrink-0">
+                    <div id="course-filters" hidden={!showFilters}>
+                        <div role="group" aria-label={t('search.filters.label')} className="course-filters">
                             <FilterSelect
                                 label={t('search.filters.career')}
                                 value={career ?? ALL}
@@ -245,22 +260,20 @@ function BuscarTutoresContent() {
                                 onChange={onFilter('sort', DEFAULT_SORT)}
                                 options={SORT_MODES.map((mode) => ({ value: mode, label: t(`search.filters.sortOptions.${mode}`) }))}
                             />
+                            {filterCount > 0 && (
+                                <Button
+                                    type="button"
+                                    variant="text"
+                                    className="justify-self-start"
+                                    onClick={() => replaceUrl({ career: null, complexity: null, sort: null })}
+                                >
+                                    {t('search.filters.clear')}
+                                </Button>
+                            )}
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-x-[var(--space-3)] gap-y-[var(--space-1)]">
-                        <SuggestCourseLine />
-                        {hasFilters && (
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="text"
-                                onClick={() => replaceUrl({ career: null, complexity: null, sort: null })}
-                            >
-                                {t('search.filters.clear')}
-                            </Button>
-                        )}
-                    </div>
+                    <SuggestCourseLine />
                 </div>
 
                 {/* Resultados */}
@@ -271,7 +284,7 @@ function BuscarTutoresContent() {
                 ) : results.length === 0 ? (
                     <EmptyState
                         scene="noResults"
-                        title={search || hasFilters ? t('search.states.noResults') : t('search.states.start')}
+                        title={search || filterCount > 0 ? t('search.states.noResults') : t('search.states.start')}
                     />
                 ) : (
                     <>

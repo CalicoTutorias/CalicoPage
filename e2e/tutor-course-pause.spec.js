@@ -75,11 +75,7 @@ test('el tutor pausa una materia, los estudiantes no la encuentran ni la reserva
   const card = page.locator('article').filter({ has: page.getByRole('heading', { name: course.name }) });
   await expect(card.getByText('Aprobada')).toBeVisible();
 
-  const choose = async (action) => {
-    await card.getByRole('button', { name: `Más acciones de ${course.name}` }).click();
-    await card.getByRole('menuitem', { name: action }).click();
-  };
-  await choose('Pausar materia');
+  await card.getByRole('button', { name: `Pausar ${course.name}` }).click();
 
   // Paused: says what it means, keeps the approval's details, and cannot be removed by mistake.
   await expect(card.getByText('Pausada')).toBeVisible();
@@ -125,7 +121,7 @@ test('el tutor pausa una materia, los estudiantes no la encuentran ni la reserva
   await adminContext.close();
 
   // The tutor resumes it with no admin involved, and is back in the search.
-  await choose('Reactivar materia');
+  await card.getByRole('button', { name: `Reactivar ${course.name}` }).click();
   await expect(page.getByText('No tienes materias pausadas.')).toBeVisible();
   await page.getByRole('radio', { name: /^Aprobadas/ }).click();
   await expect(card.getByText('Aprobada')).toBeVisible();

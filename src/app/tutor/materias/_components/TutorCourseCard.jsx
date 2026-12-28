@@ -20,8 +20,9 @@ const STATUS_INFO = {
 };
 
 /**
- * One course of the tutor: its state and price, the button to change the price
- * and a menu with the rest. The page keeps the list and which form is open.
+ * One course of the tutor: its state, the price with a pencil to change it, a
+ * small button to pause it and a menu with the rest. The page keeps the list
+ * and which form is open.
  *
  * @param {{
  *   tutorCourse: object, busy: boolean, errorKey: string|null,
@@ -47,17 +48,9 @@ export default function TutorCourseCard({
     key: "evidence", icon: FileText, label: t("tutorCourses.card.viewEvidence"), href: workSampleUrl,
   };
   const items = isApproved
-    ? [
-        { key: "experience", icon: Edit2, label: t("tutorCourses.card.editExperience"), onSelect: () => onEdit("experience") },
-        evidence,
-        {
-          key: "pause",
-          icon: active ? PauseCircle : PlayCircle,
-          label: t(active ? "tutorCourses.card.pause" : "tutorCourses.card.resume"),
-          onSelect: onTogglePause,
-        },
-      ]
+    ? [{ key: "experience", icon: Edit2, label: t("tutorCourses.card.editExperience"), onSelect: () => onEdit("experience") }, evidence]
     : [evidence, { key: "remove", icon: Trash2, label: t("tutorCourses.card.removeRequest"), danger: true, onSelect: onRemove }];
+  const PauseIcon = active ? PauseCircle : PlayCircle;
 
   return (
     <CourseCard
@@ -66,23 +59,36 @@ export default function TutorCourseCard({
       status={{ key: STATUS_BADGE[status] ?? "review", label: t(`tutorCourses.status.${status.toLowerCase()}`) }}
       price={price ? formatCurrency(price) : undefined}
       recommendedPrice={price && !isRecommended ? formatCurrency(range.recommended) : undefined}
-      action={price && !editing && (
+      priceAction={editing !== "price" && (
+        <Button
+          type="button"
+          variant="icon"
+          size="sm"
+          aria-label={t("tutorCourses.price.editAria", { name: course.name })}
+          title={t("tutorCourses.card.editPrice")}
+          onClick={() => onEdit("price")}
+        >
+          <Edit2 className="size-3.5" aria-hidden="true" />
+        </Button>
+      )}
+      action={isApproved && !editing && (
         <Button
           type="button"
           variant="soft"
           size="sm"
-          aria-label={t("tutorCourses.price.editAria", { name: course.name })}
-          onClick={() => onEdit("price")}
+          loading={busy}
+          aria-label={t(active ? "tutorCourses.card.pauseAria" : "tutorCourses.card.resumeAria", { name: course.name })}
+          onClick={onTogglePause}
         >
-          <Edit2 aria-hidden="true" />
-          {t("tutorCourses.card.editPrice")}
+          <PauseIcon aria-hidden="true" />
+          {t(active ? "tutorCourses.card.pause" : "tutorCourses.card.resume")}
         </Button>
       )}
       menu={
         <CourseActionsMenu
           label={t("tutorCourses.card.moreAria", { name: course.name })}
           items={items.filter(Boolean)}
-          loading={busy}
+          loading={busy && !isApproved}
         />
       }
     >

@@ -314,22 +314,17 @@
   width: 100%;
 }
 
-/* Career, difficulty and order in one row, also on a phone: they stay in
-   sight without pushing the courses down. The career has the longest names. */
+/* What "Filtrar" opens. The career has the longest names: on a phone it takes
+   the whole first row. */
 .course-filters {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: var(--space-1);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--space-2);
 }
 
-@media (max-width: 359px) {
-  .course-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .course-filters > :first-child {
-    grid-column: 1 / -1;
-  }
+.course-filters > :first-child {
+  grid-column: 1 / -1;
 }
 
 @media (min-width: 640px) {
@@ -341,8 +336,11 @@
 
 @media (min-width: 768px) {
   .course-filters {
-    grid-template-columns: minmax(0, 16rem) repeat(2, minmax(0, 10.5rem));
-    gap: var(--space-2);
+    grid-template-columns: minmax(0, 20rem) repeat(2, minmax(0, 13rem)) auto;
+  }
+
+  .course-filters > :first-child {
+    grid-column: auto;
   }
 }
 
