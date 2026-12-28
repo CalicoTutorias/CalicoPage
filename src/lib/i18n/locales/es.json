@@ -122,41 +122,88 @@
       "countNone": "Aquí verás las reseñas de tus tutorías y repasos.",
       "emptyAll": "Todavía no tienes reseñas."
     },
-    "title": "Ingresos y actividad",
-    "subtitle": "Aquí ves un resumen de pagos y tutorías registradas. Elige materia y rango de fechas; abajo aparece el detalle de cada transacción.",
+    "title": "Ingresos",
+    "subtitle": "Lo que has ganado, lo que Calico te debe y cómo vas.",
+    "loading": "Cargando tus ingresos...",
+    "loadError": "No pudimos cargar tus pagos.",
+    "range": "{from} – {to}",
     "filters": {
+      "label": "Filtros de ingresos",
       "course": "Materia",
+      "allCourses": "Todas las materias",
       "period": "Período",
-      "from": "Desde",
-      "to": "Hasta"
+      "invalidRange": "La fecha final debe ser igual o posterior a la inicial."
+    },
+    "periods": {
+      "week": "Semana",
+      "month": "Mes",
+      "semester": "Semestre",
+      "all": "Todo",
+      "custom": "Fechas"
+    },
+    "current": {
+      "week": "esta semana",
+      "month": "este mes",
+      "semester": "este semestre",
+      "all": "en total",
+      "custom": "en esas fechas"
+    },
+    "previous": {
+      "week": "la semana anterior",
+      "month": "el mes anterior",
+      "semester": "el semestre anterior",
+      "custom": "el período anterior"
+    },
+    "summary": {
+      "range": "{days}, {scope}.",
+      "days": "Del {from} al {to}",
+      "all": "Todos tus pagos, {scope}.",
+      "allCourses": "en todas las materias",
+      "course": "en {course}"
     },
     "cards": {
-      "totalSessions": "Total Sesiones",
-      "nextPayment": "Próximo Pago",
-      "totalEarnings": "Ganancias Totales",
-      "received": "Ya recibido: {amount}",
-      "averageRating": "Calificación Promedio",
-      "numReview": "Reseñas",
-      "noRating": "Aún no tienes reseñas"
+      "nextPayment": "Próximo pago",
+      "nextPaymentHint": "Lo que Calico te debe hoy. No cambia con los filtros.",
+      "nextPaymentNone": "No tienes pagos pendientes.",
+      "earnings": "Ingresos {period}",
+      "earningsHint": "Recibido: {received} · Por pagar: {pending}",
+      "sessions": "Tutorías {period}",
+      "sessionsHint": "Ya dictadas y pagadas",
+      "hours": "Horas {period}",
+      "hoursHint": "De esas tutorías",
+      "hoursValue": "{hours} h",
+      "rating": "Calificación {period}",
+      "noRating": "Sin reseñas en estas fechas",
+      "ratingError": "No pudimos cargarla",
+      "reviews_one": "{count} reseña",
+      "reviews_other": "{count} reseñas"
     },
-    "charts": {
-      "sessionsByMonth": "Tutorías por mes",
-      "viewDetails": "Ver detalles"
+    "change": {
+      "more": "{amount} más que {period}",
+      "less": "{amount} menos que {period}",
+      "same": "Igual que {period}"
+    },
+    "chart": {
+      "week": "Ingresos por semana. Toca una barra para ver sus pagos.",
+      "month": "Ingresos por mes. Toca una barra para ver sus pagos.",
+      "bar": "{period}: {amount}",
+      "clear": "Quitar filtro"
+    },
+    "empty": {
+      "title": "Todavía no tienes pagos",
+      "text": "Aquí verás cada tutoría y si ya te transferimos tu parte.",
+      "filteredTitle": "No hay pagos con estos filtros",
+      "showAll": "Ver todos los pagos"
     },
     "transactions": {
-      "title": "Historial de Pagos",
-      "subtitle": "Cada tutoría y si ya te transferimos tu parte",
-      "emptyTitle": "No hay transacciones",
-      "emptyText": "Las transacciones aparecerán aquí una vez que completes sesiones de tutoría.",
-      "columns": {
-        "date": "Fecha",
-        "concept": "Concepto",
-        "student": "Estudiante",
-        "amount": "Monto",
-        "status": "Tu pago",
-        "method": "Método",
-        "commission": "Comisión Calico"
-      },
+      "title": "Historial de pagos",
+      "courseFallback": "Tutoría",
+      "paidOn": "Te lo transferimos el {date}.",
+      "commission": "Comisión de Calico: {commission}",
+      "total_none": "Estos pagos todavía no suman a tus ingresos.",
+      "total_one": "{count} pago suma {amount}.",
+      "total_other": "{count} pagos suman {amount}.",
+      "showMore": "Ver más ({count})",
       "payoutState": {
         "paid": "Pagado",
         "owed": "Por pagar",
@@ -179,9 +226,6 @@
         "owedLateCancellation": "El estudiante canceló con menos de 1 hora: te corresponde el 40 % y Calico te lo va a transferir.",
         "owedLateCancellationPackage": "El estudiante canceló con menos de 1 hora y perdió esa hora de su paquete: la cobras completa y Calico te la va a transferir."
       },
-      "conceptPrefix": "Tutoría {course}",
-      "studentFallback": "Estudiante",
-      "methodDefault": "transferencia",
       "sharedCoupon": "{rate} · cupón compartido",
       "packageDiscount": "{rate} · descuento de paquete compartido con Calico",
       "groupSession": "{rate} · tutoría grupal",
@@ -192,8 +236,7 @@
       "lateCancellationPackage": "Pago completo · el estudiante canceló con menos de 1 hora",
       "studentNoShowPackage": "Pago completo · no llegó el estudiante",
       "splitCoupon": "{rate} · descuento de primera tutoría, mitad Calico y mitad tú"
-    },
-    "loading": "Cargando estadísticas..."
+    }
   },
   "studentHistory": {
     "title": "Mis sesiones",

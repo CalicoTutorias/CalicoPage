@@ -9,11 +9,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import TutorStatistics from '@/app/tutor/statistics/page';
 import { useAuth } from '@/app/context/SecureAuthContext';
 
-jest.mock('@/app/services/core/UserService', () => ({
-  UserService: { getUserById: jest.fn(async () => ({ id: 'tutor-1' })) },
-}));
 jest.mock('@/app/services/core/PaymentService', () => ({
-  PaymentService: { getTutorPayments: jest.fn(async () => []) },
+  PaymentService: { getTutorPayments: jest.fn(async () => ({ success: true, payments: [] })) },
 }));
 
 const scrollIntoView = jest.fn();
@@ -43,7 +40,7 @@ it('shows the reviews of this tutor in their own section, without jumping there'
   expect(await screen.findByText('Excelente repaso')).toBeInTheDocument();
   expect(screen.getByText('Repaso IP')).toBeInTheDocument();
   expect(container.querySelector('section#resenas')).not.toBeNull();
-  const reviewsCall = global.fetch.mock.calls.map(([url]) => String(url)).find((url) => url.includes('/reviews'));
+  const reviewsCall = global.fetch.mock.calls.map(([url]) => String(url)).find((url) => url.includes('pageSize=6'));
   expect(reviewsCall).toMatch(/^\/api\/tutors\/tutor-1\/reviews\?/);
   expect(scrollIntoView).not.toHaveBeenCalled();
 });
