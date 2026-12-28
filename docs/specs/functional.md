@@ -13,6 +13,8 @@ Describes what the system does from a user perspective: flows, rules, and edge c
 3. System creates account, sends verification email via Brevo
 4. **No JWT is issued at registration** — email must be verified before login is possible
 
+The terms and the privacy policy open in a window on top of the form (`TermsModal`; Escape closes it), so nothing typed is lost. It shows the published documents, the same texts as their pages, in the person's language.
+
 ### 1.2 Email Verification
 
 - User opens verification email and clicks the link
@@ -32,9 +34,15 @@ Describes what the system does from a user perspective: flows, rules, and edge c
 2. System sends reset link via Brevo
 3. User follows link → sets new password
 
+**Look of the access pages:** login and registration share the orange patch (`AuthBrandPanel`: logo, tagline and three short benefits; the lighter patch behind it sways slowly, and stays still for people who ask for less motion). The one-step pages (verify email, recover password, confirm university) share one card (`components/Auth/AuthCard`), with the cat in all of them except the form of "¿Olvidaste tu contraseña?". The way back to login is a text link at the end of the card. Every form uses the fields of `components/Auth/AuthFields`, and every error comes from the ES/EN texts, never from the code the API answers.
+
 ### 1.5 Role Toggle (Student ↔ Tutor)
 
 Approved tutors can switch between student view and tutor view from the header (a label with the current role; pressing it changes role) or their profile page. The role toggle does not affect auth — it's a UI navigation state. Both roles share one account.
+
+### 1.6 Terms and Privacy
+
+`/terms-and-conditions` and `/privacy-policy` share one template (`components/LegalPage`): site header, index, text and footer. The index is made from the titles of the texts and marks the section being read; on phones it is a drop-down that stays at the top. Links to a section work (`/terms-and-conditions#paquetes`, used by the package purchase). They open in the same tab, and "Volver" returns to the previous page of the site, or to the landing when there is none. The purchase, being a form, opens them in a new tab: there "Volver" closes it.
 
 ---
 

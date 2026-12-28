@@ -2,23 +2,19 @@
 
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
 import { useI18n } from '../../../lib/i18n';
 import { useAuth } from '../../context/SecureAuthContext';
 import { AuthService } from '../../services/utils/AuthService';
 import { consumePendingBooking } from '../../services/utils/pendingBooking';
 import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
 import routes from '../../../routes';
-import CalicoLogo from '../../../../public/CalicoLogo.png';
-import CalicoCat from '../../components/BrandMotion/CalicoCat';
-import { AlertCircle } from 'lucide-react';
-import '../login/Login.css';
+import AuthCard, { AuthCardFallback } from '../../components/Auth/AuthCard';
 import { Button } from '@/components/ui/button';
-import { PageTitle } from '@/components/ui/page-header';
+import { Notice } from '@/components/ui/notice';
 
 export default function ConfirmEmailPage() {
   return (
-    <Suspense fallback={<div className="login-page PrimaryBackground" />}>
+    <Suspense fallback={<AuthCardFallback />}>
       <ConfirmEmailContent />
     </Suspense>
   );
@@ -65,50 +61,19 @@ function ConfirmEmailContent() {
   };
 
   return (
-    <main className="login-page PrimaryBackground">
-      <section className="login-wrapper">
-        <div className="login-card">
-          <div className="flex flex-col justify-center items-center">
-            <Image src={CalicoLogo} alt="Calico" className="logoImg w-28 md:w-36" priority />
-            <CalicoCat scene="verifyEmail" className="mt-3" />
-            <PageTitle className="mb-1 mt-4">{t('auth.confirmEmail.title')}</PageTitle>
-          </div>
-
-          {token ? (
-            <>
-              <p className="text-gray-600 mt-4 text-sm">
-                {t('auth.confirmEmail.description')}
-              </p>
-
-              <Button
-                onClick={handleConfirm}
-                disabled={submitting}
-                variant="primary" size="lg" className="w-full mt-6"
-              >
-                {submitting
-                  ? t('auth.confirmEmail.confirming')
-                  : t('auth.confirmEmail.confirmButton')}
-              </Button>
-            </>
-          ) : (
-            <>
-              <div className="mt-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3 text-left">
-                <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                <p className="text-amber-800 text-xs leading-relaxed">
-                  {t('auth.confirmEmail.missingToken')}
-                </p>
-              </div>
-
-              <Button
-                onClick={() => router.push(routes.LOGIN)}
-                variant="primary" size="lg" className="w-full mt-6"
-              >
-                {t('auth.emailVerified.goLogin')}
-              </Button>
-            </>
-          )}
-        </div>
-      </section>
-    </main>
+    <AuthCard scene="verifyEmail" title={t('auth.confirmEmail.title')} text={token ? t('auth.confirmEmail.description') : null}>
+      {token ? (
+        <Button onClick={handleConfirm} loading={submitting} variant="primary" size="lg">
+          {submitting ? t('auth.confirmEmail.confirming') : t('auth.confirmEmail.confirmButton')}
+        </Button>
+      ) : (
+        <>
+          <Notice kind="warning">{t('auth.confirmEmail.missingToken')}</Notice>
+          <Button onClick={() => router.push(routes.LOGIN)} variant="primary" size="lg">
+            {t('auth.emailVerified.goLogin')}
+          </Button>
+        </>
+      )}
+    </AuthCard>
   );
 }

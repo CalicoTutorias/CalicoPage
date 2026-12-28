@@ -1,0 +1,23 @@
+/* The lighter patch peeks out from behind the orange one and sways slowly. */
+.shadow {
+  position: absolute;
+  inset: 0;
+  animation: sway 9s ease-in-out infinite alternate;
+}
+.shadow[data-shape='side'] {
+  --from: translate(3%, -3%) rotate(-2deg);
+  --to: translate(5%, 4%) rotate(3deg);
+}
+.shadow[data-shape='bottom'] {
+  --from: translate(-3%, 5%) scaleX(1.1);
+  --to: translate(3%, 9%) scaleX(1.1);
+}
+
+@keyframes sway {
+  from { transform: var(--from); }
+  to { transform: var(--to); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shadow { animation: none; transform: var(--to); }
+}

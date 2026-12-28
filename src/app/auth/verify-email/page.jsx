@@ -2,27 +2,22 @@
 
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Image from 'next/image';
 import { useI18n } from '../../../lib/i18n';
 import { useAuth } from '../../context/SecureAuthContext';
 import { AuthService } from '../../services/utils/AuthService';
 import { consumePendingBooking } from '../../services/utils/pendingBooking';
 import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
 import routes from '../../../routes';
-import CalicoLogo from '../../../../public/CalicoLogo.png';
-import CalicoCat from '../../components/BrandMotion/CalicoCat';
-import { AlertCircle } from 'lucide-react';
-import '../login/Login.css';
+import AuthCard, { AuthCardFallback } from '../../components/Auth/AuthCard';
 import { Button } from '@/components/ui/button';
-import { PageTitle } from '@/components/ui/page-header';
-import { BackButton } from '@/components/ui/back-button';
+import { Notice } from '@/components/ui/notice';
 
 const POLL_INTERVAL_MS = 3000;
 const RESEND_COOLDOWN_S = 120;
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense fallback={<div className="login-page PrimaryBackground" />}>
+    <Suspense fallback={<AuthCardFallback />}>
       <VerifyEmailContent />
     </Suspense>
   );
@@ -40,7 +35,7 @@ function VerifyEmailContent() {
 
   const [countdown, setCountdown] = useState(RESEND_COOLDOWN_S);
   const [resending, setResending] = useState(false);
-  const [message, setMessage] = useState('');
+  const [resend, setResend] = useState(null); // null | 'sent' | 'failed'
   // The poll fires every 3 s; without this guard two in-flight checks could
   // both detect "verified" and race each other's redirect (the second one
   // would consume an already-consumed pending booking and land on HOME).
@@ -112,72 +107,43 @@ function VerifyEmailContent() {
   const handleResend = async () => {
     if (countdown > 0 || resending) return;
     setResending(true);
-    setMessage('');
+    setResend(null);
     try {
       await AuthService.resendVerificationEmail(email, returnTo);
-      setMessage(t('auth.verifyEmail.resendSuccess'));
+      setResend('sent');
       setCountdown(RESEND_COOLDOWN_S);
     } catch {
-      setMessage(t('auth.verifyEmail.resendError'));
+      setResend('failed');
     } finally {
       setResending(false);
     }
   };
 
   return (
-    <main className="login-page PrimaryBackground">
-      <section className="login-wrapper">
-        <div className="login-card">
-          <div className="flex flex-col justify-center items-center">
-            <Image src={CalicoLogo} alt="Calico" className="logoImg w-28 md:w-36" priority />
-            <CalicoCat scene="verifyEmail" className="mt-3" />
-            <PageTitle className="mb-1 mt-4">{t('auth.verifyEmail.title')}</PageTitle>
-          </div>
+    <AuthCard
+      scene="verifyEmail"
+      title={t('auth.verifyEmail.title')}
+      text={t('auth.verifyEmail.description')}
+      loginHref={withReturnTo(routes.LOGIN, returnTo)}
+    >
+      {email && <p className="break-all text-center font-semibold text-[var(--calico-ink)]">{email}</p>}
+      <p className="text-center text-[length:var(--type-label)] text-[var(--calico-body-muted)]">
+        {t('auth.verifyEmail.instructions')}
+      </p>
 
-          <p className="text-gray-600 mt-4 text-sm">
-            {t('auth.verifyEmail.description')}
-          </p>
+      {/* Many people do not find the email: it lands in spam or the address has a typo. */}
+      {resend === 'failed'
+        ? <Notice kind="error">{t('auth.verifyEmail.resendError')}</Notice>
+        : <Notice kind="help">{t('auth.verifyEmail.spamWarning')}</Notice>}
 
-          {email && (
-            <p className="text-gray-800 font-semibold mt-2 text-sm break-all">
-              {email}
-            </p>
-          )}
-
-          <p className="text-gray-500 mt-4 text-xs">
-            {t('auth.verifyEmail.instructions')}
-          </p>
-
-          {/* Aviso de spam: muchos usuarios no encuentran el correo porque
-              cae en la carpeta de no deseados o escriben mal el email. */}
-          <div className="mt-4 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3 text-left">
-            <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-            <p className="text-amber-800 text-xs leading-relaxed">
-              {t('auth.verifyEmail.spamWarning')}
-            </p>
-          </div>
-
-          {message && (
-            <p className="mt-3 text-sm text-green-600">{message}</p>
-          )}
-
-          <Button
-            onClick={handleResend}
-            disabled={countdown > 0 || resending}
-            variant="primary" size="lg" className="w-full mt-6"
-          >
-            {countdown > 0
-              ? `${t('auth.verifyEmail.resendButton')} (${countdown}s)`
-              : resending
-                ? t('common.loading')
-                : t('auth.verifyEmail.resendButton')}
-          </Button>
-
-          <p className="login-text">
-            <BackButton href={withReturnTo(routes.LOGIN, returnTo)} label={t('auth.verifyEmail.backToLogin')} />
-          </p>
-        </div>
-      </section>
-    </main>
+      <Button onClick={handleResend} disabled={countdown > 0} loading={resending} variant="primary" size="lg">
+        {countdown > 0
+          ? `${t('auth.verifyEmail.resendButton')} (${countdown}s)`
+          : t('auth.verifyEmail.resendButton')}
+      </Button>
+      <p role="status" className="text-center text-[length:var(--type-label)] text-[var(--calico-green-success-text)] empty:hidden">
+        {resend === 'sent' ? t('auth.verifyEmail.resendSuccess') : null}
+      </p>
+    </AuthCard>
   );
 }

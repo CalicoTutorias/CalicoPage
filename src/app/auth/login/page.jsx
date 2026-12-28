@@ -11,11 +11,12 @@ import { isProfileComplete } from '@/shared/utils/profile';
 import { sanitizeReturnTo, withReturnTo } from '@/shared/utils/returnTo';
 import { consumePendingBooking } from '../../services/utils/pendingBooking';
 import GoogleSignInButton from '../../components/GoogleSignInButton/GoogleSignInButton';
-import './Login.css';
 import AuthBrandPanel from '../../components/AuthBrandPanel/AuthBrandPanel';
+import { AuthDivider, PasswordField, TextField } from '../../components/Auth/AuthFields';
+import { googleErrorKey, loginErrorKey } from '../../components/Auth/authErrors';
 import { Button } from '@/components/ui/button';
-import { Eye, EyeOff } from 'lucide-react';
-import { PageTitle } from '@/components/ui/page-header';
+import { Notice } from '@/components/ui/notice';
+import { PageHeader } from '@/components/ui/page-header';
 
 export default function LoginPage() {
   // Suspense boundary required by useSearchParams under static rendering.
@@ -35,7 +36,6 @@ function Login() {
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   // Sent here by the auth context after a 401 on an expired session cookie.
   const sessionExpired = searchParams.get('reason') === 'expired';
 
@@ -77,28 +77,6 @@ function Login() {
     setForm(prev => ({ ...prev, [name]: value }));
   };
 
-  const getErrorMessage = (error) => {
-    const code = error?.code || error?.error || error?.message || '';
-
-    if (code.includes('INVALID_CREDENTIALS') || code.includes('INVALID_LOGIN_CREDENTIALS')) {
-      return t('auth.login.errors.wrongPassword') || 'Correo o contraseña incorrectos';
-    }
-    if (code.includes('EMAIL_NOT_FOUND') || code.includes('USER_NOT_FOUND')) {
-      return t('auth.login.errors.userNotFound') || 'No existe una cuenta con este correo';
-    }
-    if (code.includes('TOO_MANY_ATTEMPTS')) {
-      return 'Demasiados intentos fallidos. Intenta de nuevo más tarde';
-    }
-    if (code.includes('EMAIL_NOT_VERIFIED')) {
-      return 'Debes verificar tu correo electrónico antes de iniciar sesión';
-    }
-    if (code.includes('ACCOUNT_DISABLED')) {
-      return 'Tu cuenta ha sido desactivada';
-    }
-
-    return t('auth.login.errors.generic') || 'Error al iniciar sesión. Verifica tus credenciales';
-  };
-
   const handleSubmit = async e => {
     e.preventDefault();
     setLoading(true);
@@ -112,106 +90,73 @@ function Login() {
       } else if (result?.error === 'EMAIL_NOT_VERIFIED') {
         router.push(withReturnTo(`${routes.VERIFY_EMAIL}?email=${encodeURIComponent(result.email || form.email)}`, returnTo));
       } else {
-        setError(getErrorMessage(result));
+        setError(t(loginErrorKey(result)));
       }
     } catch (error) {
-      setError(getErrorMessage(error));
+      setError(t(loginErrorKey(error)));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <main className="min-h-screen flex flex-col lg:flex-row login-bg">
-
-      {/* ── BRANDING (izquierda en desktop, arriba en móvil) ── */}
+    <main className="flex min-h-dvh flex-col bg-[var(--card)] lg:flex-row">
       <AuthBrandPanel />
 
-      {/* ── FORMULARIO (derecha en desktop, abajo en móvil) ── */}
-      <section className="flex-1 flex flex-col items-center justify-center px-6 pt-10 pb-8 lg:py-12 lg:w-1/2 lg:px-8">
-        <div className="w-full max-w-md">
-          <PageTitle className="text-center">
-            {t('auth.login.title')}
-          </PageTitle>
-          <p className="text-[var(--calico-body-muted)] mt-1 mb-5 text-center">
-            {t('auth.login.subtitle')}
-          </p>
+      <section className="flex flex-1 flex-col items-center justify-center px-[var(--space-3)] py-[var(--space-5)]">
+        <div className="flex w-full max-w-[var(--form-narrow)] flex-col gap-[var(--space-3)]">
+          <PageHeader title={t('auth.login.title')} subtitle={t('auth.login.subtitle')} className="mb-0" />
 
-          <form onSubmit={handleSubmit} className="login-form">
-            <label htmlFor="email" className="login-label">
-              {t('auth.login.email')}
-            </label>
-            <input
-              id="email"
+          <form onSubmit={handleSubmit} className="flex flex-col gap-[var(--space-3)]">
+            <TextField
+              label={t('auth.login.email')}
               name="email"
               type="email"
-              className="login-input"
+              autoComplete="email"
               placeholder={t('auth.login.emailPlaceholder')}
               value={form.email}
               onChange={handleChange}
               required
             />
+            <PasswordField
+              label={t('auth.login.password')}
+              name="password"
+              autoComplete="current-password"
+              placeholder={t('auth.login.passwordPlaceholder')}
+              value={form.password}
+              onChange={handleChange}
+              required
+            />
+            <Button asChild variant="link" className="self-end underline">
+              <Link href={routes.FORGOT_PASSWORD}>{t('auth.login.forgotPassword')}</Link>
+            </Button>
 
-            <label htmlFor="password" className="login-label">
-              {t('auth.login.password')}
-            </label>
-            <div className="relative">
-              <input
-                id="password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                className="login-input w-full pr-10"
-                placeholder={t('auth.login.passwordPlaceholder')}
-                value={form.password}
-                onChange={handleChange}
-                required
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                tabIndex={-1}
-                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
-            </div>
-
-            {error && <p className="login-error">{error}</p>}
+            {error && <Notice kind="error">{error}</Notice>}
             {!error && sessionExpired && (
-              <p className="login-error" role="status">{t('auth.login.sessionExpired')}</p>
+              <div role="status"><Notice kind="warning">{t('auth.login.sessionExpired')}</Notice></div>
             )}
 
-            <div className="flex justify-end">
-              <Link href={routes.FORGOT_PASSWORD} className="text-sm text-[var(--calico-orange-text)] underline hover:text-[var(--calico-orange-text-hover)]">
-                {t('auth.login.forgotPassword')}
-              </Link>
-            </div>
-
-            <Button type="submit" variant="primary" size="lg" className="mt-1" disabled={loading}>
+            <Button type="submit" variant="primary" size="lg" loading={loading}>
               {loading ? t('auth.login.loading') : t('auth.login.loginButton')}
             </Button>
           </form>
 
-          <div className="login-divider">
-            <span className="login-divider-text">o</span>
-          </div>
+          <AuthDivider />
 
           <GoogleSignInButton
             onSuccess={() => { /* redirect handled by useEffect when user.isLoggedIn becomes true */ }}
-            onError={(errorMsg) => setError(errorMsg)}
+            onError={(message) => setError(t(googleErrorKey(message)))}
             disabled={loading}
           />
 
-          <p className="login-text text-center">
-            {t('auth.login.noAccount')}
-            <Link className="login-link" href={withReturnTo(routes.REGISTER, returnTo)}>
-              &nbsp;{t('auth.login.signUp')}
-            </Link>
+          <p className="text-center text-[length:var(--type-label)] text-[var(--calico-body-muted)]">
+            {t('auth.login.noAccount')}{' '}
+            <Button asChild variant="link" className="align-baseline underline">
+              <Link href={withReturnTo(routes.REGISTER, returnTo)}>{t('auth.login.signUp')}</Link>
+            </Button>
           </p>
         </div>
       </section>
-
     </main>
   );
 }

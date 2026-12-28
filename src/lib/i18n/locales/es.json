@@ -1961,7 +1961,6 @@
   "auth": {
     "brand": {
       "tagline": "Tutores especializados, sin complicaciones",
-      "pitch": "Calico te conecta con tutores verificados de tu universidad. Agenda, paga y aprende — todo en un solo lugar.",
       "benefit1": "Tutores reales de tu universidad",
       "benefit2": "Agenda y pagos integrados",
       "benefit3": "Reseñas honestas de otros estudiantes"
@@ -1983,6 +1982,9 @@
         "userNotFound": "Usuario no encontrado.",
         "wrongPassword": "Contraseña incorrecta.",
         "tooManyAttempts": "Demasiados intentos fallidos. Intenta de nuevo más tarde.",
+        "accountDisabled": "Tu cuenta ha sido desactivada.",
+        "emailNotVerified": "Debes verificar tu correo electrónico antes de iniciar sesión.",
+        "googleFailed": "No pudimos iniciar tu sesión con Google. Intenta de nuevo.",
         "generic": "Error al iniciar sesión. Intenta de nuevo."
       },
       "sessionExpired": "Tu sesión expiró. Vuelve a iniciar sesión para continuar donde estabas."
@@ -1997,6 +1999,7 @@
       "phone": "Teléfono",
       "phonePlaceholder": "Número de teléfono",
       "phoneHelp": "Te contactaremos por WhatsApp a este número. Asegúrate de tenerlo instalado en este teléfono.",
+      "countryCode": "Código de país",
       "major": "Carrera",
       "majorPlaceholder": "Seleccione...",
       "email": "Correo ",
@@ -2010,6 +2013,7 @@
       "termsAnd": " y el ",
       "dataProcessing": "tratamiento de datos",
       "registerButton": "Registrarme",
+      "securityNote": "Tu información viaja cifrada y nunca se comparte con terceros.",
       "alreadyHaveAccount": "¿Ya tienes una cuenta?",
       "signIn": "Inicia sesión",
       "errors": {
@@ -2084,11 +2088,16 @@
       "showPassword": "Mostrar contraseña",
       "hidePassword": "Ocultar contraseña"
     },
+    "termsModal": {
+      "close": "Cerrar",
+      "understood": "Entendido"
+    },
     "forgotPassword": {
       "title": "¿Olvidaste tu contraseña?",
       "description": "Ingresa tu correo electrónico y te enviaremos un código para restablecer tu contraseña.",
       "submitButton": "Enviar código",
-      "backToLogin": "Volver al inicio de sesión",
+      "sentTitle": "Revisa tu correo",
+      "sentText": "Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña. El enlace expira en 30 minutos.",
       "emailRequired": "Ingresa tu correo electrónico.",
       "genericError": "Error al enviar el código. Intenta de nuevo."
     },
@@ -2196,6 +2205,7 @@
     "lastUpdated": "Última actualización: Diciembre 25, 2026",
     "footerCopyright": "© 2026 Calico Tutorías. Todos los derechos reservados.",
     "nav": {
+      "index": "Contenido",
       "back": "Volver al inicio"
     },
     "s1": {
@@ -2359,6 +2369,7 @@
     "lastUpdated": "Última actualización: Diciembre 22, 2026",
     "intro": "Por favor, lee detenidamente estos Términos y Condiciones antes de utilizar la plataforma Calico. Al acceder o usar nuestros servicios, aceptas quedar vinculado por estos términos. Si no estás de acuerdo con alguna parte de los mismos, no utilices la plataforma.",
     "nav": {
+      "index": "Contenido",
       "back": "Volver al inicio"
     },
     "s1": {
