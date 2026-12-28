@@ -360,24 +360,23 @@
     },
     "header": {
       "ratingLabel": "Overall rating",
-      "sessionsLabel": "Tutoring sessions",
-      "reviewLabel_one": "Review",
-      "reviewLabel_other": "Reviews",
-      "about": "About me"
+      "about": "About me",
+      "reviews_one": "({count} review)",
+      "reviews_other": "({count} reviews)",
+      "sessions_one": "{count} session given",
+      "sessions_other": "{count} sessions given",
+      "moreAbout": "Read more"
     },
     "subjects": {
-      "titleFallback": "Subjects",
       "emptyTutor": "This tutor doesn't have any approved subjects to teach yet.",
       "title": "Subjects taught",
-      "subtitle": "Each subject has its own rating. Select one to see the available times.",
-      "noReviews": "No reviews",
-      "selected": "Selected",
-      "viewAvailability": "View availability"
+      "subtitle": "Pick one to see its times.",
+      "noReviews": "No reviews"
     },
     "availability": {
-      "title": "Availability for {course}",
-      "subtitle": "Select an available time to continue with your booking.",
-      "selectSubjectHint": "Select a subject above to see the available times."
+      "title": "Times for {course}",
+      "titleNoCourse": "Available times",
+      "selectSubjectHint": "Pick a subject to see its times."
     },
     "reviews": {
       "title": "Reviews",
@@ -390,10 +389,15 @@
       "emptyAll": "This tutor has no reviews yet.",
       "prev": "← Previous",
       "next": "Next →",
-      "pageOf": "Page {page} of {total}"
+      "pageOf": "Page {page} of {total}",
+      "filterLabel": "Filter reviews by subject"
     },
     "reviewCard": {
       "studentFallback": "Student"
+    },
+    "packages": {
+      "line": "Pay up to {percent}% less with an hours package.",
+      "link": "See packages"
     }
   },
   "availability": {
@@ -441,53 +445,26 @@
       "hiddenOnboardingCta": "See the steps"
     },
     "calendar": {
-      "header": {
-        "individualTitle": "Availability of {tutor}",
-        "individualFallback": "Individual Availability"
-      },
       "loading": "Loading availability...",
       "slots": {
         "title": "Available Slots",
-        "noneTitle": "No slots available",
-        "noneHint": "Select another day on the calendar",
-        "tutorAvailable": "Tutor available",
+        "noneTitle": "This tutor has no open times for now",
+        "noneHint": "Check back soon: times change every week.",
         "book": "Book"
       },
       "errors": {
-        "load": "Error loading availability. Please try again.",
-        "generate": "Error generating available slots. Please try again.",
-        "slotNotAvailable": "The selected time is no longer available. Please choose another.",
-        "selecting": "Error selecting the time. Please try again.",
-        "createSession": "Error creating the session: {message}",
-        "reserveError": " Error booking: {message}\n\nPlease try again.",
-        "incompleteSessionInfo": "Incomplete session information"
+        "load": "Error loading availability. Please try again."
       },
-      "alerts": {
-        "proofUploadProblem": " The booking was created but there was a problem uploading the proof: {error}\n\nYou can send the proof later."
-      },
-      "defaultCourse": "Tutoring",
-      "defaultTutorName": "Tutor",
       "duration": {
         "label": "Length",
         "options": {
           "60": "1 h",
           "90": "1 h 30",
           "120": "2 h"
-        },
-        "hint": "The price follows the length: 1 h 30 costs 1.5 times the hourly price and 2 h, twice."
-      }
-    },
-    "courseSummary": {
-      "sectionTitle": "About this course",
-      "pricePerHour": "Price per hour",
-      "priceRange": "{min} to {max}",
-      "tutorsTeaching": "On Calico",
-      "tutorsTeachingOne": "You can book with 1 tutor",
-      "tutorsTeachingMany": "You can book with {count} tutors",
-      "topicsHeading": "Course topics",
-      "moreTopics": "and {count} more topic(s) in the syllabus",
-      "partialInfo": "Showing the name from your search. Include a course id in the URL for full details.",
-      "ratingShort": "Rating"
+        }
+      },
+      "noHoursForDuration": "There are no {duration} sessions this day.",
+      "goToDay": "See {day}"
     },
     "scheduleSection": {
       "title": "Availability & booking",
@@ -550,39 +527,31 @@
     }
   },
   "courseAvailability": {
-    "title": "Pick a time",
-    "subtitle": "Tap a time to book it with that tutor.",
+    "title": "Pick a day and time",
     "loading": "Looking for times…",
     "error": "We couldn't load the times.",
     "retry": "Try again",
     "emptyTitle": "No one has times for this course yet",
     "emptyHint": "Turn on the alert and we'll write to you when a tutor posts times.",
-    "daysLabel": "Days with times",
     "tutorsTitle": "Tutors for this course",
-    "periodLabel": "Time of day",
-    "periods": {
-      "all": "All day",
-      "morning": "Morning",
-      "afternoon": "Afternoon",
-      "evening": "Evening"
-    },
-    "packagesToggle": "Pay up to {percent}% less with a package",
     "timeRange": "{start} – {end}",
     "newTutor": "New on Calico",
     "ratingHereOne": "({count} review)",
     "ratingHereMany": "({count} reviews)",
     "ratingElsewhere": "in other courses ({count})",
-    "priceFor": "{price} for {duration}",
-    "viewProfile": "View profile",
-    "viewProfileOf": "View profile of {tutor}",
-    "hoursOf": "Open times of {tutor}",
     "bookWith": "Book {time} with {tutor}",
-    "moreHours": "+{count} more",
-    "moreHoursOf": "+{count} more: see all the times of {tutor}",
-    "noHoursAtAll": "No open times for now.",
-    "noHoursDay": "No open times this day.",
-    "noHoursPeriod": "No open times at that time of day.",
-    "nextDay": "See {day}"
+    "orderLabel": "Sort by",
+    "orders": {
+      "time": "Time",
+      "price": "Price",
+      "rating": "Rating"
+    },
+    "totalFor": "Total price of a {duration} session.",
+    "hoursLabel": "Times that day",
+    "byTutor": "Rather start from the tutor?",
+    "allTutors": "See all {count} tutors",
+    "moreTutors": "See more ({count})",
+    "moreTutorsAt": "See more ({count}) tutors at {time}"
   },
   "payments": {
     "loading": "Loading payments...",

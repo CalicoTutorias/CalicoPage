@@ -1,361 +1,133 @@
-"use client";
+'use client';
 
-import React, { useMemo, useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import './AvailabilityCalendar.css';
-import { AvailabilityService } from '../../services/core/AvailabilityService';
-import { SlotService } from '../../services/utils/SlotService';
-import { TutoringSessionService } from '../../services/core/TutoringSessionService';
-import { useAuth } from '../../context/SecureAuthContext';
-import { useI18n } from '../../../lib/i18n';
-import routes from '../../../routes';
-import SessionBookedModal from '../SessionBookedModal/SessionBookedModal';
-import AuthModal from '../AuthModal/AuthModal';
-import { FilterTabs } from '@/components/ui/filters';
+import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { HourList } from '@/components/ui/hour-list';
-import { dayKey, MonthCalendar } from '@/components/ui/month-calendar';
-import {
-  DEFAULT_SESSION_MINUTES,
-  durationsUpTo,
-} from '@/shared/sessions/session-duration';
-import {
-  savePendingBooking,
-  clearPendingBooking,
-} from '../../services/utils/pendingBooking';
+import { Notice } from '@/components/ui/notice';
+import { useI18n } from '@/lib/i18n';
+import { DEFAULT_SESSION_MINUTES, SESSION_DURATIONS } from '@/shared/sessions/session-duration';
+import { AvailabilityService } from '@/app/services/core/AvailabilityService';
+import { SlotService } from '@/app/services/utils/SlotService';
+import { readCourseChoice } from '@/app/services/utils/courseAvailabilityChoice';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
+import BookingCalendar from './BookingCalendar';
+import { sessionPrice } from './bookingHours';
+import { useBookSession } from './useBookSession';
+import { useHourFormat } from './useHourFormat';
+
+const MS_PER_MINUTE = 60_000;
 
 /**
- * AvailabilityCalendar: one tutor's bookable hours.
- *
- * A course's availability across all its tutors is a different view,
- * CourseAvailability (plan F8.6), computed on the server.
- *
- * @param {string} tutorId - Tutor ID (required)
- * @param {string} tutorName - Tutor name (for display)
- * @param {string} course - Course name (display and booking metadata)
- * @param {string} courseId - Course ID (for booking)
+ * One tutor's free hours in the shape BookingCalendar takes: each start with
+ * the lengths that fit, away from what is booked plus the tutor's rest.
  */
-const AvailabilityCalendar = ({
-  tutorId = null,
-  tutorName = null,
-  course = null,
-  courseId = null,
-  onDateSelect,
-  selectedDate,
-  loading = false
-}) => {
-  const router = useRouter();
-  const { user, loading: authLoading } = useAuth();
-  const { t, locale } = useI18n();
-  const [date, setDate] = useState(selectedDate || new Date());
-  const [today] = useState(() => new Date());
-  const [selectedDaySlots, setSelectedDaySlots] = useState([]);
-  const [availabilityData, setAvailabilityData] = useState([]);
-  const [bookedSessions, setBookedSessions] = useState([]);
-  const [bufferMinutes, setBufferMinutes] = useState(15);
-  // Session length the student wants (1 h, 1 h 30, 2 h) and the longest the
-  // tutor accepts; slots are generated for that length.
-  const [durationMinutes, setDurationMinutes] = useState(DEFAULT_SESSION_MINUTES);
-  const [maxSessionMinutes, setMaxSessionMinutes] = useState(DEFAULT_SESSION_MINUTES);
-  const [loadingData, setLoadingData] = useState(false);
-  const [loadingSlots, setLoadingSlots] = useState(false);
-  const [error, setError] = useState(null);
-  const [availabilityDataReady, setAvailabilityDataReady] = useState(false);
-  const localeStr = locale === 'en' ? 'en-US' : 'es-ES';
-  
-  // El popup de éxito post-pago se mantiene aquí porque el flujo histórico
-  // que vuelve del checkout (post-redirect) puede aterrizar de nuevo en este
-  // componente. La página /home/agendar muestra su propio overlay de éxito.
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [successSessionInfo, setSuccessSessionInfo] = useState(null);
-  const [selectedSlotForBooking, setSelectedSlotForBooking] = useState(null);
-  // Booking URL held while an anonymous visitor authenticates in the
-  // AuthModal; truthy = modal open. Cleared on close or after navigation.
-  const [pendingAuthUrl, setPendingAuthUrl] = useState(null);
-
-  useEffect(() => {
-    if (selectedDate) {
-      setDate(selectedDate);
+function slotsOf(tutorId, { slots, bookedSessions, bufferMinutes, maxSessionMinutes }) {
+  const taken = bookedSessions.map((session) => {
+    const rest = (session.bufferMinutes ?? bufferMinutes) * MS_PER_MINUTE;
+    return [new Date(session.startTimestamp).getTime() - rest, new Date(session.endTimestamp).getTime() + rest];
+  });
+  const durationsByStart = new Map();
+  for (const minutes of SESSION_DURATIONS.filter((value) => value <= maxSessionMinutes)) {
+    const free = SlotService.getAvailableSlots(SlotService.generateHourlySlotsFromAvailabilities(slots, minutes))
+      .filter(({ startDateTime, endDateTime }) => !taken.some(([from, to]) => startDateTime < to && from < endDateTime));
+    for (const { startDateTime } of free) {
+      const start = startDateTime.getTime();
+      durationsByStart.set(start, new Set(durationsByStart.get(start)).add(minutes));
     }
-  }, [selectedDate]);
+  }
+  return [...durationsByStart]
+    .sort(([a], [b]) => a - b)
+    .map(([start, durations]) => ({
+      startTimestamp: new Date(start).toISOString(),
+      options: [{ tutorId, durations: [...durations] }],
+    }));
+}
+
+/**
+ * The calendar of one tutor, in their profile. The one of a course, with all
+ * its tutors, is CourseAvailability; both use BookingCalendar.
+ *
+ * @param {object} props
+ * @param {string} props.tutorId
+ * @param {string} [props.tutorName]
+ * @param {string} [props.course]   name of the course, for the booking
+ * @param {string} [props.courseId]
+ * @param {number|null} [props.pricePerHour]   what this tutor charges in that course
+ */
+export default function AvailabilityCalendar({ tutorId, tutorName, course, courseId, pricePerHour = null }) {
+  const { t, formatCurrency } = useI18n();
+  const { book, authModal } = useBookSession();
+  const formatHour = useHourFormat();
+  const [status, setStatus] = useState('loading'); // loading | error | ready
+  const [slots, setSlots] = useState([]);
+  const [reloadKey, setReloadKey] = useState(0);
+  // Whoever comes from the course keeps the day and the length they had there.
+  const [choice, setChoice] = useState(() => ({
+    day: null, minutes: DEFAULT_SESSION_MINUTES, ...readCourseChoice(courseId),
+  }));
 
   useEffect(() => {
-    loadAvailabilityData();
-  }, [tutorId]);
-
-  useEffect(() => {
-    setAvailabilityDataReady(Array.isArray(availabilityData) && availabilityData.length > 0);
-  }, [availabilityData]);
-
-  useEffect(() => {
-    if (availabilityDataReady) {
-      generateSlotsForSelectedDay();
-    }
-  }, [availabilityDataReady, date, durationMinutes, bookedSessions]);
-
-  // A tutor with a lower cap than the chosen length.
-  const durationOptions = durationsUpTo(maxSessionMinutes);
-  useEffect(() => {
-    if (durationMinutes > maxSessionMinutes) setDurationMinutes(DEFAULT_SESSION_MINUTES);
-  }, [durationMinutes, maxSessionMinutes]);
-
-  const loadAvailabilityData = async () => {
-    if (!tutorId) return;
-    try {
-      setLoadingData(true);
-      setError(null);
-      const { slots, bookedSessions: sessions, bufferMinutes: buffer, maxSessionMinutes: maxMinutes } = await AvailabilityService.getAvailabilitiesWithBookings(tutorId);
-      setAvailabilityData(Array.isArray(slots) ? slots : []);
-      setBookedSessions(Array.isArray(sessions) ? sessions : []);
-      setBufferMinutes(typeof buffer === 'number' ? buffer : 15);
-      setMaxSessionMinutes(typeof maxMinutes === 'number' ? maxMinutes : DEFAULT_SESSION_MINUTES);
-    } catch (error) {
-      console.error('Error loading availability data:', error);
-      setError(t('availability.calendar.errors.load'));
-      setAvailabilityData([]);
-    } finally {
-      setLoadingData(false);
-    }
-  };
-
-  const generateSlotsForSelectedDay = async () => {
-    try {
-      setLoadingSlots(true);
-      if (!Array.isArray(availabilityData) || availabilityData.length === 0) {
-        setSelectedDaySlots([]);
-        return;
-      }
-
-      const generatedSlots = SlotService.generateHourlySlotsFromAvailabilities(availabilityData, durationMinutes);
-      // Mark slots as booked using sessions from the API response. Apply the
-      // tutor's buffer time (same logic as the backend) so slots that fall
-      // within the buffer window of an existing session are also hidden.
-      const slotsWithBookings = generatedSlots.map(slot => {
-        const slotStart = new Date(slot.startDateTime);
-        const slotEnd = new Date(slot.endDateTime);
-        const isBooked = bookedSessions.some(s => {
-          if (s.tutorId && slot.tutorId && s.tutorId !== slot.tutorId) return false;
-          const bufferMs = (typeof s.bufferMinutes === 'number' ? s.bufferMinutes : bufferMinutes) * 60_000;
-          const bufferedStart = new Date(new Date(s.startTimestamp).getTime() - bufferMs);
-          const bufferedEnd   = new Date(new Date(s.endTimestamp).getTime()   + bufferMs);
-          return slotStart < bufferedEnd && bufferedStart < slotEnd;
-        });
-        return isBooked ? { ...slot, isBooked: true } : slot;
+    let active = true;
+    AvailabilityService.getAvailabilitiesWithBookings(tutorId)
+      .then((data) => {
+        if (!active) return;
+        setSlots(slotsOf(tutorId, data));
+        setStatus('ready');
+      })
+      .catch((error) => {
+        console.error('Error loading availability data:', error);
+        if (active) setStatus('error');
       });
-      const availableSlots = SlotService.getAvailableSlots(slotsWithBookings);
+    return () => { active = false; };
+  }, [tutorId, reloadKey]);
 
-      // Usar componentes de fecha local para evitar problemas con UTC
-      const selectedYear = date.getFullYear();
-      const selectedMonth = String(date.getMonth() + 1).padStart(2, '0');
-      const selectedDay = String(date.getDate()).padStart(2, '0');
-      const selectedDateStr = `${selectedYear}-${selectedMonth}-${selectedDay}`;
-
-      const daySlots = availableSlots.filter(slot => {
-        const slotDate = new Date(slot.startDateTime);
-        const slotYear = slotDate.getFullYear();
-        const slotMonth = String(slotDate.getMonth() + 1).padStart(2, '0');
-        const slotDay = String(slotDate.getDate()).padStart(2, '0');
-        const slotDateStr = `${slotYear}-${slotMonth}-${slotDay}`;
-        return slotDateStr === selectedDateStr;
-      });
-
-      setSelectedDaySlots(daySlots);
-    } catch (error) {
-      console.error('Error generando slots:', error);
-      setError(t('availability.calendar.errors.generate'));
-    } finally {
-      setLoadingSlots(false);
-    }
+  const retry = () => {
+    setStatus('loading');
+    setReloadKey((key) => key + 1);
   };
 
-  const handleDateChange = (newDate) => {
-    setDate(newDate);
-    if (onDateSelect) {
-      onDateSelect(newDate);
-    }
+  const hourItems = (hours, minutes) => {
+    const price = sessionPrice(pricePerHour, minutes);
+    return hours.map((hour) => ({
+      id: hour.start.toISOString(),
+      label: formatHour(hour),
+      content: price && formatCurrency(price),
+      actionLabel: t('availability.calendar.slots.book'),
+      hour,
+    }));
   };
 
-  const formatSelectedDate = (date) => {
-    return date.toLocaleDateString(localeStr, {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
+  if (status === 'loading') return <YarnLoader label={t('availability.calendar.loading')} className="py-[var(--space-6)]" />;
 
-  const handleSlotSelect = async (slot) => {
-    try {
-      const realTimeCheck = await SlotService.checkSlotAvailabilityRealTime(
-        slot,
-        TutoringSessionService
-      );
+  if (status === 'error') {
+    return (
+      <Notice
+        kind="error"
+        action={<Button type="button" variant="secondary" onClick={retry}>{t('courseAvailability.retry')}</Button>}
+      >
+        {t('availability.calendar.errors.load')}
+      </Notice>
+    );
+  }
 
-      if (!realTimeCheck.available) {
-        setError(t('availability.calendar.errors.slotNotAvailable'));
-        await generateSlotsForSelectedDay();
-        return;
-      }
-
-      // Recordamos el slot localmente por si volvemos del checkout y la página
-      // de agendar nos manda de regreso (Wompi puede redirigir a una URL
-      // distinta tras el pago). El registro real se filtra al refetch.
-      setSelectedSlotForBooking(slot);
-      setError(null);
-
-      const bookingUrl = routes.BOOK_SESSION({
-        tutorId: tutorId || slot.tutorId,
-        courseId: courseId || slot.courseId,
-        start: slot.startDateTime,
-        end: slot.endDateTime,
-        slotId: slot.id,
-        slotIndex: slot.slotIndex,
-        parentAvailabilityId: slot.parentAvailabilityId,
-        price: slot.price || 50000,
-        tutorName: tutorName || slot.tutorName,
-        tutorEmail: tutorId || slot.tutorEmail,
-        course: course || slot.course,
-        location: slot.location || 'Virtual',
-      });
-
-      // Anonymous visitor: keep them on this page and authenticate in a
-      // modal instead of bouncing to /auth/login. The URL is also stashed in
-      // localStorage so the register → verify-email detour can resume it.
-      // While auth state is still resolving we let the booking page's own
-      // guard (which carries ?returnTo=) handle it — nothing is lost.
-      if (!authLoading && !user?.isLoggedIn) {
-        savePendingBooking(bookingUrl);
-        setPendingAuthUrl(bookingUrl);
-        return;
-      }
-
-      // Navegar a la página dedicada de agendamiento (reemplaza el modal).
-      router.push(bookingUrl);
-    } catch (error) {
-      console.error('Error seleccionando slot:', error);
-      setError(t('availability.calendar.errors.selecting'));
-    }
-  };
-
-  // Days with at least one free block, booked or not: whether an hour is still
-  // free depends on the length chosen, and the list of the day tells that.
-  const daysWithHours = useMemo(
-    () => new Set((availabilityData ?? [])
-      .map((slot) => new Date(slot.startDateTime))
-      .filter((start) => !Number.isNaN(start.getTime()))
-      .map(dayKey)),
-    [availabilityData],
-  );
-  const hourLabel = (value) => new Date(value).toLocaleTimeString(localeStr, { hour: '2-digit', minute: '2-digit' });
+  if (slots.length === 0) {
+    return <EmptyState scene="noResults" title={t('availability.calendar.slots.noneTitle')} text={t('availability.calendar.slots.noneHint')} />;
+  }
 
   return (
-    <div className="availability-calendar-container mode-individual">
-      <div className="calendar-panel">
-        <h3 className="calendar-title">
-            {tutorName
-              ? t('availability.calendar.header.individualTitle', { tutor: tutorName })
-              : t('availability.calendar.header.individualFallback')}
-          </h3>
-
-        {loadingData || loading ? (
-          <div className="calendar-loading">
-            <YarnLoader label={t('availability.calendar.loading')} />
-          </div>
-        ) : (
-          <MonthCalendar
-            value={date}
-            onChange={handleDateChange}
-            available={daysWithHours}
-            min={today}
+    <>
+      <BookingCalendar slots={slots} choice={choice} onChoose={(change) => setChoice({ ...choice, ...change })}>
+        {(hours, minutes) => (
+          <HourList
+            label={t('availability.calendar.slots.title')}
+            hours={hourItems(hours, minutes)}
+            onSelect={({ hour }) => book({ tutorId, courseId, start: hour.start, end: hour.end, tutorName, course })}
+            className="mt-[var(--space-2)]"
           />
         )}
-      </div>
-
-      <div className="slots-panel">
-        <div className="slots-header">
-          <h3 className="calendar-title">{t('availability.calendar.slots.title')}</h3>
-          <p className="selected-date">{formatSelectedDate(date)}</p>
-          {/* Session length: the price scales with it (price per hour × hours). */}
-          {durationOptions.length > 1 && (
-            <div className="duration-picker">
-              <p className="duration-picker__label" aria-hidden="true">{t('availability.calendar.duration.label')}</p>
-              <FilterTabs
-                label={t('availability.calendar.duration.label')}
-                value={durationMinutes}
-                onChange={setDurationMinutes}
-                options={durationOptions.map((minutes) => ({
-                  value: minutes,
-                  label: t(`availability.calendar.duration.options.${minutes}`),
-                }))}
-              />
-              <p className="duration-picker__hint">{t('availability.calendar.duration.hint')}</p>
-            </div>
-          )}
-        </div>
-
-        <div className="slots-list">
-          {loadingData || loadingSlots ? (
-            <YarnLoader label={t('availability.calendar.loading')} className="py-8" />
-          ) : selectedDaySlots.length === 0 ? (
-            <div className="no-slots">
-              <h4>{t('availability.calendar.slots.noneTitle')}</h4>
-              <p>{t('availability.calendar.slots.noneHint')}</p>
-            </div>
-          ) : (
-            <HourList
-              label={t('availability.calendar.slots.title')}
-              hours={selectedDaySlots.map((slot) => ({
-                id: slot.id,
-                label: `${hourLabel(slot.startDateTime)} - ${hourLabel(slot.endDateTime)}`,
-                content: slot.tutorName || t('availability.calendar.slots.tutorAvailable'),
-                actionLabel: t('availability.calendar.slots.book'),
-                slot,
-              }))}
-              onSelect={({ slot }) => handleSlotSelect(slot)}
-            />
-          )}
-        </div>
-      </div>
-
-      {/* Gate de autenticación para visitantes anónimos que eligen un slot.
-          El `key` remonta el modal en cada apertura → estado transitorio
-          (error, contraseña) siempre limpio, sin efectos de reseteo. */}
-      <AuthModal
-        key={pendingAuthUrl || 'closed'}
-        isOpen={!!pendingAuthUrl}
-        bookingUrl={pendingAuthUrl}
-        onClose={() => setPendingAuthUrl(null)}
-        onAuthenticated={() => {
-          const target = pendingAuthUrl;
-          setPendingAuthUrl(null);
-          // Handoff fulfilled in-place — the stored copy must not linger.
-          clearPendingBooking();
-          if (target) router.push(target);
-        }}
-      />
-
-      {/* Popup de sesión reservada — reutiliza SessionBookedModal con el gato calico */}
-      <SessionBookedModal
-        isOpen={showSuccessModal}
-        onClose={() => { setShowSuccessModal(false); }}
-        userType="student"
-        sessionData={successSessionInfo ? {
-          scheduledDateTime: successSessionInfo.startTimestamp,
-          tutorName: successSessionInfo.tutor?.name || tutorName || t('availability.calendar.defaultTutorName'),
-          course: successSessionInfo.course?.name || course || t('availability.calendar.defaultCourse'),
-          location: successSessionInfo.locationType || 'Virtual',
-          googleMeetLink: successSessionInfo.googleMeetLink || null,
-        } : {
-          scheduledDateTime: selectedSlotForBooking?.startDateTime || new Date().toISOString(),
-          tutorName: tutorName || t('availability.calendar.defaultTutorName'),
-          course: course || t('availability.calendar.defaultCourse'),
-          location: 'Virtual',
-          googleMeetLink: null,
-        }}
-      />
-
-    </div>
+      </BookingCalendar>
+      {authModal}
+    </>
   );
-};
-
-export default AvailabilityCalendar;
+}

@@ -43,7 +43,7 @@ export default function ReviewCard({ review }) {
         : null;
 
     return (
-        <article className="bg-white rounded-xl border border-gray-100 p-4 sm:p-5 space-y-2.5">
+        <article className="rounded-[var(--radius-lg)] border border-[var(--calico-slate-200)] bg-[var(--card)] p-4 sm:p-5 space-y-2.5">
             {/* Header: avatar + name on the left, stars on the right */}
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -54,16 +54,16 @@ export default function ReviewCard({ review }) {
                             className="w-9 h-9 rounded-full object-cover flex-shrink-0"
                         />
                     ) : (
-                        <div className="w-9 h-9 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-xs font-semibold flex-shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-[var(--role-soft)] text-[var(--role-text)] flex items-center justify-center text-[length:var(--type-xs)] font-semibold flex-shrink-0">
                             {getInitials(review.student?.name)}
                         </div>
                     )}
                     <div className="min-w-0">
-                        <p className="text-sm font-semibold text-gray-900 truncate">
+                        <p className="text-[length:var(--type-label)] font-semibold text-[var(--calico-ink)] truncate">
                             {displayName}
                         </p>
                         {submitted && (
-                            <time dateTime={review.submittedAt} className="block text-xs text-gray-500">
+                            <time dateTime={review.submittedAt} className="block text-[length:var(--type-xs)] text-[var(--calico-body-muted)]">
                                 {submitted}
                             </time>
                         )}
@@ -76,8 +76,8 @@ export default function ReviewCard({ review }) {
                             key={i}
                             className={
                                 i < (review.rating || 0)
-                                    ? 'text-orange-500'
-                                    : 'text-gray-200'
+                                    ? 'text-[var(--calico-orange)]'
+                                    : 'text-[var(--calico-slate-300)]'
                             }
                             fill={i < (review.rating || 0) ? 'currentColor' : 'none'}
                             size={14}
@@ -88,7 +88,7 @@ export default function ReviewCard({ review }) {
 
             {/* Comment */}
             {review.comment && (
-                <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
+                <p className="text-[length:var(--type-label)] text-[var(--calico-ink)] leading-relaxed whitespace-pre-line">
                     {review.comment}
                 </p>
             )}
@@ -96,7 +96,7 @@ export default function ReviewCard({ review }) {
             {/* Subject tag */}
             {courseName && (
                 <div>
-                    <span className="inline-flex items-center text-[11px] font-medium text-orange-700 bg-orange-100 px-2 py-0.5 rounded-full">
+                    <span className="inline-flex items-center text-[length:var(--type-xs)] font-medium text-[var(--role-text)] bg-[var(--role-soft)] px-2 py-0.5 rounded-full">
                         {courseName}
                     </span>
                 </div>
