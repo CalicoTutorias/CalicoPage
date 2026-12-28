@@ -105,6 +105,7 @@ export default function CourseActionsMenu({ label, items, loading }) {
             return href ? (
               <a key={key} href={href} target="_blank" rel="noopener noreferrer" {...shared}>{content}</a>
             ) : (
+              // eslint-disable-next-line no-restricted-syntax -- an entry of the menu
               <button key={key} type="button" {...shared}>{content}</button>
             );
           })}

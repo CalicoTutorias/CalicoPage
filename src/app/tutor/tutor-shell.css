@@ -3,14 +3,10 @@
 .tutor-app-root {
   --tutor-primary: var(--calico-blue-tutor);      /* #006bb3 */
   --tutor-primary-dark: var(--calico-blue-tutor-dark); /* #005694 */
-  --tutor-primary-border: rgba(0, 107, 179, 0.14);
-  --page-section-border: rgba(0, 107, 179, 0.14);
-  --page-section-shadow-a: 0 1px 2px rgba(0, 50, 90, 0.04);
-  --page-section-shadow-b: 0 12px 40px -12px rgba(0, 107, 179, 0.1);
-  --page-section-accent: #006bb3;
-  --page-section-back-border: rgba(0, 107, 179, 0.35);
-  --page-section-back-fg: #006bb3;
-  --page-section-back-hover-bg: rgba(0, 107, 179, 0.08);
+  --tutor-primary-border: color-mix(in srgb, var(--calico-blue-tutor) 14%, transparent);
+  --page-section-shadow-a: 0 1px 2px color-mix(in srgb, var(--calico-shadow-blue) 4%, transparent);
+  --page-section-shadow-b: 0 12px 40px -12px color-mix(in srgb, var(--calico-blue-tutor) 10%, transparent);
+  --page-section-accent: var(--calico-blue-tutor);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -25,8 +21,8 @@
 
 /* Barra superior: borde y sombra en tono azul */
 .tutor-app-root .header {
-  border-bottom-color: rgba(0, 107, 179, 0.12);
-  box-shadow: 0 4px 24px rgba(0, 107, 179, 0.06);
+  border-bottom-color: color-mix(in srgb, var(--calico-blue-tutor) 12%, transparent);
+  box-shadow: 0 4px 24px color-mix(in srgb, var(--calico-blue-tutor) 6%, transparent);
 }
 
 /* Navbar desktop: enlaces e ítem activo en azul */
@@ -35,7 +31,7 @@
 }
 
 .tutor-app-root .navbar-tutor .nav-item:hover {
-  background-color: rgba(0, 107, 179, 0.10);
+  background-color: color-mix(in srgb, var(--calico-blue-tutor) 10%, transparent);
   color: var(--tutor-primary-dark);
 }
 
@@ -43,10 +39,10 @@
   color: var(--tutor-primary);
   background: linear-gradient(
     180deg,
-    rgba(0, 107, 179, 0.14),
-    rgba(0, 107, 179, 0.06)
+    color-mix(in srgb, var(--calico-blue-tutor) 14%, transparent),
+    color-mix(in srgb, var(--calico-blue-tutor) 6%, transparent)
   );
-  box-shadow: 0 1px 0 rgba(0, 107, 179, 0.22);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--calico-blue-tutor) 22%, transparent);
 }
 
 .tutor-app-root .navbar-tutor .nav-item.active .nav-icon {
@@ -59,18 +55,18 @@
 }
 
 .tutor-app-root .notification-btn:hover {
-  background-color: rgba(0, 107, 179, 0.10);
+  background-color: color-mix(in srgb, var(--calico-blue-tutor) 10%, transparent);
   color: var(--tutor-primary-dark);
 }
 
 .tutor-app-root .profile-btn {
   background-color: var(--tutor-primary);
-  color: #fff;
+  color: var(--calico-white);
 }
 
 .tutor-app-root .profile-btn:hover {
   background-color: var(--tutor-primary-dark);
-  color: #fff;
+  color: var(--calico-white);
 }
 
 /* Hamburguesa (móvil): acento azul */
@@ -80,17 +76,17 @@
 }
 
 .tutor-app-root .hamburger:hover {
-  background: rgba(0, 107, 179, 0.08);
+  background: color-mix(in srgb, var(--calico-blue-tutor) 8%, transparent);
 }
 
 .tutor-app-root .bottom-nav {
-  border-top-color: rgba(0, 107, 179, 0.12);
-  box-shadow: 0 -4px 24px rgba(0, 107, 179, 0.06);
+  border-top-color: color-mix(in srgb, var(--calico-blue-tutor) 12%, transparent);
+  box-shadow: 0 -4px 24px color-mix(in srgb, var(--calico-blue-tutor) 6%, transparent);
 }
 
 .tutor-app-root .bottom-nav-item.active {
   color: var(--tutor-primary);
-  background-color: rgba(0, 107, 179, 0.12);
+  background-color: color-mix(in srgb, var(--calico-blue-tutor) 12%, transparent);
 }
 
 .tutor-app-root .bottom-nav-item.active .bottom-nav-icon {

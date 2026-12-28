@@ -31,40 +31,16 @@
     "back": "Back",
     "goBack": "Go back",
     "loading": "Loading...",
-    "error": "Error",
     "retry": "Try again",
-    "noResults": "No results found.",
-    "startSearching": "Start by searching tutors or courses.",
-    "searchPlaceholder": "Search tutors or courses",
-    "allTutors": "All tutors",
-    "allTutorsAvailable": "All available tutors",
-    "noTransactions": "No transactions",
-    "transactionsAppearAfter": "Transactions will appear here after you complete tutoring sessions.",
-    "applyFilters": "Apply filters",
     "clearFilters": "Clear filters",
-    "filters": "Search filters",
     "course": "Course",
     "tutor": "Tutor",
     "date": "Date",
-    "concept": "Concept",
     "student": "Student",
-    "amount": "Amount",
-    "status": "Status",
-    "method": "Method",
     "verifyingPermissions": "Verifying permissions...",
     "from": "From",
     "to": "To",
-    "period": "Period",
-    "custom": "Custom",
-    "allTime": "All time",
-    "previous": "Previous",
-    "week": "This week",
-    "month": "This month",
-    "quarter": "This quarter",
-    "year": "This year",
-    "allCourses": "All courses",
     "continue": "Continue",
-    "next": "Next",
     "cancel": "Cancel",
     "close": "Close",
     "profilePicture": {
@@ -74,17 +50,10 @@
     }
   },
   "courseCard": {
-    "viewDetails": "View details",
-    "availableTutors_one": "{count} available tutor",
-    "availableTutors_other": "{count} available tutors",
     "noTutorsAvailable": "No tutors currently available",
-    "topicsCount": "{count} topics",
     "tutorsCount": "{count} tutors",
     "modal": {
-      "tutorsAvailable": "Available tutors",
-      "topicsAvailable": "Topics",
-      "basePrice": "Base price",
-      "topicsTitle": "Course topics"
+      "basePrice": "Base price"
     }
   },
   "courseLevel": {
@@ -314,10 +283,6 @@
       "start": "Search for a course to see its times.",
       "loading": "Loading..."
     },
-    "calendar": {
-      "individualTitle": "Availability of {tutor}",
-      "jointTitle": "Availability"
-    },
     "filters": {
       "toggle": "Filter",
       "label": "Course filters",
@@ -334,20 +299,7 @@
       "clear": "Clear filters"
     },
     "directBooking": {
-      "hint": "This tutor’s availability for your selected subject.",
-      "sidebarBadge": "Your booking"
-    },
-    "back": {
-      "toCourses": "Back to courses"
-    },
-    "modal": {
-      "selectCourse": "Select a subject with {tutor}",
-      "selectCourseDesc": "This tutor teaches multiple subjects. Please select which one you want to book.",
-      "selectCourseSingle": "Select a subject with {tutor}",
-      "selectCourseSingleDesc": "You'll see course details and this tutor's availability.",
-      "noCoursesTitle": "No subjects available",
-      "noCoursesDesc": "This tutor has no subjects set up for booking yet. Try again later or pick another tutor.",
-      "unnamedCourse": "Course"
+      "hint": "This tutor’s availability for your selected subject."
     }
   },
   "tutorProfile": {
@@ -467,11 +419,6 @@
       "noHoursForDuration": "There are no {duration} sessions this day.",
       "goToDay": "See {day}"
     },
-    "scheduleSection": {
-      "title": "Availability & booking",
-      "hintIndividual": "Pick a day and time slot to book with this tutor.",
-      "hintJoint": "Pick a day and time; each slot shows which tutor is available."
-    },
     "individual": {
       "errorTitle": "Data Error",
       "errorText": "Tutor data could not be loaded. Please go back and try again.",
@@ -483,24 +430,14 @@
       "course": "Course",
       "tutor": "Tutor",
       "sessionDetails": "Session Details",
-      "emailForMeet": "Email for Google Meet",
       "emailHint": "The session link will arrive at this email",
       "emailPlaceholder": "your-email@example.com",
-      "paymentInformation": "Payment Information",
-      "paymentInstructions": "Make your transfer to this number and upload the payment proof below.",
-      "paymentProof": "Payment Proof",
-      "paymentProofHint": "Upload a photo or PDF of your transfer receipt",
-      "selectFile": "Select file...",
-      "fileSelected": "File selected: {name}",
       "cost": "Cost",
       "total": "Total",
       "confirming": "Confirming...",
-      "confirmAndSend": "Confirm Booking and Send Invite",
       "cancel": "Cancel",
       "errors": {
-        "invalidType": "Please upload an image (JPG, PNG) or PDF",
         "tooLarge": "File must not exceed 5MB",
-        "missingProof": "You must upload the payment proof",
         "invalidEmail": "Enter a valid email"
       }
     },
@@ -513,8 +450,6 @@
       "statusStudent": "Your session has been confirmed! You can now access the Google Meet link. You'll also receive a confirmation email with all the details.",
       "scheduled": "Session scheduled for {date} at {time}",
       "seeYou": "See you on {date} at {time}",
-      "detailsApproved": "Details of the approved session:",
-      "detailsYour": "Details of your session:",
       "meetingLink": "Meeting Link",
       "labels": {
         "student": "Student:",
@@ -557,7 +492,6 @@
   "payments": {
     "loading": "Loading payments...",
     "error": "Error loading payments",
-    "emptyFor": "No payments registered for {email}.",
     "card": {
       "method": "Method",
       "date": "Date",
@@ -581,7 +515,6 @@
     "course": "Course",
     "tutor": "Tutor",
     "student": "Student",
-    "sessionDetailsLabel": "Session Details",
     "location": "Location",
     "meetingLink": "Meeting Link",
     "cost": "Cost",
@@ -590,24 +523,9 @@
     "close": "Close",
     "reschedule": "Reschedule",
     "cancelSession": "Cancel Session",
-    "cancelConfirmTitle": "Are you sure you want to cancel this tutoring session?",
-    "cancelReasonPlaceholder": "Please provide a reason for the cancellation...",
-    "cancelKeep": "No, keep it",
-    "cancelConfirm": "Yes, cancel",
-    "cancelling": "Cancelling...",
-    "statusCancelled": " Session Cancelled",
     "cancelledBy": "Cancelled by: {by}",
-    "cancelledByYou": "you",
     "cancelReason": "Reason: {reason}",
-    "timeUntil": " {time}",
-    "cannotCancelWarning": "It is too late to cancel this session",
-    "cancellationPolicyTitle": "Cancellation Policy",
-    "cancellationPolicy": "If you cancel 1 hour or more before, we refund 95% of what you paid; with less than 1 hour, 45%. The tutor can cancel up to 6 hours before, and then you get everything back.",
-    "sessionPassed": "The session has already passed",
-    "hoursRemaining": "{hours} hours remaining",
-    "minutesRemaining": "{minutes} minutes remaining",
     "paymentStatus": {
-      "en_verificación": "Under Verification",
       "verificado": "Verified",
       "rechazado": "Rejected"
     },
@@ -785,30 +703,10 @@
     "loginRequired": "You must log in to access this page."
   },
   "explore": {
-    "bannerTitle": "Need help with your classes?",
     "coursesTitle": "Your courses this semester"
-  },
-  "favorites": {
-    "loading": "Loading…",
-    "searchPlaceholder": "Search courses or tutors",
-    "coursesTitle": "Favorite Courses",
-    "tutorsTitle": "Favorite Tutors",
-    "emptyCourses": "You don't have any favorite courses yet.",
-    "emptyTutors": "You don't have any favorite tutors yet.",
-    "program": "Program:",
-    "findTutor": "Find a tutor",
-    "reserve": "Book",
-    "user": "User",
-    "tutor": "Tutor"
   },
   "profile": {
     "title": "My profile",
-    "name": "Name:",
-    "phone": "Phone:",
-    "email": "Email:",
-    "llave": "Key:",
-    "major": "Major:",
-    "notDefined": "Not defined",
     "editProfile": "Edit profile",
     "logout": "Log out",
     "becomeTutorTitle": "Want to be a tutor?",
@@ -844,8 +742,6 @@
         "PHONE_IN_USE": "That WhatsApp number is already on another Calico account. Enter a different one."
       }
     },
-    "close": "Close",
-    "loadingProfile": "Loading profile...",
     "about": "About me",
     "aboutWrite": "Write my description",
     "preferences": {
@@ -865,7 +761,6 @@
         "no": "You don't accept them"
       }
     },
-    "courses": "Courses",
     "changeToTutorMode": "Switch to tutor",
     "changeToStudentMode": "Switch to student",
     "tutorModeActive": "You are in tutor mode",
@@ -875,21 +770,8 @@
     "reapplyAsTutor": "Reapply as tutor",
     "rejectedApplicationText": "Your previous application was not approved. You can send another one.",
     "apply": "Apply",
-    "manageAvailability": "Manage Availability",
-    "editPersonalInfo": "Edit Personal Information",
-    "saveChanges": "Save Changes",
-    "cancel": "Cancel",
-    "description": "Description",
     "descriptionPlaceholder": "Tell students about yourself and your teaching style...",
     "aboutTutorDescription": "Students read it on your profile before booking.",
-    "studentNoDescription": "Students do not have a description. Only tutors can add a description to their profile.",
-    "specialization": "Specialization",
-    "rating": "Rating",
-    "sessionsCompleted": "Sessions Completed",
-    "studentsHelped": "Students Helped",
-    "noCourses": "No courses assigned yet",
-    "addCourse": "Add Course",
-    "removeCourse": "Remove",
     "picture": {
       "change": "Change photo",
       "remove": "Remove photo",
@@ -905,16 +787,10 @@
       "description": "Description",
       "llaveBreveLabel": "Bre-B key",
       "llaveBreveHelp": "Enter the Bre-B key where you want us to send your money.",
-      "specialization": "Specialization",
       "save": "Save changes",
       "cancel": "Cancel",
       "saveError": "Changes could not be saved. Please try again.",
       "sessionExpired": "Your session expired. Please log in again to save your changes."
-    },
-    "availability": {
-      "title": "Availability Management",
-      "description": "Manage your available hours for tutoring sessions",
-      "goToAvailability": "Go to Availability"
     },
     "security": {
       "title": "Manage password",
@@ -933,8 +809,6 @@
       "errorNoPassword": "Your account signs in with Google and has no password yet. To create one, log out and use “Forgot your password?”.",
       "errorWrongPassword": "Current password is incorrect.",
       "errorTooMany": "Too many attempts. Try again later.",
-      "errorWeakPassword": "Password is too weak. Use at least 12 characters.",
-      "errorNoUser": "Could not verify your session. Log out and sign in again.",
       "errorGeneric": "An error occurred while changing the password. Try again.",
       "show": "Show password",
       "hide": "Hide password",
@@ -976,16 +850,8 @@
   "welcome": {
     "greeting": "Welcome",
     "greetingWithName": "Hi, {name}",
-    "findTutor": "Find the right tutor for you",
     "badge": "New Platform ",
     "subtitle": "Your personalized learning platform",
-    "bannerAsideStudent": "Book sessions, review your history, and track your progress in one place.",
-    "quickNavAria": "Quick links",
-    "features": {
-      "verifiedTutors": "Verified tutors",
-      "flexibleSchedule": "Flexible schedules",
-      "personalizedLearning": "Personalized learning"
-    },
     "today": "today",
     "tomorrow": "tomorrow",
     "line": {
@@ -1001,8 +867,6 @@
     }
   },
   "studentHome": {
-    "needHelpTitle": "Need academic help? ",
-    "yourCourses": "Your courses this semester",
     "coursesDescription": "Courses where you can receive help",
     "stats": {
       "sessionsThisWeek": "Sessions this week",
@@ -1013,15 +877,13 @@
     },
     "quickAccess": {
       "title": "Quick Access",
-      "favorites": "Favorite tutors",
       "profile": "My profile",
       "packages": "My packages",
       "sessions": "My sessions"
     },
     "noCourses": {
       "title": "Explore new courses!",
-      "description": "Discover all available courses and find the perfect tutor for you.",
-      "exploreCourses": "Explore courses"
+      "description": "Discover all available courses and find the perfect tutor for you."
     },
     "achievement": {
       "title": "Keep improving! ",
@@ -1053,21 +915,6 @@
       }
     }
   },
-  "tutoringSummary": {
-    "loading": "Loading...",
-    "error": "Error loading tutoring sessions",
-    "noSessions": "No scheduled tutoring sessions",
-    "noSessionsStudent": "When you book a tutoring session, you'll see it here",
-    "noSessionsTutor": "The tutoring sessions you have scheduled will appear here",
-    "viewDetails": "View details",
-    "today": "Today",
-    "tomorrow": "Tomorrow",
-    "student": "Student:",
-    "tutor": "Tutor:",
-    "pendingApproval": "Pending approval",
-    "statusScheduled": "Scheduled",
-    "statusPending": "Pending"
-  },
   "boxCourse": {
     "tutors": "tutors",
     "tutor": "tutor"
@@ -1076,7 +923,6 @@
     "navigation": {
       "home": "Home",
       "book": "Book",
-      "favorites": "Favorites",
       "availability": "Availability",
       "availabilityShort": "Schedule",
       "courses": "Courses",
@@ -1090,7 +936,6 @@
       "tutor": "Tutor",
       "switchToTutor": "Switch to tutor",
       "switchToStudent": "Switch to student",
-      "tutorOnlyVerified": "Only accounts registered as tutors can use the tutor dashboard.",
       "pending": "Application in review",
       "pendingHint": "Your application is being reviewed"
     },
@@ -1104,33 +949,8 @@
     },
     "pending": "Something is pending"
   },
-  "rescheduleModal": {
-    "title": "Reschedule Session",
-    "currentSchedule": "Current Schedule",
-    "tutorLabel": "Tutor:",
-    "reasonLabel": "Reason for rescheduling *",
-    "reasonPlaceholder": "E.g.: I have another commitment at that time, I need more time to prepare...",
-    "selectNewTime": "Select a new time",
-    "loading": "Loading availability...",
-    "noSlotsTitle": "No available times",
-    "noSlotsText": "The tutor has no availability in the next 2 weeks",
-    "slotsAvailable": "{count} time slot available",
-    "slotsAvailablePlural": "{count} time slots available",
-    "confirmButton": "Confirm Reschedule",
-    "confirmingButton": "Rescheduling...",
-    "cancelButton": "Cancel",
-    "alerts": {
-      "selectSlot": "Please select a new time",
-      "provideReason": "Please provide a reason for the rescheduling",
-      "success": " Session successfully rescheduled",
-      "error": "Error rescheduling"
-    }
-  },
   "tutorAvailability": {
     "title": "Availability",
-    "weeklySectionTitle": "Weekly hours (edit)",
-    "weeklySectionHint": "Use the month grid (weeks as rows), then the hourly week view. Green blocks are your weekly pattern; blue shows extra slots for that week when they differ.",
-    "noBlocksThisDay": "No blocks",
     "removeBlock": "Remove hours",
     "addBlockForDay": "Add",
     "weekPrev": "Previous week",
@@ -1286,13 +1106,10 @@
     "title": "Notifications",
     "ariaLabel": "Notifications",
     "ariaLabelUnread": "Notifications, {count} unread",
-    "loading": "Loading notifications...",
     "empty": "You have no notifications",
     "emptyDescription": "All your notifications will appear here",
-    "markAllAsReadButton": "Mark all as read",
     "close": "Close",
     "viewAll": "View all notifications",
-    "defaultTutorName": "Tutor",
     "common": {
       "reviewReceived": "New review",
       "notification": "Notification",
@@ -1300,53 +1117,10 @@
       "universityVerificationBody": "Are you from Uniandes? You can verify your university email from your profile.",
       "sessionReassigned": "Session reassigned"
     },
-    "pendingSessionRequest": {
-      "title": "New Session Request",
-      "message": "{studentName} has requested a tutoring session for {course}"
-    },
-    "sessionAccepted": {
-      "title": "Session Accepted",
-      "message": "Your tutoring session for {course} has been accepted"
-    },
-    "sessionDeclined": {
-      "title": "Session Declined",
-      "message": "Your tutoring session for {course} has been declined"
-    },
-    "sessionCancelled": {
-      "title": "Session Cancelled",
-      "message": "Your tutoring session for {course} has been cancelled by {cancellerRole}. Reason: {reason}",
-      "tutor": "the tutor",
-      "student": "the student",
-      "noReason": "No reason specified"
-    },
-    "sessionRescheduled": {
-      "title": "Session Rescheduled",
-      "message": "{studentName} has rescheduled the tutoring session for {course}. Previous: {oldDate}. New: {newDate}. Reason: {reason}",
-      "noReason": "No reason specified"
-    },
-    "sessionRejected": {
-      "title": "Session Rejected",
-      "message": "Your tutoring session request has been rejected{reason}"
-    },
-    "sessionReminder": {
-      "title": "Session Reminder",
-      "message": "Your session of {course} with {tutorName} is in 1 hour"
-    },
-    "paymentReminder": {
-      "title": "Payment Reminder",
-      "message": "Remember to make payment for your {course} session"
-    },
     "markAllAsRead": {
       "label": "Mark all as read",
       "success": "Marked {count} notifications as read",
       "noUnread": "No unread notifications found"
-    },
-    "errors": {
-      "creationFailed": "Error creating notification: {error}",
-      "retrievalFailed": "Error getting notifications: {error}",
-      "markAsReadFailed": "Error marking notification as read: {error}",
-      "deletionFailed": "Error deleting notification: {error}",
-      "markAllAsReadFailed": "Error marking notifications as read: {error}"
     },
     "tutor": {
       "pendingSessionRequest": "Tutoring Request",
@@ -1377,14 +1151,8 @@
     "timeAgo": {
       "justNow": "Just now",
       "minutesAgo": "{count} minute ago",
-      "minutesAgo_other": "{count} minutes ago",
       "hoursAgo": "{count} hour ago",
-      "hoursAgo_other": "{count} hours ago",
-      "daysAgo": "{count} day ago",
-      "daysAgo_other": "{count} days ago",
-      "minutesAgoShort": "{count}m ago",
-      "hoursAgoShort": "{count}h ago",
-      "daysAgoShort": "{count}d ago"
+      "daysAgo": "{count} day ago"
     },
     "group": {
       "session_invitation": "Session invitation",
@@ -1444,8 +1212,6 @@
     },
     "errors": {
       "validation": "You must select at least 1 star.",
-      "authRequired": "You must be logged in to submit a review.",
-      "sessionNotFound": "The session does not exist.",
       "saveError": "Error saving the review."
     }
   },
@@ -1623,7 +1389,6 @@
         "privacyPolicy": "Privacy Policy",
         "findTutors": "Find Tutors",
         "register": "Sign Up",
-        "news": "News",
         "events": "Events"
       },
       "getStarted": {
@@ -1645,11 +1410,6 @@
   "tutorHome": {
     "title": "Tutor Dashboard ",
     "welcome": "Welcome to your workspace. Here you can manage everything related to your tutoring work.",
-    "quickActions": {
-      "title": "Quick Actions"
-    },
-    "myTutorings": " My Tutorings",
-    "manageCourses": " Manage Courses",
     "availability": " Availability",
     "payments": " Payments",
     "addCourse": "Add course",
@@ -1658,7 +1418,6 @@
       "sessions": "Sessions",
       "earnings": "Earnings",
       "rating": "Rating",
-      "tutorialsToday": "Tutorings Today",
       "scheduled": "Scheduled",
       "students": "Students",
       "income": "Income",
@@ -1672,15 +1431,9 @@
     "viewAll": "View all →",
     "noCourses": "You haven't added any courses yet.",
     "addFirstCourse": "Add your first course",
-    "upcomingSession": "Next session",
-    "noUpcomingSession": "No upcoming session",
-    "upcomingTutorials": "Upcoming Tutorings",
-    "viewAllTutorials": "View all",
     "calendar": {
       "title": "Calendar Integration",
-      "description": "Connect your Google calendar to automatically sync your availability.",
-      "autoSync": "Automatic Sync",
-      "autoSyncDesc": "Your availability updates automatically with your Google calendar."
+      "description": "Connect your Google calendar to automatically sync your availability."
     },
     "performance": {
       "title": "Weekly Performance",
@@ -1697,15 +1450,6 @@
       "empty": "Start tutoring to see your achievements here.",
       "heldCount": "{count} sessions held",
       "firstSession": "Start your first session"
-    },
-    "newFeatures": {
-      "title": " New Features Available",
-      "description": "You now have full access to the tutor dashboard with dedicated navigation:",
-      "startPanel": "Dashboard with statistics",
-      "completeManagement": "Complete tutoring management",
-      "coursesAdmin": "Course administration",
-      "availabilityManagement": "Availability management",
-      "paymentControl": "Payment and income control"
     },
     "bioNudge": {
       "title": "Write your description",
@@ -1809,18 +1553,6 @@
   "tutorCourses": {
     "title": "Courses you offer",
     "subtitle": "Request the courses you want to teach; Calico reviews your evidence and approves each one.",
-    "addCourse": "+ Add Course",
-    "categories": {
-      "all": "All courses",
-      "mathematics": "Mathematics",
-      "sciences": "Sciences",
-      "engineering": "Engineering"
-    },
-    "demand": {
-      "high": "high",
-      "medium": "medium",
-      "low": "low"
-    },
     "commissionNote": "Calico's commission is {commission} of the price of each course. Each card shows what you get per hour.",
     "card": {
       "editPrice": "Edit price",
@@ -1830,7 +1562,6 @@
       "removeError": "The request could not be withdrawn. Please try again.",
       "active": "Active",
       "students": " Students",
-      "ratePerHour": " Rate/hour",
       "experience": "Experience",
       "noExperience": "No experience yet",
       "experiencePlaceholder": "Tell students briefly about your experience with this course and how you can help them. Remember this message will be visible to students when they search for tutors for this course.",
@@ -1846,12 +1577,8 @@
       "resumeError": "The course could not be resumed. Reload the page and, if it keeps happening, contact us."
     },
     "stats": {
-      "activeCourses": "Enrolled Courses",
       "approvedCourses": "Approved",
       "pendingCourses": "Under Review",
-      "totalStudents": "Total Students",
-      "averageRate": "Average Rate",
-      "successRate": "Success Rate",
       "availableCourses": "Available to Request"
     },
     "tabs": {
@@ -1881,11 +1608,7 @@
       "button": "+ Request Courses",
       "modalTitle": "Request courses",
       "modalSubtitle": "Calico will review your evidence and approve each course individually.",
-      "addRow": "Add another course",
       "removeRow": "Remove",
-      "subjectNumber": "Course {number}",
-      "selectCourse": "Course",
-      "selectCoursePlaceholder": "Choose a course...",
       "experience": "Experience with this course",
       "experiencePlaceholder": "Briefly describe your experience, courses taken, or related projects...",
       "workSample": "Evidence (URL, optional)",
@@ -1895,7 +1618,6 @@
       "cancel": "Cancel",
       "noCourses": "All available courses are already in your catalog.",
       "errorSelectCourse": "Please select a course for each row.",
-      "errorDuplicate": "You have duplicate courses in your request.",
       "alreadyAdded": "One or more courses are already in your catalog.",
       "errorGeneric": "An error occurred. Please try again.",
       "successMessage": "Request submitted! The Calico team will review it shortly.",
@@ -1930,26 +1652,6 @@
       "video": "Video explaining a topic (required)",
       "videoHint": "This is a Hard course. Paste the YouTube or Drive link and check that it opens. Only the Calico team sees it.",
       "videoRequired": "Hard courses need a video link. It must start with https://."
-    },
-    "enroll": {
-      "button": "+ Enroll in Course",
-      "modalTitle": "Enroll as Tutor",
-      "selectCourse": "Course",
-      "selectCoursePlaceholder": "Choose a course...",
-      "price": "Rate per hour (COP)",
-      "pricePlaceholder": "e.g. 50000",
-      "experience": "Experience with this course *",
-      "experiencePlaceholder": "Briefly describe your experience, courses taken, or related projects...",
-      "workSample": "Work sample (URL, optional)",
-      "workSamplePlaceholder": "https://github.com/... or portfolio link",
-      "submit": "Enroll",
-      "cancel": "Cancel",
-      "noCourses": "You are already enrolled in all available courses.",
-      "alreadyEnrolled": "You are already enrolled in this course.",
-      "errorSelectCourse": "Please select a course.",
-      "errorPrice": "Please enter a valid rate greater than 0.",
-      "errorExperience": "Please describe your experience with this course.",
-      "errorGeneric": "An error occurred. Please try again."
     },
     "price": {
       "label": "Your price per hour",
@@ -2000,11 +1702,7 @@
     "refresh": " Refresh",
     "error": " Error: {message}",
     "retry": "Retry",
-    "loadingAvailability": "Loading availability...",
-    "foundSlots": "Found {count} available slots in {days} days",
     "noResults": "No results",
-    "noSlotsAvailable": "No slots available",
-    "contactTutor": "Contact tutor",
     "slotDetails": {
       "recurring": "Recurring",
       "available": "Available"
@@ -2030,7 +1728,6 @@
       "signUp": "Sign Up",
       "forgotPassword": "Forgot your password?",
       "errors": {
-        "invalidCredentials": "Invalid credentials. Check your email and password.",
         "userNotFound": "User not found.",
         "wrongPassword": "Wrong password.",
         "tooManyAttempts": "Too many failed attempts. Try again later.",
@@ -2044,8 +1741,6 @@
     "register": {
       "title": "Create an account",
       "subtitle": "Sign up to access Calico",
-      "continueWithGoogle": "Continue with Google",
-      "or": "––––––––   &nbsp; or &nbsp;   ––––––––",
       "name": "Name",
       "namePlaceholder": "Your name",
       "phone": "Phone",
@@ -2080,9 +1775,6 @@
         "invalidName": "Enter only your name, without links or emails.",
         "nameRequired": "Enter your name.",
         "tooManyAttempts": "Too many registration attempts. Wait a few minutes and try again."
-      },
-      "success": {
-        "registrationSuccessful": "Registration successful"
       }
     },
     "completeProfile": {
@@ -2170,59 +1862,6 @@
       "ruleUppercase": "At least one uppercase letter",
       "ruleSpecial": "At least one special character",
       "ruleNoSpaces": "No whitespace"
-    }
-  },
-  "mfa": {
-    "card": {
-      "title": "Two-Factor Authentication",
-      "enabled": "Enabled",
-      "disabled": "Add an extra layer of security to your account.",
-      "methodTotp": "Authenticator app",
-      "methodEmail": "Email",
-      "enableButton": "Enable 2FA",
-      "disableButton": "Disable"
-    },
-    "setup": {
-      "title": "Set up 2FA",
-      "description": "Choose a method to protect your account with two-factor authentication.",
-      "totpTitle": "Authenticator app",
-      "totpDesc": "Use Google Authenticator, Authy, or another compatible app. More secure and works offline.",
-      "emailTitle": "Email",
-      "emailDesc": "Receive a verification code to your email every time you log in.",
-      "scanQr": "Scan this QR code with your authenticator app:",
-      "manualKey": "Or enter this key manually:",
-      "enterTotpCode": "Enter the 6-digit code from your app:",
-      "emailSent": "We've sent a verification code to your email.",
-      "enterEmailCode": "Enter the 5-digit code:",
-      "verifyButton": "Verify",
-      "invalidCode": "Invalid code. Please try again.",
-      "success": "Two-factor authentication enabled!",
-      "backupCodesTitle": "Backup codes",
-      "backupCodesDesc": "Save these codes in a safe place. Each can be used once if you lose access to your authentication method.",
-      "copyAll": "Copy all",
-      "copied": "Copied!",
-      "done": "Done"
-    },
-    "verify": {
-      "title": "Security verification",
-      "totpDesc": "Enter the 6-digit code from your authenticator app.",
-      "emailDesc": "Enter the 5-digit code we sent to your email.",
-      "backupDesc": "Enter one of your backup codes.",
-      "submitButton": "Verify",
-      "invalidCode": "Incorrect code. Please try again.",
-      "sessionExpired": "Session expired. Please log in again.",
-      "genericError": "Verification error. Please try again.",
-      "resendButton": "Resend code",
-      "resendError": "Failed to resend code.",
-      "useBackupCode": "Use backup code",
-      "useAppCode": "Use app code"
-    },
-    "disable": {
-      "title": "Disable 2FA",
-      "totpDesc": "Enter the 6-digit code from your authenticator app to disable two-factor authentication.",
-      "emailDesc": "We sent a code to your email. Enter it to disable two-factor authentication.",
-      "submitButton": "Disable 2FA",
-      "invalidCode": "Incorrect code. Please try again."
     }
   },
   "termsOfUse": {
@@ -2627,7 +2266,6 @@
       },
       "app": {
         "brand": "Calico Admin",
-        "goToSite": "Go to site",
         "logout": "Sign out",
         "login": {
           "title": "Admin panel",
@@ -2642,9 +2280,7 @@
           "sessionExpired": "Your session expired. Sign in again.",
           "errors": {
             "invalid": "Wrong email or password.",
-            "notAdmin": "This account has no access to the admin panel.",
             "disabled": "This account is disabled.",
-            "unverified": "Verify your email on the Calico site before signing in to the panel.",
             "rateLimited": "Too many attempts. Wait a few minutes and try again.",
             "google": "Your Google account could not be verified.",
             "generic": "Could not sign in. Try again."
@@ -3545,7 +3181,6 @@
       "loadError": "Failed to load pending payouts",
       "flashMarked_one": "{count} payment marked as paid.",
       "flashMarked_other": "{count} payments marked as paid.",
-      "missingLlaveWarning": "This tutor hasn't registered a payment key. Ask them to add one before transferring.",
       "retry": "Retry",
       "paymentType": {
         "wompi": "Wompi",
@@ -6526,7 +6161,6 @@
       "short": "You have {left} h of {course} left",
       "until": "Use them by {date}",
       "book": "Book",
-      "buyMore": "Buy another package",
       "status": {
         "used": "Fully used",
         "expired": "Expired",

@@ -7,13 +7,13 @@ const BoxNewCourse = ({ name, detail, number, tone = "default", note = null }) =
   const isTutorTone = tone === "tutor";
   const border = isTutorTone
     ? "border-[color:var(--calico-blue-tutor)]/20 hover:border-[color:var(--calico-blue-tutor)]/60"
-    : "border-[#289656]/20 hover:border-[#289656]/60";
+    : "border-[var(--calico-green)]/20 hover:border-[var(--calico-green)]/60";
   const iconWrap = isTutorTone
     ? "bg-[var(--calico-blue-tutor)]/10 group-hover:bg-[var(--calico-blue-tutor)]/20"
-    : "bg-[#289656]/10 group-hover:bg-[#289656]/20";
-  const iconColor = isTutorTone ? "text-[var(--calico-blue-tutor)]" : "text-[#289656]";
-  const titleColor = isTutorTone ? "text-[#003d66]" : "text-[#1a3c2f]";
-  const arrowColor = isTutorTone ? "text-[var(--calico-blue-tutor)]" : "text-[#289656]";
+    : "bg-[var(--calico-green)]/10 group-hover:bg-[var(--calico-green)]/20";
+  const iconColor = isTutorTone ? "text-[var(--calico-blue-tutor)]" : "text-[var(--calico-green)]";
+  const titleColor = isTutorTone ? "text-[var(--calico-blue-tutor-ink)]" : "text-[var(--calico-green-ink)]";
+  const arrowColor = isTutorTone ? "text-[var(--calico-blue-tutor)]" : "text-[var(--calico-green)]";
 
   return (
     <div className={`group flex items-center justify-between bg-white border ${border} rounded-xl px-4 py-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:-translate-y-0.5`}>

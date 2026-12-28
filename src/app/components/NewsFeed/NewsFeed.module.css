@@ -149,7 +149,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  background: #fff;
+  background: var(--calico-white);
   border: 1px solid var(--calico-slate-200);
   border-radius: var(--radius-xl);
   box-shadow: var(--elev-1);
@@ -193,8 +193,8 @@
   align-items: center;
   justify-content: center;
   background:
-    radial-gradient(circle at 78% 18%, rgba(255, 149, 5, 0.22), transparent 58%),
-    linear-gradient(135deg, rgba(253, 174, 30, 0.18), rgba(255, 149, 5, 0.07));
+    radial-gradient(circle at 78% 18%, color-mix(in srgb, var(--calico-orange) 22%, transparent), transparent 58%),
+    linear-gradient(135deg, color-mix(in srgb, var(--calico-orange-strong) 18%, transparent), color-mix(in srgb, var(--calico-orange) 7%, transparent));
 }
 
 .cardImageFallback svg {
@@ -272,7 +272,7 @@
   inset-inline: 0;
   bottom: 0;
   height: 1.5rem;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff);
+  background: linear-gradient(to bottom, transparent, var(--calico-white));
   pointer-events: none;
 }
 
@@ -286,7 +286,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-3);
-  background: rgba(21, 37, 31, 0.55);
+  background: color-mix(in srgb, var(--calico-ink) 55%, transparent);
 }
 
 .modal {
@@ -295,7 +295,7 @@
   max-width: var(--modal-max-width);
   max-height: 85vh;
   overflow-y: auto;
-  background: #fff;
+  background: var(--calico-white);
   border-radius: var(--radius-xl);
   box-shadow: var(--elev-modal);
 }

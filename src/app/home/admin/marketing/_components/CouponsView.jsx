@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   TicketPercent, Plus, Pencil, Trash2, Power, PowerOff, X, Search, ListOrdered, Users, AlertTriangle,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { CouponService } from '@/app/services/core/CouponService';
 import { useI18n } from '@/lib/i18n';
 import {
@@ -142,18 +142,18 @@ function CouponActions({ coupon, busy, onDetail, onToggle, onEdit, onDelete, ali
   const deleted = coupon.status === 'deleted';
   const toggleLabel = coupon.isActive ? t('admin.coupons.actions.deactivate') : t('admin.coupons.actions.activate');
   const detailLabel = t('admin.coupons.actions.detail');
-  const size = compact ? 'icon-sm' : 'sm';
+  const look = compact ? { variant: 'icon', tone: 'outline' } : { variant: 'secondary' };
   return (
     <div className={`flex items-center gap-1.5 ${compact ? 'flex-nowrap' : 'flex-wrap'} ${align === 'end' ? 'justify-end' : ''}`}>
-      <Button variant="outline" size={size} title={compact ? detailLabel : undefined} aria-label={detailLabel} onClick={() => onDetail(coupon)}>
+      <Button {...look} size="sm" title={compact ? detailLabel : undefined} aria-label={detailLabel} onClick={() => onDetail(coupon)}>
         <ListOrdered />
         {!compact && detailLabel}
       </Button>
       {!deleted && (
         <>
           <Button
-            variant="outline"
-            size={size}
+            {...look}
+            size="sm"
             disabled={busy}
             onClick={() => onToggle(coupon)}
             title={compact ? toggleLabel : undefined}
@@ -162,10 +162,10 @@ function CouponActions({ coupon, busy, onDetail, onToggle, onEdit, onDelete, ali
             {coupon.isActive ? <PowerOff /> : <Power />}
             {!compact && toggleLabel}
           </Button>
-          <Button variant="outline" size="icon-sm" title={t('admin.coupons.actions.edit')} aria-label={t('admin.coupons.actions.edit')} disabled={busy} onClick={() => onEdit(coupon)}>
+          <Button variant="icon" tone="outline" size="sm" title={t('admin.coupons.actions.edit')} aria-label={t('admin.coupons.actions.edit')} disabled={busy} onClick={() => onEdit(coupon)}>
             <Pencil />
           </Button>
-          <Button variant="destructive" size="icon-sm" title={t('admin.coupons.actions.delete')} aria-label={t('admin.coupons.actions.delete')} disabled={busy} onClick={() => onDelete(coupon)}>
+          <Button variant="icon" tone="danger" size="sm" title={t('admin.coupons.actions.delete')} aria-label={t('admin.coupons.actions.delete')} disabled={busy} onClick={() => onDelete(coupon)}>
             <Trash2 />
           </Button>
         </>
@@ -250,7 +250,7 @@ export default function CouponsView() {
           </div>
         </div>
         {!editing && (
-          <Button variant="cta" className="w-full sm:w-auto" onClick={() => setEditing('new')}>
+          <Button variant="primary" className="w-full sm:w-auto" onClick={() => setEditing('new')}>
             <Plus />
             {t('admin.coupons.newCoupon')}
           </Button>
@@ -494,7 +494,7 @@ function CouponEditor({ coupon, onClose, onSaved }) {
         <h3 className="font-bold text-gray-800 min-w-0 truncate">
           {isNew ? t('admin.coupons.createTitle') : t('admin.coupons.editTitle', { code: coupon.code })}
         </h3>
-        <Button variant="ghost" size="icon-sm" aria-label={t('admin.coupons.actions.cancel')} onClick={onClose}>
+        <Button variant="icon" size="sm" aria-label={t('admin.coupons.actions.cancel')} onClick={onClose}>
           <X />
         </Button>
       </div>
@@ -677,10 +677,10 @@ function CouponEditor({ coupon, onClose, onSaved }) {
           </label>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="flex-1 sm:flex-none" onClick={onClose} disabled={saving}>
+          <Button variant="secondary" className="flex-1 sm:flex-none" onClick={onClose} disabled={saving}>
             {t('admin.coupons.actions.cancel')}
           </Button>
-          <Button variant="cta" className="flex-1 sm:flex-none" onClick={save} disabled={saving}>
+          <Button variant="primary" className="flex-1 sm:flex-none" onClick={save} disabled={saving}>
             {saving ? t('admin.coupons.actions.saving') : t('admin.coupons.actions.save')}
           </Button>
         </div>
@@ -731,7 +731,7 @@ function CouponDetail({ id, onClose }) {
         <h3 className="font-bold text-gray-800 min-w-0 truncate">
           {coupon ? t('admin.coupons.detail.title', { code: coupon.code }) : t('admin.coupons.detail.loading')}
         </h3>
-        <Button variant="ghost" size="icon-sm" aria-label={t('admin.coupons.actions.cancel')} onClick={onClose}>
+        <Button variant="icon" size="sm" aria-label={t('admin.coupons.actions.cancel')} onClick={onClose}>
           <X />
         </Button>
       </div>

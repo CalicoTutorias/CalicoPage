@@ -10,7 +10,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminFinanceService } from '@/app/services/core/AdminFinanceService';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -43,7 +43,7 @@ export default function RegisterExpenseButton({ onSaved }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2 flex-wrap">
-        <Button type="button" variant="outline" size="sm" onClick={open} disabled={state.status === 'loading'}>
+        <Button type="button" variant="secondary" size="sm" onClick={open} disabled={state.status === 'loading'}>
           <Plus aria-hidden="true" />
           {t('admin.metrics.costs.register')}
         </Button>

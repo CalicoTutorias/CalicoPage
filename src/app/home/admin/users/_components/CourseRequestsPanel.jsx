@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, ExternalLink, XCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -108,11 +108,11 @@ export default function CourseRequestsPanel() {
                   )}
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" variant="success" disabled={acting === id} onClick={() => decide(req, 'Approved')}>
+                  <Button size="sm" variant="primary" tone="success" disabled={acting === id} onClick={() => decide(req, 'Approved')}>
                     <CheckCircle2 />
                     {t(`${NS}.approve`)}
                   </Button>
-                  <Button size="sm" variant="outline" disabled={acting === id} onClick={() => decide(req, 'Rejected')}>
+                  <Button size="sm" variant="secondary" disabled={acting === id} onClick={() => decide(req, 'Rejected')}>
                     <XCircle />
                     {t(`${NS}.reject`)}
                   </Button>

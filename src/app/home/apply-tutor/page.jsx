@@ -328,6 +328,7 @@ export default function ApplyTutorPage() {
                   <>
                     <div className="subjects-grid">
                       {courses.map((course) => (
+                        // eslint-disable-next-line no-restricted-syntax -- a course that can be marked, not an action
                         <button
                           key={course.id}
                           type="button"

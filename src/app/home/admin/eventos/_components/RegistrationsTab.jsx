@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Check, Download, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
 import { formatEventDate } from '@/shared/utils/event-format';
@@ -112,7 +112,7 @@ export default function RegistrationsTab({ eventId, slug, requiresApproval = fal
           </p>
         )}
         {csvError && <p className={`${ERROR_BOX} mr-auto`}>{t(csvError)}</p>}
-        <Button variant="outline" size="sm" onClick={downloadCsv} disabled={downloading || rows.length === 0}>
+        <Button variant="secondary" size="sm" onClick={downloadCsv} disabled={downloading || rows.length === 0}>
           <Download />
           {t('admin.events.registrations.downloadCsv')}
         </Button>
@@ -173,7 +173,7 @@ export default function RegistrationsTab({ eventId, slug, requiresApproval = fal
                             <Button
                               key={decision}
                               size="sm"
-                              variant={decision === 'approve' ? 'cta' : 'outline'}
+                              variant={decision === 'approve' ? 'primary' : 'secondary'}
                               disabled={reviewing !== null}
                               aria-label={t(`admin.events.registrations.${decision}Aria`, { name })}
                               onClick={() => {

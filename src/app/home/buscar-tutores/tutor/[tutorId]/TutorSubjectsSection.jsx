@@ -48,6 +48,7 @@ export default function TutorSubjectsSection({ subjects, selectedCourseId, onSel
                             >
                                 <CourseArt name={subject.courseName} code={subject.courseCode} className="size-11 shrink-0 rounded-[var(--radius-md)]" />
                                 <div className="min-w-0 flex-1 text-[length:var(--type-caption)] text-[var(--calico-body-muted)]">
+                                    {/* eslint-disable-next-line no-restricted-syntax -- its area is the whole card of the course */}
                                     <button
                                         type="button"
                                         onClick={() => onSelectSubject(subject)}

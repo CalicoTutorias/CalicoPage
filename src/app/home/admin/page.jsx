@@ -6,7 +6,7 @@ import {
   AlertTriangle, BookPlus, CalendarClock, CalendarDays, CalendarPlus, CheckCircle2, DollarSign, GraduationCap,
   Megaphone, RefreshCcw, TicketPercent, UserPlus, UserSearch, Users, MessageSquareWarning, UserX, Wallet,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -180,7 +180,7 @@ export default function AdminHomePage() {
                 : t(`${NS}.allClear`)}
           </p>
         </div>
-        <Button size="sm" variant="outline" onClick={refresh} disabled={inbox.loading}>
+        <Button size="sm" variant="secondary" onClick={refresh} disabled={inbox.loading}>
           <RefreshCcw className={inbox.loading ? 'animate-spin' : ''} />
           {t(`${NS}.refresh`)}
         </Button>
@@ -288,7 +288,7 @@ export default function AdminHomePage() {
         </h3>
         <div className="flex flex-wrap gap-2">
           {QUICK_ACTIONS.map(({ key, href, Icon }) => (
-            <Button key={key} asChild size="sm" variant="outline">
+            <Button key={key} asChild size="sm" variant="secondary">
               <Link href={href}>
                 <Icon />
                 {t(`${NS}.quick.${key}`)}

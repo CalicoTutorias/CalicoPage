@@ -4,7 +4,6 @@ import { cva } from "class-variance-authority";
 import { Loader2 } from "lucide-react";
 
 import { cn } from "../../lib/utils";
-import { isLegacyVariant, legacyVariants } from "./button-legacy";
 
 /**
  * Seven styles, one use each. `danger` is quiet until it is pointed at, so it
@@ -94,14 +93,10 @@ function Button({
   ...props
 }) {
   const Comp = asChild ? Slot : "button"
-  const legacy = isLegacyVariant(variant)
-  const look = legacy
-    ? legacyVariants({ variant, size, className })
-    : buttonVariants({ variant, size, onColor, className })
   const state = asChild ? {} : { disabled: disabled || loading, "aria-busy": loading || undefined }
 
   return (
-    <Comp data-slot="button" data-tone={tone} className={cn(look)} {...state} {...props}>
+    <Comp data-slot="button" data-tone={tone} className={cn(buttonVariants({ variant, size, onColor, className }))} {...state} {...props}>
       {loading && !asChild ? (
         <>
           {children}
@@ -114,4 +109,4 @@ function Button({
   );
 }
 
-export { Button, buttonVariants }
+export { Button }

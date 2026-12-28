@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { useI18n } from '@/lib/i18n';
 import TutorPayoutsTab from '../../eventos/_components/TutorPayoutsTab';
 import { CHIP, INK, MUTED, TABLE_WRAP, TD, TH, TONE, TR } from '../../eventos/_components/ui';
@@ -77,7 +77,7 @@ export default function EventPayoutsTable({ events, onChanged }) {
                   {money(e.tutorRemaining)}
                 </td>
                 <td className={`${TD} text-right`}>
-                  <Button size="sm" variant="cta" onClick={() => setPaying(e)}>{t('admin.payouts.events.pay')}</Button>
+                  <Button size="sm" variant="primary" onClick={() => setPaying(e)}>{t('admin.payouts.events.pay')}</Button>
                 </td>
               </tr>
             ))}
@@ -100,7 +100,7 @@ export default function EventPayoutsTable({ events, onChanged }) {
                   {t('admin.payouts.events.dialogHint', { remaining: money(paying.tutorRemaining) })}
                 </p>
               </div>
-              <Button size="icon-sm" variant="ghost" onClick={close} aria-label={t('admin.tutorDetail.modals.common.cancel')}>
+              <Button size="sm" variant="icon" onClick={close} aria-label={t('admin.tutorDetail.modals.common.cancel')}>
                 <X />
               </Button>
             </div>

@@ -30,7 +30,7 @@ function Wrap({ angle, from, to, bend, turns }) {
  * Calico's ball of yarn, centred on 0,0: goes inside an <svg>. The same drawing
  * everywhere: turns that cross each other and a loose end.
  */
-export default function YarnBall({ className, fill = "#fff" }) {
+export default function YarnBall({ className, fill = "var(--calico-white)" }) {
   return (
     <g className={className} fill={fill} stroke="var(--calico-ink)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
       <circle r={R} stroke="none" />

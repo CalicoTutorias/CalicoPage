@@ -8,7 +8,7 @@
 
 import { useId, useState } from 'react';
 import { Gavel, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '@/app/services/core/AdminService';
 import { useI18n } from '@/lib/i18n';
 import { NO_SHOW_COMMISSION_PCT, NO_SHOW_NOTE_MAX } from '@/shared/sessions/no-show';
@@ -119,7 +119,7 @@ function DecideForm({ session, report, onDecided }) {
       </label>
       {error && <p role="alert" className={ERROR_BOX}>{error}</p>}
       <div>
-        <Button type="submit" variant="cta" disabled={!ready || submitting}>
+        <Button type="submit" variant="primary" disabled={!ready || submitting}>
           {submitting ? <Loader2 className="animate-spin" /> : <Gavel />}
           {submitting ? t(`${NS}.submitting`) : t(`${NS}.submit`)}
         </Button>

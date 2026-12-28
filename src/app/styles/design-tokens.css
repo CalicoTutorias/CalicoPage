@@ -127,8 +127,6 @@
 :root {
   /* --- Brand primitives (Calico marketplace) --- */
   --calico-green: #289656;
-  --calico-green-muted: rgba(40, 150, 86, 0.12);
-  --calico-green-soft: #f3fff6;
   --calico-orange: #ff9505;
   --calico-orange-strong: #fdae1e;
   --calico-orange-soft: rgba(255, 149, 5, 0.12);
@@ -141,6 +139,9 @@
   --calico-green-success-dark: #2f855a;
   --calico-green-success-soft: rgba(56, 161, 105, 0.12);
   --calico-green-success-text: #276749; /* texto verde sobre su fondo suave: 5.6:1 */
+
+  --calico-white: #ffffff;
+  --calico-black: #000000;
 
   /* Orange tones for text on white/light backgrounds (accessible contrast ≥ 4.5:1).
      --calico-orange (#ff9505) is too bright for small text; use these for nav labels,
@@ -175,6 +176,40 @@
   --calico-slate-500: #64748b;
   --calico-slate-700: #334155;
   --calico-slate-900: #0f172a;
+
+  --calico-star: #eab308;           /* reviews: a star that counts */
+  --calico-shadow-ink: #0f2d1f;     /* tint of the shadows; the --elev-* scale uses it too */
+
+  /* Colours of one or two screens. They were written by hand there, and are here
+     so that nobody writes another one: before using one in a new place, look for
+     it in the palette above. */
+  --calico-orange-tint: #fff7ed;
+  --calico-orange-progress: #ff8c00;
+  --calico-cream: #fffdf8;
+  --calico-sky-mist: #eaf6fd;
+  --calico-brown: #965928;
+  --calico-surface-hover: #f4f6f5;
+  --calico-surface-mint: #f8fdfb;
+  --calico-surface-stone: #f9f7f4;
+  --calico-surface-session: #fef9f6;
+  --calico-skeleton: #e5e7eb;
+  --calico-neutral-700: #4a4a4a;
+  --calico-neutral-900: #111111;
+  --calico-neutral-overlay: #111827;
+  --calico-green-ink: #1a3c2f;
+  --calico-blue-tutor-ink: #003d66;
+  --calico-shadow-blue: #00325a;
+  --calico-success-soft: #ecfdf5;
+  --calico-success-bright: #22c55e;
+  --calico-danger-bright: #ef4444;
+  --calico-warning-line: #fde047;
+  --calico-warning-strong: #713f12;
+  --calico-violet: #8b5cf6;
+  --calico-indigo: #6366f1;
+  /* Other companies' colours, for the ways to contact us. */
+  --calico-whatsapp: #22a05a;
+  --calico-whatsapp-bright: #25d366;
+  --calico-discord: #5865f2;
 
   /* --- App shell (marketing / default body, outside role layouts) --- */
   /* Same cream as the student app, so signing in does not change the canvas. */
@@ -256,17 +291,12 @@
   /* --- Student shell + in-app surfaces (orange accent) --- */
   --student-app-bg: var(--app-body-bg);
   --page-section-surface-bg: rgba(255, 255, 255, 0.92);
-  --page-section-border: rgba(40, 150, 86, 0.12);
   --page-section-shadow-a: 0 1px 2px rgba(15, 45, 31, 0.04);
   --page-section-shadow-b: 0 12px 40px -12px rgba(26, 60, 47, 0.12);
   --page-section-radius: var(--radius-md);
   --page-section-title-color: var(--calico-ink);
   --page-section-subtitle-color: var(--calico-body-muted);
   --page-section-accent: var(--calico-green);
-  --page-section-back-border: rgba(253, 174, 30, 0.55);
-  --page-section-back-fg: var(--page-section-accent);
-  --page-section-back-hover-bg: rgba(255, 248, 240, 0.95);
-  --page-section-cta-strip-bg: rgba(255, 255, 255, 0.92);
   --page-section-cta-strip-border: rgba(253, 174, 30, 0.22);
 
   /* --- Controls (botones / inputs) — escala única para accionables --- */
@@ -281,7 +311,6 @@
   --modal-radius: var(--radius-xl); /* 16px único */
   --modal-max-width: 32rem; /* 512px */
   --modal-backdrop: rgba(15, 25, 22, 0.55); /* opacidad única */
-  --modal-padding: var(--space-5);
 
   /* --- Form/page container widths (in-page max-width, not modals) --- */
   --form-narrow: 28rem;  /* 448px — login, narrow forms, success states */
@@ -481,10 +510,7 @@
   --background: var(--student-app-bg);
   background-color: var(--student-app-bg);
   min-height: 100vh;
-  /* Sticky site Header (~logo 3.25rem + vertical padding); used by disponibilidad / scroll panels */
-  --student-app-header-height: 4.75rem;
   --page-section-accent: var(--calico-orange);
-  --page-section-border: rgba(253, 174, 30, 0.22);
   --page-section-shadow-a: 0 1px 2px rgba(16, 31, 36, 0.06);
   --page-section-shadow-b: 0 12px 40px -12px rgba(253, 174, 30, 0.12);
 }

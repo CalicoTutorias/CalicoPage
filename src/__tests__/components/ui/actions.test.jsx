@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Button } from '@/components/ui/button';
+import { Button as AdminButton } from '@/components/ui/button-admin';
 import { BackButton } from '@/components/ui/back-button';
 import { PageHeader } from '@/components/ui/page-header';
 import { Notice } from '@/components/ui/notice';
@@ -43,6 +44,19 @@ describe('Button', () => {
   it('tone sets the colour of a zone', () => {
     render(<Button tone="tutor">Aceptar</Button>);
     expect(screen.getByRole('button')).toHaveAttribute('data-tone', 'tutor');
+  });
+});
+
+describe('Button of the admin panel', () => {
+  it.each(['primary', 'secondary', 'soft', 'text', 'link', 'danger'])('%s takes the same name as in Button', (variant) => {
+    render(<AdminButton variant={variant}>Guardar</AdminButton>);
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled();
+  });
+
+  it('keeps the look of the panel: the green approve and the red delete', () => {
+    render(<><AdminButton tone="success">Aprobar</AdminButton><AdminButton variant="icon" tone="danger" size="sm" aria-label="Borrar"><svg /></AdminButton></>);
+    expect(screen.getByRole('button', { name: 'Aprobar' })).toHaveClass('bg-[var(--calico-green-success)]');
+    expect(screen.getByRole('button', { name: 'Borrar' })).toHaveClass('bg-destructive', 'size-8');
   });
 });
 

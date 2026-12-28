@@ -39,6 +39,7 @@ export function ProfilePictureLightbox({ src, alt, onClose }) {
         aria-modal="true"
         aria-label={alt || t('common.profilePicture.title')}
       >
+        {/* eslint-disable-next-line no-restricted-syntax -- sits on top of the photo, over the dark backdrop */}
         <button
           type="button"
           className="pp-lightbox__close"
@@ -96,6 +97,7 @@ export default function ProfilePictureViewer({ src, alt, as = 'button', classNam
       {children}
     </span>
   ) : (
+    // eslint-disable-next-line no-restricted-syntax -- the photo itself opens the viewer
     <button
       type="button"
       className={classes}

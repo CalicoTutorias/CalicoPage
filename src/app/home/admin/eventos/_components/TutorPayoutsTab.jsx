@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useId, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
 import { formatEventDate } from '@/shared/utils/event-format';
@@ -170,7 +170,7 @@ export default function TutorPayoutsTab({ eventId, tutors = [] }) {
             />
           </div>
         </div>
-        <Button type="submit" variant="cta" className="self-end" disabled={saving}>
+        <Button type="submit" variant="primary" className="self-end" disabled={saving}>
           {saving ? t('admin.events.payouts.form.saving') : t('admin.events.payouts.form.submit')}
         </Button>
       </form>

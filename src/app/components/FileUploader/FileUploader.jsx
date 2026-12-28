@@ -202,7 +202,7 @@ function FileRow({ entry, onRemove, onRetry, disabled }) {
         {status === 'uploading' && (
           <div className="mt-1.5 h-1.5 w-full rounded-full bg-gray-100 overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#FF8C00] transition-all duration-300 ease-out"
+              className="h-full rounded-full bg-[var(--calico-orange-progress)] transition-all duration-300 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>

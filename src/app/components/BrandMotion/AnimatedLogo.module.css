@@ -30,7 +30,7 @@
 .tailDrawing {
   clip-path: inset(0 61.8% 0 0);
   /* From the lower tip, clockwise, to the upper one. */
-  mask-image: conic-gradient(from 98deg at 24.8% 51.3%, #000 var(--drawn), transparent calc(var(--drawn) + 6deg));
+  mask-image: conic-gradient(from 98deg at 24.8% 51.3%, black var(--drawn), transparent calc(var(--drawn) + 6deg));
   animation: draw 1s 0.7s cubic-bezier(0.45, 0, 0.2, 1) backwards;
 }
 .letter {

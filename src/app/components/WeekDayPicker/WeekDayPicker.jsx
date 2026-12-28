@@ -24,6 +24,7 @@ export default function WeekDayPicker({ label, value, onChange }) {
         const name = weekDayName(day, locale);
         const active = value.includes(day);
         return (
+          // eslint-disable-next-line no-restricted-syntax -- a day that can be marked, not an action
           <button
             key={day}
             type="button"

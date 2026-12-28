@@ -21,7 +21,7 @@
   animation: sway 1.1s ease-in-out infinite alternate;
   transform-origin: 60px 43px;
 }
-.loader[data-tone='tutor'] .spin path { stroke: #fff; }
+.loader[data-tone='tutor'] .spin path { stroke: var(--calico-white); }
 .spin { animation: roll 1.1s linear infinite; }
 
 .label {

@@ -142,7 +142,7 @@ function CompleteProfileContent() {
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col">
-          <label className="mb-1 text-sm text-slate-500 flex items-center gap-1.5">
+          <label className="mb-1 text-sm text-[var(--calico-slate-500)] flex items-center gap-1.5">
             <GraduationCap className="w-4 h-4" /> {t('auth.completeProfile.major')}
           </label>
           <select
@@ -156,7 +156,7 @@ function CompleteProfileContent() {
             ))}
           </select>
 
-          <label className="mb-1 text-sm text-slate-500 flex items-center gap-1.5">
+          <label className="mb-1 text-sm text-[var(--calico-slate-500)] flex items-center gap-1.5">
             <Phone className="w-4 h-4" /> {t('auth.completeProfile.phone')}
           </label>
           <div className="flex gap-2 mb-1">

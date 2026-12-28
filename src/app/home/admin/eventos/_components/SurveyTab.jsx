@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Star, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { useI18n } from '@/lib/i18n';
 import { countKey } from '@/shared/utils/event-format';
@@ -77,7 +77,7 @@ export default function SurveyTab({ eventId, sessions = null }) {
         {days.map((_, index) => (
           <Button
             key={index}
-            variant={index === session ? 'cta' : 'outline'}
+            variant={index === session ? 'primary' : 'secondary'}
             size="sm"
             aria-pressed={index === session}
             onClick={() => {
@@ -255,8 +255,8 @@ export default function SurveyTab({ eventId, sessions = null }) {
                   {r.comment && <p className={`text-sm whitespace-pre-line break-words ${INK}`}>{r.comment}</p>}
                 </div>
                 <Button
-                  variant="ghost"
-                  size="icon-sm"
+                  variant="icon"
+                  size="sm"
                   className="shrink-0"
                   aria-label={t('admin.events.survey.deleteReview', { name: r.studentName, tutor: r.tutorName })}
                   onClick={() => setReviewToDelete(r)}

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Plus, Trash2, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminEventService } from '@/app/services/core/AdminEventService';
 import { AdminService } from '@/app/services/core/AdminService';
 import { TutorSearchService } from '@/app/services/utils/TutorSearchService';
@@ -554,7 +554,7 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
   const suggestion = (field, amount, text) => (amount !== null && Number(form[field]) !== amount ? (
     <div className="flex flex-wrap items-center gap-2">
       <p className={HINT}>{text}</p>
-      <Button type="button" variant="outline" size="sm" onClick={() => set(field, String(amount))}>
+      <Button type="button" variant="secondary" size="sm" onClick={() => set(field, String(amount))}>
         {t('admin.events.form.actions.useSuggested', { amount: cop(amount) })}
       </Button>
     </div>
@@ -570,7 +570,7 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
           {isEdit ? t('admin.events.form.editTitle') : t('admin.events.form.createTitle')}
         </h3>
         {onCancel && (
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={t('admin.events.form.actions.cancel')} onClick={onCancel}>
+          <Button type="button" variant="icon" size="sm" aria-label={t('admin.events.form.actions.cancel')} onClick={onCancel}>
             <X />
           </Button>
         )}
@@ -623,18 +623,18 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
                 className="w-56 max-w-full aspect-video object-cover rounded-[var(--radius-lg)] border border-[var(--calico-slate-200)] bg-[var(--calico-slate-50)]"
               />
               <div className="flex flex-col gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+                <Button type="button" variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
                   <ImagePlus />
                   {t('admin.events.form.cover.replace')}
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={removeCover}>
+                <Button type="button" variant="secondary" size="sm" onClick={removeCover}>
                   <Trash2 />
                   {t('admin.events.form.cover.remove')}
                 </Button>
               </div>
             </div>
           ) : (
-            <Button type="button" variant="outline" size="sm" className="self-start" onClick={() => fileInputRef.current?.click()}>
+            <Button type="button" variant="secondary" size="sm" className="self-start" onClick={() => fileInputRef.current?.click()}>
               <ImagePlus />
               {t('admin.events.form.cover.select')}
             </Button>
@@ -842,8 +842,8 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
               </span>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-sm"
+                variant="icon"
+                size="sm"
                 aria-label={t('admin.events.form.course.clear')}
                 onClick={() => {
                   setCourse(null);
@@ -873,7 +873,7 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
                     <li key={c.id}>
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="text"
                         className={OPTION_BUTTON}
                         aria-label={t('admin.events.form.course.select', { name: c.name })}
                         onClick={() => {
@@ -906,8 +906,8 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
                   <span>{index + 1}. {tutor.name}</span>
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon-sm"
+                    variant="icon"
+                    size="sm"
                     aria-label={t('admin.events.form.tutors.remove', { name: tutor.name })}
                     onClick={() => {
                       setTutors((list) => list.filter((x) => x.id !== tutor.id));
@@ -939,7 +939,7 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
               <li key={tutor.id}>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="text"
                   className={OPTION_BUTTON}
                   aria-label={t('admin.events.form.tutors.add', { name: tutor.name })}
                   onClick={() => {
@@ -1280,11 +1280,11 @@ export default function EventForm({ event = null, onSaved, onCancel }) {
 
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-[var(--calico-slate-100)] pt-4">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>
             {t('admin.events.form.actions.cancel')}
           </Button>
         )}
-        <Button type="submit" variant="cta" disabled={saving}>
+        <Button type="submit" variant="primary" disabled={saving}>
           {saving
             ? t('admin.events.form.actions.saving')
             : isEdit ? t('admin.events.form.actions.save') : t('admin.events.form.actions.create')}

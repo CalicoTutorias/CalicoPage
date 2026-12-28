@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 
 /**
  * Sub-pestaña activa de una sección admin, guardada en `?tab=` para que el
@@ -73,7 +73,7 @@ export default function AdminTabs({ items, active, onChange, ariaLabel, mode = '
           <Button
             key={key}
             type="button"
-            variant="ghost"
+            variant="text"
             role={isTabs ? 'tab' : undefined}
             aria-selected={isTabs ? selected : undefined}
             aria-pressed={isTabs ? undefined : selected}

@@ -98,6 +98,7 @@ export default function SubjectsExplorer({ courses }) {
         {(showAll ? careers : careers.slice(0, VISIBLE_CAREERS)).map((career) => (
           <li key={career.id}>
             {/* The whole strip is the control: not one of the looks of <Button>. */}
+            {/* eslint-disable-next-line no-restricted-syntax -- a whole card that opens the career */}
             <button type="button" className={styles.career} data-career={career.id} onClick={() => setCareerId(career.id)}>
               <CourseArt name={career.name} code={career.code} className={styles.careerArt} />
               <span className={styles.careerText}>

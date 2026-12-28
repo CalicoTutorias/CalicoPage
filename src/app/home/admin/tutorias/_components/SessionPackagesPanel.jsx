@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminService } from '../../../../services/core/AdminService';
 import { useI18n } from '../../../../../lib/i18n';
 import { discountSplit } from '@/shared/payments/package-math';
@@ -84,7 +84,7 @@ export default function SessionPackagesPanel({ refreshToken, onChanged }) {
         <div className={`${ERROR_BOX} flex items-center justify-between gap-2 flex-wrap`}>
           {t(errorKey(res, 'admin.manualSessions.packages.errors.load'))}
           <Button
-            variant="outline"
+            variant="secondary"
             size="sm"
             onClick={() => {
               setList({ status: 'loading', packages: [] });
@@ -161,7 +161,7 @@ export default function SessionPackagesPanel({ refreshToken, onChanged }) {
                   <td className={TD}>
                     {pkg.status === 'ACTIVE' && (
                       <Button
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         disabled={closingId === pkg.id}
                         onClick={() => close(pkg)}

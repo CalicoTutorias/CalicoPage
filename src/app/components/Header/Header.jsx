@@ -233,6 +233,7 @@ export default function Header() {
       </Link>
 
       {/* Botón hamburguesa solo móvil */}
+      {/* eslint-disable-next-line no-restricted-syntax -- part of the navigation bar, not an action */}
       <button
         className="hamburger"
         aria-label={menuOpen ? t('header.menu.close') : t('header.menu.open')}
@@ -293,6 +294,7 @@ export default function Header() {
             <NotificationDropdown />
             {user.isTutorApproved ? (
               // Approved tutor: the label says the current role; pressing it changes role.
+              // eslint-disable-next-line no-restricted-syntax -- role switch: part of the navigation bar, not an action
               <button
                 type="button"
                 aria-label={[roleLabel, switchRoleLabel, switchNeedsAttention && t('header.pending')].filter(Boolean).join('. ')}

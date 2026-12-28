@@ -1170,24 +1170,26 @@ Off-by-one values allowed only for cascade exclusion (`max-width: 1023px` paired
 
 One file per component in `src/components/ui/`. Look here before writing markup for any of these; if something is missing, extend the component instead of making another one.
 
-| Component | Use it for | It replaces |
+| Component | Use it for | Do not use it for |
 |---|---|---|
-| `Button` (`button.jsx`) | every action | bespoke buttons and links styled as buttons |
-| `BackButton` (`back-button.jsx`) | returning to the previous view | arrows, "Regresar", breadcrumbs |
-| `PageHeader`, `PageTitle` (`page-header.jsx`) | the top of a page, with its only `h1` | titles inside a card |
-| `CourseCard` (`course-card.jsx`) | a course, `mode="explore"` or `"manage"` | |
-| `DifficultyIcon` (`difficulty-icon.jsx`) | `courses.complexity` | coloured dots |
-| `SessionCard` (`session-card.jsx`) | a session or an event in a list | |
-| `TutorChip` (`tutor-chip.jsx`) | a tutor: photo and name, link to the profile | |
-| `MetricCard` (`metric-card.jsx`) | one number that says something by itself | |
-| `StatusBadge` (`status-badge.jsx`) | a state, from its closed list | |
-| `FilterTabs`, `FilterSelect` (`filters.jsx`) | two to five options, or more | toggle groups made of buttons |
-| `Notice` (`notice.jsx`) | help, warning or error inside a page | |
-| `Tooltip` (`tooltip.jsx`) | explaining an icon, never something essential | `title` on icons |
-| `EmptyState` (`empty-state.jsx`) | nothing to show yet | |
-| `MonthCalendar`, `HourList`, `WeekCalendar` | picking a day, an hour, or drawing a week | |
-| `CalicoCat` (`src/app/components/BrandMotion/`) | the cat, by scene | direct links to a drawing |
-| `YarnLoader`, `YarnThread`, `YarnBall` (same folder) | waiting, and the thread | |
+| `Button` (`button.jsx`) | every action, and links that look like one (`asChild`) | a whole card or row that can be pressed |
+| `BackButton` (`back-button.jsx`) | returning to a destination the screen decides | previous week, month or page: that is `Button variant="icon"` |
+| `PageHeader`, `PageTitle` (`page-header.jsx`) | the top of a page, with its only `h1` and at most one action | the front page, dialogs, the admin panel |
+| `CourseCard` (`course-card.jsx`) | a course: `mode="explore"` to choose it, `"manage"` for its tutor | a missing price or count: leave the prop out, never pass 0 |
+| `DifficultyIcon` (`difficulty-icon.jsx`) | `courses.complexity` | a course without a level: it draws nothing |
+| `SessionCard` (`session-card.jsx`) | a session or an event in a list, with one visible action | working out the state: `classifySessions.js` does it |
+| `TutorChip` (`tutor-chip.jsx`) | a tutor: photo and name, link to the profile | email, phone or a student's private rating |
+| `MetricCard` (`metric-card.jsx`) | one number that says something by itself | calculating it, or decorative icons |
+| `StatusBadge` (`status-badge.jsx`) | a state, from its closed list, always with text | states made up by a screen |
+| `FilterTabs`, `FilterSelect` (`filters.jsx`) | two to five options, or more; applied at once | keeping the value: the screen does |
+| `Notice` (`notice.jsx`) | help, warning or error inside a page, one at a time | a strip from side to side |
+| `Tooltip` (`tooltip.jsx`) | explaining an icon | anything essential, links or buttons |
+| `EmptyState` (`empty-state.jsx`) | nothing to show yet: one sentence and one action | errors: that is `Notice kind="error"` |
+| `MonthCalendar` (`month-calendar.jsx`), `HourList` (`hour-list.jsx`) | picking a day, then an hour of that day | calculating what is free |
+| `WeekCalendar` (`week-calendar.jsx`) | a week with blocks, such as a tutor's availability | booking: use the two above |
+| `Input` (`input.jsx`), `Avatar` (`avatar.jsx`) | a text field; a photo with initials when there is none | a tutor with a link: that is `TutorChip` |
+| `CalicoCat` (`src/app/components/BrandMotion/`) | the cat, by scene | saying something the text does not say |
+| `YarnLoader`, `YarnThread` (`Welcome/`), `YarnBall` (`BrandMotion/`) | waiting, and the thread | |
 
 Rules for all of them:
 
@@ -1195,6 +1197,13 @@ Rules for all of them:
 - **They receive translated text** and call no API. The screen decides what each state means.
 - **`className` only places them** (margins, width). It does not change their colour, height or letters.
 - They work with the keyboard, show the focus and leave 44px for a finger.
+
+**When a variation is missing:**
+
+1. Look at the props of the component: the doc comment above it lists them.
+2. If two screens need the variation, add a prop to the component, with a test in `src/__tests__/components/ui/` and its row in this table. Do not copy or wrap the component, and do not restyle it with `className`.
+3. If only one screen needs it, ask first whether the screen can do without it.
+4. If a colour or a size is missing, add a token to `design-tokens.css`, never a value in the screen.
 
 ### Button
 
@@ -1210,7 +1219,16 @@ Always use `<Button>` from `src/components/ui/button.jsx`. Never author bespoke 
 | `danger` | cancel, delete, reject |
 | `icon` | only an icon; needs `aria-label` |
 
-Sizes: `sm`, `md` (default) and `lg`, which is only for the front page, access and payment. `loading` keeps the width and blocks a second press. `onColor` is for buttons on top of the orange or the blue. The old names (`default`, `cta`, `tutor`, `outline`…) live in `button-legacy.js` only for the admin panel: do not use them in new code.
+Sizes: `sm`, `md` (default) and `lg`, which is only for the front page, access and payment. `loading` keeps the width and blocks a second press. `onColor` is for buttons on top of the orange or the blue.
+
+**The lint rejects a hand-written `<button>`** outside `src/components/ui` (`no-restricted-syntax` in `eslint.config.mjs`). Some controls are not actions: a card that can be picked, a star of a rating, a bar of a chart, Google's own button. Those keep their `<button>` with the reason above it:
+
+```jsx
+{/* eslint-disable-next-line no-restricted-syntax -- a whole card that opens the career */}
+<button type="button" className={styles.career}>
+```
+
+**The admin panel** imports `Button` from `src/components/ui/button-admin.jsx`: same names, the look the panel had before the redesign. Nothing else imports it. A few admin screens still have older hand-written buttons; `eslint.config.mjs` lists those files, and the list only gets shorter.
 
 ### The cat
 

@@ -167,6 +167,7 @@ export default function ReviewModal({ session, onClose, currentUser = null, allo
                 <label className="block font-medium mb-1">{t("review.fields.rating")}</label>
                 <div className="rating-stars">
                   {[1, 2, 3, 4, 5].map((n) => (
+                    // eslint-disable-next-line no-restricted-syntax -- one star of the rating, not an action
                     <button
                       key={n}
                       type="button"

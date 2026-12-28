@@ -21,7 +21,7 @@
 
 /* The ball has the colour of its thread. */
 .ball {
-  color: #fff;
+  color: var(--calico-white);
   transition: color var(--duration-slow) var(--ease-standard);
 }
 [data-out] > .ball { color: var(--calico-orange); }

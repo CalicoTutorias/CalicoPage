@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import routes from '@/routes';
 import { AdminFinanceService } from '@/app/services/core/AdminFinanceService';
 import { useI18n } from '@/lib/i18n';
@@ -138,7 +138,7 @@ export default function RefundsTab() {
                     {t('admin.finance.refunds.eventsRow', { count: e.count, amount: money(e.amount), date: formatDate(e.startsAt) })}
                   </p>
                 </div>
-                <Button asChild size="sm" variant="outline">
+                <Button asChild size="sm" variant="secondary">
                   <Link href={`${routes.ADMIN_EVENT_DETAIL(e.eventId)}?tab=payments`}>{t('admin.finance.refunds.eventsOpen')}</Link>
                 </Button>
               </li>
@@ -192,7 +192,7 @@ export default function RefundsTab() {
                       )}
                     </td>
                     <td className={TD}>
-                      <Button size="sm" variant="outline" onClick={() => open(r)}>{t('admin.finance.refunds.refund')}</Button>
+                      <Button size="sm" variant="secondary" onClick={() => open(r)}>{t('admin.finance.refunds.refund')}</Button>
                       {r.viaWompi && (
                         <p className={`${HINT} mt-1 whitespace-nowrap`}>
                           {t('admin.finance.refunds.wompiLost', { amount: money(r.wompiFee) })}

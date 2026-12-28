@@ -8,7 +8,7 @@ import { AdminService } from '../../../services/core/AdminService';
 import { useI18n } from '../../../../lib/i18n';
 import CourseFormModal, { diffCoursePayload } from './_components/CourseFormModal';
 import AdminTabs, { AdminTabsFallback, useAdminTab } from '../_components/AdminTabs';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 
 // catalog · suggestions (materias nuevas que piden estudiantes/tutores). Las
 // solicitudes de materia de tutores ya aprobados viven en Personas → Solicitudes.
@@ -241,7 +241,7 @@ function AdminCoursesView() {
             <Button
               type="button"
               onClick={openCreate}
-              variant="cta"
+              variant="primary"
             >
               <Plus className="w-4 h-4" />
               {t('admin.courses.create')}

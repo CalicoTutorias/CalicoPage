@@ -140,6 +140,7 @@ export default function GoogleCalendarButton() {
   return (
     <div className="google-calendar-container">
       {expired && <p className="google-calendar-notice" role="status">{t('googleCalendar.sessionExpiredNotice')}</p>}
+      {/* eslint-disable-next-line no-restricted-syntax -- Google's brand rules set this look */}
       <button
         type="button"
         className={`google-calendar-btn ${robotoMedium.className}`}

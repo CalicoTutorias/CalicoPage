@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Images, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { MarketingPostService } from '@/app/services/core/MarketingPostService';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
@@ -50,7 +50,7 @@ export default function PostsView() {
           <h3 className="text-base font-bold text-gray-800">{t('admin.posts.title')}</h3>
           <p className="text-xs text-gray-500">{t('admin.posts.subtitle')}</p>
         </div>
-        <Button variant="outline" size="sm" className="self-start sm:self-auto" onClick={refresh} disabled={loading}>
+        <Button variant="secondary" size="sm" className="self-start sm:self-auto" onClick={refresh} disabled={loading}>
           <RefreshCw />
           {t('admin.posts.actions.refresh')}
         </Button>

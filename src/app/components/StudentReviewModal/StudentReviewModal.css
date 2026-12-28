@@ -14,12 +14,12 @@
 }
 
 .student-review-overlay--success {
-  background: rgba(255, 255, 255, 0.96);
+  background: color-mix(in srgb, var(--calico-white) 96%, transparent);
   backdrop-filter: none;
 }
 
 .student-review-modal {
-  background: #ffffff;
+  background: var(--calico-white);
   border-radius: var(--modal-radius);
   padding: var(--space-5) 28px;
   width: 90%;
@@ -58,7 +58,7 @@
 .student-review-locked {
   font-size: var(--type-caption);
   color: var(--calico-slate-700);
-  background: var(--calico-success-soft, #ecfdf5);
+  background: var(--calico-success-soft);
   border-radius: var(--radius-sm);
   padding: var(--space-2);
   font-style: italic;
@@ -97,7 +97,7 @@
 
 .student-review-stars .star-on {
   /* same yellow as the student ReviewModal stars (Tailwind text-yellow-500) */
-  color: #eab308;
+  color: var(--calico-star);
 }
 
 .student-review-stars .star-off {

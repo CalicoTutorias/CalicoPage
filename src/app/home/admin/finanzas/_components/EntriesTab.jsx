@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileText, Plus, Undo2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminFinanceService } from '@/app/services/core/AdminFinanceService';
 import { useI18n } from '@/lib/i18n';
 import ConfirmDialog from '../../eventos/_components/ConfirmDialog';
@@ -129,8 +129,8 @@ export default function EntriesTab({ config }) {
           <input id={id('to')} type="date" value={filters.to} onChange={(e) => setFilter('to', e.target.value)} className={INPUT} />
         </div>
         <div className="flex gap-2 ml-auto">
-          <Button variant="outline" onClick={exportCsv}><Download />{t('admin.finance.entries.export')}</Button>
-          <Button variant="cta" onClick={() => setCreating(true)}><Plus />{t('admin.finance.entries.new')}</Button>
+          <Button variant="secondary" onClick={exportCsv}><Download />{t('admin.finance.entries.export')}</Button>
+          <Button variant="primary" onClick={() => setCreating(true)}><Plus />{t('admin.finance.entries.new')}</Button>
         </div>
       </div>
 
@@ -187,12 +187,12 @@ export default function EntriesTab({ config }) {
                   <td className={TD}>
                     <div className="flex gap-1">
                       {e.hasProof && (
-                        <Button size="icon-sm" variant="ghost" aria-label={t('admin.finance.entries.viewProof')} onClick={() => openProof(e.id)}>
+                        <Button size="sm" variant="icon" aria-label={t('admin.finance.entries.viewProof')} onClick={() => openProof(e.id)}>
                           <FileText />
                         </Button>
                       )}
                       {!e.reversed && e.type !== 'REVERSAL' && (
-                        <Button size="icon-sm" variant="ghost" aria-label={t('admin.finance.entries.reverse')} onClick={() => setReversing(e)}>
+                        <Button size="sm" variant="icon" aria-label={t('admin.finance.entries.reverse')} onClick={() => setReversing(e)}>
                           <Undo2 />
                         </Button>
                       )}
@@ -209,8 +209,8 @@ export default function EntriesTab({ config }) {
         <div className="flex items-center justify-between">
           <span className={`text-xs ${MUTED}`}>{t('admin.payouts.detail.page', { page: page + 1, total: totalPages })}</span>
           <div className="flex gap-1">
-            <Button size="icon-sm" variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label={t('admin.payouts.detail.previous')}><ChevronLeft /></Button>
-            <Button size="icon-sm" variant="ghost" disabled={page + 1 >= totalPages} onClick={() => setPage((p) => p + 1)} aria-label={t('admin.payouts.detail.next')}><ChevronRight /></Button>
+            <Button size="sm" variant="icon" disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label={t('admin.payouts.detail.previous')}><ChevronLeft /></Button>
+            <Button size="sm" variant="icon" disabled={page + 1 >= totalPages} onClick={() => setPage((p) => p + 1)} aria-label={t('admin.payouts.detail.next')}><ChevronRight /></Button>
           </div>
         </div>
       )}

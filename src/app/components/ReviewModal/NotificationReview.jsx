@@ -21,7 +21,7 @@ export default function SuccessModal({ onClose }) {
         aria-modal="true"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#111" }}>
+        <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "var(--calico-neutral-900)" }}>
           {t("successModal.title")}
         </h3>
 
@@ -34,7 +34,7 @@ export default function SuccessModal({ onClose }) {
             margin: 0,
             whiteSpace: "pre-line",
             fontSize: 14,
-            color: "#4a4a4a",
+            color: "var(--calico-neutral-700)",
             lineHeight: 1.4,
           }}
         >

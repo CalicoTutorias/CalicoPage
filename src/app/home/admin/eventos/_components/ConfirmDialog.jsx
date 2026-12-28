@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { useI18n } from '../../../../../lib/i18n';
 
 /**
@@ -69,10 +69,10 @@ export default function ConfirmDialog({
           </p>
         )}
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <Button ref={cancelRef} variant="outline" onClick={onCancel} disabled={busy}>
+          <Button ref={cancelRef} variant="secondary" onClick={onCancel} disabled={busy}>
             {cancelLabel || t('admin.events.actions.back')}
           </Button>
-          <Button variant={destructive ? 'destructive' : 'cta'} onClick={onConfirm} disabled={busy}>
+          <Button variant={destructive ? 'danger' : 'primary'} onClick={onConfirm} disabled={busy}>
             {busy ? t('admin.events.actions.working') : confirmLabel}
           </Button>
         </div>

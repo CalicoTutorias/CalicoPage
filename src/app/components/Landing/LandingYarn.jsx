@@ -216,7 +216,7 @@ export default function LandingYarn({ rootRef }) {
       <defs>
         {/* White over the orange of the hero, orange from there on. */}
         <linearGradient ref={gradientRef} id="landing-yarn" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#fff" />
+          <stop offset="0" stopColor="var(--calico-white)" />
           <stop offset="1" style={{ stopColor: "var(--calico-orange)" }} />
         </linearGradient>
       </defs>

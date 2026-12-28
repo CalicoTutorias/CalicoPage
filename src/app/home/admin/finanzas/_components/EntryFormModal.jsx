@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/components/ui/button-admin';
 import { AdminFinanceService } from '@/app/services/core/AdminFinanceService';
 import { useI18n } from '@/lib/i18n';
 import { FINANCE_PROOF_ACCEPT } from '@/shared/finance/finance-proof';
@@ -195,8 +195,8 @@ export default function EntryFormModal({ open, config, initialKind = 'EXPENSE', 
         </div>
 
         <div className="flex justify-end gap-2 mt-2">
-          <Button type="button" variant="outline" onClick={onClose} disabled={busy}>{t('admin.tutorDetail.modals.common.cancel')}</Button>
-          <Button type="submit" variant="cta" disabled={busy}>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>{t('admin.tutorDetail.modals.common.cancel')}</Button>
+          <Button type="submit" variant="primary" disabled={busy}>
             {busy ? t('admin.tutorDetail.modals.common.processing') : t('admin.finance.entryForm.submit')}
           </Button>
         </div>

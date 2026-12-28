@@ -275,7 +275,7 @@ export default function Landing() {
       {/* wave: how-it-works (cream) → subjects (#fff) */}
       <div className={styles.waveDownWhite} aria-hidden="true">
         <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0,20 C360,60 1080,0 1440,50 L1440,60 L0,60 Z" fill="#fff"/>
+          <path d="M0,20 C360,60 1080,0 1440,50 L1440,60 L0,60 Z" fill="var(--calico-white)"/>
         </svg>
       </div>
 
