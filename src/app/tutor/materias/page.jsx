@@ -2,22 +2,20 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useI18n } from "../../../lib/i18n";
-import { Edit2, Lightbulb, PauseCircle, PlayCircle, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "../../../components/ui/button";
 import { useAuth } from "@/app/context/SecureAuthContext";
 import { authFetch } from "@/app/services/authFetch";
 import { TutorCourseService } from "@/app/services/core/TutorCourseService";
 import { CALICO_COMMISSION_PCT } from "@/shared/payments/fees";
-import SuggestCourseModal from "../../components/SuggestCourseModal/SuggestCourseModal";
+import SuggestCourseLine from "../../components/SuggestCourseModal/SuggestCourseLine";
+import YarnLoader from "../../components/BrandMotion/YarnLoader";
 import RequestCoursesModal from "./_components/RequestCoursesModal";
-import CoursePriceEditor from "./_components/CoursePriceEditor";
+import TutorCourseCard from "./_components/TutorCourseCard";
 import routes from "@/routes";
-import { CourseCard } from "@/components/ui/course-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterTabs } from "@/components/ui/filters";
 import { MetricCard } from "@/components/ui/metric-card";
-import { tutorPricePerHour, tutorPriceRange } from "@/shared/payments/tutor-price";
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -35,19 +33,10 @@ function takeRequestParam() {
   return courseId;
 }
 
-const STATUS_BADGE = { Approved: "confirmed", Pending: "review", Rejected: "canceled", Paused: "paused" };
-
-/** What each state means for the tutor, next to the course. */
-const STATUS_INFO = {
-  Pending: "tutorCourses.pendingInfo",
-  Rejected: "tutorCourses.rejectedInfo",
-  Paused: "tutorCourses.pausedInfo",
-};
-
 // ─── component ────────────────────────────────────────────────────────────────
 
 export default function TutorMaterias() {
-  const { t, formatCurrency } = useI18n();
+  const { t } = useI18n();
   const { user } = useAuth();
   const isAdmin = Boolean(user?.isAdmin);
 
@@ -61,19 +50,13 @@ export default function TutorMaterias() {
   // Materia que viene en ?pedir= (aviso "pide esta materia", plan F9.2).
   const [requestCourseId, setRequestCourseId] = useState(null);
   const deepLinkHandled = useRef(false);
-  const [showSuggestCourse, setShowSuggestCourse] = useState(false);
 
-  // remove
-  const [removingId, setRemovingId] = useState(null);
+  // The card being paused, resumed or removed, and what went wrong in one.
+  const [busyId, setBusyId] = useState(null);
+  const [cardError, setCardError] = useState(null); // { courseId, key }
 
-  // pause / resume
-  const [pausingId, setPausingId] = useState(null);
-  const [pauseError, setPauseError] = useState(null); // { courseId, key }
-
-  // edit experience
-  const [editingCourseId, setEditingCourseId] = useState(null);
-  const [editingExperience, setEditingExperience] = useState("");
-  const [savingCourseId, setSavingCourseId] = useState(null);
+  // The form open in a card, one at a time.
+  const [editing, setEditing] = useState(null); // { courseId, field: "price" | "experience" }
 
   // ── data ─────────────────────────────────────────────────────────────────────
 
@@ -154,23 +137,25 @@ export default function TutorMaterias() {
   }
 
   async function handleRemove(courseId) {
-    setRemovingId(courseId);
-    await authFetch(`/api/tutor/courses/${courseId}`, { method: "DELETE" });
-    await fetchData();
-    setRemovingId(null);
+    setBusyId(courseId);
+    setCardError(null);
+    const { ok } = await authFetch(`/api/tutor/courses/${courseId}`, { method: "DELETE" });
+    if (ok) await fetchData();
+    else setCardError({ courseId, key: "tutorCourses.card.removeError" });
+    setBusyId(null);
   }
 
   async function togglePause(tc) {
     const pausing = tc.status === "Approved";
-    setPausingId(tc.courseId);
-    setPauseError(null);
+    setBusyId(tc.courseId);
+    setCardError(null);
     const res = pausing
       ? await TutorCourseService.pause(tc.courseId)
       : await TutorCourseService.resume(tc.courseId);
-    setPausingId(null);
+    setBusyId(null);
 
     if (!res.success) {
-      setPauseError({ courseId: tc.courseId, key: pausing ? "tutorCourses.card.pauseError" : "tutorCourses.card.resumeError" });
+      setCardError({ courseId: tc.courseId, key: pausing ? "tutorCourses.card.pauseError" : "tutorCourses.card.resumeError" });
       return;
     }
     setTutorCourses((prev) =>
@@ -178,57 +163,8 @@ export default function TutorMaterias() {
     );
   }
 
-  function updatePrice(courseId, pricePerHour) {
-    setTutorCourses((prev) => prev.map((tc) => (tc.courseId === courseId ? { ...tc, pricePerHour } : tc)));
-  }
-
-  // Edit experience
-  function startEditExperience(courseId, currentExperience) {
-    setEditingCourseId(courseId);
-    setEditingExperience(currentExperience || "");
-  }
-
-  async function saveExperience(courseId) {
-    setSavingCourseId(courseId);
-    try {
-      const { ok, data } = await authFetch(`/api/tutor/courses/${courseId}`, {
-        method: "PATCH",
-        body: JSON.stringify({ experience: editingExperience }),
-      });
-
-      if (ok) {
-        // Update the tutorCourses array with the new experience
-        setTutorCourses((prev) =>
-          prev.map((tc) =>
-            tc.courseId === courseId ? { ...tc, experience: editingExperience } : tc,
-          ),
-        );
-        setEditingCourseId(null);
-      } else {
-        alert(data?.error || t("tutorCourses.card.saveError"));
-      }
-    } catch (error) {
-      console.error("Error saving experience:", error);
-      alert(t("tutorCourses.card.saveError"));
-    } finally {
-      setSavingCourseId(null);
-    }
-  }
-
-  function cancelEditExperience() {
-    setEditingCourseId(null);
-    setEditingExperience("");
-  }
-
-  /** Their price, and Calico's when they charge another one. */
-  function priceLabels({ course, pricePerHour }) {
-    const range = tutorPriceRange(course?.basePrice);
-    if (!range) return {};
-    const price = tutorPricePerHour({ basePrice: course.basePrice, tutorPrice: pricePerHour });
-    return {
-      price: formatCurrency(price),
-      recommendedPrice: price === range.recommended ? undefined : formatCurrency(range.recommended),
-    };
+  function updateCourse(courseId, changes) {
+    setTutorCourses((prev) => prev.map((tc) => (tc.courseId === courseId ? { ...tc, ...changes } : tc)));
   }
 
   function emptyLabel() {
@@ -248,25 +184,13 @@ export default function TutorMaterias() {
         title={t("tutorCourses.title")}
         subtitle={t("tutorCourses.subtitle")}
         action={
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="flex flex-col items-start gap-1.5 md:items-end">
-              <p className="text-xs text-[var(--calico-body-muted)]">{t("courseSuggestion.hint")}</p>
-              <Button type="button" variant="secondary" onClick={() => setShowSuggestCourse(true)}>
-                <Lightbulb size={16} aria-hidden="true" />
-                {t("courseSuggestion.open")}
-              </Button>
-            </div>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={openModal}
-              disabled={availableCourses.length === 0}
-            >
-              {t("tutorCourses.request.button")}
-            </Button>
-          </div>
+          <Button type="button" variant="primary" onClick={openModal} disabled={availableCourses.length === 0}>
+            {t("tutorCourses.request.button")}
+          </Button>
         }
-      />
+      >
+        <SuggestCourseLine />
+      </PageHeader>
 
       {/* Stats */}
       <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-4">
@@ -283,11 +207,16 @@ export default function TutorMaterias() {
         options={tabs.map(({ key, label, count }) => ({ value: key, label, count: count || undefined }))}
       />
 
+      {/* Said once here, not in every card */}
+      {approved.length + paused.length > 0 && (
+        <p className="mb-4 text-[length:var(--type-caption)] text-[var(--calico-body-muted)]">
+          {t("tutorCourses.commissionNote", { commission: CALICO_COMMISSION_PCT })}
+        </p>
+      )}
+
       {/* Course grid */}
       {loading ? (
-        <div className="flex justify-center items-center py-20 text-gray-400 text-sm">
-          {t("tutorCourses.loading")}
-        </div>
+        <YarnLoader tone="tutor" label={t("tutorCourses.loading")} className="py-12" />
       ) : filteredCourses.length === 0 ? (
         <EmptyState
           scene="emptyCourses"
@@ -298,124 +227,19 @@ export default function TutorMaterias() {
         />
       ) : (
         <div className="grid grid-cols-1 items-start md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredCourses.map((tc) => {
-            const isEditing = editingCourseId === tc.courseId;
-            // Approved by Calico: a paused course keeps its approval.
-            const isApproved = tc.status === "Approved" || tc.status === "Paused";
-
-            return (
-              <CourseCard
-                key={tc.courseId}
-                mode="manage"
-                course={tc.course ?? {}}
-                status={{
-                  key: STATUS_BADGE[tc.status] ?? "review",
-                  label: t(`tutorCourses.status.${tc.status.toLowerCase()}`),
-                }}
-                {...(isApproved && priceLabels(tc))}
-                action={isApproved && (
-                  <Button
-                    type="button"
-                    variant="soft"
-                    size="sm"
-                    loading={pausingId === tc.courseId}
-                    aria-label={t(tc.status === "Approved" ? "tutorCourses.card.pauseAria" : "tutorCourses.card.resumeAria", { name: tc.course?.name })}
-                    onClick={() => togglePause(tc)}
-                  >
-                    {tc.status === "Approved" ? <PauseCircle aria-hidden="true" /> : <PlayCircle aria-hidden="true" />}
-                    {t(tc.status === "Approved" ? "tutorCourses.card.pause" : "tutorCourses.card.resume")}
-                  </Button>
-                )}
-                menu={!isApproved && (
-                  <Button
-                    variant="icon"
-                    size="sm"
-                    aria-label={`${t("tutorCourses.card.remove")}: ${tc.course?.name}`}
-                    title={t("tutorCourses.card.remove")}
-                    loading={removingId === tc.courseId}
-                    onClick={() => handleRemove(tc.courseId)}
-                  >
-                    <Trash2 aria-hidden="true" />
-                  </Button>
-                )}
-              >
-                {pauseError?.courseId === tc.courseId && (
-                  <p role="alert" className="text-xs text-[var(--calico-danger-strong)]">{t(pauseError.key)}</p>
-                )}
-
-                {STATUS_INFO[tc.status] && (
-                  <p className="text-xs text-[var(--calico-body-muted)]">{t(STATUS_INFO[tc.status])}</p>
-                )}
-
-                {/* What the tutor charges per hour (approved only) */}
-                {isApproved && <CoursePriceEditor tutorCourse={tc} onSaved={(price) => updatePrice(tc.courseId, price)} />}
-
-                <p className="flex items-center justify-between gap-2 text-xs text-[var(--calico-body-muted)]">
-                  {t("tutorCourses.card.commissionLabel")}
-                  <span className="font-semibold text-[var(--calico-ink)]">{CALICO_COMMISSION_PCT}</span>
-                </p>
-
-                {/* Experience section */}
-                {isApproved && (
-                  <div>
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <label className="text-xs font-medium text-gray-600">
-                        {t("tutorCourses.card.experience")}
-                      </label>
-                      {!isEditing && (
-                        <Button
-                          variant="text"
-                          size="sm"
-                          aria-label={t("tutorCourses.card.editExperienceAria", { name: tc.course?.name })}
-                          onClick={() => startEditExperience(tc.courseId, tc.experience)}
-                        >
-                          <Edit2 aria-hidden="true" />
-                          {t("tutorCourses.card.edit")}
-                        </Button>
-                      )}
-                    </div>
-
-                    {isEditing ? (
-                      <div className="flex flex-col gap-2">
-                        <textarea
-                          value={editingExperience}
-                          onChange={(e) => setEditingExperience(e.target.value)}
-                          placeholder={t("tutorCourses.card.experiencePlaceholder")}
-                          className="w-full border border-blue-300 rounded-lg p-2 text-xs resize-none focus:outline-none focus:ring-1 focus:ring-blue-400 bg-white"
-                          rows="3"
-                        />
-                        <div className="flex gap-2">
-                          <Button size="sm" onClick={() => saveExperience(tc.courseId)} loading={savingCourseId === tc.courseId}>
-                            {t("tutorCourses.card.save")}
-                          </Button>
-                          <Button size="sm" variant="secondary" onClick={cancelEditExperience}>
-                            {t("tutorCourses.card.cancel")}
-                          </Button>
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-gray-600 line-clamp-3">
-                        {tc.experience || t("tutorCourses.card.noExperience")}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Evidence link */}
-                {tc.workSampleUrl && (
-                  <a
-                    href={tc.workSampleUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs text-[var(--role-text)] underline truncate block"
-                  >
-                    {t("tutorCourses.card.viewEvidence")}
-                  </a>
-                )}
-
-              </CourseCard>
-            );
-          })}
+          {filteredCourses.map((tc) => (
+            <TutorCourseCard
+              key={tc.courseId}
+              tutorCourse={tc}
+              busy={busyId === tc.courseId}
+              errorKey={cardError?.courseId === tc.courseId ? cardError.key : null}
+              editing={editing?.courseId === tc.courseId ? editing.field : null}
+              onEdit={(field) => setEditing(field && { courseId: tc.courseId, field })}
+              onChange={(changes) => updateCourse(tc.courseId, changes)}
+              onTogglePause={() => togglePause(tc)}
+              onRemove={() => handleRemove(tc.courseId)}
+            />
+          ))}
         </div>
       )}
 
@@ -428,10 +252,6 @@ export default function TutorMaterias() {
           onSubmitted={fetchData}
         />
       )}
-      <SuggestCourseModal
-        open={showSuggestCourse}
-        onClose={() => setShowSuggestCourse(false)}
-      />
     </div>
   );
 }

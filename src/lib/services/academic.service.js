@@ -42,6 +42,16 @@ async function withAvailableTutorCounts(courses) {
   }));
 }
 
+/** The same count plus `priceFrom`: the lowest price per hour among those tutors, null without any. */
+async function withListedTutors(courses) {
+  const summaries = await tutorListingService.summarizeListedTutorsForCourses(courses.map((c) => c.id));
+  return courses.map((course) => ({
+    ...course,
+    availableTutorCount: summaries.get(course.id)?.count ?? 0,
+    priceFrom: summaries.get(course.id)?.priceFrom ?? null,
+  }));
+}
+
 /** A tutor's course rows, each course with the same `availableTutorCount` the course cards show. */
 export async function addAvailableTutorCounts(tutorCourses) {
   const courses = await withAvailableTutorCounts(tutorCourses.map((tc) => tc.course));
@@ -51,7 +61,7 @@ export async function addAvailableTutorCounts(tutorCourses) {
 /** The catalogue. `includeTest` adds the test courses, which only admins may see. */
 export async function getAllCourses(limit, { includeTest = false } = {}) {
   const courses = await academicRepository.findAllCourses(limit, { includeTest });
-  return withLabels(await withAvailableTutorCounts(courses));
+  return withLabels(await withListedTutors(courses));
 }
 
 export async function getCourseById(id) {
