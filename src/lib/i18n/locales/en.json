@@ -1802,7 +1802,8 @@
       "pause": "Pause course",
       "resume": "Resume course",
       "pauseError": "The course could not be paused. Please try again.",
-      "resumeError": "The course could not be resumed. Reload the page and, if it keeps happening, contact us."
+      "resumeError": "The course could not be resumed. Reload the page and, if it keeps happening, contact us.",
+      "editExperienceAria": "Edit your experience with {name}"
     },
     "stats": {
       "activeCourses": "Enrolled Courses",

@@ -1802,7 +1802,8 @@
       "pause": "Pausar materia",
       "resume": "Reactivar materia",
       "pauseError": "No se pudo pausar la materia. Intenta de nuevo.",
-      "resumeError": "No se pudo reactivar la materia. Recarga la página y, si sigue igual, contáctanos."
+      "resumeError": "No se pudo reactivar la materia. Recarga la página y, si sigue igual, contáctanos.",
+      "editExperienceAria": "Editar la experiencia de {name}"
     },
     "stats": {
       "activeCourses": "Materias Inscritas",
