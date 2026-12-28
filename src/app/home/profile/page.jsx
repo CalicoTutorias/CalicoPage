@@ -4,9 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PageHeader } from '@/components/ui/page-header';
 import { useI18n } from '@/lib/i18n';
-import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
-import { HiddenProfileAlert } from '@/app/components/AvailabilityNudgeBanner/AvailabilityNudgeBanner';
 import { useAuth } from '@/app/context/SecureAuthContext';
 import { authFetch } from '@/app/services/authFetch';
 import { AvailabilityService } from '@/app/services/core/AvailabilityService';
@@ -46,10 +44,10 @@ export default function Profile() {
     AvailabilityService.getMyAvailabilityStatus().then(setAvailability).catch(() => {});
   }, []);
 
-  // Asked in both views: a tutor students cannot find is told in either.
+  // For the badge in the header, which only the tutor view has.
   useEffect(() => {
-    if (user?.uid && user.isTutor) loadAvailability();
-  }, [user?.uid, user?.isTutor, loadAvailability]);
+    if (user?.uid && isTutor) loadAvailability();
+  }, [user?.uid, isTutor, loadAvailability]);
 
   // Links to one part (#correo-universitario, #sobre-mi, #profile-photo): the
   // browser jumps before that part exists, so the page does it once, when
@@ -123,9 +121,6 @@ export default function Profile() {
     <div data-tone={role} className={`profile-view-canvas ${isTutor ? 'tutor-app-canvas-fill' : 'profile-view-canvas--student'}`}>
       <div className="page-container">
         <PageHeader title={t('profile.title')} />
-        {user.isTutor && isHiddenFromStudents(availability) && (
-          <HiddenProfileAlert availability={availability} className="mb-6" />
-        )}
         {/* The space at the end keeps the last row clear of the help button. */}
         <div className="grid items-start gap-[var(--space-3)] pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
           <div className="min-w-0 lg:col-span-2">

@@ -431,18 +431,19 @@
       "not_configured": "sin configurar"
     },
     "nudge": {
-      "empty": "No has publicado tu disponibilidad: mientras esté vacía no aparecerás en las búsquedas y no recibirás ninguna tutoría.",
-      "low": "Solo tienes {hours} h disponibles esta semana. Con menos de {threshold} h recibirás muy pocas solicitudes.",
-      "cta": "Configurar disponibilidad",
-      "hiddenTitle": "Tu perfil no aparece para los estudiantes",
-      "hiddenBodyEmpty": "No tienes disponibilidad publicada. Para aparecer en la lista de tutores necesitas al menos {min} h libres en los próximos {days} días; mientras tanto no sales en las búsquedas y nadie puede reservar una tutoría contigo.",
-      "hiddenBodyLow": "Solo tienes {hours} h libres en los próximos {days} días y el mínimo para aparecer en la lista de tutores es {min} h. Mientras no llegues a ese mínimo no sales en las búsquedas y nadie puede reservar una tutoría contigo.",
-      "hiddenHint": "Toma menos de dos minutos: marca tus bloques semanales o sincroniza tu Google Calendar.",
-      "hiddenCta": "Publicar mi horario",
-      "hiddenBodyNoPhoto": "Te falta la foto de perfil. Los estudiantes solo ven a los tutores con foto: súbela y vuelves a salir en las búsquedas.",
-      "hiddenPhotoCta": "Subir mi foto",
-      "hiddenBodyOnboarding": "Te falta terminar los primeros pasos del semestre: ver los videos y leer cómo funciona Calico.",
-      "hiddenOnboardingCta": "Ver los pasos"
+      "hidden": "Los estudiantes no te encuentran en las búsquedas. Te falta {what}.",
+      "missingSteps": "terminar los pasos del semestre (videos y reglas)",
+      "missingPhoto": "subir tu foto",
+      "missingSchedule": "publicar tu horario",
+      "missingHours": "tener al menos {min} h libres en los próximos {days} días (hoy tienes {hours})",
+      "noSchedule": "No tienes horario publicado, así que nadie puede reservar contigo.",
+      "calendarLost": "Google Calendar está desconectado. Conéctalo para que tu horario siga al día.",
+      "seeSteps": "Ver los pasos",
+      "addPhoto": "Subir foto",
+      "addHours": "Agregar horas",
+      "connect": "Conectar",
+      "reconnect": "Reconectar",
+      "publish": "Publicar horario"
     },
     "calendar": {
       "loading": "Cargando disponibilidad...",
@@ -977,7 +978,6 @@
     "greetingWithName": "Hola, {name}",
     "findTutor": "Encuentra el tutor para ti",
     "badge": " Nueva Plataforma",
-    "tutorSubtitle": "Tu espacio para gestionar tutorías, estudiantes y disponibilidad.",
     "subtitle": "Tu plataforma de aprendizaje personalizado",
     "bannerAsideStudent": "Reserva sesiones, revisa tu historial y sigue tu progreso desde un solo lugar.",
     "quickNavAria": "Accesos rápidos",
@@ -985,26 +985,38 @@
       "verifiedTutors": "Tutores verificados",
       "flexibleSchedule": "Horarios flexibles",
       "personalizedLearning": "Aprendizaje personalizado"
+    },
+    "today": "hoy",
+    "tomorrow": "mañana",
+    "line": {
+      "live": "En curso: {course}",
+      "next": "Próxima tutoría: {course}, {when}",
+      "waiting": "Por confirmar: {course}, {when}",
+      "oneRequest": "Tienes una solicitud por responder.",
+      "requests": "Tienes {count} solicitudes por responder.",
+      "emptyStudent": "Elige tu materia y agenda a la hora que te sirva.",
+      "emptyTutor": "No tienes tutorías agendadas por ahora.",
+      "oneStep": "Te falta un paso para dejar todo listo.",
+      "steps": "Te faltan {count} pasos para dejar todo listo."
     }
   },
   "studentHome": {
     "needHelpTitle": "¿Necesitas ayuda académica? ",
-    "needHelpText": "Elige tu materia y agenda a la hora que te sirva.",
-    "bookSession": "Agendar una tutoría",
     "yourCourses": "Tus materias este semestre",
     "coursesDescription": "Materias en las que puedes recibir ayuda",
     "stats": {
       "sessionsThisWeek": "Sesiones esta semana",
       "activeCourses": "Materias activas",
       "totalSessions": "Total de sesiones",
-      "averageRating": "Calificación promedio"
+      "averageRating": "Calificación promedio",
+      "empty": "Sin datos por ahora"
     },
     "quickAccess": {
       "title": "Acceso Rápido",
-      "history": "Historial de tutorías",
       "favorites": "Tutores favoritos",
       "profile": "Mi perfil",
-      "packages": "Mis paquetes"
+      "packages": "Mis paquetes",
+      "sessions": "Mis sesiones"
     },
     "noCourses": {
       "title": "¡Explora nuevas materias!",
@@ -1014,6 +1026,31 @@
     "achievement": {
       "title": "¡Sigues mejorando! ",
       "description": "Has completado 24 sesiones este semestre. ¡Mantén el excelente trabajo!"
+    },
+    "achievements": {
+      "first": {
+        "description": "Has completado 1 sesión. Sigue así, cada sesión cuenta."
+      },
+      "good": {
+        "title": "Buen comienzo",
+        "description": "Has completado {count} sesiones. Sigue así, cada sesión cuenta."
+      },
+      "habit": {
+        "title": "Vas por buen camino",
+        "description": "{count} sesiones completadas. Estás construyendo un gran hábito de estudio."
+      },
+      "improving": {
+        "title": "Sigues mejorando",
+        "description": "Has completado {count} sesiones. Mantén el excelente trabajo."
+      },
+      "outstanding": {
+        "title": "Estudiante destacado",
+        "description": "{count} sesiones completadas. Tu dedicación al aprendizaje es admirable."
+      },
+      "reference": {
+        "title": "Referente del aprendizaje",
+        "description": "{count} sesiones completadas. Eres un ejemplo de constancia y compromiso."
+      }
     }
   },
   "tutoringSummary": {
@@ -1040,21 +1077,22 @@
       "home": "Inicio",
       "book": "Agendar",
       "favorites": "Favoritos",
-      "history": "Historial",
       "availability": "Disponibilidad",
       "availabilityShort": "Horarios",
-      "statisticsShort": "Ingresos",
-      "statistics": "Estadísticas",
       "courses": "Materias",
       "profile": "Perfil",
-      "events": "Eventos"
+      "sessions": "Mis sesiones",
+      "sessionsShort": "Sesiones",
+      "earnings": "Ingresos"
     },
     "roles": {
       "student": "Estudiante",
       "tutor": "Tutor",
       "switchToTutor": "Cambiar a tutor",
       "switchToStudent": "Cambiar a estudiante",
-      "tutorOnlyVerified": "Solo las cuentas registradas como tutores pueden usar el panel de tutor."
+      "tutorOnlyVerified": "Solo las cuentas registradas como tutores pueden usar el panel de tutor.",
+      "pending": "Solicitud en revisión",
+      "pendingHint": "Tu solicitud está siendo revisada"
     },
     "auth": {
       "login": "Iniciar Sesión",
@@ -1063,7 +1101,8 @@
     "menu": {
       "open": "Abrir menú",
       "close": "Cerrar menú"
-    }
+    },
+    "pending": "Hay algo pendiente"
   },
   "rescheduleModal": {
     "title": "Reprogramar Sesión",
@@ -1626,7 +1665,7 @@
       "held": "Realizadas",
       "total": "Total",
       "average": "Promedio",
-      "noRating": "N/A"
+      "noRating": "Aún sin calificaciones"
     },
     "coursesTitle": "Materias disponibles para tutoría",
     "coursesDescription": "Estas son las materias donde puedes ofrecer tutorías",
@@ -1677,9 +1716,6 @@
       "title": "Tus primeros pasos",
       "subtitle": "Con esto los estudiantes te encuentran, reservan contigo y Calico te puede pagar.",
       "progress": "{done} de {total} listos",
-      "done": "Listo",
-      "show": "Ver los pasos",
-      "hide": "Ocultar los pasos",
       "steps": {
         "howToUse": {
           "title": "Mira cómo usar la página",
@@ -1715,7 +1751,21 @@
         "availability": {
           "title": "Publica tu horario",
           "body": "Los estudiantes solo pueden reservar en las horas que publiques.",
-          "cta": "Ir a Disponibilidad"
+          "cta": "Ir a Disponibilidad",
+          "help": {
+            "hours": {
+              "title": "Tú pones las horas",
+              "body": "Toca un espacio del calendario, o arrastra, para abrir horas. Toca una hora libre para cambiarla o quitarla."
+            },
+            "google": {
+              "title": "Google Calendar es opcional",
+              "body": "Si lo conectas, puedes quitar las horas en que tienes eventos o publicar solo los eventos que crees para tutorías. Lo eliges en «Configuración»."
+            },
+            "updates": {
+              "title": "Se actualiza solo",
+              "body": "Leemos tu calendario una vez al día y justo antes de cada pago. Solo vemos las horas, nunca los detalles de tus eventos."
+            }
+          }
         },
         "photo": {
           "title": "Sube tu foto",
@@ -1744,7 +1794,16 @@
         "title": "Regla: cámara prendida",
         "body": "Da todas tus tutorías con la cámara prendida, de principio a fin. Es obligatorio, sobre todo en los repasos."
       },
-      "preview": "Vista previa: así ve esta tarjeta un tutor nuevo. Nada de lo que marques se guarda. Los botones de los pasos 4 en adelante abren tus páginas de verdad: lo que cambies allá sí queda guardado."
+      "preview": "Vista previa: así ve su inicio un tutor nuevo. Nada de lo que marques se guarda. Los botones que llevan a otra página abren las tuyas de verdad: lo que cambies allá sí queda guardado.",
+      "optional": "Recomendado",
+      "doneSteps": "Pasos listos ({count})",
+      "newStep": "Paso nuevo",
+      "newStepBy": "Paso nuevo, hasta el {date}"
+    },
+    "booked": {
+      "title": "Tus próximas tutorías",
+      "all": "Ver las {count}",
+      "open": "Ver Mis sesiones"
     }
   },
   "tutorCourses": {

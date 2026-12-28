@@ -38,7 +38,7 @@ The terms and the privacy policy open in a window on top of the form (`TermsModa
 
 ### 1.5 Role Toggle (Student ↔ Tutor)
 
-Approved tutors can switch between student view and tutor view from the header (a label with the current role; pressing it changes role) or their profile page. The role toggle does not affect auth — it's a UI navigation state. Both roles share one account.
+Approved tutors can switch between student view and tutor view from the header (a label with the current role, between the bell and the photo; pressing it changes role, and screen readers hear which one it changes to) or their profile page. The role toggle does not affect auth — it's a UI navigation state. Both roles share one account.
 
 ### 1.5.1 My Profile ("Mi perfil", `/home/profile`)
 
@@ -62,6 +62,17 @@ The same page for students and tutors. On a computer the header goes across the 
 
 ---
 
+### 1.7 Homes and pending notices
+
+Both homes open with the same low strip: "Hola, …", one useful line (the session in progress, the next one, the requests a tutor has not answered or, with nothing booked, what to do) and a ball of yarn. It has no buttons.
+
+- **Student:** greeting, what waits for an answer, figures, sessions and the rest. "Completa tu perfil" is one line here, not on every page.
+- **Tutor:** the first steps while a required one is missing (§3.2.1); after that, figures, sessions, courses and performance.
+- **Something pending** is a dot on "Inicio" in the menu, with the reason in one line on that page. For a tutor: students cannot find them or a required step is missing (on the student side the dot is on the role label). For a student: the profile is incomplete. It goes away without reloading when the cause is solved. The university email never lights it: that is only in the profile.
+- **Menu:** Inicio, Disponibilidad, Mis sesiones, Materias and Ingresos for tutors; Inicio, Agendar and Mis sesiones for students.
+
+---
+
 ## 2. Student Flows
 
 ### 2.0 Landing (`/`)
@@ -78,7 +89,7 @@ What Calico offers has to be clear on the first screen: tutors who specialize in
 
 Since 2026-12 (team decisions F8.5–F8.6) the student starts from the subject, not the tutor: most want a session as soon as possible and care less about who gives it.
 
-- "Agendar una tutoría" (student home) and the "Agendar" menu entry open the course search (`/home/buscar-tutores`): search by name, code or acronym; "Filtrar" opens career, difficulty and order, and says how many are on. All of it lives in the URL (`?search=`, `?career=ISIS`, `?complexity=`, `?sort=`), so a list can be shared, and opening a course and going back (with "Volver" or the browser) keeps the filters and the place. The first order ("Para ti") puts the courses with tutors before the ones without, and inside each group the student's own career first; with no session, by number of tutors. There is no tutor tab and no search by tutor name.
+- The "Agendar" menu entry opens the course search (`/home/buscar-tutores`): search by name, code or acronym; "Filtrar" opens career, difficulty and order, and says how many are on. All of it lives in the URL (`?search=`, `?career=ISIS`, `?complexity=`, `?sort=`), so a list can be shared, and opening a course and going back (with "Volver" or the browser) keeps the filters and the place. The first order ("Para ti") puts the courses with tutors before the ones without, and inside each group the student's own career first; with no session, by number of tutors. There is no tutor tab and no search by tutor name.
 - Course cards show a drawing of the subject (`CourseArt`, chosen from the course's name and career), the name, the difficulty (`courses.complexity`: one, two or three bars, green, orange or red, whose tooltip says **Fácil / Intermedio / Difícil** and what it means, `DifficultyIcon`) the career and code, how many tutors are listed and the price **from** (the lowest price per hour among those tutors; nothing without them, where "Avísame" is offered); the difficulty also shows in the open course and in each course of a tutor's profile. It does not change the price of a session; the whole card opens **the course's calendar**.
 - **Course calendar:** the open course is named once, at the top (back, name, career and code, difficulty). Below, the student answers *when, how much and with whom* in that order: the length (1 h / 1 h 30 / 2 h, only the ones someone offers), a day of the **month calendar** (days without an hour of that length are dimmed and cannot be picked; the first one with hours is already open; no month outside the ones with hours) and the **hours of that day**. Each hour lists its tutors with photo, name, ★ rating in that subject (without reviews there, their overall rating marked "en otras materias"; "Nuevo en Calico" only with no review at all), the **total price for the chosen length** and "Agendar", which opens the booking page. More than three tutors in an hour stay behind "Ver más". The hours can be ordered by time, price or rating; by price or rating each hour goes by its best tutor and a tie goes to the nearest hour. If a new length leaves the chosen day without hours, it says so and offers the next day that has them. Under the calendar, "¿Prefieres elegir por tutor?" lists every tutor of the course. Any photo or name opens that tutor's profile with the course chosen. The day, length and order are kept in the tab, so coming back from a profile does not start over. With no time at all, the "Avísame" button. (By hour again since the redesign of 2026-12; it replaces the card per tutor of 2026-12-25 and its Mañana / Tarde / Noche.) Hour packages are not announced here: they show once the tutor is known, in the booking summary and in the tutor's profile.
 - It is computed on the server with the rules of the charge: published blocks, the buffer around other bookings, the tutor's max hours per day and longest session, and **6 h notice**. A tutor browsing is never offered to themself.
@@ -267,13 +278,20 @@ For tutors already approved via direct interview: they can notify Calico and be 
 
 ### 3.2.1 First Steps
 
-Since 2026-12 (plan F9.4) the tutor home shows **"Tus primeros pasos"** until everything is done: watch the two videos, read the rules, request courses, connect Google Calendar, publish a schedule, upload a photo, write the description and add the Bre-B key. The calendar step is left out once the tutor published hours by hand (connecting it is only another way to publish them). Each step is checked off from the saved data (a rejected course request, a past one-off block or a calendar Google disconnected do not count) and the missing ones link to where they are fixed. The card can be folded into one line, remembered in that browser. When only the description is missing, the short "Escribe tu descripción" notice is shown instead.
+Since 2026-12 (plan F9.4) a tutor has **"Tus primeros pasos"**: watch the two videos, read the rules, request courses, connect Google Calendar, publish a schedule, upload a photo, write the description and add the Bre-B key. All are required except the description, marked "Recomendado". The calendar step is left out once the tutor published hours by hand (connecting it is only another way to publish them). Each step is checked off from the saved data (a rejected course request, a past one-off block or a calendar Google disconnected do not count).
+
+`firstStepsState` (`src/shared/tutors/onboarding.js`) decides which of its two states the tutor home is in:
+
+- **First steps:** a required step is missing. The home is only the greeting, the sessions already booked and the requests to answer, and the steps, with "3 de 9 listos". One step is open at a time, the next to do, with its button; the done ones are folded at the end.
+- **Normal home:** nothing required is missing. A tutor who already gave sessions and only lost the schedule or the calendar connection stays here, with one line that says what is missing (§3.3). When only the description is missing, the short "Escribe tu descripción" notice is shown after the sessions.
+
+**New steps.** Each step says in `ONBOARDING_STEP_INFO` whether it is required and since when. One newer than the last semester restart is a small card on the normal home for whoever had finished the rest, with its last day if it has one; for the others, and after the next restart, it is one more step.
 
 The **rules** step lists what every tutor must know: they set their own price, the first-session discount, the hours packages, cancellations and no-shows, and that every session is given with the camera on, especially review sessions (the page does not verify it). "Entendido" checks it off.
 
 The **videos** (how to use the page, Calico's principles) go in `ONBOARDING_VIDEOS` (`src/shared/tutors/onboarding.js`); one without a link is not a step. Opening the link checks it off: the page does not know whether it was watched to the end.
 
-**Semester restart** (plan F9.8). Schedules change every semester, so in Personas → Tutores an admin presses "Reiniciar semestre" (typing REINICIAR to confirm). It deletes the published hours of every tutor and makes the videos and the rules count from zero, so all the tutors repeat the first steps. Until a tutor watches the videos, reads the rules and publishes a schedule, they do not show in the students' search; the red alert says what is missing. Booked sessions, courses, prices, preferences and calendar connections do not change, each active tutor gets a bell notice, and the panel shows who is missing which steps. A second restart is refused for an hour. Until the first restart the tutors see no videos and no rules, only the other steps and the camera rule in one line, and nobody is hidden for them. An admin who is also a tutor can preview the card as a new tutor would see it ("Ver como tutor nuevo", in the same panel); the preview reads and saves nothing of theirs. Both videos are Calico's own, on Google Drive.
+**Semester restart** (plan F9.8). Schedules change every semester, so in Personas → Tutores an admin presses "Reiniciar semestre" (typing REINICIAR to confirm). It deletes the published hours of every tutor and makes the videos and the rules count from zero, so all the tutors repeat the first steps. Until a tutor watches the videos, reads the rules and publishes a schedule, they do not show in the students' search; their home says what is missing. Booked sessions, courses, prices, preferences and calendar connections do not change, each active tutor gets a bell notice, and the panel shows who is missing which steps. A second restart is refused for an hour. Until the first restart the tutors see no videos and no rules, only the other steps and the camera rule in one line, and nobody is hidden for them. An admin who is also a tutor can preview the home as a new tutor would see it ("Ver como tutor nuevo", in the same panel); the preview reads and saves nothing of theirs. Both videos are Calico's own, on Google Drive.
 
 ### 3.3 Managing Availability
 
@@ -289,7 +307,7 @@ Per block: day of week, start time, end time (end must be after start). Blocks c
 
 Students can only book within published availability blocks. Tutors should keep availability updated.
 
-**Visibility warning.** A tutor is only listed to students with a profile photo and at least 3 free hours in the next 7 days (see §2.1). While hidden, the tutor sees a large red alert "Tu perfil no aparece para los estudiantes" at the top of every `/tutor/*` page (except the availability page itself) and at the top of their profile (`/home/profile`, in both student and tutor mode). The alert says why: a missing photo ("Te falta la foto de perfil…", with a "Subir mi foto" button that jumps to the photo on `/home/profile`), no schedule published, or "only X h free, minimum is 3 h" (with a button to the availability page); when both are missing it shows both. It disappears, without reloading, as soon as the photo is uploaded and the saved schedule reaches the minimum. Between 3 h and the recommended 10 h a thinner amber bar nudges the tutor to publish more.
+**Visibility warning.** A tutor is only listed to students with a profile photo and at least 3 free hours in the next 7 days (see §2.1). While hidden, "Inicio" has a dot in the menu and the tutor home says in one line exactly why (no photo, no schedule published, fewer than 3 h free, or the semester's steps), with a button to where it is fixed. Both go away, without reloading, as soon as the photo is uploaded and the saved schedule reaches the minimum. Between 3 h and the recommended 10 h only the availability label of their profile says it.
 
 ### 3.4 Google Calendar Integration
 
@@ -641,7 +659,7 @@ Duplicate payments, payments for a cancelled event or a cancelled registration a
 |---|---|
 | Email verification gate | No JWT issued before email verified; login returns 403 if not verified |
 | Tutor approval granularity | Per-subject — a tutor can be approved for some courses and not others |
-| Tutor visibility | Students only see tutors with a profile photo (since 2026-12-22) and ≥ 3 free hours (`MIN_LISTING_HOURS`) in the next 7 days; the same rule drives course "tutores disponibles" counters and the "Avísame" flow. Hidden tutors see a red alert in their zone and profile that says why |
+| Tutor visibility | Students only see tutors with a profile photo (since 2026-12-22) and ≥ 3 free hours (`MIN_LISTING_HOURS`) in the next 7 days; the same rule drives course "tutores disponibles" counters and the "Avísame" flow. Hidden tutors get a dot on "Inicio" and a line there that says why |
 | Tutor follow-up | 5 rejections, or 3 between cancellations and no-shows, in a semester → the team talks with the tutor first; never automatic (Personas → Seguimiento). Only cancellations charged to the tutor count |
 | No-shows | Wait 15 min, report within 48 h of the end, an admin decides. Student: no refund, half and half after Wompi. Tutor: refund or free reschedule, and 30 % commission on their next session only (§2.2.3) |
 | Schedule reminder | Admins can email hidden tutors (Brevo template 16 + in-app notification); bulk sends skip anyone reminded in the last 3 days, single sends don't; every send is audited as `TUTOR_AVAILABILITY_REMINDER` |

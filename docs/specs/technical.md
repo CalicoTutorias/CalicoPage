@@ -920,16 +920,13 @@ entre cancelaciones e inasistencias; semestres en hora de Bogotá). Lo calcula
   devolución no se cuenta otra vez como cancelación.
 
 UI compartida en `src/app/components/AvailabilityStatus/AvailabilityStatus.jsx`
-(`AvailabilityDot`, `AvailabilityBadge`, `AvailabilityLegend`), más el aviso
-`AvailabilityNudgeBanner`, montado en `src/app/tutor/layout.jsx`. Cuando
-`isListed === false` ese aviso se convierte en la tarjeta grande
-`HiddenProfileAlert` («Tu perfil no aparece para los estudiantes»), que también
-se muestra en `/home/profile` en ambos modos (estudiante y tutor). La tarjeta
-explica cada motivo: sin foto → botón «Subir mi foto» a
-`/home/profile#profile-photo` (`PROFILE_PHOTO_ANCHOR`); sin horas → «Publicar
-mi horario». Las escrituras de `AvailabilityService`, y subir o quitar la foto
-en `/home/profile`, emiten `availability-updated` en `window` para que el
-aviso y el perfil se refresquen sin recargar.
+(`AvailabilityDot`, `AvailabilityBadge`, `AvailabilityLegend`). El punto de
+«Inicio» en el menú y la línea con el motivo en el inicio del tutor
+(`TutorHome/SetupNotice.jsx`) leen la misma copia, `src/app/hooks/useTutorSetup.js`:
+los primeros pasos y `GET /api/availability/status` con sus `hiddenReasons`.
+Las escrituras de `AvailabilityService`, y subir o quitar la foto en
+`/home/profile`, emiten `availability-updated` en `window` para que el punto, la
+línea y el perfil se refresquen sin recargar.
 
 Los tokens OAuth de Google Calendar se guardan cifrados en
 `google_calendar_credentials` (ver «Google Calendar» más arriba): la existencia

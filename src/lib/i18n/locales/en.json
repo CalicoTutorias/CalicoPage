@@ -431,18 +431,19 @@
       "not_configured": "not set"
     },
     "nudge": {
-      "empty": "You haven't published your availability: while it's empty you won't show up in searches and won't receive any tutoring requests.",
-      "low": "You only have {hours} h available this week. Under {threshold} h you'll get very few requests.",
-      "cta": "Set up availability",
-      "hiddenTitle": "Your profile is not visible to students",
-      "hiddenBodyEmpty": "You have no published availability. To appear in the tutor list you need at least {min} free hours in the next {days} days; until then you don't show up in searches and nobody can book a session with you.",
-      "hiddenBodyLow": "You only have {hours} free hours in the next {days} days and the minimum to appear in the tutor list is {min} h. Until you reach that minimum you don't show up in searches and nobody can book a session with you.",
-      "hiddenHint": "It takes less than two minutes: mark your weekly blocks or sync your Google Calendar.",
-      "hiddenCta": "Publish my schedule",
-      "hiddenBodyNoPhoto": "Your profile photo is missing. Students only see tutors with a photo: upload one and you will show up in searches again.",
-      "hiddenPhotoCta": "Upload my photo",
-      "hiddenBodyOnboarding": "You still have to finish this semester's first steps: watch the videos and read how Calico works.",
-      "hiddenOnboardingCta": "See the steps"
+      "hidden": "Students can't find you in searches. You still need to {what}.",
+      "missingSteps": "finish this semester's steps (videos and rules)",
+      "missingPhoto": "upload your photo",
+      "missingSchedule": "publish your schedule",
+      "missingHours": "have at least {min} free hours in the next {days} days (you have {hours} today)",
+      "noSchedule": "You have no published schedule, so nobody can book with you.",
+      "calendarLost": "Google Calendar is disconnected. Connect it to keep your schedule up to date.",
+      "seeSteps": "See the steps",
+      "addPhoto": "Upload photo",
+      "addHours": "Add hours",
+      "connect": "Connect",
+      "reconnect": "Reconnect",
+      "publish": "Publish schedule"
     },
     "calendar": {
       "loading": "Loading availability...",
@@ -977,7 +978,6 @@
     "greetingWithName": "Hi, {name}",
     "findTutor": "Find the right tutor for you",
     "badge": "New Platform ",
-    "tutorSubtitle": "Your space to manage tutoring, students, and availability.",
     "subtitle": "Your personalized learning platform",
     "bannerAsideStudent": "Book sessions, review your history, and track your progress in one place.",
     "quickNavAria": "Quick links",
@@ -985,26 +985,38 @@
       "verifiedTutors": "Verified tutors",
       "flexibleSchedule": "Flexible schedules",
       "personalizedLearning": "Personalized learning"
+    },
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "line": {
+      "live": "In progress: {course}",
+      "next": "Next session: {course}, {when}",
+      "waiting": "To be confirmed: {course}, {when}",
+      "oneRequest": "You have one request to answer.",
+      "requests": "You have {count} requests to answer.",
+      "emptyStudent": "Pick your course and book at a time that works for you.",
+      "emptyTutor": "You have no sessions booked for now.",
+      "oneStep": "One step left to have everything ready.",
+      "steps": "{count} steps left to have everything ready."
     }
   },
   "studentHome": {
     "needHelpTitle": "Need academic help? ",
-    "needHelpText": "Pick your course and book at a time that works for you.",
-    "bookSession": "Book a session",
     "yourCourses": "Your courses this semester",
     "coursesDescription": "Courses where you can receive help",
     "stats": {
       "sessionsThisWeek": "Sessions this week",
       "activeCourses": "Active courses",
       "totalSessions": "Total sessions",
-      "averageRating": "Average rating"
+      "averageRating": "Average rating",
+      "empty": "No data yet"
     },
     "quickAccess": {
       "title": "Quick Access",
-      "history": "Tutoring history",
       "favorites": "Favorite tutors",
       "profile": "My profile",
-      "packages": "My packages"
+      "packages": "My packages",
+      "sessions": "My sessions"
     },
     "noCourses": {
       "title": "Explore new courses!",
@@ -1014,6 +1026,31 @@
     "achievement": {
       "title": "Keep improving! ",
       "description": "You've completed 24 sessions this semester. Keep up the excellent work!"
+    },
+    "achievements": {
+      "first": {
+        "description": "You have completed 1 session. Keep going, every session counts."
+      },
+      "good": {
+        "title": "Good start",
+        "description": "You have completed {count} sessions. Keep going, every session counts."
+      },
+      "habit": {
+        "title": "You're on the right track",
+        "description": "{count} sessions completed. You are building a great study habit."
+      },
+      "improving": {
+        "title": "You keep improving",
+        "description": "You have completed {count} sessions. Keep up the excellent work."
+      },
+      "outstanding": {
+        "title": "Outstanding student",
+        "description": "{count} sessions completed. Your dedication to learning is admirable."
+      },
+      "reference": {
+        "title": "A learning role model",
+        "description": "{count} sessions completed. You are an example of consistency and commitment."
+      }
     }
   },
   "tutoringSummary": {
@@ -1040,21 +1077,22 @@
       "home": "Home",
       "book": "Book",
       "favorites": "Favorites",
-      "history": "History",
       "availability": "Availability",
       "availabilityShort": "Schedule",
-      "statisticsShort": "Earnings",
-      "statistics": "Statistics",
       "courses": "Courses",
       "profile": "Profile",
-      "events": "Events"
+      "sessions": "My sessions",
+      "sessionsShort": "Sessions",
+      "earnings": "Earnings"
     },
     "roles": {
       "student": "Student",
       "tutor": "Tutor",
       "switchToTutor": "Switch to tutor",
       "switchToStudent": "Switch to student",
-      "tutorOnlyVerified": "Only accounts registered as tutors can use the tutor dashboard."
+      "tutorOnlyVerified": "Only accounts registered as tutors can use the tutor dashboard.",
+      "pending": "Application in review",
+      "pendingHint": "Your application is being reviewed"
     },
     "auth": {
       "login": "Log In",
@@ -1063,7 +1101,8 @@
     "menu": {
       "open": "Open menu",
       "close": "Close menu"
-    }
+    },
+    "pending": "Something is pending"
   },
   "rescheduleModal": {
     "title": "Reschedule Session",
@@ -1626,7 +1665,7 @@
       "held": "Held",
       "total": "Total",
       "average": "Average",
-      "noRating": "N/A"
+      "noRating": "No ratings yet"
     },
     "coursesTitle": "Available courses for tutoring",
     "coursesDescription": "These are the courses where you can offer tutoring",
@@ -1677,9 +1716,6 @@
       "title": "Your first steps",
       "subtitle": "With these, students can find you and book you, and Calico can pay you.",
       "progress": "{done} of {total} done",
-      "done": "Done",
-      "show": "Show the steps",
-      "hide": "Hide the steps",
       "steps": {
         "howToUse": {
           "title": "Watch how to use the site",
@@ -1715,7 +1751,21 @@
         "availability": {
           "title": "Publish your schedule",
           "body": "Students can only book the hours you publish.",
-          "cta": "Go to Availability"
+          "cta": "Go to Availability",
+          "help": {
+            "hours": {
+              "title": "You set the hours",
+              "body": "Tap a space on the calendar, or drag, to open hours. Tap a free hour to change or remove it."
+            },
+            "google": {
+              "title": "Google Calendar is optional",
+              "body": "If you connect it, you can take out the hours when you have events, or publish only the events you create for sessions. You choose in «Settings»."
+            },
+            "updates": {
+              "title": "It updates by itself",
+              "body": "We read your calendar once a day and right before each payment. We only see the hours, never the details of your events."
+            }
+          }
         },
         "photo": {
           "title": "Upload your photo",
@@ -1744,7 +1794,16 @@
         "title": "Rule: camera on",
         "body": "Give all your sessions with your camera on, from start to finish. It is mandatory, especially in review sessions."
       },
-      "preview": "Preview: this is how a new tutor sees this card. Nothing you check off is saved. The buttons from step 4 on open your real pages: what you change there is saved."
+      "preview": "Preview: this is how a new tutor sees their home. Nothing you check off is saved. The buttons that lead to another page open your real ones: what you change there is saved.",
+      "optional": "Recommended",
+      "doneSteps": "Steps done ({count})",
+      "newStep": "New step",
+      "newStepBy": "New step, until {date}"
+    },
+    "booked": {
+      "title": "Your upcoming sessions",
+      "all": "See all {count}",
+      "open": "See My sessions"
     }
   },
   "tutorCourses": {

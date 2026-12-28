@@ -5,7 +5,6 @@ import { ArrowRight, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { AvailabilityBadge } from '@/app/components/AvailabilityStatus/AvailabilityStatus';
-import { PROFILE_PHOTO_ANCHOR } from '@/app/components/AvailabilityNudgeBanner/AvailabilityNudgeBanner';
 import UniversityBadge from '@/app/components/UniversityBadge/UniversityBadge';
 import routes from '@/routes';
 import ProfilePhoto from './ProfilePhoto';
@@ -19,7 +18,7 @@ export default function ProfileHeader({ user, role, availability, loading, progr
   return (
     <ProfileSection aria-labelledby="profile-name">
       <div className="flex flex-col items-center gap-[var(--space-3)] text-center sm:flex-row sm:gap-[var(--space-4)] sm:text-left">
-        <div id={PROFILE_PHOTO_ANCHOR} className="shrink-0 scroll-mt-28">
+        <div id={routes.PROFILE_PHOTO_ANCHOR} className="shrink-0 scroll-mt-28">
           <ProfilePhoto name={user.name} url={user.profilePictureUrl} onChange={onPhotoChange} />
         </div>
         <div className="min-w-0 max-w-full sm:flex-1">

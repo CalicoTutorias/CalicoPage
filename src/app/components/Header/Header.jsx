@@ -10,14 +10,11 @@ import {
   Menu,
   X,
   Home,
+  CalendarCheck2,
   CalendarPlus,
   BarChart3,
-  Bell,
   Calendar,
-  CalendarDays,
   GraduationCap,
-  CreditCard,
-  History,
   Shield,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,11 +22,12 @@ import Image from "next/image";
 import CalicoLogo from "../../../../public/CalicoLogo.png";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "../../context/SecureAuthContext";
-import { NotificationService } from "../../services/core/NotificationService";
+import { refreshTutorSetup, useTutorSetup } from "../../hooks/useTutorSetup";
 import NotificationDropdown from "../NotificationDropdown/NotificationDropdown";
 import routes from "../../../routes";
 import { HAS_ADMIN_PANEL } from "../../../config/app-target";
 import { useI18n } from "../../../lib/i18n";
+import { isProfileComplete } from "@/shared/utils/profile";
 import LocaleSwitcher from "../LocaleSwitcher";
 
 // Changing role reloads the page. Let the label change color first
@@ -66,6 +64,16 @@ function HeaderAvatar({ user }) {
   return <span className="header-avatar-initials">{initials}</span>;
 }
 
+/** Something on "Inicio" waits for this user; the page itself says what. */
+function PendingDot({ show, label }) {
+  if (!show) return null;
+  return (
+    <span className="pending-dot">
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
 export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
@@ -76,6 +84,20 @@ export default function Header() {
   const [role, setRole] = useState("student"); // 'student' | 'tutor'
   const [menuOpen, setMenuOpen] = useState(false);   // ⟵ estado del menú
   const roleNavigationTimer = useRef(null);
+
+  const tutorId = !loading && user.isLoggedIn && user.isTutorApproved ? user.uid : null;
+  const { needsAttention } = useTutorSetup(tutorId);
+  const payoutKey = user.tutorProfile?.llave;
+
+  // What is saved on other pages (a course, the payout key) puts the dot out
+  // without reloading. Nothing is asked while everything is in order.
+  const visited = useRef(`${pathname} ${payoutKey}`);
+  useEffect(() => {
+    const visit = `${pathname} ${payoutKey}`;
+    if (visited.current === visit) return;
+    visited.current = visit;
+    if (tutorId && needsAttention) refreshTutorSetup(tutorId);
+  }, [pathname, payoutKey, tutorId, needsAttention]);
 
   useEffect(() => {
     setMounted(true);
@@ -138,16 +160,22 @@ export default function Header() {
   const studentNavItems = [
     { href: routes.HOME, label: t('header.navigation.home'), icon: Home },
     { href: routes.SEARCH_TUTORS, label: t('header.navigation.book'), icon: CalendarPlus },
-    { href: routes.HISTORY, label: t('header.navigation.history'), icon: History }
+    { href: routes.HISTORY, label: t('header.navigation.sessions'), icon: CalendarCheck2 }
   ];
 
   const tutorNavItems = [
     { href: routes.TUTOR_INICIO, label: t('header.navigation.home'), icon: Home },
     { href: routes.TUTOR_DISPONIBILIDAD, label: t('header.navigation.availability'), shortLabel: t('header.navigation.availabilityShort'), icon: Calendar },
-    { href: routes.TUTOR_STATISTICS, label: t('header.navigation.statistics'), shortLabel: t('header.navigation.statisticsShort'), icon: BarChart3 },
+    { href: routes.TUTOR_MIS_TUTORIAS, label: t('header.navigation.sessions'), shortLabel: t('header.navigation.sessionsShort'), icon: CalendarCheck2 },
     { href: routes.TUTOR_COURSES, label: t('header.navigation.courses'), icon: GraduationCap },
-    { href: routes.TUTOR_EVENTOS, label: t('header.navigation.events'), icon: CalendarDays },
+    { href: routes.TUTOR_STATISTICS, label: t('header.navigation.earnings'), icon: BarChart3 },
   ];
+
+  // Tutors who are looking at the student side get the dot on the role label:
+  // that is the way to the page that explains it.
+  const homeNeedsAttention = tutorMode ? needsAttention : user.isLoggedIn && !loading && !isProfileComplete(user);
+  const switchNeedsAttention = !tutorMode && needsAttention;
+  const isHome = (href) => href === routes.HOME || href === routes.TUTOR_INICIO;
 
   // Check if current path matches navigation item
   const isActiveRoute = (href) => {
@@ -233,6 +261,7 @@ export default function Header() {
                   strokeWidth={isActiveRoute(href) ? 2.4 : 1.85}
                   className="nav-icon"
                 />
+                <PendingDot show={homeNeedsAttention && isHome(href)} label={t('header.pending')} />
               </div>
               <span className="nav-label">{label}</span>
             </Link>
@@ -244,28 +273,6 @@ export default function Header() {
         <div className="header-locale-wrap">
           <LocaleSwitcher />
         </div>
-        {!loading && user.isLoggedIn && (
-          <div className="role-indicator">
-            {user.isTutorApproved ? (
-              // Approved tutor: the label says the current role; pressing it changes role.
-              <button
-                type="button"
-                aria-label={`${roleLabel}. ${switchRoleLabel}`}
-                title={switchRoleLabel}
-                className={`role-switch ${tutorMode ? "role-switch--tutor" : "role-switch--student"}`}
-                onClick={() => handleRoleChange(tutorMode ? "student" : "tutor")}
-              >
-                {roleLabel}
-              </button>
-            ) : user.tutorApplicationStatus === "Pending" ? (
-              // Application in review: disabled badge
-              <span className="role-badge role-badge--pending" title="Tu solicitud está siendo revisada">
-                Solicitud en revisión
-              </span>
-            ) : null}
-          </div>
-        )}
-
         {!loading && (user.isLoggedIn ? (
           <div className="user-actions">
             {/* Admin shortcut — only visible to users with role=ADMIN, and only
@@ -284,6 +291,24 @@ export default function Header() {
               </Link>
             )}
             <NotificationDropdown />
+            {user.isTutorApproved ? (
+              // Approved tutor: the label says the current role; pressing it changes role.
+              <button
+                type="button"
+                aria-label={[roleLabel, switchRoleLabel, switchNeedsAttention && t('header.pending')].filter(Boolean).join('. ')}
+                title={switchRoleLabel}
+                className={`role-switch ${tutorMode ? "role-switch--tutor" : "role-switch--student"}`}
+                onClick={() => handleRoleChange(tutorMode ? "student" : "tutor")}
+              >
+                {roleLabel}
+                <PendingDot show={switchNeedsAttention} />
+              </button>
+            ) : user.tutorApplicationStatus === "Pending" ? (
+              // Application in review: disabled badge
+              <span className="role-badge role-badge--pending" title={t('header.roles.pendingHint')}>
+                {t('header.roles.pending')}
+              </span>
+            ) : null}
             <Link
               href={routes.PROFILE}
               className="profile-btn profile-btn--avatar"
@@ -327,6 +352,7 @@ export default function Header() {
               className="bottom-nav-icon"
               strokeWidth={isActiveRoute(href) ? 2.4 : 1.85}
             />
+            <PendingDot show={homeNeedsAttention && isHome(href)} label={t('header.pending')} />
           </div>
           <span className="bottom-nav-label">{shortLabel ?? label}</span>
         </Link>

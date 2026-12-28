@@ -7,13 +7,14 @@ import {
   Users,
   ArrowRight,
   Award,
-  History
+  CalendarCheck2
 } from "lucide-react";
 import WelcomeBanner from "../Welcome/Welcome";
 // TEMPORAL (2026-11-20): noticias ocultas por decisión de Felipe. Para
 // volver a mostrarlas, descomentar este import y el <NewsFeed /> de abajo.
 // import NewsFeed from "../NewsFeed/NewsFeed";
 import SessionsPanel from "../SessionsPanel/SessionsPanel";
+import CompleteProfileBanner from "../CompleteProfileBanner/CompleteProfileBanner";
 import PendingInvitations from "../GroupSessionPanel/PendingInvitations";
 import PendingRescheduleRequests from "../RescheduleRequest/PendingRescheduleRequests";
 import StudentEventsSection from "../Events/StudentEventsSection";
@@ -26,45 +27,17 @@ import { useScrollReveal } from "../../hooks/useScrollReveal";
 import routes from "../../../routes";
 
 
-function getAchievementMessage(totalCompleted) {
-  if (totalCompleted === 0) {
-    return {
-      title: "Comienza tu viaje",
-      description: "Reserva tu primera sesión de tutoría y da el primer paso hacia el éxito académico.",
-    };
-  }
-  if (totalCompleted <= 3) {
-    return {
-      title: "Buen comienzo",
-      description: `Has completado ${totalCompleted} ${totalCompleted === 1 ? 'sesión' : 'sesiones'}. Sigue así, cada sesión cuenta.`,
-    };
-  }
-  if (totalCompleted <= 10) {
-    return {
-      title: "Vas por buen camino",
-      description: `${totalCompleted} sesiones completadas. Estás construyendo un gran hábito de estudio.`,
-    };
-  }
-  if (totalCompleted <= 24) {
-    return {
-      title: "Sigues mejorando",
-      description: `Has completado ${totalCompleted} sesiones. Mantén el excelente trabajo.`,
-    };
-  }
-  if (totalCompleted <= 50) {
-    return {
-      title: "Estudiante destacado",
-      description: `${totalCompleted} sesiones completadas. Tu dedicación al aprendizaje es admirable.`,
-    };
-  }
-  return {
-    title: "Referente del aprendizaje",
-    description: `${totalCompleted} sesiones completadas. Eres un ejemplo de constancia y compromiso.`,
-  };
-}
+/** The message for the sessions taken so far: the last one whose `from` was reached. */
+const ACHIEVEMENTS = [
+  { key: "good", from: 1 },
+  { key: "habit", from: 4 },
+  { key: "improving", from: 11 },
+  { key: "outstanding", from: 25 },
+  { key: "reference", from: 51 },
+];
 
 const QUICK_LINKS = [
-  { href: routes.HISTORY, labelKey: "studentHome.quickAccess.history", Icon: History },
+  { href: routes.HISTORY, labelKey: "studentHome.quickAccess.sessions", Icon: CalendarCheck2 },
   { href: routes.PACKAGES, labelKey: "studentHome.quickAccess.packages", Icon: Layers },
   { href: routes.PROFILE, labelKey: "studentHome.quickAccess.profile", Icon: Users },
 ];
@@ -72,19 +45,27 @@ const QUICK_LINKS = [
 export default function StudentHome({ userName }) {
   const { t } = useI18n();
   const [stats, setStats] = useState(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [sessions, setSessions] = useState(null); // for the line of the greeting
   const containerRef = useScrollReveal();
 
   useEffect(() => {
-    TutoringSessionService.getMyStats().then(data => {
-      if (data) setStats(data);
-    });
+    TutoringSessionService.getMyStats()
+      .then(data => { if (data) setStats(data); })
+      .finally(() => setStatsLoading(false));
+    TutoringSessionService.getStudentSessions().then(setSessions).catch(() => setSessions([]));
   }, []);
+
+  const taken = stats?.totalCompleted ?? 0;
+  const achievement = ACHIEVEMENTS.findLast(({ from }) => taken >= from);
 
   return (
     <main ref={containerRef} className="min-h-screen">
-      <WelcomeBanner usuario={userName} />
+      <WelcomeBanner usuario={userName} sessions={sessions} />
 
       <div className="page-container !pt-8 !pb-16">
+        <CompleteProfileBanner className="mb-6" />
+
         {/* Invitations to group sessions waiting for an answer (hidden when none). */}
         <PendingInvitations className="mb-6" />
 
@@ -98,7 +79,7 @@ export default function StudentHome({ userName }) {
             { label: t('studentHome.stats.activeCourses'), value: stats?.activeCoursesCount },
             { label: t('studentHome.stats.totalSessions'), value: stats?.totalCompleted },
           ].map(({ label, value }) => (
-            <MetricCard key={label} label={label} value={value ?? '—'} />
+            <MetricCard key={label} label={label} value={value} empty={t('studentHome.stats.empty')} loading={statsLoading} />
           ))}
         </div>
 
@@ -136,18 +117,17 @@ export default function StudentHome({ userName }) {
         </nav>
 
         {/* Achievement Banner */}
-        {stats !== null && stats.totalCompleted > 0 && (() => {
-          const achievement = getAchievementMessage(stats.totalCompleted);
-          return (
-            <div className="flex items-center gap-4 rounded-2xl bg-[var(--calico-orange-soft)] p-5">
-              <Award className="w-7 h-7 flex-shrink-0 text-[var(--calico-orange-text)]" aria-hidden="true" />
-              <div>
-                <h3 className="text-lg font-bold text-[var(--calico-ink)]">{achievement.title}</h3>
-                <p className="text-sm text-[var(--calico-body-muted)]">{achievement.description}</p>
-              </div>
+        {achievement && (
+          <div className="flex items-center gap-4 rounded-2xl bg-[var(--calico-orange-soft)] p-5">
+            <Award className="w-7 h-7 flex-shrink-0 text-[var(--calico-orange-text)]" aria-hidden="true" />
+            <div>
+              <h3 className="text-lg font-bold text-[var(--calico-ink)]">{t(`studentHome.achievements.${achievement.key}.title`)}</h3>
+              <p className="text-sm text-[var(--calico-body-muted)]">
+                {t(`studentHome.achievements.${taken === 1 ? 'first' : achievement.key}.description`, { count: taken })}
+              </p>
             </div>
-          );
-        })()}
+          </div>
+        )}
       </div>
 
       <footer className="border-t border-[var(--calico-slate-200)]">
