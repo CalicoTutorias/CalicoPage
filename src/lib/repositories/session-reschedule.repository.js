@@ -17,6 +17,7 @@
 
 import prisma from '../prisma';
 import { withCourseLabels } from './course-label';
+import { isSerializationFailure } from './serialization-retry';
 import { RESCHEDULABLE_STATUSES, RESCHEDULE_MAX_PER_USER } from '@/shared/sessions/reschedule';
 
 const USER_NAME = { select: { id: true, name: true } };
@@ -83,19 +84,6 @@ async function tutorIsBusy(tx, { tutorId, sessionId, start, end }) {
     },
   });
   return overlapping > 0;
-}
-
-/**
- * A transaction Postgres aborted because it raced with another one (40001
- * serialization failure, 40P01 deadlock): nothing was written, retry it.
- * Prisma reports it as P2034, but with the pg driver adapter it can also
- * surface raw, as a DriverAdapterError named after its kind.
- */
-function isSerializationFailure(err) {
-  if (!err) return false;
-  if (err.code === 'P2034' || err.cause?.kind === 'TransactionWriteConflict') return true;
-  if (['40001', '40P01'].includes(err.cause?.originalCode ?? err.code)) return true;
-  return /TransactionWriteConflict|write conflict|could not serialize|deadlock detected/i.test(String(err.message ?? ''));
 }
 
 // ===== READS =====
