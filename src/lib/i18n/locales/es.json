@@ -273,14 +273,15 @@
       "jointTitle": "Disponibilidad"
     },
     "filters": {
-      "label": "Filtros de materias",
       "toggle": "Filtrar",
+      "label": "Filtros de materias",
       "all": "Todas",
       "complexity": "Dificultad",
-      "career": "Área",
+      "career": "Carrera",
       "sort": "Ordenar",
       "sortOptions": {
-        "availability": "Tutores disponibles",
+        "suggested": "Para ti",
+        "availability": "Más tutores",
         "name": "Nombre A-Z",
         "complexity": "Dificultad"
       },
@@ -1737,7 +1738,7 @@
   },
   "tutorCourses": {
     "title": "Materias que ofreces",
-    "subtitle": "Solicita las materias en las que quieres dar tutoría. El equipo de Calico revisará tu evidencia y aprobará cada una individualmente.",
+    "subtitle": "Pide las materias que quieres dictar; Calico revisa tu evidencia y aprueba cada una.",
     "addCourse": "+ Agregar Materia",
     "categories": {
       "all": "Todas las materias",
@@ -1750,27 +1751,29 @@
       "medium": "media",
       "low": "baja"
     },
+    "commissionNote": "La comisión de Calico es del {commission} del precio de cada materia. En cada tarjeta ves lo que recibes por hora.",
     "card": {
+      "editPrice": "Editar precio",
+      "moreAria": "Más acciones de {name}",
+      "editExperience": "Editar experiencia",
+      "removeRequest": "Retirar solicitud",
+      "removeError": "No se pudo retirar la solicitud. Intenta de nuevo.",
       "active": "Activo",
       "students": " Estudiantes",
       "ratePerHour": " Tarifa/hora",
-      "edit": "Editar",
-      "remove": "Retirar",
-      "commissionLabel": "Comisión Calico",
       "experience": "Experiencia",
       "noExperience": "Sin experiencia aún",
       "experiencePlaceholder": "Cuéntales brevemente a los estudiantes tu experiencia con esta materia y cómo puedes ayudarles. Recuerda que este mensaje será visible para los estudiantes cuando busquen tutores para esta materia.",
       "save": "Guardar",
       "cancel": "Cancelar",
       "saveError": "Error al guardar la experiencia. Intenta de nuevo.",
-      "viewEvidence": "Ver evidencia →",
-      "pause": "Pausar materia",
+      "viewEvidence": "Ver evidencia",
+      "pause": "Pausar",
       "pauseAria": "Pausar {name}",
-      "resume": "Reactivar materia",
+      "resume": "Reactivar",
       "resumeAria": "Reactivar {name}",
       "pauseError": "No se pudo pausar la materia. Intenta de nuevo.",
-      "resumeError": "No se pudo reactivar la materia. Recarga la página y, si sigue igual, contáctanos.",
-      "editExperienceAria": "Editar la experiencia de {name}"
+      "resumeError": "No se pudo reactivar la materia. Recarga la página y, si sigue igual, contáctanos."
     },
     "stats": {
       "activeCourses": "Materias Inscritas",
@@ -1881,8 +1884,7 @@
     "price": {
       "label": "Tu precio por hora",
       "perHour": "{price}/h",
-      "edit": "Cambiar",
-      "editAria": "Cambiar el precio de {name}",
+      "editAria": "Editar precio de {name}",
       "isRecommended": "Es el recomendado por Calico",
       "recommended": "Calico recomienda {price}",
       "youGet": "Recibes {price} por hora",

@@ -9,7 +9,7 @@
  *
  * Lo consumen:
  *   - `user.service.getAllTutors` / `getTutorsByCourse` → `/api/users/tutors`
- *   - `academic.service` → `availableTutorCount` de las tarjetas de materia
+ *   - `academic.service` → `availableTutorCount` y `priceFrom` de las tarjetas de materia
  *   - `course-notify.service` → el flujo "Avísame cuando haya tutor"
  *
  * Así los estudiantes nunca ven una materia con "1 tutor disponible" cuyo
@@ -19,6 +19,7 @@
 import { getAvailabilityStatusForTutors } from './tutor-availability-status.service';
 import * as courseNotifyRepository from '../repositories/course-notify.repository';
 import { isHiddenFromStudents } from '@/shared/availability/listing-visibility';
+import { tutorPricePerHour } from '@/shared/payments/tutor-price';
 
 /**
  * IDs de los tutores (de entre los dados) que aparecen para los estudiantes.
@@ -55,25 +56,42 @@ export async function filterListedTutors(tutors, { limit, getId = (t) => t.id } 
 }
 
 /**
- * Tutores visibles por materia, en dos consultas fijas: candidatos (SQL) y
- * semáforo en bloque para los tutores distintos.
+ * Tutores visibles por materia y el menor precio por hora entre ellos, en dos
+ * consultas fijas: candidatos (SQL) y semáforo en bloque para los tutores
+ * distintos.
  *
  * @param {string[]} courseIds
- * @returns {Promise<Map<string, number>>} courseId → nº de tutores visibles
+ * @returns {Promise<Map<string, { count: number, priceFrom: number|null }>>}
+ *   sin entrada para una materia sin tutores visibles; `priceFrom` null si la
+ *   materia no tiene precio.
  */
-export async function countListedTutorsForCourses(courseIds) {
+export async function summarizeListedTutorsForCourses(courseIds) {
   const ids = [...new Set((courseIds ?? []).filter(Boolean))];
   if (ids.length === 0) return new Map();
 
   const pairs = await courseNotifyRepository.findListingCandidatesForCourses(ids);
   const listed = await getListedTutorIds(pairs.map((p) => p.tutorId));
 
-  const counts = new Map();
-  for (const { courseId, tutorId } of pairs) {
+  const summaries = new Map();
+  for (const { courseId, tutorId, basePrice, tutorPrice } of pairs) {
     if (!listed.has(tutorId)) continue;
-    counts.set(courseId, (counts.get(courseId) ?? 0) + 1);
+    const { count, priceFrom } = summaries.get(courseId) ?? { count: 0, priceFrom: null };
+    const price = tutorPricePerHour({ basePrice, tutorPrice });
+    summaries.set(courseId, {
+      count: count + 1,
+      priceFrom: priceFrom === null || (price !== null && price < priceFrom) ? price : priceFrom,
+    });
   }
-  return counts;
+  return summaries;
+}
+
+/**
+ * @param {string[]} courseIds
+ * @returns {Promise<Map<string, number>>} courseId → nº de tutores visibles
+ */
+export async function countListedTutorsForCourses(courseIds) {
+  const summaries = await summarizeListedTutorsForCourses(courseIds);
+  return new Map([...summaries].map(([courseId, { count }]) => [courseId, count]));
 }
 
 /**
