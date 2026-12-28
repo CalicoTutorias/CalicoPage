@@ -2,7 +2,6 @@
 
 import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { useI18n } from '../../../lib/i18n';
 import { AuthService } from '../../services/utils/AuthService';
 import routes from '../../../routes';
@@ -56,20 +55,20 @@ function ForgotPasswordContent() {
 
   if (sent) {
     return (
-      <AuthCard scene="verifyEmail" title={t('auth.forgotPassword.sentTitle')} text={t('auth.forgotPassword.sentText')}>
-        <Button asChild variant="secondary" size="lg">
-          <Link href={routes.LOGIN}>{t('auth.forgotPassword.backToLogin')}</Link>
-        </Button>
-      </AuthCard>
+      <AuthCard
+        scene="verifyEmail"
+        title={t('auth.forgotPassword.sentTitle')}
+        text={t('auth.forgotPassword.sentText')}
+        loginHref={routes.LOGIN}
+      />
     );
   }
 
   return (
     <AuthCard
-      scene="recoverPassword"
       title={t('auth.forgotPassword.title')}
       text={t('auth.forgotPassword.description')}
-      back={{ href: routes.LOGIN, label: t('auth.forgotPassword.backToLogin') }}
+      loginHref={routes.LOGIN}
     >
       <form onSubmit={handleSubmit} className="flex flex-col gap-[var(--space-3)]">
         <TextField

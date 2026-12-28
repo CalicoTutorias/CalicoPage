@@ -1973,7 +1973,6 @@
   "auth": {
     "brand": {
       "tagline": "Tutorías entre estudiantes, sin complicaciones",
-      "pitch": "Calico te conecta con tutores verificados de tu universidad. Agenda, paga y aprende — todo en un solo lugar.",
       "benefit1": "Tutores reales de tu universidad",
       "benefit2": "Agenda y pagos integrados",
       "benefit3": "Reseñas honestas de otros estudiantes"
@@ -2109,7 +2108,6 @@
       "title": "¿Olvidaste tu contraseña?",
       "description": "Ingresa tu correo electrónico y te enviaremos un código para restablecer tu contraseña.",
       "submitButton": "Enviar código",
-      "backToLogin": "Volver al inicio de sesión",
       "sentTitle": "Revisa tu correo",
       "sentText": "Si existe una cuenta con ese correo, recibirás un enlace para restablecer tu contraseña. El enlace expira en 30 minutos.",
       "emailRequired": "Ingresa tu correo electrónico.",

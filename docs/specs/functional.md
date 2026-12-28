@@ -34,7 +34,7 @@ The terms and the privacy policy open in a window on top of the form (`TermsModa
 2. System sends reset link via Brevo
 3. User follows link → sets new password
 
-**Look of the access pages:** login and registration share the orange panel (`AuthBrandPanel`); the one-step pages (verify email, recover password, confirm university) share one card with the cat (`components/Auth/AuthCard`). Every form uses the fields of `components/Auth/AuthFields`, and every error comes from the ES/EN texts, never from the code the API answers.
+**Look of the access pages:** login and registration share the orange patch (`AuthBrandPanel`: logo, tagline and three short benefits; the lighter patch behind it sways slowly, and stays still for people who ask for less motion). The one-step pages (verify email, recover password, confirm university) share one card (`components/Auth/AuthCard`), with the cat in all of them except the form of "¿Olvidaste tu contraseña?". The way back to login is a text link at the end of the card. Every form uses the fields of `components/Auth/AuthFields`, and every error comes from the ES/EN texts, never from the code the API answers.
 
 ### 1.5 Role Toggle (Student ↔ Tutor)
 

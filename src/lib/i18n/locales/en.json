@@ -1973,7 +1973,6 @@
   "auth": {
     "brand": {
       "tagline": "Peer-to-peer tutoring made simple",
-      "pitch": "Calico connects you with verified tutors from your university. Book, pay, and learn — all in one place.",
       "benefit1": "Real tutors from your school",
       "benefit2": "Built-in scheduling and payments",
       "benefit3": "Honest reviews from other students"
@@ -2109,7 +2108,6 @@
       "title": "Forgot your password?",
       "description": "Enter your email and we'll send you a code to reset your password.",
       "submitButton": "Send code",
-      "backToLogin": "Back to login",
       "sentTitle": "Check your email",
       "sentText": "If an account exists with that email, you'll get a link to reset your password. The link expires in 30 minutes.",
       "emailRequired": "Please enter your email.",

@@ -124,7 +124,7 @@ function VerifyEmailContent() {
       scene="verifyEmail"
       title={t('auth.verifyEmail.title')}
       text={t('auth.verifyEmail.description')}
-      back={{ href: withReturnTo(routes.LOGIN, returnTo), label: t('auth.verifyEmail.backToLogin') }}
+      loginHref={withReturnTo(routes.LOGIN, returnTo)}
     >
       {email && <p className="break-all text-center font-semibold text-[var(--calico-ink)]">{email}</p>}
       <p className="text-center text-[length:var(--type-label)] text-[var(--calico-body-muted)]">
