@@ -1,5 +1,7 @@
 /* -------------- CONTENEDOR PRINCIPAL -------------- */
 .header {
+  /* Alto común de la campana, la etiqueta de rol y la foto. */
+  --nav-el-h: 2.25rem;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -183,12 +185,6 @@
 .btn-header--primary:hover { background: var(--calico-slate-700); }
 
 /* --- Indicador de rol --- */
-.role-indicator {
-  display: flex;
-  align-items: center;
-  margin-right: 0.5rem;
-}
-
 .role-badge {
   padding: 4px 12px;
   font-style: normal;
@@ -248,16 +244,16 @@
 .role-switch {
   display: inline-flex;
   align-items: center;
+  position: relative;
   flex-shrink: 0;
-  padding: var(--space-1) var(--space-3);
+  height: var(--nav-el-h);
+  padding: 0 var(--space-2);
   border: 1.5px solid currentColor;
   border-radius: 9999px;
   font-family: var(--font-sans-stack);
   font-size: var(--type-xs);
   font-weight: var(--font-weight-bold);
   line-height: normal;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -287,7 +283,7 @@
 .user-actions {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-2);
 }
 
 /* Tablet: las 5 entradas del modo tutor y la etiqueta del rol caben en una fila
@@ -300,8 +296,7 @@
   .nav-label { letter-spacing: 0; }
   .right-block,
   .user-actions { gap: var(--space-2); }
-  .role-indicator { margin-right: 0; }
-  .role-switch { padding-inline: var(--space-2); }
+  .role-switch { padding-inline: var(--space-1); }
 }
 
 /* --- Botones de notificación y perfil --- */
@@ -310,8 +305,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: var(--nav-el-h);
+  height: var(--nav-el-h);
   border: none;
   border-radius: 50%;
   background: transparent;
@@ -597,8 +592,7 @@
   .user-actions { gap: 6px; }
   .btn-logout { display: none; }
   /* Locale switcher stays visible on mobile, next to the role badge
-     (see .right-block order in Header.jsx: locale, then role-indicator). */
-  .role-indicator { margin-right: 0; }
+     (see .right-block order in Header.jsx). */
   .role-badge  { font-size: var(--type-xs); padding: 3px 7px; }
   /* --nav-el-h: altura uniforme para TODOS los elementos del right-block.
      clamp(min, vw, max) hace que escale con el viewport:
@@ -645,11 +639,7 @@
   }
 
   /* Botón de rol: misma altura que los círculos. */
-  .role-switch {
-    position: relative;
-    height: var(--nav-el-h);
-    padding: 0 var(--space-2);
-  }
+  .role-switch { padding: 0 var(--space-1); }
   /* Zona táctil de 44px de alto sin agrandar lo que se ve. */
   .role-switch::after {
     content: "";
@@ -700,11 +690,6 @@
   .auth-buttons { gap: 0.5rem; }
   .btn-header { padding: 0.4rem 0.75rem; font-size: var(--type-caption); }
   .header-logo-img { height: 2rem; }
-  .role-switch {
-    padding: 0 6px;
-    letter-spacing: 0;
-    text-transform: none;
-  }
 }
 
 @media (max-width: 320px) {
@@ -808,6 +793,19 @@
 /* Mostrar bottom nav en móvil */
 @media (max-width: 768px) {
   .bottom-nav { display: flex; }
+}
+
+/* -------------- PUNTO: ALGO PENDIENTE EN INICIO -------------- */
+.pending-dot {
+  position: absolute;
+  top: calc(var(--space-1) / -4);
+  right: calc(var(--space-1) / -2);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  background: var(--calico-orange-text);
+  pointer-events: none;
 }
 
 /* -------------- BADGES DE FAVORITOS -------------- */

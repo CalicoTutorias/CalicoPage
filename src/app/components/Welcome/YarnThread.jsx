@@ -1,17 +1,17 @@
 import YarnBall from "../BrandMotion/YarnBall";
 import styles from "./WelcomeBanner.module.css";
 
-const THREAD = "M -20 64 C 90 4 190 10 290 58 S 480 112 590 62 S 780 8 880 58";
+const THREAD = "M -20 50 C 70 2 150 8 230 44 S 380 86 470 48 S 560 20 596 40";
 const TIMING = { dur: "1.9s", fill: "freeze", calcMode: "spline", keyTimes: "0;1", keySplines: "0.3 0 0.25 1" };
 
 /**
- * A ball of yarn that unrolls its thread along the bottom of the banner. The
- * thread and the ball share one timing (SMIL), so the ball is always at the tip.
- * With reduced motion the finished drawing is shown instead.
+ * A ball of yarn that unrolls its thread along the greeting. The thread and the
+ * ball share one timing (SMIL), so the ball is always at the tip. With reduced
+ * motion the finished drawing is shown instead.
  */
 export default function YarnThread() {
   return (
-    <svg className={styles.yarn} viewBox="0 0 900 110" aria-hidden="true">
+    <svg className={styles.yarn} viewBox="0 0 630 84" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">
       <g className={styles.yarnMoving}>
         <path className={styles.thread} d={THREAD} pathLength="1" strokeDasharray="1 1" strokeDashoffset="1">
           <animate attributeName="stroke-dashoffset" values="1;0" {...TIMING} />
@@ -26,7 +26,7 @@ export default function YarnThread() {
       </g>
       <g className={styles.yarnStill}>
         <path className={styles.thread} d={THREAD} />
-        <g transform="translate(880 58)"><YarnBall className={styles.ball} /></g>
+        <g transform="translate(596 40)"><YarnBall className={styles.ball} /></g>
       </g>
     </svg>
   );

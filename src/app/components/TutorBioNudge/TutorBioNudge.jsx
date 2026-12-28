@@ -38,7 +38,7 @@ export default function TutorBioNudge({ bio, className = '' }) {
             <p className="text-sm text-gray-600 mt-0.5 leading-relaxed">{t('tutorHome.bioNudge.body')}</p>
           </div>
         </div>
-        <Button asChild variant="primary" size="sm" className="self-start sm:self-center shrink-0">
+        <Button asChild variant="soft" size="sm" className="self-start sm:self-center shrink-0">
           <Link href={`${routes.PROFILE}#${routes.TUTOR_ABOUT_ANCHOR}`}>
             {t('tutorHome.bioNudge.cta')}
             <ArrowRight className="w-4 h-4" aria-hidden="true" />

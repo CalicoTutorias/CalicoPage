@@ -28,6 +28,8 @@ const routes = {
     UNIVERSITY_EMAIL_ANCHOR: "correo-universitario",
     // tutor's "About" card on the profile; arriving with it opens the edit form
     TUTOR_ABOUT_ANCHOR: "sobre-mi",
+    // the photo uploader on the profile (first steps and the notice on the tutor home link here)
+    PROFILE_PHOTO_ANCHOR: "profile-photo",
     // Lightweight one-screen flow to fill the fields Google sign-up skips
     // (phone + career). Reachable via the soft banner and the post-login
     // redirect for users whose profile is incomplete.

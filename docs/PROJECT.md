@@ -28,7 +28,7 @@ Calico is a peer-tutoring marketplace for Colombian university students. Student
 ### Tutor
 1. Register as student → fill application (motivation + subjects + Bre-B key)
 2. Calico reviews → approves or rejects **per subject** (granular)
-3. Set weekly availability blocks (or sync Google Calendar `disponibilidad` calendar). **Tutors are only shown to students once they have ≥ 3 free hours in the next 7 days**; until then a red alert in their zone and profile tells them they are hidden
+3. Set weekly availability blocks (or sync Google Calendar `disponibilidad` calendar). **Tutors are only shown to students once they have ≥ 3 free hours in the next 7 days**; until then a dot on "Inicio" and a line on that page tell them why they are hidden
 4. Receive session requests → accept or cancel (must cancel ≥6h before session)
 5. Mark session complete → student and tutor rate each other
 6. Receive 80% of session price to Bre-B key
