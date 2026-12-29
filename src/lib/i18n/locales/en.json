@@ -5417,8 +5417,6 @@
     "list": {
       "pageTitle": "Events and reviews",
       "pageSubtitle": "Group review sessions with Calico tutors. Check the date and price and sign up in a minute.",
-      "backToHome": "Back to home",
-      "backToLanding": "Back",
       "emptyTitle": "No upcoming events",
       "emptyText": "When we publish new review sessions or events, they will show up here.",
       "loadError": "We couldn't load the events.",

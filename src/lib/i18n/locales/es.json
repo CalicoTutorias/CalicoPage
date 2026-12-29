@@ -5417,8 +5417,6 @@
     "list": {
       "pageTitle": "Eventos y repasos",
       "pageSubtitle": "Repasos en grupo con tutores de Calico. Mira la fecha, el precio y inscríbete en un minuto.",
-      "backToHome": "Volver al inicio",
-      "backToLanding": "Volver",
       "emptyTitle": "No hay eventos próximos",
       "emptyText": "Cuando publiquemos nuevos repasos o eventos, aparecerán aquí.",
       "loadError": "No pudimos cargar los eventos.",
