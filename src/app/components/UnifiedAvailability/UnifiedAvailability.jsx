@@ -25,7 +25,7 @@ import { TutoringSessionService } from '../../services/core/TutoringSessionServi
 import CalendarService from '../../services/integrations/CalendarService';
 import AddAvailabilityModal from '../AddAvailabilityModal/AddAvailabilityModal';
 import SessionDetailView from '../SessionDetailView/SessionDetailView';
-import Dialog from './Dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { BLOCK_COLORS_EVENT, readBlockColors } from './blockColors';
 import { timeToMinutes, toLocalIso, weekBlocks, weeklyManualHours } from './weekBlocks';
 import './UnifiedAvailability.css';
@@ -358,6 +358,7 @@ export default function UnifiedAvailability() {
 
       {open?.type === 'google' && (
         <Dialog
+          tone="tutor"
           title={t(open.kind === 'busy' ? 'tutorAvailability.legendBusy' : 'tutorAvailability.legendFree')}
           onClose={close}
           footer={(
@@ -379,6 +380,7 @@ export default function UnifiedAvailability() {
 
       {open?.type === 'help' && (
         <Dialog
+          tone="tutor"
           title={t('calendarHelp.triggerLabel')}
           onClose={close}
           footer={<Button onClick={close}>{t('tutorAvailability.skippedDaysOk')}</Button>}

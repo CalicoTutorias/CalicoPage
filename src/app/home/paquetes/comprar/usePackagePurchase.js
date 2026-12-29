@@ -59,7 +59,7 @@ export function usePackagePurchase() {
     if (res.checkout.purchase.amount !== amount) return update({ phase: 'idle', errorKey: packageErrorKey('PRICE_CHANGED') });
     try {
       if (!(await waitForWompi())) throw new Error('Wompi widget.js did not load');
-      const widget = createWompiWidget({ ...res.checkout, returnTo: routes.PACKAGES });
+      const widget = createWompiWidget({ ...res.checkout, returnTo: routes.TUTOR_DETAIL(tutorId, { courseId }) });
       update({ phase: 'paying' });
       return openWompiCheckout(widget, (result) => onResult(result, res.checkout.reference));
     } catch (err) {

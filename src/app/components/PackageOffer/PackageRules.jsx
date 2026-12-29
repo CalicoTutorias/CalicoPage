@@ -1,8 +1,8 @@
 "use client";
 
 import React from 'react';
-import { useI18n } from '../../../lib/i18n';
-import { PACKAGE_DAY } from '../../components/PackageOffer/packageFormat';
+import { useI18n } from '@/lib/i18n';
+import { PACKAGE_DAY } from './packageFormat';
 
 /** What the student agrees to when buying. `lastDay`: the last day to use the hours, when known. */
 export default function PackageRules({ lastDay = null }) {

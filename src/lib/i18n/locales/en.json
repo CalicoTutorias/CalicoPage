@@ -506,7 +506,7 @@
       "pendingTitle": "Your payment is in progress",
       "pendingBody": "Your bank has not approved it yet. Do not pay again: as soon as it is approved it will be registered and we will let you know.",
       "receivedTitle": "We received your payment",
-      "receivedBody": "We are confirming it. If it was approved, you will see your session in My sessions or your hours in My packages. If nothing shows up in a few minutes, write to us.",
+      "receivedBody": "We are confirming it. If it was approved, you will see your session in My sessions or your hours when you book with your tutor. If nothing shows up in a few minutes, write to us.",
       "continue": "Continue"
     }
   },
@@ -878,7 +878,6 @@
     "quickAccess": {
       "title": "Quick Access",
       "profile": "My profile",
-      "packages": "My packages",
       "sessions": "My sessions"
     },
     "noCourses": {
@@ -6125,63 +6124,26 @@
     "subtitle": "Take several hours of the same course with the same tutor.",
     "perHour": "{price} per hour",
     "off": "{percent}% off",
-    "buy": "Buy a package",
-    "how": "How they work"
+    "buy": "Buy a package"
   },
   "packages": {
     "highlight": {
       "title": "Hour packages: save up to {percent}%",
       "tier": "{hours}: {percent}%",
-      "see": "See packages",
       "choose": "Choose a course",
       "tierOff": "{percent}% off"
-    },
-    "page": {
-      "title": "Hour packages",
-      "intro": "You buy several hours of one course with one tutor, pay less for each and book them whenever you want.",
-      "rulesTitle": "How they work"
     },
     "rules": {
       "book": "The hours are for one course with one tutor. You book individual sessions with them without paying again.",
       "expiresOn": "You can use them until {date}. The ones you don't use expire and are not refunded.",
       "expires": "You can use them until the semester ends. The ones you don't use expire and are not refunded.",
       "cancel": "If you cancel at least 1 hour before, the hours go back to your package. Later than that, or if you don't show up, they are used.",
-      "refund": "If you change your mind and have no hours used or booked, we refund 100% in the first 5 business days after the purchase. After that, 95%: the other 5% covers the cost of the payment.",
+      "refund": "If you change your mind and have no hours used or booked, we refund 100% in the first 5 business days after the purchase. After that, 95%: the other 5% covers the cost of the payment. Ask for it on WhatsApp.",
       "tutor": "If your tutor can't go on, we find you another one or fully refund the hours you have left."
     },
-    "mine": {
-      "title": "My packages",
-      "empty": "You don't have any packages yet.",
-      "loading": "Loading your packages…",
-      "error": "We couldn't load your packages.",
-      "retry": "Try again",
-      "with": "with {tutor}",
-      "left": "You have {left} of {total} h left",
-      "short": "You have {left} h of {course} left",
-      "until": "Use them by {date}",
-      "book": "Book",
-      "status": {
-        "used": "Fully used",
-        "expired": "Expired",
-        "closed": "Closed"
-      },
-      "giveBack": "Return the package",
-      "refundPending": "We will transfer {amount} to you.",
-      "refundDone": "We transferred {amount} to you.",
-      "refundAsk": "We are refunding {amount}. Tell us how you want to receive it."
-    },
     "refund": {
-      "title": "Return the package",
-      "body": "We refund {amount}, 95% of the {paid} you paid. The package closes and you can no longer book with it.",
-      "bodyFull": "We refund {amount}, everything you paid. The package closes and you can no longer book with it.",
-      "method": "How do you want to receive the money?",
       "llave": "Llave (Bre-B)",
-      "nequi": "Nequi",
-      "llaveDetail": "Your Llave",
-      "nequiDetail": "Your Nequi number",
-      "confirm": "Request the refund",
-      "keep": "Keep the package",
-      "sending": "Sending…"
+      "nequi": "Nequi"
     },
     "buy": {
       "title": "Buy a package",
@@ -6189,7 +6151,6 @@
       "course": "Course",
       "tutor": "Tutor",
       "chooseCourse": "Choose the course",
-      "chooseTutor": "Choose the tutor",
       "hours": "How many hours?",
       "less": "One hour less",
       "more": "One hour more",
@@ -6212,19 +6173,17 @@
       "stuckTitle": "We received your payment, but the package is not showing yet.",
       "stuckBody": "Don't pay again. Write to us on WhatsApp with this reference and we will set it up.",
       "pendingTitle": "Your bank is processing the payment.",
-      "pendingBody": "Don't pay again. When the bank approves it, you will see the hours in My packages and we will let you know.",
+      "pendingBody": "Don't pay again. When the bank approves it we will let you know, and you can book with your hours in your tutor's calendar.",
       "whatsapp": "Hi, I paid for an hours package on Calico and I can't see it. Reference: {reference}",
       "doneTitle": "Done! You have {hours} h of {course}",
       "doneBody": "Book them with {tutor} until {date}.",
       "bookFirst": "Book the first session",
-      "seeMine": "See my packages",
       "unavailableTitle": "This package is not available",
       "unavailableBody": "The tutor is not offering packages right now. You can choose another tutor or book a single session.",
       "option": "{name} · {price}/h",
       "courseMissing": "Choose the course to continue.",
-      "tutorMissing": "Choose the tutor to continue.",
       "termsMissing": "Check this box to be able to pay.",
-      "backLabel": "Back to hour packages"
+      "backLabel": "Back to the course"
     },
     "booking": {
       "title": "You are using your package",
@@ -6247,8 +6206,28 @@
       "PACKAGE_EXPIRED": "Your package expires before that date.",
       "PACKAGE_HOURS_EXCEEDED": "You don't have enough hours in the package.",
       "PACKAGE_DURATION_NOT_ALLOWED": "With that length you would have 30 minutes left that you couldn't use. Choose another length.",
-      "ATTACHMENT_INVALID": "We could not use your files. Remove them, upload them again and retry.",
-      "PACKAGE_STARTED": "You already booked or used hours of this package, so it can't be returned."
+      "ATTACHMENT_INVALID": "We could not use your files. Remove them, upload them again and retry."
+    },
+    "how": {
+      "button": "How they work",
+      "title": "How hour packages work",
+      "intro": "You buy several hours of one course with one tutor, pay less for each and book them whenever you want.",
+      "whatsapp": "Write to us on WhatsApp",
+      "message": "Hi, I have a question about Calico hour packages."
+    },
+    "picker": {
+      "title": "How many hours do you need?",
+      "single": "For 1 or 2 hours, choose your time in the calendar. From {hours} h a package applies and you pay less per hour.",
+      "applied": "{range} package applied: {percent}% off",
+      "description": "You pay for the {hours} h at once and book them whenever you want, until {date}.",
+      "tutorsOne": "1 tutor with hour packages",
+      "tutorsMany": "{count} tutors with hour packages",
+      "before": "Before",
+      "total": "{price} for {hours} h",
+      "perHour": "{price} per hour",
+      "choose": "Choose",
+      "chooseTutor": "Choose the {hours} h package with {tutor}",
+      "calendar": "Rather go one at a time? Book a single session in the calendar below."
     }
   },
   "notFound": {

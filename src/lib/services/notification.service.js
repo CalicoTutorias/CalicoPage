@@ -455,7 +455,9 @@ export async function notifyPaymentConfirmed(studentId, session) {
 
 /** Student and tutor receive: a prepaid hours package was bought */
 export async function notifyPackagePurchased({ packageId, student, tutor, course, hours }) {
-  const metadata = { packageId, hours, courseName: course.name, studentName: student.name, tutorName: tutor.name };
+  const metadata = {
+    packageId, hours, courseId: course.id, courseName: course.name, studentName: student.name, tutorId: tutor.id, tutorName: tutor.name,
+  };
   return Promise.all([
     notify({
       userId: student.id,
@@ -477,7 +479,7 @@ const longDate = (date) => new Date(date).toLocaleDateString('es-CO', {
 });
 
 const packageMetadata = (pkg, extra = {}) => ({
-  packageId: pkg.id, courseName: pkg.course.name, tutorName: pkg.tutor.name, ...extra,
+  packageId: pkg.id, courseId: pkg.course.id, courseName: pkg.course.name, tutorId: pkg.tutor.id, tutorName: pkg.tutor.name, ...extra,
 });
 
 /** Student receives: hours of a prepaid package left and the last day to use them. */
@@ -508,7 +510,7 @@ export async function notifyPackageRefunded({ pkg, amount, byCalico }) {
       userId: pkg.student.id,
       type: 'package_refunded',
       message: byCalico
-        ? `Cerramos tu paquete de ${pkg.course.name} con ${pkg.tutor.name}. Te devolvemos ${pesos} por las horas que no usaste: dinos cómo los quieres recibir.`
+        ? `Cerramos tu paquete de ${pkg.course.name} con ${pkg.tutor.name}. Te devolvemos ${pesos} por las horas que no usaste: escríbenos por WhatsApp y dinos cómo los quieres recibir.`
         : `Cerramos tu paquete de ${pkg.course.name} con ${pkg.tutor.name}. Te devolvemos ${pesos}.`,
       metadata: packageMetadata(pkg, { amount: Number(amount) }),
     }),

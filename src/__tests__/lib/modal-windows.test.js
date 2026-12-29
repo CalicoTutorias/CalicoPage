@@ -7,9 +7,11 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = path.join(__dirname, '../../app');
+const ROOT = path.join(__dirname, '../..');
 const read = (file) => fs.readFileSync(file, 'utf8');
-const files = fs.readdirSync(ROOT, { recursive: true }).map((f) => path.join(ROOT, f));
+const files = ['app', 'components'].flatMap((dir) => (
+  fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map((f) => path.join(ROOT, dir, f))
+));
 
 // Overlays: Tailwind's `fixed inset-0`, or a class whose CSS rule is fixed and full screen.
 const fullScreen = (rule) => /position:\s*fixed/.test(rule) && /(^|[\s;])(inset|top):\s*0/.test(rule) && /(^|[\s;])(inset|bottom):\s*0/.test(rule);
@@ -32,9 +34,10 @@ const withOverlay = files.filter((f) => f.endsWith('.jsx')).map((f) => [path.rel
 it('test_should_find_the_windows_of_the_app', () => {
   expect(withOverlay.length).toBeGreaterThan(20);
   expect(withOverlay.map(([f]) => f)).toEqual(expect.arrayContaining([
-    'home/profile/_components/ProfileModal.jsx',
-    'components/Events/EventModal.jsx',
-    'components/SessionBookedModal/SessionBookedModal.jsx',
+    'app/home/profile/_components/ProfileModal.jsx',
+    'components/ui/dialog.jsx',
+    'app/components/Events/EventModal.jsx',
+    'app/components/SessionBookedModal/SessionBookedModal.jsx',
   ]));
 });
 

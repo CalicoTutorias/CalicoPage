@@ -118,5 +118,11 @@ it('without a session it asks to log in and comes back here', async () => {
   mockUser.current = null;
   render(<BuyPackagePage />);
   fireEvent.click(await screen.findByRole('button', { name: 'Iniciar sesión para comprar' }));
-  expect(decodeURIComponent(mockPush.mock.calls[0][0])).toContain('/home/paquetes/comprar?tutorId=t1&courseId=c1');
+  expect(decodeURIComponent(mockPush.mock.calls[0][0])).toContain('/home/paquetes/comprar?tutorId=t1&courseId=c1&hours=3');
+});
+
+it.each([['8', '8 h'], ['2', '3 h'], ['abc', '3 h']])('opens with the hours of the link when they are valid: %s', async (hours, shown) => {
+  mockParams.current = new URLSearchParams(`tutorId=t1&courseId=c1&hours=${hours}`);
+  render(<BuyPackagePage />);
+  expect(await screen.findByText(shown)).toBeInTheDocument();
 });

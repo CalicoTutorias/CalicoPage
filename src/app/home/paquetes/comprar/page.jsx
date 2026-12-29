@@ -3,7 +3,7 @@
 import React, { Suspense, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2, Minus, Plus } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
@@ -13,11 +13,12 @@ import { useI18n } from '../../../../lib/i18n';
 import { savePendingBooking } from '../../../services/utils/pendingBooking';
 import { SUPPORT_CONFIG, buildWhatsAppLink } from '../../../components/SupportFAB/supportConfig';
 import { PACKAGE_DAY, formatPackageHours } from '../../../components/PackageOffer/packageFormat';
-import PackageRules from '../PackageRules';
+import PackageHours from '../../../components/PackageOffer/PackageHours';
+import PackageHowButton from '../../../components/PackageOffer/PackageHowButton';
 import { usePackageOptions } from './usePackageOptions';
 import { usePackagePurchase } from './usePackagePurchase';
 import {
-  MINUTES_PER_HOUR, PACKAGE_MAX_HOURS, PACKAGE_MIN_HOURS, PACKAGE_TIER_RANGES,
+  MINUTES_PER_HOUR, PACKAGE_MIN_HOURS, PACKAGE_TIER_RANGES, isValidPackageHours,
 } from '@/shared/payments/package-math';
 import { prepaidExpiresAt, prepaidPurchase } from '@/shared/payments/prepaid-package';
 import { commonPrice } from '@/shared/payments/tutor-price';
@@ -29,6 +30,7 @@ import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 const CARD = 'rounded-2xl border border-[var(--calico-slate-200)] bg-white p-5 sm:p-6';
 const FIELD_ERROR = 'mt-1 text-sm font-medium text-[var(--calico-danger)]';
 const LABEL = 'block text-sm font-semibold text-[var(--calico-ink)]';
+const courseOf = (o) => [o.courseName, o.courseDetail].filter(Boolean).join(' · ');
 const optionKey = (o) => `${o.tutorId}:${o.courseId}`;
 
 function Loading() {
@@ -48,14 +50,14 @@ function Notice({ title, body, children }) {
   );
 }
 
-/** Tutor, course, hours and price of the package, then the payment. */
-function BuyForm({ options, asksFor }) {
+/** Course (when the link does not say it), hours and price of the package, then the payment. */
+function BuyForm({ options, initialHours }) {
   const router = useRouter();
   const { t, locale, formatCurrency, formatDate } = useI18n();
   const { user, loading: authLoading } = useAuth();
   const purchase = usePackagePurchase();
   const [chosen, setChosen] = useState(options.length === 1 ? optionKey(options[0]) : '');
-  const [hours, setHours] = useState(PACKAGE_MIN_HOURS);
+  const [hours, setHours] = useState(initialHours);
   const [accepted, setAccepted] = useState(false);
   // After the first try, what is missing is said next to each field.
   const [tried, setTried] = useState(false);
@@ -81,7 +83,7 @@ function BuyForm({ options, asksFor }) {
       return;
     }
     if (!loggedIn) {
-      const here = routes.PACKAGE_BUY(option);
+      const here = routes.PACKAGE_BUY({ ...option, hours });
       savePendingBooking(here);
       router.push(withReturnTo(routes.LOGIN, here));
       return;
@@ -106,9 +108,6 @@ function BuyForm({ options, asksFor }) {
         <Button asChild variant="primary" className="w-full">
           <Link href={routes.TUTOR_DETAIL(bought.tutor.id, { courseId: bought.course.id })}>{t('packages.buy.bookFirst')}</Link>
         </Button>
-        <Button asChild variant="secondary" className="w-full">
-          <Link href={routes.PACKAGES}>{t('packages.buy.seeMine')}</Link>
-        </Button>
       </div>
     );
   }
@@ -119,71 +118,47 @@ function BuyForm({ options, asksFor }) {
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <div className={`${CARD} flex flex-col gap-6`}>
           <div className="grid gap-4 sm:grid-cols-2">
-            {['course', 'tutor'].map((field) => {
-              const nameOf = (o) => (field === 'course' ? [o.courseName, o.courseDetail].filter(Boolean).join(' · ') : o.tutorName);
-              const id = `package-${field}`;
-              return (
-                <div key={field}>
-                  {asksFor === field && options.length > 1 ? (
-                    <>
-                      <label htmlFor={id} className={LABEL}>{t(`packages.buy.${field}`)}</label>
-                      <select
-                        id={id}
-                        ref={optionRef}
-                        value={chosen}
-                        aria-invalid={tried && optionMissing}
-                        aria-describedby={tried && optionMissing ? `${id}-error` : undefined}
-                        disabled={locked}
-                        onChange={(e) => setChosen(e.target.value)}
-                        className="mt-1 h-10 w-full rounded-md border border-[var(--calico-slate-300)] bg-white px-3 text-sm aria-invalid:border-[var(--calico-danger)]"
-                      >
-                        <option value="">{t(`packages.buy.${field === 'course' ? 'chooseCourse' : 'chooseTutor'}`)}</option>
-                        {options.map((o) => (
-                          <option key={optionKey(o)} value={optionKey(o)}>
-                            {t('packages.buy.option', { name: nameOf(o), price: formatCurrency(o.price) })}
-                          </option>
-                        ))}
-                      </select>
-                      {tried && optionMissing && (
-                        <p id={`${id}-error`} role="alert" className={FIELD_ERROR}>{t(`packages.buy.${field}Missing`)}</p>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <p className={LABEL}>{t(`packages.buy.${field}`)}</p>
-                      <p className="mt-1 text-[var(--calico-slate-700)] break-words">{nameOf(options[0])}</p>
-                    </>
+            <div>
+              {options.length > 1 ? (
+                <>
+                  <label htmlFor="package-course" className={LABEL}>{t('packages.buy.course')}</label>
+                  <select
+                    id="package-course"
+                    ref={optionRef}
+                    value={chosen}
+                    aria-invalid={tried && optionMissing}
+                    aria-describedby={tried && optionMissing ? 'package-course-error' : undefined}
+                    disabled={locked}
+                    onChange={(e) => setChosen(e.target.value)}
+                    className="mt-1 h-10 w-full rounded-md border border-[var(--calico-slate-300)] bg-white px-3 text-sm aria-invalid:border-[var(--calico-danger)]"
+                  >
+                    <option value="">{t('packages.buy.chooseCourse')}</option>
+                    {options.map((o) => (
+                      <option key={optionKey(o)} value={optionKey(o)}>
+                        {t('packages.buy.option', { name: courseOf(o), price: formatCurrency(o.price) })}
+                      </option>
+                    ))}
+                  </select>
+                  {tried && optionMissing && (
+                    <p id="package-course-error" role="alert" className={FIELD_ERROR}>{t('packages.buy.courseMissing')}</p>
                   )}
-                </div>
-              );
-            })}
+                </>
+              ) : (
+                <>
+                  <p className={LABEL}>{t('packages.buy.course')}</p>
+                  <p className="mt-1 text-[var(--calico-slate-700)] break-words">{courseOf(options[0])}</p>
+                </>
+              )}
+            </div>
+            <div>
+              <p className={LABEL}>{t('packages.buy.tutor')}</p>
+              <p className="mt-1 text-[var(--calico-slate-700)] break-words">{options[0].tutorName}</p>
+            </div>
           </div>
 
           <div role="group" aria-labelledby="package-hours">
-            <p id="package-hours" className={LABEL}>{t('packages.buy.hours')}</p>
-            <div className="mt-2 flex items-center gap-3">
-              <Button type="button" variant="icon" aria-label={t('packages.buy.less')} disabled={locked || hours <= PACKAGE_MIN_HOURS} onClick={() => setHours(hours - 1)}>
-                <Minus aria-hidden="true" />
-              </Button>
-              <span aria-live="polite" className="min-w-16 text-center text-2xl font-bold tabular-nums text-[var(--calico-ink)]">
-                {t('packages.buy.hoursValue', { hours })}
-              </span>
-              <Button type="button" variant="icon" aria-label={t('packages.buy.more')} disabled={locked || hours >= PACKAGE_MAX_HOURS} onClick={() => setHours(hours + 1)}>
-                <Plus aria-hidden="true" />
-              </Button>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {PACKAGE_TIER_RANGES.map((tier) => {
-                const active = hours >= tier.minHours && (!tier.maxHours || hours <= tier.maxHours);
-                return (
-                  <Button key={tier.minHours} type="button" size="sm" variant={active ? 'primary' : 'secondary'} aria-pressed={active} disabled={locked} onClick={() => setHours(tier.minHours)}>
-                    {t(`packageHours.${tier.maxHours ? 'between' : 'from'}`, { min: tier.minHours, max: tier.maxHours })}
-                    {' · '}
-                    {t('packages.highlight.tierOff', { percent: tier.discountPercent })}
-                  </Button>
-                );
-              })}
-            </div>
+            <p id="package-hours" className={`${LABEL} mb-2`}>{t('packages.buy.hours')}</p>
+            <PackageHours hours={hours} min={PACKAGE_MIN_HOURS} onChange={setHours} disabled={locked} />
             {nextTier && pricePerHour && (
               <p className="mt-2 text-sm text-[var(--calico-slate-500)]">
                 {t('packages.buy.nextTier', {
@@ -194,9 +169,10 @@ function BuyForm({ options, asksFor }) {
             )}
           </div>
 
-          <div>
-            <h2 className={`${LABEL} mb-2`}>{t('packages.page.rulesTitle')}</h2>
-            <PackageRules lastDay={lastDay} />
+          <div className="flex flex-col items-start gap-2 text-sm text-[var(--calico-slate-700)]">
+            <p>{t('packages.rules.book')}</p>
+            <p>{t('packages.rules.expiresOn', { date: formatDate(lastDay, PACKAGE_DAY) })}</p>
+            <PackageHowButton lastDay={lastDay} />
           </div>
         </div>
 
@@ -296,6 +272,7 @@ function BuyPackage() {
   const searchParams = useSearchParams();
   const tutorId = searchParams.get('tutorId');
   const courseId = searchParams.get('courseId');
+  const linkHours = Number(searchParams.get('hours'));
   const { status, options } = usePackageOptions({ tutorId, courseId });
 
   if (status === 'loading') return <Loading />;
@@ -308,12 +285,15 @@ function BuyPackage() {
       </Notice>
     );
   } else {
-    body = <BuyForm options={options} asksFor={tutorId ? 'course' : 'tutor'} />;
+    body = <BuyForm options={options} initialHours={isValidPackageHours(linkHours) ? linkHours : PACKAGE_MIN_HOURS} />;
   }
 
   return (
     <main className="page-container py-6 lg:py-10 min-h-[calc(100vh-5rem)]">
-      <BackButton href={routes.PACKAGES} label={t('packages.buy.backLabel')} className="mb-4" />
+      <BackButton
+        href={courseId ? `${routes.SEARCH_TUTORS}?${new URLSearchParams({ courseId })}` : routes.SEARCH_TUTORS}
+        label={t(courseId ? 'packages.buy.backLabel' : 'tutorProfile.error.back')}
+        className="mb-4" />
       {body}
     </main>
   );

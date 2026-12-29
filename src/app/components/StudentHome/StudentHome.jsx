@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Layers,
   Users,
   ArrowRight,
   Award,
@@ -38,7 +37,6 @@ const ACHIEVEMENTS = [
 
 const QUICK_LINKS = [
   { href: routes.HISTORY, labelKey: "studentHome.quickAccess.sessions", Icon: CalendarCheck2 },
-  { href: routes.PACKAGES, labelKey: "studentHome.quickAccess.packages", Icon: Layers },
   { href: routes.PROFILE, labelKey: "studentHome.quickAccess.profile", Icon: Users },
 ];
 
@@ -102,7 +100,7 @@ export default function StudentHome({ userName }) {
         </div>
         */}
 
-        <nav aria-label={t('studentHome.quickAccess.title')} className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <nav aria-label={t('studentHome.quickAccess.title')} className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
           {QUICK_LINKS.map(({ href, labelKey, Icon }) => (
             <Link
               key={href}

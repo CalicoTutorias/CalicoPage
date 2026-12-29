@@ -82,6 +82,15 @@ const nextConfig = {
         destination: '/tutor/materias',
         permanent: false,
       },
+      // Paquetes: ya no tienen página. Las horas se eligen al abrir una materia
+      // y ahí mismo salen los tutores (?courseId= pasa solo).
+      { source: '/home/paquetes', destination: '/home/buscar-tutores', permanent: false },
+      {
+        source: '/home/paquetes/comprar',
+        missing: [{ type: 'query', key: 'tutorId' }],
+        destination: '/home/buscar-tutores',
+        permanent: false,
+      },
       // Admin: secciones que se unieron (14 → 9 entradas). Las rutas viejas
       // siguen sirviendo: llevan a su sub-pestaña. El orden importa: las que
       // miran ?tab= van antes que la genérica de la misma ruta.

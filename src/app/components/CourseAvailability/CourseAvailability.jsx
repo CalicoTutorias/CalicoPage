@@ -15,6 +15,7 @@ import BookingCalendar from '@/app/components/AvailabilityCalendar/BookingCalend
 import { HOUR_ORDERS, orderHours, sessionPrice } from '@/app/components/AvailabilityCalendar/bookingHours';
 import { useBookSession } from '@/app/components/AvailabilityCalendar/useBookSession';
 import { useHourFormat } from '@/app/components/AvailabilityCalendar/useHourFormat';
+import CoursePackages from './CoursePackages';
 import CourseTutors from './CourseTutors';
 import HourTutors from './HourTutors';
 
@@ -24,6 +25,8 @@ import HourTutors from './HourTutors';
  * teach at it and the total price; "Agendar" opens the booking summary. The
  * hours come from the server with the booking rules already applied (GET
  * /api/courses/[id]/availability): everything here only groups and orders them.
+ *
+ * Above it, CoursePackages: whoever needs several hours buys them at once.
  *
  * Mount it with `key={courseId}`: a new course starts from a clean state.
  */
@@ -37,7 +40,7 @@ export default function CourseAvailability({ courseId, courseName = '' }) {
   const [reloadKey, setReloadKey] = useState(0);
   // What they had chosen before opening a tutor's profile, if they come back.
   const [choice, setChoice] = useState(() => ({
-    day: null, minutes: DEFAULT_SESSION_MINUTES, order: HOUR_ORDERS[0], ...readCourseChoice(courseId),
+    day: null, minutes: DEFAULT_SESSION_MINUTES, order: HOUR_ORDERS[0], hours: 1, ...readCourseChoice(courseId),
   }));
   const order = HOUR_ORDERS.includes(choice.order) ? choice.order : HOUR_ORDERS[0];
 
@@ -69,85 +72,96 @@ export default function CourseAvailability({ courseId, courseName = '' }) {
   );
 
   return (
-    <section
-      aria-label={t('courseAvailability.title')}
-      className="rounded-[var(--radius-xl)] bg-[var(--card)] p-[var(--space-3)] shadow-[var(--elev-1)] sm:p-[var(--space-4)]"
-      data-testid="course-availability"
-    >
-      <h2 className="sr-only">{t('courseAvailability.title')}</h2>
-
-      {status === 'loading' && <YarnLoader label={t('courseAvailability.loading')} className="py-[var(--space-6)]" />}
-
-      {status === 'error' && (
-        <Notice
-          kind="error"
-          action={<Button type="button" variant="secondary" onClick={retry}>{t('courseAvailability.retry')}</Button>}
-        >
-          {t('courseAvailability.error')}
-        </Notice>
-      )}
-
-      {status === 'ready' && slots.length === 0 && (
-        <>
-          <EmptyState
-            scene="noResults"
-            as="h3"
-            title={t('courseAvailability.emptyTitle')}
-            text={t('courseAvailability.emptyHint')}
-            action={<NotifyMeButton courseId={courseId} source="course_detail" />}
-          />
-          {tutors.length > 0 && <CourseTutors tutors={tutors} courseId={courseId} title={t('courseAvailability.tutorsTitle')} />}
-        </>
-      )}
-
+    <div className="flex flex-col gap-[var(--space-3)]">
       {status === 'ready' && slots.length > 0 && (
-        <BookingCalendar
+        <CoursePackages
+          tutors={tutors}
           slots={slots}
-          choice={choice}
-          onChoose={choose}
-          below={<CourseTutors tutors={tutors} courseId={courseId} title={t('courseAvailability.byTutor')} />}
-        >
-          {(hours, minutes) => (
-            <>
-              <p className="text-[length:var(--type-body-sm)] text-[var(--calico-body-muted)]">
-                {t('courseAvailability.totalFor', { duration: t(`availability.calendar.duration.options.${minutes}`) })}
-              </p>
-              {tutors.length > 1 && (
-                <div className="mt-[var(--space-2)] flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-[length:var(--type-label)] font-semibold text-[var(--calico-ink)]" aria-hidden="true">
-                    {t('courseAvailability.orderLabel')}
-                  </span>
-                  <FilterTabs
-                    label={t('courseAvailability.orderLabel')}
-                    value={order}
-                    onChange={(value) => choose({ order: value })}
-                    options={orderOptions}
-                  />
-                </div>
-              )}
-              <ul aria-label={t('courseAvailability.hoursLabel')} className="mt-[var(--space-3)]">
-                {orderHours(hours, tutors, order).map((hour) => (
-                  <HourTutors
-                    key={hour.start.toISOString()}
-                    label={formatHour(hour)}
-                    tutors={hour.tutors}
-                    courseId={courseId}
-                    priceOf={(tutor) => {
-                      const price = sessionPrice(tutor.pricePerHour, minutes);
-                      return price && formatCurrency(price);
-                    }}
-                    onBook={(tutor) => book({
-                      tutorId: tutor.id, courseId, start: hour.start, end: hour.end, tutorName: tutor.name, course: courseName,
-                    })}
-                  />
-                ))}
-              </ul>
-            </>
-          )}
-        </BookingCalendar>
+          courseId={courseId}
+          hours={choice.hours}
+          onHours={(hours) => choose({ hours })}
+        />
       )}
+      <section
+        aria-label={t('courseAvailability.title')}
+        className="rounded-[var(--radius-xl)] bg-[var(--card)] p-[var(--space-3)] shadow-[var(--elev-1)] sm:p-[var(--space-4)]"
+        data-testid="course-availability"
+      >
+        <h2 className="sr-only">{t('courseAvailability.title')}</h2>
 
-      {authModal}
-    </section>
+        {status === 'loading' && <YarnLoader label={t('courseAvailability.loading')} className="py-[var(--space-6)]" />}
+
+        {status === 'error' && (
+          <Notice
+            kind="error"
+            action={<Button type="button" variant="secondary" onClick={retry}>{t('courseAvailability.retry')}</Button>}
+          >
+            {t('courseAvailability.error')}
+          </Notice>
+        )}
+
+        {status === 'ready' && slots.length === 0 && (
+          <>
+            <EmptyState
+              scene="noResults"
+              as="h3"
+              title={t('courseAvailability.emptyTitle')}
+              text={t('courseAvailability.emptyHint')}
+              action={<NotifyMeButton courseId={courseId} source="course_detail" />}
+            />
+            {tutors.length > 0 && <CourseTutors tutors={tutors} courseId={courseId} title={t('courseAvailability.tutorsTitle')} />}
+          </>
+        )}
+
+        {status === 'ready' && slots.length > 0 && (
+          <BookingCalendar
+            slots={slots}
+            choice={choice}
+            onChoose={choose}
+            below={<CourseTutors tutors={tutors} courseId={courseId} title={t('courseAvailability.byTutor')} />}
+          >
+            {(hours, minutes) => (
+              <>
+                <p className="text-[length:var(--type-body-sm)] text-[var(--calico-body-muted)]">
+                  {t('courseAvailability.totalFor', { duration: t(`availability.calendar.duration.options.${minutes}`) })}
+                </p>
+                {tutors.length > 1 && (
+                  <div className="mt-[var(--space-2)] flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="text-[length:var(--type-label)] font-semibold text-[var(--calico-ink)]" aria-hidden="true">
+                      {t('courseAvailability.orderLabel')}
+                    </span>
+                    <FilterTabs
+                      label={t('courseAvailability.orderLabel')}
+                      value={order}
+                      onChange={(value) => choose({ order: value })}
+                      options={orderOptions}
+                    />
+                  </div>
+                )}
+                <ul aria-label={t('courseAvailability.hoursLabel')} className="mt-[var(--space-3)]">
+                  {orderHours(hours, tutors, order).map((hour) => (
+                    <HourTutors
+                      key={hour.start.toISOString()}
+                      label={formatHour(hour)}
+                      tutors={hour.tutors}
+                      courseId={courseId}
+                      priceOf={(tutor) => {
+                        const price = sessionPrice(tutor.pricePerHour, minutes);
+                        return price && formatCurrency(price);
+                      }}
+                      onBook={(tutor) => book({
+                        tutorId: tutor.id, courseId, start: hour.start, end: hour.end, tutorName: tutor.name, course: courseName,
+                      })}
+                    />
+                  ))}
+                </ul>
+              </>
+            )}
+          </BookingCalendar>
+        )}
+
+        {authModal}
+      </section>
+    </div>
   );
 }
