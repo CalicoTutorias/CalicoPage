@@ -9,7 +9,7 @@ import { useI18n } from '@/lib/i18n';
 import { WEEK_DAYS } from '@/shared/availability/working-hours';
 import { specificDateToIso } from '@/shared/availability/bookable-blocks';
 import { AvailabilityService } from '../../services/core/AvailabilityService';
-import Dialog from '../UnifiedAvailability/Dialog';
+import { Dialog } from '@/components/ui/dialog';
 import { timeToMinutes, toLocalIso } from '../UnifiedAvailability/weekBlocks';
 import WeekDayPicker, { weekDayName } from '../WeekDayPicker/WeekDayPicker';
 
@@ -126,6 +126,7 @@ export default function AddAvailabilityModal({ initial, block, note, onClose, on
     const days = new Intl.ListFormat(locale).format(skippedDays.map((day) => weekDayName(day, locale)));
     return (
       <Dialog
+        tone="tutor"
         title={t('tutorAvailability.skippedDaysTitle')}
         onClose={onClose}
         footer={<Button onClick={onClose}>{t('tutorAvailability.skippedDaysOk')}</Button>}
@@ -138,6 +139,7 @@ export default function AddAvailabilityModal({ initial, block, note, onClose, on
   const formId = `availability-${block?.id ?? 'new'}`;
   return (
     <Dialog
+      tone="tutor"
       title={t(block ? 'tutorAvailability.editBlockTitle' : 'tutorAvailability.addSlot')}
       onClose={close}
       footer={(

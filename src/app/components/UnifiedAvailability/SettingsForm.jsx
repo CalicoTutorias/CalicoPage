@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
@@ -19,7 +20,6 @@ import CalendarService from '../../services/integrations/CalendarService';
 import GoogleCalendarButton from '../GoogleCalendarButton/GoogleCalendarButton';
 import CalendarFields from './CalendarFields';
 import ColorFields from './ColorFields';
-import Dialog from './Dialog';
 import SessionFields from './SessionFields';
 import { readBlockColors, saveBlockColors } from './blockColors';
 
@@ -229,6 +229,7 @@ export default function SettingsForm({ schedule, connected, weeklyHours, publish
 
       {leavingTo && (
         <Dialog
+          tone="tutor"
           title={t('tutorAvailability.settings.unsaved')}
           onClose={() => setLeavingTo(null)}
           footer={(

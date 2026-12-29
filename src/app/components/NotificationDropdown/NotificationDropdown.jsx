@@ -44,6 +44,8 @@ const GROUP_TYPES = new Set([
 const PACKAGE_TYPES = new Set([
   'package_purchased', 'package_expiring', 'package_expired', 'package_refunded', 'package_tutor_changed',
 ]);
+/** The ones that leave the student with hours to book. */
+const PACKAGE_BOOK_TYPES = new Set(['package_purchased', 'package_expiring', 'package_tutor_changed']);
 
 /** A change of time by agreement: proposed, answered, withdrawn, or done (guests). */
 const RESCHEDULE_TYPES = new Set([
@@ -434,8 +436,12 @@ export default function NotificationDropdown() {
     }
     if (PACKAGE_TYPES.has(notification.type)) {
       setIsOpen(false);
-      // The tutor of the package has nothing to do there: only the buyer does.
-      if (!isTutor) router.push(routes.PACKAGES);
+      // Only the buyer has something to do: book, in the calendar of their
+      // tutor. The notices from before the ids have nowhere precise to go.
+      const { tutorId, courseId } = notification.metadata ?? {};
+      if (!isTutor && PACKAGE_BOOK_TYPES.has(notification.type)) {
+        router.push(tutorId ? routes.TUTOR_DETAIL(tutorId, { courseId }) : routes.SEARCH_TUTORS);
+      }
       return;
     }
     if (GROUP_TYPES.has(notification.type)) {

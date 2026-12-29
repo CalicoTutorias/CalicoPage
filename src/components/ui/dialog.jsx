@@ -9,10 +9,11 @@ import { useI18n } from '@/lib/i18n';
 const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], summary, [tabindex="0"]';
 
 /**
- * The windows of Disponibilidad. Escape, the X and a click outside ask to
- * close (`onClose`); the focus stays inside and goes back where it was.
+ * A window over the page. Escape, the X and a click outside ask to close
+ * (`onClose`); the focus stays inside and goes back where it was. It is drawn
+ * outside its zone, so `tone` says whose colours it takes.
  */
-export default function Dialog({ title, onClose, footer, children }) {
+export function Dialog({ title, onClose, footer, tone = 'student', children }) {
   const { t } = useI18n();
   const titleId = useId();
   const boxRef = useRef(null);
@@ -45,7 +46,7 @@ export default function Dialog({ title, onClose, footer, children }) {
 
   return createPortal(
     <div
-      data-tone="tutor"
+      data-tone={tone}
       className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-[var(--modal-backdrop)] p-[var(--space-3)]"
       onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >

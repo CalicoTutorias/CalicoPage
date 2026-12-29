@@ -50,7 +50,6 @@ export const CAT_SCENES = {
   emptyEvents: 'leyendo',
   emptyNews: 'leyendo',
   emptyPayments: 'laptop',
-  emptyPackages: 'leyendo',
   emptyTutorEvents: 'gafas',
   noResults: 'confundido',
 

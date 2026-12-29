@@ -6,7 +6,6 @@
  *   GET  /api/packages                 the student's own packages
  *   POST /api/packages/checkout        { tutorId, courseId, hours, acceptTerms }
  *   POST /api/packages/:id/sessions    book on its hours, nothing is charged
- *   POST /api/packages/:id/refund      { refundMethod, refundMethodDetails }
  */
 
 import { authFetch } from '../authFetch';
@@ -37,10 +36,6 @@ class PackageServiceClass {
 
   bookSession(packageId, { startTimestamp, endTimestamp, topicsToReview, attachments = [] }) {
     return post(`/${encodeURIComponent(packageId)}/sessions`, { startTimestamp, endTimestamp, topicsToReview, attachments });
-  }
-
-  requestRefund(packageId, { refundMethod, refundMethodDetails }) {
-    return post(`/${encodeURIComponent(packageId)}/refund`, { refundMethod, refundMethodDetails });
   }
 }
 

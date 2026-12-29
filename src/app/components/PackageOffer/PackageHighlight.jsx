@@ -7,14 +7,14 @@ import CalicoCat from '../BrandMotion/CalicoCat';
 import { useI18n } from '../../../lib/i18n';
 import { PACKAGE_TIER_RANGES } from '@/shared/payments/package-math';
 import routes from '@/routes';
+import PackageHowButton from './PackageHowButton';
 
 /**
  * Hour packages on the first screen a student sees (the landing and their
- * home): a slim strip with the discount of each tier and one way forward.
- * `showRules`: go to the page that explains them; that page itself passes
- * false and sends the student to choose a course.
+ * home): a slim strip with the discount of each tier. The way forward is to
+ * choose a course, where the hours are picked; how they work opens in a window.
  */
-export default function PackageHighlight({ className = '', showRules = true }) {
+export default function PackageHighlight({ className = '' }) {
   const { t } = useI18n();
   const titleId = useId();
   const best = Math.max(...PACKAGE_TIER_RANGES.map((tier) => tier.discountPercent));
@@ -41,11 +41,12 @@ export default function PackageHighlight({ className = '', showRules = true }) {
           ))}
         </ul>
       </div>
-      <Button asChild variant="primary" className="w-full sm:w-auto">
-        <Link href={showRules ? routes.PACKAGES : routes.SEARCH_TUTORS}>
-          {t(`packages.highlight.${showRules ? 'see' : 'choose'}`)}
-        </Link>
-      </Button>
+      <div className="flex w-full flex-wrap items-center justify-center gap-2 sm:w-auto">
+        <PackageHowButton />
+        <Button asChild variant="primary" className="w-full sm:w-auto">
+          <Link href={routes.SEARCH_TUTORS}>{t('packages.highlight.choose')}</Link>
+        </Button>
+      </div>
     </section>
   );
 }

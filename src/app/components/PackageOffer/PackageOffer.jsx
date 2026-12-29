@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useI18n } from '../../../lib/i18n';
 import { PACKAGE_TIER_RANGES, packagePricing } from '@/shared/payments/package-math';
 import routes from '@/routes';
+import PackageHowButton from './PackageHowButton';
 
 /**
  * The hour packages as the student sees them: the discount of each tier and,
@@ -61,12 +62,7 @@ export default function PackageOffer({ pricePerHour = null, courseId, tutorId })
       <Button asChild variant="primary" className="w-full">
         <Link href={routes.PACKAGE_BUY({ tutorId, courseId })}>{t('packageOffer.buy')}</Link>
       </Button>
-      <Link
-        href={routes.PACKAGES}
-        className="self-center text-sm text-[var(--calico-slate-500)] underline underline-offset-2 hover:text-[var(--calico-orange-text)]"
-      >
-        {t('packageOffer.how')}
-      </Link>
+      <PackageHowButton className="self-center" />
     </section>
   );
 }
