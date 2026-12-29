@@ -96,8 +96,8 @@ export function missesRequiredStep(onboarding, info = ONBOARDING_STEP_INFO) {
  * A null link is not shown and is not a step.
  */
 export const ONBOARDING_VIDEOS = Object.freeze({
-  howToUse: 'https://drive.google.com/file/d/1HLcINjfRwU6cz8yQMNTKZh_f-S5XrGH4/view?usp=sharing',
-  principles: 'https://drive.google.com/file/d/1SajX24DVFRZ3zPyS_9D74iSNEEezZmyW/view?usp=sharing',
+  howToUse: 'https://drive.google.com/file/d/1hV3OrSdLnCp2dTcwvvIUpnzXz8DfVdS0/view?usp=sharing',
+  principles: 'https://drive.google.com/file/d/19Z6DZwXEnEleNIp6lN8ZXB6JWPWjRlq7/view?usp=sharing',
 });
 
 /** Cover shown on the step, for the videos that have one (files in /public). */
