@@ -26,7 +26,7 @@ import routes from '../../../routes';
 import { useAuth } from '../../context/SecureAuthContext';
 import { SessionInvitationService } from '../../services/core/SessionInvitationService';
 import { clearPendingBooking, savePendingBooking } from '../../services/utils/pendingBooking';
-import EventsHeader from '../../eventos/EventsHeader';
+import InvitationHeader from './InvitationHeader';
 import { PageTitle } from '@/components/ui/page-header';
 
 /** Server refusals of accept / decline → i18n keys. */
@@ -277,7 +277,7 @@ export default function InvitationView({ invitationKey }) {
 
   return (
     <div className="min-h-screen bg-[var(--calico-slate-50)]">
-      <EventsHeader backHref={isLoggedIn ? routes.HOME : routes.LANDING} backLabel={t('invitation.back')} />
+      <InvitationHeader backHref={isLoggedIn ? routes.HOME : routes.LANDING} backLabel={t('invitation.back')} />
       <main className="max-w-md mx-auto px-4 py-8">
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">{body}</div>
       </main>
