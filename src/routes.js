@@ -37,11 +37,14 @@ const routes = {
 
     HISTORY: "/home/history",
     // Buy an hours package with a tutor. Without the course, the page asks for it.
-    PACKAGE_BUY: ({ tutorId, courseId, hours } = {}) => {
+    // `start` and `end`: the first session, booked on those hours after paying.
+    PACKAGE_BUY: ({ tutorId, courseId, hours, start, end } = {}) => {
         const params = new URLSearchParams();
         if (tutorId) params.set('tutorId', String(tutorId));
         if (courseId) params.set('courseId', String(courseId));
         if (hours) params.set('hours', String(hours));
+        if (start) params.set('start', start instanceof Date ? start.toISOString() : start);
+        if (end) params.set('end', end instanceof Date ? end.toISOString() : end);
         return `/home/paquetes/comprar?${params.toString()}`;
     },
     // Invitation to a group tutoring session. `key` is the token of the
