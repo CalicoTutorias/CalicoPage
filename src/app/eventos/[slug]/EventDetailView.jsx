@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
-  AlertTriangle, Ban, GraduationCap, CalendarCheck, CalendarDays, CalendarX2, CheckCircle2,
+  AlertTriangle, Ban, GraduationCap, CalendarCheck, CalendarDays, CheckCircle2,
   ChevronRight, Hourglass, Lock, MapPin, MessageCircle, MessageSquareHeart, Video, X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -30,10 +30,12 @@ import RegisterConfirmModal from '../../components/Events/RegisterConfirmModal';
 import CancelRegistrationModal from '../../components/Events/CancelRegistrationModal';
 import EventSurveyModal from '../../components/Events/EventSurveyModal';
 import TutorAvatar from '../../components/Events/TutorAvatar';
-import EventsHeader from '../EventsHeader';
 import EventMaterials from './EventMaterials';
 import EventResults from './EventResults';
 import styles from '../eventos.module.css';
+import { BackButton } from '@/components/ui/back-button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Notice } from '@/components/ui/notice';
 import { PageTitle } from '@/components/ui/page-header';
 
 const SOURCE_RE = /^[a-z0-9_-]{1,40}$/;
@@ -613,60 +615,56 @@ export default function EventDetailView({ slug }) {
   };
 
   return (
-    <div className={styles.container}>
-      <EventsHeader backHref={routes.EVENTS} backLabel={t('events.detail.backToEvents')} />
+    <div className="page-container" aria-busy={data.status === 'loading'}>
+      <BackButton className="mb-[var(--space-3)]" href={routes.EVENTS} label={t('events.detail.backToEvents')} />
 
-      <main className={styles.detailMain} aria-busy={data.status === 'loading'}>
-        {notice && (
-          <div className={styles.notice} role="status">
-            <CheckCircle2 aria-hidden="true" />
-            <span className={styles.noticeText}>{t(`events.detail.${notice}`)}</span>
-            <Button
-              type="button"
-              variant="icon"
-              size="sm"
-              aria-label={t('events.detail.dismissNotice')}
-              onClick={() => setNotice(null)}
-            >
-              <X aria-hidden="true" />
-            </Button>
+      {notice && (
+        <div className={styles.notice} role="status">
+          <CheckCircle2 aria-hidden="true" />
+          <span className={styles.noticeText}>{t(`events.detail.${notice}`)}</span>
+          <Button
+            type="button"
+            variant="icon"
+            size="sm"
+            aria-label={t('events.detail.dismissNotice')}
+            onClick={() => setNotice(null)}
+          >
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+
+      {data.status === 'loading' && (
+        <div className={styles.detail} aria-hidden="true">
+          <div className={`${styles.cover} ${styles.skeleton}`} />
+          <div className={styles.head}>
+            <div className={`${styles.skeleton} ${styles.skeletonLine}`} />
+            <div className={`${styles.skeleton} ${styles.skeletonTitle}`} />
           </div>
-        )}
+          <div className={`${styles.skeleton} ${styles.skeletonPanel}`} />
+        </div>
+      )}
 
-        {data.status === 'loading' && (
-          <div className={styles.detail} aria-hidden="true">
-            <div className={`${styles.cover} ${styles.skeleton}`} />
-            <div className={styles.head}>
-              <div className={`${styles.skeleton} ${styles.skeletonLine}`} />
-              <div className={`${styles.skeleton} ${styles.skeletonTitle}`} />
-            </div>
-            <div className={`${styles.skeleton} ${styles.skeletonPanel}`} />
-          </div>
-        )}
+      {data.status === 'notFound' && (
+        <EmptyState
+          as="h1"
+          scene="notFound"
+          title={t('events.detail.notFound')}
+          text={t('events.detail.notFoundText')}
+          action={<Button asChild><Link href={routes.EVENTS}>{t('events.detail.seeAllEvents')}</Link></Button>}
+        />
+      )}
 
-        {data.status === 'notFound' && (
-          <div className={styles.empty}>
-            <span className={styles.emptyIcon} aria-hidden="true"><CalendarX2 /></span>
-            <PageTitle>{t('events.detail.notFound')}</PageTitle>
-            <p className={styles.emptyText}>{t('events.detail.notFoundText')}</p>
-            <Button asChild variant="primary">
-              <Link href={routes.EVENTS}>{t('events.detail.seeAllEvents')}</Link>
-            </Button>
-          </div>
-        )}
+      {data.status === 'error' && (
+        <Notice
+          kind="error"
+          action={<Button type="button" variant="secondary" size="sm" onClick={load}>{t('common.retry')}</Button>}
+        >
+          {t('events.detail.loadError')}
+        </Notice>
+      )}
 
-        {data.status === 'error' && (
-          <div className={styles.empty} role="alert">
-            <span className={styles.emptyIcon} aria-hidden="true"><CalendarX2 /></span>
-            <p className={styles.emptyTitle}>{t('events.detail.loadError')}</p>
-            <Button type="button" variant="secondary" onClick={load}>
-              {t('common.retry')}
-            </Button>
-          </div>
-        )}
-
-        {data.status === 'ready' && renderEvent()}
-      </main>
+      {data.status === 'ready' && renderEvent()}
 
       {event && modal === 'register' && (
         <RegisterConfirmModal event={event} source={source} onClose={closeAndRefresh} onRegistered={load} />

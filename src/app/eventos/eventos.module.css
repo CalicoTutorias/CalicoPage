@@ -1,86 +1,7 @@
-/* /eventos and /eventos/[slug] — page chrome and the event detail layout.
-   Mirrors src/app/noticias/noticias.module.css; tokens only. */
-
-.container {
-  min-height: 100vh;
-  background: var(--app-body-bg);
-}
-
-/* ─── Top bar ───────────────────────────────────── */
-
-.header {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky);
-  background: var(--card);
-  border-bottom: 1px solid var(--calico-slate-200);
-}
-
-.headerInner {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  max-width: var(--app-shell-max-width);
-  margin: 0 auto;
-  padding: var(--space-2) var(--space-3);
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  margin: 0 auto;
-}
-
-.brand img {
-  height: auto;
-  max-width: 100%;
-}
-
-.main {
-  max-width: var(--app-shell-max-width);
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-3) var(--space-7);
-}
+/* /eventos and /eventos/[slug] — the grid and the event detail. The bar, the
+   background and the colour of the zone come from ViewerShell; tokens only. */
 
 /* ─── Listing ───────────────────────────────────── */
-
-.tabs {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-bottom: var(--space-4);
-}
-
-.hero {
-  margin-bottom: var(--space-5);
-  text-align: center;
-}
-
-.heroIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  margin-bottom: var(--space-2);
-  border-radius: var(--radius-lg);
-  background: var(--calico-orange-soft);
-  color: var(--calico-orange-text);
-}
-
-.heroIcon svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-.subtitle {
-  max-width: 36rem;
-  margin: 0 auto;
-  color: var(--calico-body-muted);
-  font-size: var(--type-body);
-  line-height: var(--leading-normal);
-}
 
 .grid {
   display: grid;
@@ -124,57 +45,7 @@
   }
 }
 
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  max-width: 32rem;
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
-  text-align: center;
-  background: var(--card);
-  border: 1px solid var(--calico-slate-200);
-  border-radius: var(--radius-xl);
-}
-
-.emptyIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 3rem;
-  margin-bottom: var(--space-1);
-  border-radius: 50%;
-  background: var(--calico-slate-100);
-  color: var(--calico-body-muted);
-}
-
-.emptyIcon svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-.emptyTitle {
-  color: var(--calico-ink);
-  font-size: var(--type-body-lg);
-  font-weight: var(--font-weight-bold);
-}
-
-.emptyText {
-  margin-bottom: var(--space-2);
-  color: var(--calico-body-muted);
-  font-size: var(--type-body-sm);
-  line-height: var(--leading-normal);
-}
-
 /* ─── Detail ────────────────────────────────────── */
-
-.detailMain {
-  max-width: var(--app-shell-max-width);
-  margin: 0 auto;
-  padding: var(--space-4) var(--space-3) var(--space-7);
-}
 
 /* Phones: cover → title → action panel → description → tutors.
    Desktop: content on the left, a sticky action panel on the right. */
@@ -235,8 +106,8 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: var(--calico-orange);
-  color: var(--primary-foreground);
+  background: var(--role-solid);
+  color: var(--role-on-solid);
 }
 
 .coverPlaceholder svg {
@@ -276,7 +147,7 @@
   flex-shrink: 0;
   width: 0.875rem;
   height: 0.875rem;
-  color: var(--calico-orange-text);
+  color: var(--role-text);
 }
 
 .chipCode {
@@ -312,7 +183,7 @@
 @media (min-width: 1024px) {
   .panel {
     position: sticky;
-    top: calc(var(--space-7) + var(--space-2));
+    top: calc(var(--space-7) + var(--space-3));
     padding: var(--space-4);
     box-shadow: var(--elev-2);
   }
@@ -341,8 +212,8 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--radius-md);
-  background: var(--calico-orange-soft);
-  color: var(--calico-orange-text);
+  background: var(--role-soft);
+  color: var(--role-text);
 }
 
 .factIcon svg {
@@ -460,11 +331,11 @@
 }
 
 .calloutAccent {
-  background: var(--calico-orange-soft);
+  background: var(--role-soft);
 }
 
 .calloutAccent > svg {
-  color: var(--calico-orange-text);
+  color: var(--role-text);
 }
 
 .registeredBadge {
@@ -501,7 +372,7 @@
   width: 1.125rem;
   height: 1.125rem;
   margin-top: 0.0625rem;
-  color: var(--calico-orange-text);
+  color: var(--role-text);
 }
 
 /* Content column */
@@ -565,7 +436,7 @@
 }
 
 .tutorLink:focus-visible {
-  outline: 2px solid var(--calico-orange);
+  outline: 2px solid var(--role-line);
   outline-offset: 2px;
 }
 
@@ -621,7 +492,7 @@
   flex-shrink: 0;
   width: 1.25rem;
   height: 1.25rem;
-  color: var(--calico-orange-text);
+  color: var(--role-text);
 }
 
 .materialInfo {

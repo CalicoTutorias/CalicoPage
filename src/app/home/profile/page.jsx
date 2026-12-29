@@ -18,7 +18,7 @@ import ProfileHeader from './_components/ProfileHeader';
 import TutorPreferences from './_components/TutorPreferences';
 import UpcomingSessions from './_components/UpcomingSessions';
 import useProgress from './_lib/useProgress';
-import useViewRole from './_lib/useViewRole';
+import useViewRole from '../../hooks/useViewRole';
 
 /**
  * "Mi perfil", for a student or a tutor: the header with who they are, then what

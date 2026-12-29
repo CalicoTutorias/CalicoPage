@@ -29,7 +29,7 @@
 }
 
 .card:focus-visible {
-  outline: 2px solid var(--calico-orange);
+  outline: 2px solid var(--role-line);
   outline-offset: 2px;
 }
 
@@ -52,8 +52,8 @@
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: var(--calico-orange);
-  color: var(--primary-foreground);
+  background: var(--role-solid);
+  color: var(--role-on-solid);
 }
 
 .coverPlaceholder svg {
@@ -81,7 +81,7 @@
 .mediaChip svg {
   width: 0.875rem;
   height: 0.875rem;
-  color: var(--calico-orange-text);
+  color: var(--role-text);
 }
 
 .cardBody {
@@ -93,7 +93,7 @@
 }
 
 .cardDate {
-  color: var(--calico-orange-text);
+  color: var(--role-text);
   font-size: var(--type-caption);
   font-weight: var(--font-weight-bold);
 }
@@ -144,7 +144,7 @@
   flex-shrink: 0;
   align-items: center;
   gap: calc(var(--space-1) / 2);
-  color: var(--calico-orange-text);
+  color: var(--role-text);
   font-size: var(--type-label);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
@@ -217,8 +217,8 @@
   gap: calc(var(--space-1) / 2);
   padding: calc(var(--space-1) / 4) var(--space-1);
   border-radius: 9999px;
-  background: var(--calico-orange-soft);
-  color: var(--calico-orange-text);
+  background: var(--role-soft);
+  color: var(--role-text);
   font-size: var(--type-xs);
   font-weight: var(--font-weight-semibold);
   line-height: var(--leading-snug);
@@ -370,7 +370,7 @@
   width: 1rem;
   height: 1rem;
   margin-top: 0.0625rem;
-  color: var(--calico-orange-text);
+  color: var(--role-text);
 }
 
 .capitalize::first-letter {
@@ -432,7 +432,7 @@
   width: 1.125rem;
   height: 1.125rem;
   margin-top: 0.125rem;
-  accent-color: var(--calico-orange);
+  accent-color: var(--role-line);
   cursor: pointer;
 }
 
@@ -577,8 +577,8 @@
 
 .select:focus-visible,
 .textarea:focus-visible {
-  border-color: var(--calico-orange);
-  outline: 2px solid var(--calico-orange-soft);
+  border-color: var(--role-line);
+  outline: 2px solid var(--role-soft);
   outline-offset: 0;
 }
 
@@ -741,8 +741,8 @@
   height: 2.5rem;
   overflow: hidden;
   border-radius: 50%;
-  background: var(--calico-orange);
-  color: var(--primary-foreground);
+  background: var(--role-solid);
+  color: var(--role-on-solid);
   font-size: var(--type-label);
   font-weight: var(--font-weight-bold);
 }
@@ -871,7 +871,7 @@
   align-items: center;
   gap: calc(var(--space-1) / 2);
   align-self: flex-start;
-  color: var(--calico-orange-text);
+  color: var(--role-text);
   font-size: var(--type-label);
   font-weight: var(--font-weight-bold);
   text-decoration: none;
@@ -929,7 +929,7 @@
 
 .pastCard:hover,
 .pastCard:focus-visible {
-  border-color: var(--calico-orange);
+  border-color: var(--role-line);
   box-shadow: var(--elev-1);
 }
 
@@ -941,7 +941,7 @@
 }
 
 .pastCardDate {
-  color: var(--calico-orange-text);
+  color: var(--role-text);
   font-size: var(--type-caption);
   font-weight: var(--font-weight-bold);
 }
@@ -1007,7 +1007,7 @@
   gap: calc(var(--space-1) / 2);
   margin-top: auto;
   padding-top: var(--space-1);
-  color: var(--calico-orange-text);
+  color: var(--role-text);
   font-size: var(--type-label);
   font-weight: var(--font-weight-bold);
 }
@@ -1164,8 +1164,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--calico-orange-soft);
-  color: var(--calico-orange-text);
+  background: var(--role-soft);
+  color: var(--role-text);
   font-weight: var(--font-weight-bold);
 }
 

@@ -3,26 +3,23 @@
 /**
  * Public events listing: upcoming, listed, published events, and a "Past"
  * tab with the history of events that took place (attendance and rating;
- * the comments are on each event page). Reachable without login; layout
- * mirrors /noticias (own minimal header, hero, grid). Also served at /repasos
- * (the poster URL). A ?ref=<source> on the listing is passed on to every card,
+ * the comments are on each event page). Reachable without login; the layout
+ * (ViewerShell) puts it inside the app for students and tutors. Also served at
+ * /repasos (the poster URL). A ?ref=<source> on the listing is passed on to every card,
  * so the registration still records it; ?tab=pasados opens the history.
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarDays, CalendarX2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EventService } from '../services/core/EventService';
-import { useAuth } from '../context/SecureAuthContext';
 import { useI18n } from '../../lib/i18n';
-import routes from '../../routes';
 import EventCard from '../components/Events/EventCard';
 import PastEventsList from '../components/Events/PastEventsList';
-import EventsHeader from './EventsHeader';
 import styles from './eventos.module.css';
-import { PageTitle } from '@/components/ui/page-header';
+import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterTabs } from '@/components/ui/filters';
+import { Notice } from '@/components/ui/notice';
 
 const SOURCE_RE = /^[a-z0-9_-]{1,40}$/;
 const TABS = ['upcoming', 'past'];
@@ -42,7 +39,6 @@ function initialTab() {
 
 export default function EventosPage() {
   const { t } = useI18n();
-  const { user } = useAuth();
 
   // status: 'loading' | 'ready' | 'error'
   const [state, setState] = useState({ status: 'loading', events: [], source: undefined });
@@ -71,62 +67,48 @@ export default function EventosPage() {
     load();
   };
 
-  const backHref = user?.isLoggedIn ? routes.HOME : routes.LANDING;
-  const backLabel = user?.isLoggedIn ? t('events.list.backToHome') : t('events.list.backToLanding');
-
   return (
-    <div className={styles.container}>
-      <EventsHeader backHref={backHref} backLabel={backLabel} />
+    <div className="page-container">
+      <PageHeader title={t('events.list.pageTitle')} subtitle={t('events.list.pageSubtitle')} />
 
-      <main className={styles.main}>
-        <div className={styles.hero}>
-          <span className={styles.heroIcon} aria-hidden="true">
-            <CalendarDays />
-          </span>
-          <PageTitle>{t('events.list.pageTitle')}</PageTitle>
-          <p className={styles.subtitle}>{t('events.list.pageSubtitle')}</p>
+      <FilterTabs
+        className="mb-[var(--space-3)]"
+        label={t('events.tabs.label')}
+        value={tab}
+        onChange={setTab}
+        options={TABS.map((name) => ({ value: name, label: t(`events.tabs.${name}`) }))}
+      />
+
+      {tab === 'past' && <PastEventsList />}
+
+      {tab === 'upcoming' && state.status === 'loading' && (
+        <div className={styles.grid} aria-hidden="true">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className={`${styles.skeleton} ${styles.skeletonCard}`} />
+          ))}
         </div>
+      )}
 
-        <FilterTabs
-          className="mb-[var(--space-4)] justify-center"
-          label={t('events.tabs.label')}
-          value={tab}
-          onChange={setTab}
-          options={TABS.map((name) => ({ value: name, label: t(`events.tabs.${name}`) }))}
-        />
+      {tab === 'upcoming' && state.status === 'error' && (
+        <Notice
+          kind="error"
+          action={<Button type="button" variant="secondary" size="sm" onClick={retry}>{t('common.retry')}</Button>}
+        >
+          {t('events.list.loadError')}
+        </Notice>
+      )}
 
-        {tab === 'past' && <PastEventsList />}
+      {tab === 'upcoming' && state.status === 'ready' && state.events.length === 0 && (
+        <EmptyState scene="emptyEvents" title={t('events.list.emptyTitle')} text={t('events.list.emptyText')} />
+      )}
 
-        {tab === 'upcoming' && state.status === 'loading' && (
-          <div className={styles.grid} aria-hidden="true">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className={`${styles.skeleton} ${styles.skeletonCard}`} />
-            ))}
-          </div>
-        )}
-
-        {tab === 'upcoming' && state.status === 'error' && (
-          <div className={styles.empty} role="alert">
-            <span className={styles.emptyIcon} aria-hidden="true"><CalendarX2 /></span>
-            <p className={styles.emptyTitle}>{t('events.list.loadError')}</p>
-            <Button type="button" variant="secondary" onClick={retry}>
-              {t('common.retry')}
-            </Button>
-          </div>
-        )}
-
-        {tab === 'upcoming' && state.status === 'ready' && state.events.length === 0 && (
-          <EmptyState scene="emptyEvents" title={t('events.list.emptyTitle')} text={t('events.list.emptyText')} />
-        )}
-
-        {tab === 'upcoming' && state.status === 'ready' && state.events.length > 0 && (
-          <div className={styles.grid}>
-            {state.events.map((event) => (
-              <EventCard key={event.id} event={event} source={state.source} />
-            ))}
-          </div>
-        )}
-      </main>
+      {tab === 'upcoming' && state.status === 'ready' && state.events.length > 0 && (
+        <div className={styles.grid}>
+          {state.events.map((event) => (
+            <EventCard key={event.id} event={event} source={state.source} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
