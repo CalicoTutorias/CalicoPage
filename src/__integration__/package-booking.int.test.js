@@ -67,11 +67,11 @@ async function setup(hours, { paidAt = new Date() } = {}) {
   return { tutor, student, course, pkg, buy, book, payments };
 }
 
-it('takes the hours from the package without charging, and books like a paid session', async () => {
+it('takes the hours from the package without charging, and waits for the tutor like a paid session', async () => {
   const ctx = await setup(8);
   const res = await ctx.book({ length: 1.5 });
   expect(res).toMatchObject({ status: 200, success: true, payment: { amount: 57_375 }, package: { id: ctx.pkg.id, remainingMinutes: 390 } });
-  expect(res.session).toMatchObject({ status: 'Accepted', courseId: ctx.course.id, tutorId: ctx.tutor.id, topicsToReview: 'Árboles' });
+  expect(res.session).toMatchObject({ status: 'Pending', courseId: ctx.course.id, tutorId: ctx.tutor.id, topicsToReview: 'Árboles' });
 
   const [payment] = await ctx.payments();
   expect(payment).toMatchObject({ sessionId: res.session.id, studentId: ctx.student.id, status: 'paid', wompiId: null, tutorPayoutStatus: 'pending' });

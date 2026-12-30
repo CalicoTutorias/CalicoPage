@@ -13,6 +13,7 @@ import { sanitizeReturnTo } from '@/shared/utils/returnTo';
 import { sessionInvitationEmail } from '../emails/session-invitation';
 import { sessionRescheduleEmail } from '../emails/session-reschedule';
 import { sessionChatEmail } from '../emails/session-chat';
+import { tutorConfirmationEmail } from '../emails/tutor-confirmation';
 
 const BREVO_API_URL = 'https://api.sendinblue.com/v3/smtp/email';
 
@@ -56,6 +57,18 @@ const TEMPLATE_IDS = {
   // se crea la plantilla, basta poner aquí su ID.
   // params: INVITER_NAME, COURSE_NAME, TUTOR_NAME, START_TIME, END_TIME, INVITATION_LINK
   SESSION_INVITATION: null,
+
+  // ─── Confirmación del tutor. Mientras sean null se envía el HTML de
+  // src/lib/emails/tutor-confirmation.js. Para usar plantillas de Brevo, crearlas
+  // con docs/emails/session-tutor-*.html y poner aquí su ID.
+  // params de todas: RECIPIENT_NAME, STUDENT_NAME, TUTOR_NAME, SESSION_TYPE, COURSE_NAME, DATE, TIME, MODALITY
+  SESSION_TUTOR_REQUEST: null,   // + TOPICS, TIME_TO_ANSWER, RESPOND_BY, CONFIRM_LINK, DECLINE_LINK
+  SESSION_TUTOR_CONFIRMED: null, // + MEET_LINK, SESSION_LINK
+  SESSION_TUTOR_DECLINED: null,  // + REASON, ALTERNATIVES [{ NAME, DETAIL }], MONEY, CAN_ACT, ACTION_LINK
+  // El tutor no respondió a tiempo. HTML en docs/emails/session-timeout-*.html
+  SESSION_TIMEOUT_OPTIONS: null,  // + ALTERNATIVES, LIMIT, MONEY, ACTION_LINK
+  SESSION_TIMEOUT_NONE: null,     // + MONEY, CAN_ACT, ACTION_LINK, WHATSAPP_LINK
+  SESSION_TIMEOUT_REMINDER: null, // + ALTERNATIVES (una), LIMIT, MINUTES_LEFT, MONEY, ACTION_LINK
 
   // ─── Eventos (repasos). HTML en docs/emails/event-*.html.
   // Si alguno vuelve a null, sendEventEmail lanza EMAIL_TEMPLATE_NOT_CONFIGURED
@@ -386,6 +399,38 @@ export async function sendSessionRescheduleEmail(recipientEmail, kind, params) {
     to: [{ email: recipientEmail }],
     ...sessionRescheduleEmail(kind, params),
   });
+}
+
+const TUTOR_CONFIRMATION_TEMPLATES = {
+  request: 'SESSION_TUTOR_REQUEST',
+  confirmed: 'SESSION_TUTOR_CONFIRMED',
+  declined: 'SESSION_TUTOR_DECLINED',
+  timeoutOptions: 'SESSION_TIMEOUT_OPTIONS',
+  timeoutNone: 'SESSION_TIMEOUT_NONE',
+  timeoutReminder: 'SESSION_TIMEOUT_REMINDER',
+};
+
+/** `sessionType` → `SESSION_TYPE`, also inside lists: how Brevo's templates name them. */
+function toBrevoParams(params) {
+  return Object.fromEntries(Object.entries(params).map(([key, value]) => [
+    key.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase(),
+    Array.isArray(value) ? value.map(toBrevoParams) : value ?? '',
+  ]));
+}
+
+/**
+ * The tutor's confirmation of a paid session: the request (to the tutor) and
+ * its answer, or that there was none (to the students).
+ *
+ * @param {{ email: string, name?: string }} recipient
+ * @param {'request'|'confirmed'|'declined'|'timeoutOptions'|'timeoutNone'|'timeoutReminder'} kind
+ * @param {object} params see src/lib/emails/tutor-confirmation.js
+ */
+export async function sendTutorConfirmationEmail(recipient, kind, params) {
+  const to = [{ email: recipient.email, ...(recipient.name ? { name: recipient.name } : {}) }];
+  const templateId = TEMPLATE_IDS[TUTOR_CONFIRMATION_TEMPLATES[kind]];
+  if (Number.isInteger(templateId)) return sendBrevoEmail({ to, templateId, params: toBrevoParams(params) });
+  return sendBrevoEmail({ to, ...tutorConfirmationEmail(kind, params) });
 }
 
 /**
@@ -796,6 +841,7 @@ export default {
   sendPasswordChangeConfirmation,
   sendTutorApplicationNotification,
   sendSessionConfirmedEmail,
+  sendTutorConfirmationEmail,
   sendCourseRequestNotification,
   sendSessionCancellationToStudent,
   sendSessionCancellationToTutor,

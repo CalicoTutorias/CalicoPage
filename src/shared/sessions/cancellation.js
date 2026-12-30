@@ -84,9 +84,12 @@ export function sessionRefund(rule, payments = []) {
   return payments.filter((p) => isCharged(p) && !returnsHours(p)).reduce((acc, p) => acc + cancellationSplit(rule, p).refund, 0);
 }
 
-/** Whether the student who booked still has to say how they want their money back. */
+/**
+ * Whether the student who booked still has to say how they want their money
+ * back: the tutor or Calico canceled the session, or the tutor declined it.
+ */
 export function needsRefundMethod(session) {
-  if (session?.status !== 'Canceled' || session.refundMethod) return false;
+  if (!['Canceled', 'Rejected'].includes(session?.status) || session.refundMethod) return false;
   if ((session.participants ?? []).some((p) => p.studentId === session.cancelledBy)) return false;
   return (session.payments ?? []).some(waitsForRefund);
 }

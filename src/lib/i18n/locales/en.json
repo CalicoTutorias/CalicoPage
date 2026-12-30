@@ -442,14 +442,10 @@
       }
     },
     "bookedModal": {
-      "approvedTitle": "Session Approved!",
-      "reservedTitle": "Session Booked!",
-      "thanksTutor": "Thanks for approving the tutoring session.",
+      "reservedTitle": "We got your booking!",
       "thanksStudent": "Thanks for booking with Calico.",
-      "statusTutor": "You have approved this tutoring session. The student will receive a notification and the Google Meet link for the session.",
-      "statusStudent": "Your session has been confirmed! You can now access the Google Meet link. You'll also receive a confirmation email with all the details.",
-      "scheduled": "Session scheduled for {date} at {time}",
-      "seeYou": "See you on {date} at {time}",
+      "statusStudent": "We've asked your tutor to confirm it. We'll let you know by email and here on Calico as soon as they answer.",
+      "scheduled": "Session booked for {date} at {time}",
       "meetingLink": "Meeting Link",
       "labels": {
         "student": "Student:",
@@ -459,7 +455,7 @@
         "time": "Time:",
         "location": "Location:"
       },
-      "ok": "Great!"
+      "ok": "Got it"
     }
   },
   "courseAvailability": {
@@ -606,9 +602,7 @@
     "errors": {
       "notFound": "Session not found.",
       "loadFailed": "Couldn't load the session.",
-      "attachmentsFailed": "Couldn't load the attachments.",
-      "acceptFailed": "Couldn't accept the session.",
-      "rejectFailed": "Couldn't reject the session."
+      "attachmentsFailed": "Couldn't load the attachments."
     },
     "back": {
       "tutor": "Back to my sessions",
@@ -619,12 +613,19 @@
       "title": "Request unavailable",
       "noAccess": "You don't have access to this request.",
       "takenByOther": "Another tutor already took this request.",
-      "rejectedStudent": "Your tutoring request was rejected. You can look for another tutor.",
-      "rejected": "This request was rejected.",
+      "rejectedStudent": "Your tutor can't give this session. Choose another tutor or another time.",
+      "rejected": "The tutor couldn't give this session.",
       "canceled": "This session was canceled.",
       "closed": {
         "Canceled": "Session canceled",
-        "Rejected": "Request rejected"
+        "Rejected": "The tutor can't give this session",
+        "NoResponse": "The tutor didn't answer in time"
+      },
+      "rejectedTutor": "You declined this session. The student already knows.",
+      "noResponse": {
+        "student": "Choose another tutor at the same time, or change the time.",
+        "tutor": "The time to answer is over. The student can rebook it.",
+        "other": "Whoever booked the session can rebook it."
       }
     },
     "title": {
@@ -636,9 +637,9 @@
       "tutor": "Tutoring request #{id}"
     },
     "banners": {
-      "acceptedTutor": "You accepted this session. Check the attached material to prepare the class.",
-      "pendingStudent": "Waiting for the tutor to confirm. We'll let you know when they reply.",
-      "acceptedStudent": "Session confirmed! Your tutor accepted it.",
+      "acceptedTutor": "You confirmed this session. Check the attached material to prepare the class.",
+      "pendingStudent": "Your payment is in. The tutor still has to confirm the session: we'll let you know as soon as they answer.",
+      "acceptedStudent": "Session confirmed! Your tutor will be there at the agreed time.",
       "completedStudent": "Session completed. We hope it helped!",
       "ratedAll": "You already rated this session. You can edit your rating.",
       "rateStudent": "How did it go? Rate your student — the rating is private."
@@ -668,10 +669,6 @@
     },
     "attachments": "Attached material",
     "actions": {
-      "accept": "Accept session",
-      "accepting": "Accepting…",
-      "reject": "Reject session",
-      "rejecting": "Rejecting…",
       "cancel": "Cancel session",
       "cannotCancel": "The session already started: it can no longer be canceled.",
       "cannotCancelTutor": "There are less than 6 hours left: you can't cancel it from here anymore. If it is an emergency, write to Calico."
@@ -689,7 +686,12 @@
       "limit": "You already uploaded the maximum of {max} files.",
       "unavailable": "The files are no longer available for this session.",
       "failed": "The files could not be uploaded. Try again."
-    }
+    },
+    "declineReason": {
+      "tutor": "The reason you gave",
+      "student": "What your tutor said"
+    },
+    "seeRebooked": "See the new session"
   },
   "attachmentList": {
     "loading": "Loading attachments…",
@@ -1122,7 +1124,7 @@
       "noUnread": "No unread notifications found"
     },
     "tutor": {
-      "pendingSessionRequest": "Tutoring Request",
+      "pendingSessionRequest": "Confirm a session",
       "sessionConfirmed": "Tutoring Confirmed",
       "sessionReminder": "Session Reminder",
       "studentReviewReminder": "Rate your student",
@@ -1139,13 +1141,13 @@
       "semesterRestartBody": "A new semester started and your previous schedule was deleted. Watch the videos, read the rules and publish your schedule to show up in searches again."
     },
     "student": {
-      "sessionAccepted": "Session Accepted",
-      "sessionRejected": "Session Rejected",
       "sessionCancelled": "Session Cancelled",
       "paymentReminder": "Payment Reminder",
       "tutorMessage": "Tutor Message",
       "reviewReminder": "Review reminder",
-      "sessionReassignedBody": "Your {course} session will now be given by {tutor}. The meeting link does not change."
+      "sessionReassignedBody": "Your {course} session will now be given by {tutor}. The meeting link does not change.",
+      "paymentAwaitingTutorBody": "Your payment was confirmed. The tutor still has to confirm your {course} session.",
+      "sessionReassignedPendingBody": "Calico changed the tutor of your {course} session: it is now {tutor}. They still have to confirm it."
     },
     "timeAgo": {
       "justNow": "Just now",
@@ -1187,6 +1189,21 @@
     "admin": {
       "eventBelowMinimum": "Review session short of registrants",
       "eventBelowMinimumBody": "“{title}” has {confirmed} of the {min} registrants it needs and starts on {date}. Decide whether to wait or cancel it."
+    },
+    "tutorAnswer": {
+      "confirmed": "Session confirmed",
+      "declined": "Rebook your session",
+      "rebooked": "Session rebooked",
+      "body": {
+        "confirmed": "Your {course} session with {tutor} is booked and confirmed for {date}.",
+        "declined": "{tutor} can't give your {course} session on {date}. Tap here to choose another tutor or another time.",
+        "declinedGuest": "{tutor} can't give the {course} session on {date}. Whoever booked it can rebook it.",
+        "rebooked": "The {course} session was rebooked with {tutor} for {date}. The tutor still has to confirm it.",
+        "timeout": "{tutor} didn't answer your {course} session on {date} in time. Other tutors can make it at the same time: choose before {until}.",
+        "timeoutNone": "{tutor} didn't answer your {course} session on {date} in time. Tap here to choose another time or write to Calico.",
+        "timeoutGuest": "{tutor} didn't answer the {course} session on {date} in time. Whoever booked it can rebook it."
+      },
+      "timeout": "Rebook your session"
     }
   },
   "review": {
@@ -2045,7 +2062,7 @@
       "whatsappPrefill": "Hi, I paid for a tutoring session on Calico but the session was not registered. Reference: {reference}",
       "lockedCta": "Payment received",
       "freeCta": "Book without paying",
-      "freeBooked": "Booking confirmed: your coupon covered the whole session.",
+      "freeBooked": "Booking received: your coupon covered the total. The tutor still has to confirm it.",
       "attachmentInvalid": "We could not use your files. Remove them, upload them again and retry.",
       "freeError": "We could not register the session. Please try again in a moment.",
       "pendingTitle": "Your payment is being processed by your bank.",
@@ -5733,9 +5750,12 @@
     "phase": {
       "live": "In progress",
       "ended": "Ended",
-      "pending": "Awaiting approval",
+      "pending": "To be confirmed",
       "canceled": "Canceled",
-      "scheduled": "Scheduled"
+      "scheduled": "Confirmed",
+      "declined": "Tutor unavailable",
+      "noResponse": "The tutor didn't answer",
+      "notAnswered": "You didn't answer in time"
     },
     "student": "Student:",
     "tutor": "Tutor:",
@@ -5747,10 +5767,15 @@
       "refund": "Choose refund",
       "reschedule": "Answer time change",
       "rate": "Rate",
-      "accept": "Accept",
       "detail": "See details",
-      "acceptFailed": "We could not accept the session. Open it and try again."
-    }
+      "rebook": "Rebook session",
+      "answer": "Confirm or decline"
+    },
+    "rebookNote": "Your tutor can't make it at this time. Choose another tutor or another time.",
+    "rebookNotice": "Your tutor can't give the {course} session. Choose another tutor or another time.",
+    "rebookNoteUntil": "Your tutor didn't answer. You can take this same time with another tutor until {until}.",
+    "rebookNoteNoResponse": "Your tutor didn't answer in time. Choose how to rebook.",
+    "rebookNoticeNoResponse": "Your tutor didn't answer the {course} session in time. Choose how to rebook."
   },
   "university": {
     "retry": "Retry",
@@ -5864,7 +5889,8 @@
       "title": "Done! You are in the session",
       "body": "We added it to your calendar and emailed you the Google Meet link. You can also find it in your history.",
       "meet": "Open Google Meet",
-      "history": "See my sessions"
+      "history": "See my sessions",
+      "bodyPending": "You have your seat. The tutor still has to confirm: when they do, we'll email you the Google Meet link. You can also find it in your history."
     },
     "declined": {
       "title": "We let them know you can't make it",
@@ -6255,6 +6281,158 @@
       "previousMonth": "Previous month",
       "nextMonth": "Next month",
       "dayWithoutHours": "{day}, no hours available"
+    }
+  },
+  "tutorAnswer": {
+    "confirm": "Confirm session",
+    "decline": "Decline session",
+    "declineConfirm": "Yes, decline session",
+    "back": "Go back",
+    "reasonLabel": "Why can't you? (optional)",
+    "reasonHint": "The student will read this message.",
+    "reasonPlaceholder": "E.g.: I have an exam at that time",
+    "errors": {
+      "ALREADY_ANSWERED": "This session already had an answer. Refresh the page to see it.",
+      "SESSION_STARTED": "The time of this session has passed: it can't be confirmed.",
+      "RATE_LIMITED": "Too many attempts in a row. Wait a minute and try again.",
+      "generic": "We couldn't save your answer. Try again.",
+      "RESPONSE_EXPIRED": "The time to answer is over. The student will be able to rebook the session."
+    },
+    "respondBy": "Answer before {when}",
+    "respondByWhy": "This gives the student time to rebook the session."
+  },
+  "tutorResponse": {
+    "loading": "Finding the session…",
+    "loadError": "We couldn't load the session. Check your connection and try again.",
+    "home": "Go to Calico",
+    "goToSessions": "See my sessions",
+    "badge": {
+      "pending": "To be confirmed",
+      "confirmed": "Confirmed",
+      "declined": "Declined",
+      "canceled": "Canceled",
+      "expired": "Not answered"
+    },
+    "title": {
+      "pending": "Can you give this session?",
+      "confirmed": "Session confirmed!",
+      "declined": "You declined the session",
+      "canceled": "This session was canceled",
+      "expired": "The time to answer is over",
+      "reassigned": "This session is no longer yours",
+      "missing": "This link doesn't work"
+    },
+    "body": {
+      "pending": "{student} has paid and is waiting for your answer. Nothing is confirmed until you choose.",
+      "confirmed": "We've let {student} know. You'll find the class link and the details in My sessions.",
+      "confirmedBefore": "You had already confirmed it. There's nothing else to do.",
+      "declined": "We've let {student} know so they can choose another tutor or another time.",
+      "declinedBefore": "You had already declined it. There's nothing else to do.",
+      "canceled": "You don't have to answer or give the class.",
+      "expired": "You can no longer confirm or decline this session. If you have questions, write to Calico.",
+      "reassigned": "Calico assigned it to another tutor. You don't have to do anything.",
+      "missing": "It may be incomplete or expired. Open Calico to see the sessions you have to confirm."
+    },
+    "course": "Course",
+    "student": "Student",
+    "someStudent": "The student",
+    "group": "Group session for up to {count} people",
+    "when": "Date and time",
+    "hours": "{start} – {end}",
+    "modality": "Format",
+    "virtual": "Online, on Google Meet",
+    "inPerson": "In person",
+    "topics": "What they want to review"
+  },
+  "rebook": {
+    "title": "Rebook your session",
+    "back": "Back to my sessions",
+    "loading": "Finding options for you…",
+    "loadError": "We couldn't load this information. Try again.",
+    "subtitle": {
+      "declined": {
+        "move": "{tutor} can't give your {course} session on {when}. Your payment is still yours: choose what to do.",
+        "package": "{tutor} can't give your {course} session on {when}. The hours went back to your package: choose what to do."
+      },
+      "noResponse": {
+        "move": "{tutor} didn't answer your {course} session on {when} in time. Your payment is still yours: choose what to do.",
+        "package": "{tutor} didn't answer your {course} session on {when} in time. The hours went back to your package: choose what to do."
+      }
+    },
+    "reason": "What {tutor} said",
+    "choose": "Choose",
+    "chooseTutor": "Choose {tutor}",
+    "payApart": "See and pay",
+    "payApartWith": "Book with {tutor} and pay separately",
+    "sameTime": {
+      "title": "At the same time, with another tutor",
+      "hint": "Available on {when}.",
+      "covered": "Same price: you don't pay again",
+      "apart": "{price}, paid separately"
+    },
+    "otherTime": {
+      "none": "There are no other times your payment covers right now.",
+      "search": "Find tutors",
+      "package": "Use your package hours at another time with {tutor}.",
+      "packageCta": "See times",
+      "sameTutor": "These are {tutor}'s free times. You don't pay again.",
+      "other": "Tutors who charge the same. You don't pay again."
+    },
+    "refund": {
+      "title": "Would you rather have your money back?",
+      "body": "We'll refund you {amount}. If you ask for the refund, you can't rebook with this payment.",
+      "cta": "Ask for a refund"
+    },
+    "confirm": {
+      "title": "Confirm the change",
+      "body": "{course} with {tutor}, on {when}.",
+      "note": "You don't pay again. {tutor} has to confirm the session: we'll let you know as soon as they answer.",
+      "cta": "Rebook",
+      "back": "Go back"
+    },
+    "done": {
+      "title": "Done, you rebooked your session!",
+      "body": "We've asked the tutor to confirm it. We'll let you know by email and here on Calico as soon as they answer."
+    },
+    "closed": {
+      "title": "This session can't be rebooked",
+      "body": "You already rebooked it, asked for the refund, or someone else booked it."
+    },
+    "seeNew": "See the new session",
+    "seeSessions": "See my sessions",
+    "errors": {
+      "SESSION_CONFLICT": "Someone just took that time. Choose another one.",
+      "OUTSIDE_AVAILABILITY": "The tutor is no longer free at that time. Choose another one.",
+      "MAX_SESSIONS_REACHED": "The tutor isn't taking more sessions that day. Choose another day or another tutor.",
+      "REBOOK_NOT_AVAILABLE": "This session was already rebooked or you asked for its refund. Refresh the page.",
+      "TUTOR_NOT_ELIGIBLE": "Your payment no longer covers this tutor. Choose another one.",
+      "RATE_LIMITED": "Too many attempts in a row. Wait a minute and try again.",
+      "generic": "We couldn't rebook the session. Try again.",
+      "NOTICE_TOO_SHORT": "It is too late to take that time. Choose another one."
+    },
+    "paths": {
+      "title": "How do you want to rebook?",
+      "sameTime": {
+        "title": "Another tutor, at the same time",
+        "hint": "Keep your time and change tutor.",
+        "until": "Keep your time and change tutor. You can choose until {when}.",
+        "none": "No other tutor can make it at that time now."
+      },
+      "sameTutor": {
+        "title": "Same tutor, at another time",
+        "hint": "Stay with {tutor} and change the time.",
+        "none": "{tutor} has no other free times."
+      },
+      "other": {
+        "title": "Another tutor, at another time",
+        "hint": "Change both tutor and time.",
+        "none": "There are no other tutors your payment covers."
+      }
+    },
+    "whatsapp": {
+      "body": "Nothing works for you? Write to Calico and we'll help you find a tutor.",
+      "cta": "Write to Calico",
+      "message": "Hi, Calico. My tutor didn't answer and I need help rebooking my {course} session on {when}."
     }
   }
 }

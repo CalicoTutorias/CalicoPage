@@ -150,34 +150,3 @@ describe('completeSession: only once, and quiet when asked', () => {
 });
 
 // ─── Session acceptance notifications ────────────────────────────────
-
-describe('Session Acceptance — Notifications', () => {
-  it('notifies students when tutor accepts pending session', async () => {
-    const tutor = { id: 'tutor-1', name: 'Prof. García' };
-    const session = {
-      id: 'sess-6',
-      tutorId: 'tutor-1',
-      status: 'Pending',
-      course: { name: 'Cálculo' },
-      participants: [
-        { studentId: 'student-1', student: { name: 'Alice' } },
-        { studentId: 'student-2', student: { name: 'Bob' } },
-      ],
-      tutor,
-    };
-
-    sessionRepo.findById.mockResolvedValue(session);
-    sessionRepo.updateSession.mockResolvedValue({ ...session, status: 'Accepted' });
-    userRepo.findById.mockResolvedValue(tutor);
-    calicoCalendar.createTutoringSessionEvent.mockResolvedValue({});
-    notificationService.notifySessionAccepted.mockResolvedValue([{}, {}]);
-
-    const result = await sessionService.acceptSession('sess-6', 'tutor-1');
-
-    expect(result.status).toBe('Accepted');
-    expect(notificationService.notifySessionAccepted).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'sess-6', tutorId: 'tutor-1' }),
-      'Prof. García',
-    );
-  });
-});

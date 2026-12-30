@@ -23,7 +23,6 @@ import { TutoringSessionService } from "../../services/core/TutoringSessionServi
 import { useAuth } from "../../context/SecureAuthContext";
 import { useI18n } from "../../../lib/i18n";
 import { useNotificationContext } from "../../context/NotificationContext";
-import TutorApprovalModal from "../TutorApprovalModal/TutorApprovalModal";
 import SessionDetailView from "../SessionDetailView/SessionDetailView";
 import "./NotificationDropdown.css";
 import { useRouter } from "next/navigation";
@@ -56,6 +55,11 @@ const RESCHEDULE_TYPES = new Set([
   'session_rescheduled',
 ]);
 
+/** What the tutor answered to a paid session, or the new booking after a no. The body is translated from `metadata`. */
+const TUTOR_ANSWER_KEYS = { session_accepted: 'confirmed', session_rejected: 'declined', session_tutor_timeout: 'timeout', session_rebooked: 'rebooked' };
+/** The tutor cannot, or did not answer: whoever booked has to choose again. */
+const REBOOK_TYPES = new Set(['session_rejected', 'session_tutor_timeout']);
+
 /** "No llegó" (plan F7-A). Same strings as NO_SHOW_TYPES in notification.service. */
 const NO_SHOW_TYPES = new Set(['no_show_reported', 'no_show_decided']);
 
@@ -77,10 +81,9 @@ const EVENT_BELOW_MINIMUM_TYPE = 'event_below_minimum';
 
 export default function NotificationDropdown() {
   const { user } = useAuth();
-  const { t, locale, formatDate } = useI18n();
+  const { t, locale, formatDate, formatDateTime } = useI18n();
   const { notifications, unreadCount, updateNotifications } = useNotificationContext();
   const [isOpen, setIsOpen] = useState(false);
-  const [isApprovalModalOpen, setIsApprovalModalOpen] = useState(false);
   const [showSessionModal, setShowSessionModal] = useState(false);
   const [showTutorSessionModal, setShowTutorSessionModal] = useState(false);
   const [selectedSession, setSelectedSession] = useState(null);
@@ -168,13 +171,6 @@ export default function NotificationDropdown() {
     }
   };
 
-  const handleApprovalComplete = () => {};
-
-  const handleCloseApprovalModal = () => {
-    setIsApprovalModalOpen(false);
-    setSelectedSession(null);
-  };
-
   const handleMarkAllAsRead = async () => {
     try {
       await NotificationService.markAllAsRead();
@@ -189,7 +185,9 @@ export default function NotificationDropdown() {
     if (GROUP_TYPES.has(type)) {
       return <Users size={16} className="text-[var(--calico-orange-text)]" />;
     }
-    if (type === 'session_reassigned' || RESCHEDULE_TYPES.has(type)) {
+    if (type === 'session_accepted') return <CheckCircle size={16} className="text-[var(--calico-green-success-dark)]" />;
+    if (REBOOK_TYPES.has(type)) return <XCircle size={16} className="text-[var(--calico-danger-strong)]" />;
+    if (type === 'session_reassigned' || type === 'session_rebooked' || RESCHEDULE_TYPES.has(type)) {
       return <Calendar size={16} className="text-[var(--calico-info-text)]" />;
     }
     if (NO_SHOW_TYPES.has(type) || type === EVENT_BELOW_MINIMUM_TYPE || type === SEMESTER_RESTART_TYPE) {
@@ -230,10 +228,6 @@ export default function NotificationDropdown() {
       switch (type) {
         case 'availability_reminder':
           return <AlertCircle size={16} className="text-red-600" />;
-        case 'session_accepted':
-          return <CheckCircle size={16} className="text-green-600" />;
-        case 'session_rejected':
-          return <XCircle size={16} className="text-red-600" />;
         case 'session_cancelled':
           return <AlertCircle size={16} className="text-orange-600" />;
         case 'payment_reminder':
@@ -256,6 +250,7 @@ export default function NotificationDropdown() {
     if (NO_SHOW_TYPES.has(type)) return t(`notifications.noShow.${type}`);
     if (type === CHAT_MESSAGE_TYPE || type === CHAT_ALERT_TYPE) return t(`notifications.chat.${type}`);
     if (type === EVENT_BELOW_MINIMUM_TYPE) return t('notifications.admin.eventBelowMinimum');
+    if (TUTOR_ANSWER_KEYS[type]) return t(`notifications.tutorAnswer.${TUTOR_ANSWER_KEYS[type]}`);
     if (type === 'review_received') return t('notifications.common.reviewReceived');
     if (type === 'session_reassigned') return t('notifications.common.sessionReassigned');
     if (type === UNIVERSITY_VERIFICATION_TYPE) return t('notifications.common.universityVerification');
@@ -283,10 +278,6 @@ export default function NotificationDropdown() {
       switch (type) {
         case 'availability_reminder':
           return t('notifications.tutor.availabilityReminder');
-        case 'session_accepted':
-          return t('notifications.student.sessionAccepted');
-        case 'session_rejected':
-          return t('notifications.student.sessionRejected');
         case 'session_cancelled':
           return t('notifications.student.sessionCancelled');
         case 'payment_reminder':
@@ -331,11 +322,24 @@ export default function NotificationDropdown() {
         title, confirmed, min, date: formatDate(startsAt, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' }),
       });
     }
+    if (TUTOR_ANSWER_KEYS[notification.type] && notification.metadata?.courseName) {
+      const { courseName: course, tutorName: tutor, startTimestamp, canRebook, alternatives, until } = notification.metadata;
+      let key = TUTOR_ANSWER_KEYS[notification.type];
+      if (REBOOK_TYPES.has(notification.type) && !canRebook) key += 'Guest';
+      else if (key === 'timeout' && !(alternatives > 0)) key = 'timeoutNone';
+      return t(`notifications.tutorAnswer.body.${key}`, {
+        course, tutor, date: formatDate(startTimestamp, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' }),
+        until: until ? formatDateTime(until, { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' }) : '',
+      });
+    }
+    if (notification.type === 'payment_confirmed' && notification.metadata?.awaitingTutor) {
+      return t('notifications.student.paymentAwaitingTutorBody', { course: notification.metadata.courseName });
+    }
     if (notification.type === 'session_reassigned' && notification.metadata?.courseName) {
-      const { courseName: course, toTutorName: tutor } = notification.metadata;
+      const { courseName: course, toTutorName: tutor, awaitingTutor } = notification.metadata;
       return isTutor
         ? t('notifications.tutor.sessionReassignedBody', { course })
-        : t('notifications.student.sessionReassignedBody', { course, tutor });
+        : t(`notifications.student.${awaitingTutor ? 'sessionReassignedPendingBody' : 'sessionReassignedBody'}`, { course, tutor });
     }
     return notification.message;
   };
@@ -427,6 +431,15 @@ export default function NotificationDropdown() {
       if (notification.metadata?.invitationId) router.push(routes.INVITATION(notification.metadata.invitationId));
       return;
     }
+    // Declined or unanswered: whoever booked chooses again there. The rest is explained in the detail.
+    if (REBOOK_TYPES.has(notification.type) || notification.type === 'session_rebooked') {
+      setIsOpen(false);
+      if (!notification.sessionId) return;
+      router.push(REBOOK_TYPES.has(notification.type) && notification.metadata?.canRebook
+        ? routes.SESSION_REBOOK(notification.sessionId)
+        : routes.SESSION_DETAIL(notification.sessionId));
+      return;
+    }
     // A change of time is answered on the session's own page; a no-show is
     // explained there too.
     if (RESCHEDULE_TYPES.has(notification.type) || NO_SHOW_TYPES.has(notification.type)) {
@@ -466,14 +479,8 @@ export default function NotificationDropdown() {
 
     if (isTutor) {
       switch (notification.type) {
+        // The detail holds both answers: confirm or decline.
         case 'pending_session_request':
-          const sessionData = await getSessionData(notification.sessionId);
-          if (sessionData) {
-            setSelectedSession(sessionData);
-            setIsApprovalModalOpen(true);
-            setIsOpen(false);
-          }
-          break;
         case 'session_confirmed':
           const tutorSessionData = await getSessionData(notification.sessionId);
           if (tutorSessionData) {
@@ -520,10 +527,6 @@ export default function NotificationDropdown() {
             setShowSessionModal(true);
             setIsOpen(false);
           }
-          break;
-        case 'session_rejected':
-          router.push(routes.SEARCH_TUTORS);
-          setIsOpen(false);
           break;
         case 'session_cancelled':
           router.push(routes.SEARCH_TUTORS);
@@ -654,15 +657,6 @@ export default function NotificationDropdown() {
             </div>
           )}
         </div>
-      )}
-
-      {isTutor && isApprovalModalOpen && selectedSession && (
-        <TutorApprovalModal
-          session={selectedSession}
-          isOpen={isApprovalModalOpen}
-          onClose={handleCloseApprovalModal}
-          onApprovalComplete={handleApprovalComplete}
-        />
       )}
 
       {!isTutor && showSessionModal && selectedSession && (

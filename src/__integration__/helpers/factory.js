@@ -224,3 +224,11 @@ export function createCoupon(overrides = {}) {
     },
   });
 }
+
+/** The tutor confirms a booked session: until then it is Pending. */
+export async function tutorConfirms(session) {
+  // Loaded here so that the suites that never confirm do not load the emails nor the calendar.
+  const { answer } = await import('@/lib/services/tutor-confirmation.service');
+  const confirmed = await answer({ sessionId: session.id, tutorId: session.tutorId, answer: 'confirm', channel: 'App' });
+  return confirmed.session;
+}

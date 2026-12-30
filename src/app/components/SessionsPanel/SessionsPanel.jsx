@@ -19,6 +19,7 @@ import SessionDetailView from "../SessionDetailView/SessionDetailView";
 import routes from "../../../routes";
 import SessionItem from "./SessionItem";
 import { classifySessions } from "./classifySessions";
+import { canRebook, tutorDidNotAnswer } from "@/shared/sessions/tutor-confirmation";
 
 const TABS = ["today", "upcoming", "history"];
 const VISIBLE_ROWS = 5;
@@ -66,10 +67,14 @@ export default function SessionsPanel({ role = "tutor" }) {
     return () => clearInterval(id);
   }, []);
 
-  const groups = useMemo(() => classifySessions(sessions, now), [sessions, now]);
+  const groups = useMemo(() => classifySessions(sessions, now, user?.uid), [sessions, now, user?.uid]);
   const activeTab = tab ?? (groups.today.length > 0 ? "today" : "upcoming");
   const rows = groups[activeTab].slice(0, VISIBLE_ROWS);
   const hiddenCount = groups[activeTab].length - rows.length;
+
+  // Declined or unanswered by the tutor and still to book again: said here when its card is not in sight.
+  const toRebook = sessions.filter((session) => canRebook(session, user?.uid));
+  const rebookOutOfSight = toRebook.length > 0 && !rows.some((session) => canRebook(session, user?.uid));
 
   const closeDetail = () => {
     setSelected(null);
@@ -96,6 +101,16 @@ export default function SessionsPanel({ role = "tutor" }) {
         onChange={setTab}
         options={TABS.map((name) => ({ value: name, label: t(`sessionsPanel.tabs.${name}`), count: groups[name].length }))}
       />
+
+      {!loading && !error && rebookOutOfSight && (
+        <Notice
+          kind="warning"
+          className="mb-4"
+          action={<Button asChild size="sm"><Link href={routes.SESSION_REBOOK(toRebook[0].id)}>{t("sessionsPanel.actions.rebook")}</Link></Button>}
+        >
+          {t(tutorDidNotAnswer(toRebook[0]) ? "sessionsPanel.rebookNoticeNoResponse" : "sessionsPanel.rebookNotice", { course: toRebook[0].course?.name || "" })}
+        </Notice>
+      )}
 
       {loading && (
         <div className="space-y-3">

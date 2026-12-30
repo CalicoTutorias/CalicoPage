@@ -1,3 +1,7 @@
+import { CALICO_WHATSAPP_LABEL, CALICO_WHATSAPP_NUMBER } from "@/shared/config/support";
+
+export { buildWhatsAppLink } from "@/shared/config/support";
+
 /**
  * Support FAB configuration.
  *
@@ -10,10 +14,8 @@ export const SUPPORT_CONFIG = {
     // TODO: replace with the support inbox.
     email: "calico-tutorias@gmail.com",
 
-    // TODO: replace with the WhatsApp business number (digits only) and the
-    // human-readable label.
-    whatsappNumber: "573102906071",
-    whatsappLabel: "+57 310 290 6071",
+    whatsappNumber: CALICO_WHATSAPP_NUMBER,
+    whatsappLabel: CALICO_WHATSAPP_LABEL,
 
     // TODO: replace with the Discord invite or community link.
     discordUrl: "",
@@ -25,13 +27,6 @@ export const SUPPORT_CONFIG = {
   // TODO: replace with the FAQ / docs URL or an internal route. Leave empty to
   // hide the FAQ entry from the menu.
   faqUrl: "",
-};
-
-export const buildWhatsAppLink = (number, prefilledText = "") => {
-  if (!number) return "";
-  const digits = String(number).replace(/\D/g, "");
-  const text = prefilledText ? `?text=${encodeURIComponent(prefilledText)}` : "";
-  return `https://wa.me/${digits}${text}`;
 };
 
 export const buildMailtoLink = (email, subject = "", body = "") => {

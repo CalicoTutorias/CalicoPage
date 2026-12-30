@@ -23,7 +23,7 @@ Schema source: `prisma/schema.prisma`. Generated client: `src/generated/prisma/`
 | `course_prices` | UUID | Admin-set override prices per course |
 | `schedules` | UUID | Tutor schedule preferences (1:1 with user). `accepts_packages` (default `true`): whether they agree with the discount of the hours packages; no row = agrees (`package-math.js` `acceptsPackages`) |
 | `availabilities` | UUID | Weekly recurring time blocks per tutor |
-| `sessions` | UUID | Tutoring session (Individual or Group). `cancellation_rule` (`Full`/`Early`/`Late`, null if not canceled or canceled before 2027-1) says how its money was split |
+| `sessions` | UUID | Tutoring session (Individual or Group). `cancellation_rule` (`Full`/`Early`/`Late`, null if not canceled or canceled before 2027-1) says how its money was split. The tutor's answer to a paid session: `confirmation_requested_at`, `tutor_response_deadline` (null = never expires), `tutor_response` (`Confirmed`/`Declined`/`NoResponse`), `tutor_responded_at`, `tutor_response_channel` (`Email`/`App`), `tutor_response_reason`. `rebooked_from_id` (unique, self FK): the session this one replaces. When nobody answered: `timeout_outcome` (`Alternatives`/`NoAlternatives`), `timeout_notified_at`, `rebook_deadline_at` (until when the same time was offered) and `reminder_20m_sent_at`; both marks are claimed before sending, so no notice is repeated |
 | `session_participants` | composite (sessionId, studentId) | Students enrolled in a session. Read oldest first: `participants[0]` is whoever booked (the organiser of a group session) |
 | `session_invitations` | UUID | Invitation to a group session: `email`, `token_hash` (SHA-256 of the single-use token of the emailed link; the token is never stored), `status` (`Pending`/`Accepted`/`Declined`/`Revoked`), `invited_by_id`, `accepted_by_id`, `sent_count`, `last_sent_at`. Unique `(session_id, email)` |
 | `session_reschedule_requests` | UUID | Proposal to move a session by agreement: `requested_by_id`, `respondent_id` (who must answer), `from_start`/`from_end` (the session's time when proposed — the request only counts while the session is still there), `to_start`/`to_end`, `message`, `status` (`Pending`/`Accepted`/`Declined`/`Withdrawn`/`Expired`), `responded_at`. Indexes `(session_id, status)`, `(respondent_id, status)` |
@@ -62,6 +62,8 @@ ComplexityEnum:             Introductory | Foundational | Challenging
 SessionTypeEnum:            Individual | Group
 SessionStatusEnum:          Pending | Accepted | Rejected | Completed | Canceled
 CancellationRuleEnum:       Full | Early | Late
+SessionTutorResponseEnum:   Confirmed | Declined
+SessionTutorResponseChannelEnum: Email | App
 LocationTypeEnum:           Virtual | Custom
 TutorApplicationStatusEnum: Pending | Approved | Rejected
 TutorCourseStatusEnum:      Pending | Approved | Rejected
@@ -98,7 +100,7 @@ PaymentIntentKindEnum:      session | event | package
 | `isActive` | `users` | `false` = suspended. Checked by `requireAdminUser` |
 | `lastSeenAt` | `users` | Last time user was in the app. Updated on login + `/api/auth/me` heartbeat (throttled 30 min). Powers admin "active users" metric |
 | `suspendedAt` / `suspendedReason` | `users` | Set when admin suspends a tutor |
-| `autoAcceptSession` | `schedules` | If `true`, incoming session requests are auto-accepted |
+| `autoAcceptSession` | `schedules` | No effect: every paid session waits for its tutor (functional §2.2.5) |
 | `bufferTime` | `schedules` | Minutes between sessions (default 15) |
 | `dayOfWeek` | `availabilities` | 0 (Sunday) to 6 (Saturday) |
 | `maxCapacity` | `sessions` | 1 for Individual, 2–20 for Group |
@@ -149,8 +151,12 @@ All protected routes require `Authorization: Bearer <token>`.
 | `/api/sessions` | GET | ✓ | My sessions (tutor or student view) |
 | `/api/sessions/stats` | GET | ✓ | Aggregated session stats |
 | `/api/sessions/[id]` | GET | ✓ | Session details + reviews |
-| `/api/sessions/[id]/accept` | PUT | ✓ tutor | Accept → create Google Calendar event |
-| `/api/sessions/[id]/reject` | PUT | ✓ tutor | Reject session |
+| `/api/sessions/[id]/accept` | PUT | ✓ tutor | Confirm a `Pending` session (`tutor-confirmation.service`): calendar event, emails, notifications. `{ session, changed }`; the same answer again → 200 with `changed: false`. `409 ALREADY_ANSWERED \| SESSION_STARTED` |
+| `/api/sessions/[id]/reject` | PUT | ✓ tutor | Decline it. Body `{ reason? }` (≤ 300). The charge stays, with its refund pending; hours of a package return. Same answers as `accept` |
+| `/api/session-responses/[token]` | GET | signed link | What the tutor's email opens: `{ view }` with `state` (`pending`/`confirmed`/`declined`/`canceled`/`expired`/`reassigned`) and the session. Never writes |
+| `/api/session-responses/[token]` | POST | signed link | `{ answer: 'confirm'\|'decline', reason? }` → `{ view, changed }`. The token (JWT, purpose `session_response`, signed with `JWT_SECRET`) names one session and one tutor and expires with the time to answer; the state is checked again on every call |
+| `/api/sessions/[id]/rebook` | GET | ✓ organiser | How to book again a session declined or not answered: tutors at the same time (`sameTimeUntil`: until when, if it was not answered), other hours its payment covers, refund |
+| `/api/sessions/[id]/rebook` | POST | ✓ organiser | `{ tutorId, startTimestamp }` → 201 `{ session }` (`Pending`). Moves the payment, guests, invitations and files in one transaction. `409 REBOOK_NOT_AVAILABLE` (with `rebookedToId`) `\| TUTOR_NOT_ELIGIBLE \| NOTICE_TOO_SHORT` or a booking refusal |
 | `/api/sessions/[id]/complete` | PUT | ✓ tutor | Mark completed (enables reviews) |
 | `/api/sessions/[id]/cancel` | PUT | ✓ | Cancel (`session-cancellation.service`; rules in `src/shared/sessions/cancellation.js`). Body `{ reason, refundMethod?, refundMethodDetails?, expectedRefund? }`. The time limit is enforced here: student until the start, tutor ≥ 6 h (`400 CANCELLATION_DEADLINE_PASSED`). In one guarded transaction it stores `sessions.cancellation_rule` and, on each charged payment, `refund_status = Pending` + `refund_amount` (the exact amount due); `Late` also sets `tutor_payout_amount` to the tutor's 40 %. If `expectedRefund` (what the dialog promised) is no longer right, nothing is written: `409 { code: REFUND_CHANGED, refund }`. Then the Calendar event is marked canceled and both sides are notified. On a session the tutor or Calico canceled, the same call stores the student's refund method. Among the students only the one who booked (paid) can cancel or choose the refund; a guest of a group session gets `403 { code: GUEST_CANNOT_CANCEL }` |
 | `/api/sessions/[id]/leave` | POST | ✓ | A guest leaves a group session before it starts: seat freed, removed from the calendar event, no refund. The student who booked gets `409 ORGANIZER_CANNOT_LEAVE` |
@@ -364,6 +370,7 @@ Backs `/home/admin/tutorias`. Filters (zod, shared by both routes in `src/app/ap
 
 | Route | Method | Description |
 |---|---|---|
+| `/api/jobs/tutor-timeouts` | POST | Sessions their tutor did not answer, every 5 min from a Google Apps Script (`x-admin-secret`); no body. Closes them, tells the students and sends the 20-minute reminder (`tutor-timeout.service.js`). Up to 50 sessions per step. Answers `{ success, expired, notified, reminded, failed, studentHours }`. Runbook: `docs/ops/tutor-timeouts.md` |
 | `/api/jobs/reconcile-payments` | POST | Payment sweeper, every 10 min from a Google Apps Script; no body. Unconsumed payment intents (both kinds) created 10 min – 48 h ago, max 40 per run, least recently checked first; skips intents whose `metadata.sweep` has a final Wompi status (`DECLINED`/`VOIDED`/`ERROR`) or `NEEDS_ATTENTION`. Searches Wompi by reference (`findTransactionsByReference`); an APPROVED charge is booked with `reconcileTransaction` unless the session slot already started (`SLOT_PASSED`) or the student already has a live session with the same tutor and course created after the intent (`POSSIBLE_MANUAL_DUPLICATE`) → `NEEDS_ATTENTION`. Writes `metadata.sweep = { status, transactionId, outcome, reason, checkedAt }` (JSONB merge). Sentry: `sweeper_rescued` (error), `paid_not_booked` (fatal), `sweeper_error` (warning). Answers `{ success, checked, deferred, counts, items }`; `maxDuration` 60 s. Runbook: `docs/ops/payments-sweeper.md` |
 ### Admin — Manual sessions (`requireAdminUser`)
 
@@ -641,7 +648,7 @@ Auth: `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` + `GOOGLE_ADMIN_REFRESH_TOKEN`
 
 Service: `src/lib/services/calico-calendar.service.js`. Singleton — initialized on module import; `auth` is module-level cached.
 
-**Session event spec** (created by Calico service account on session accept):
+**Session event spec** (created by the Calico account when the tutor confirms):
 - `summary`: set by booking flow (course name)
 - `description`: tutor name, student name, context note
 - `attendees`: tutor email (`responseStatus: accepted`) + student `meetEmail`
@@ -768,6 +775,19 @@ AVAILABILITY_WINDOW_DAYS=7    # tamaño de la ventana móvil desde NOW()
 CALENDAR_SYNC_STALE_DAYS=14   # a partir de aquí la sincronización es rancia
 AVAILABILITY_REMINDER_COOLDOWN_DAYS=3  # margen entre recordatorios masivos "pon tu horario"
 COURSE_RECRUIT_COOLDOWN_DAYS=7         # margen del aviso "pide esta materia" por tutor y materia
+
+# Respuesta del tutor a una tutoría pagada (src/shared/config/tutor-response.js).
+# Todas opcionales: si faltan se usan los valores mostrados aquí.
+TUTOR_RESPONSE_WINDOW_MINUTES=120      # minutos para confirmar o denegar
+REBOOK_REMINDER_MINUTES=20             # recordatorio al estudiante, minutos antes del límite
+REBOOK_REMINDER_TOLERANCE_MINUTES=10   # atraso máximo del recordatorio; pasado, no se envía
+STUDENT_NOTIFY_START_HOUR=10           # al estudiante se le escribe desde esta hora…
+STUDENT_NOTIFY_END_HOUR=22             # …y hasta antes de esta
+STUDENT_NOTIFY_TIMEZONE=America/Bogota
+
+# WhatsApp de Calico, solo dígitos con indicativo (src/shared/config/support.js).
+# Pública: se fija al compilar. Si falta se usa el número de siempre.
+NEXT_PUBLIC_CALICO_WHATSAPP_NUMBER=573102906071
 ```
 
 ---
@@ -960,7 +980,8 @@ Single source of truth for template IDs is the `TEMPLATE_IDS` constant in that f
 | 3 | Password changed confirmation | Change password |
 | 4 | Password reset link | Forgot password |
 | 5 | Tutor application — admin notification | Application submitted |
-| 7 | Session confirmed | Tutor accepts session |
+| 7 | Session confirmed | The tutor's receipt after confirming, guests who join a confirmed group, manual sessions |
+| — | The tutor's confirmation (**no template**) | `sendTutorConfirmationEmail(recipient, kind, params)`: `request` to the tutor, `confirmed` / `declined` to each student. While `SESSION_TUTOR_REQUEST`, `SESSION_TUTOR_CONFIRMED` and `SESSION_TUTOR_DECLINED` are `null` in `TEMPLATE_IDS`, the HTML of `src/lib/emails/tutor-confirmation.js` is sent. Ready to upload: [`docs/emails/session-tutor-*.html`](../emails/) |
 | 8 | New session request / session cancelled (recipient) | Booking created / session canceled |
 | 9 | Session cancelled — admin notification | Session canceled |
 | 10 | Course request — admin notification | Tutor requests new subject |

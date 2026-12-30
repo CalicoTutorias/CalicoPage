@@ -6,7 +6,7 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_stu
     class="session-booked-overlay"
   >
     <div
-      aria-label="¡Tutoría reservada!"
+      aria-label="¡Recibimos tu reserva!"
       aria-modal="true"
       class="session-booked-modal"
       role="dialog"
@@ -20,7 +20,7 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_stu
           <h1
             class="session-booked-title"
           >
-            ¡Tutoría reservada!
+            ¡Recibimos tu reserva!
           </h1>
         </div>
         <div
@@ -29,7 +29,7 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_stu
           <p
             class="status-text"
           >
-            Tu tutoría ha sido reservada.
+            Ya le pedimos a tu tutor que la confirme.
           </p>
         </div>
         <div
@@ -100,7 +100,7 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_stu
           <p
             class="session-details"
           >
-            Nos vemos el 15 de abril de 2026 a las 10:00 a. m..
+            Programada para el 15 de abril de 2026 a las 10:00 a. m..
           </p>
         </div>
         <div
@@ -125,7 +125,7 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_tut
     class="session-booked-overlay"
   >
     <div
-      aria-label="¡Tutoría aprobada!"
+      aria-label="¡Recibimos tu reserva!"
       aria-modal="true"
       class="session-booked-modal"
       role="dialog"
@@ -139,7 +139,7 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_tut
           <h1
             class="session-booked-title"
           >
-            ¡Tutoría aprobada!
+            ¡Recibimos tu reserva!
           </h1>
         </div>
         <div
@@ -148,7 +148,7 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_tut
           <p
             class="status-text"
           >
-            Tu tutoría ha sido aprobada.
+            Ya le pedimos a tu tutor que la confirme.
           </p>
         </div>
         <div
@@ -214,7 +214,7 @@ exports[`SessionBookedModal — DOM snapshots test_should_match_snapshot_for_tut
           <p
             class="thank-you-text"
           >
-            Gracias por aceptar la tutoría.
+            Gracias por reservar tu tutoría.
           </p>
           <p
             class="session-details"

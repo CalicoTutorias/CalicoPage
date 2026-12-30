@@ -65,7 +65,7 @@ export async function notifyPendingSessionRequest(session, studentName) {
   return notify({
     userId: session.tutorId,
     type: 'pending_session_request',
-    message: `${studentName} ha solicitado una tutoría de ${courseName}.`,
+    message: `${studentName} pagó una tutoría de ${courseName} contigo. Confirma si puedes darla.`,
     sessionId: session.id,
     metadata: { studentName, courseName },
   });
@@ -99,20 +99,78 @@ export async function notifySessionAccepted(session, tutorName) {
   return Promise.all(promises);
 }
 
-/** Student receives: tutor rejected their session */
-export async function notifySessionRejected(session, tutorName) {
+/**
+ * Rows for what each student hears when the tutor answers their paid booking.
+ * They are written in the same transaction as the answer (session.repository →
+ * answerPending), so an answered session always has its notice.
+ *
+ * @param {object} session with `course` and `participants`
+ * @param {object} args
+ * @param {boolean} args.confirmed
+ * @param {string} args.tutorName
+ * @param {string|null} args.organizerId who booked: the only one who can book it again
+ * @returns {Array<object>}
+ */
+export function tutorAnswerNotifications(session, { confirmed, tutorName, organizerId }) {
   const courseName = session.course?.name || 'Tutoría';
-  const participants = session.participants || [];
-  const promises = participants.map((p) =>
-    notify({
-      userId: p.studentId,
-      type: 'session_rejected',
-      message: `${tutorName} rechazó tu solicitud de tutoría de ${courseName}.`,
+  return (session.participants || []).map(({ studentId }) => {
+    const canRebook = studentId === organizerId;
+    const declined = canRebook
+      ? `${tutorName} no puede darte la tutoría de ${courseName}. Reagéndala: elige otro tutor u otro horario.`
+      : `${tutorName} no puede dar la tutoría de ${courseName}. Quien la agendó puede reagendarla.`;
+    return {
+      userId: studentId,
+      type: confirmed ? 'session_accepted' : 'session_rejected',
+      message: confirmed ? `Tu tutoría de ${courseName} con ${tutorName} está agendada y confirmada.` : declined,
       sessionId: session.id,
-      metadata: { tutorName, courseName },
-    }),
-  );
-  return Promise.all(promises);
+      metadata: {
+        tutorName, courseName, startTimestamp: new Date(session.startTimestamp).toISOString(), ...(confirmed ? {} : { canRebook }),
+      },
+    };
+  });
+}
+
+/**
+ * Rows for what each student hears when the tutor did not answer in time. They
+ * are written with the claim of the notice (session.repository →
+ * claimTimeoutNotice), so nobody hears it twice.
+ *
+ * @param {object} session with `course`, `tutor` and `participants`
+ * @param {{ organizerId: string|null, alternatives: number, until: Date|null }} args
+ *   `alternatives`: tutors who can at the same time; `until`: the limit told to take it.
+ */
+export function tutorTimeoutNotifications(session, { organizerId, alternatives, until }) {
+  const courseName = session.course?.name || 'Tutoría';
+  const tutorName = session.tutor?.name || 'Tu tutor';
+  return (session.participants || []).map(({ studentId }) => {
+    const canRebook = studentId === organizerId;
+    const next = alternatives > 0
+      ? 'Reagéndala: hay otros tutores a la misma hora.'
+      : 'Reagéndala en otro horario o escríbele a Calico.';
+    return {
+      userId: studentId,
+      type: 'session_tutor_timeout',
+      message: `${tutorName} no respondió a tiempo tu tutoría de ${courseName}. ${canRebook ? next : 'Quien la agendó puede reagendarla.'}`,
+      sessionId: session.id,
+      metadata: {
+        tutorName, courseName, startTimestamp: new Date(session.startTimestamp).toISOString(), canRebook, alternatives,
+        until: until?.toISOString() ?? null,
+      },
+    };
+  });
+}
+
+/** The guests of a group receive: whoever booked chose a new time for a declined session. */
+export async function notifySessionRebooked(session, organizerId) {
+  const courseName = session.course?.name || 'Tutoría';
+  const tutorName = session.tutor?.name || 'un tutor';
+  return Promise.all((session.participants || []).filter((p) => p.studentId !== organizerId).map((p) => notify({
+    userId: p.studentId,
+    type: 'session_rebooked',
+    message: `La tutoría de ${courseName} se reagendó con ${tutorName}. Falta que el tutor la confirme.`,
+    sessionId: session.id,
+    metadata: { courseName, tutorName, startTimestamp: new Date(session.startTimestamp).toISOString() },
+  })));
 }
 
 /** Other party receives: session was cancelled */
@@ -273,11 +331,13 @@ export async function notifyNoShowDecided({ session, organizerId, outcome, start
  * rest; the dropdown labels the type.
  */
 export async function notifySessionReassigned({ session, fromTutorId, toTutor, studentName }) {
+  // Still unconfirmed: the new tutor is asked like the first one was.
+  const pending = session.status === 'Pending';
   const courseName = session.course?.name || 'Tutoría';
   const toTutorName = toTutor?.name || 'otro tutor';
-  const metadata = { courseName, toTutorName };
+  const metadata = { courseName, toTutorName, awaitingTutor: pending };
   const promises = [
-    notify({
+    pending ? notifyPendingSessionRequest({ ...session, tutorId: toTutor.id }, studentName || 'Un estudiante') : notify({
       userId: toTutor.id,
       type: 'session_confirmed',
       message: `Calico te asignó una tutoría de ${courseName} con ${studentName || 'un estudiante'}.`,
@@ -297,7 +357,9 @@ export async function notifySessionReassigned({ session, fromTutorId, toTutor, s
       notify({
         userId: p.student?.id ?? p.studentId,
         type: 'session_reassigned',
-        message: `Tu tutoría de ${courseName} ahora la dará ${toTutorName}. El enlace de la reunión no cambia.`,
+        message: pending
+          ? `Tu tutoría de ${courseName} ahora sería con ${toTutorName}. Falta que la confirme: te avisamos.`
+          : `Tu tutoría de ${courseName} ahora la dará ${toTutorName}. El enlace de la reunión no cambia.`,
         sessionId: session.id,
         metadata,
       }),
@@ -447,9 +509,11 @@ export async function notifyPaymentConfirmed(studentId, session) {
   return notify({
     userId: studentId,
     type: 'payment_confirmed',
-    message: `Tu pago fue confirmado. Tu sesión de ${courseName} ha sido creada.`,
+    message: session.status === 'Pending'
+      ? `Recibimos tu pago. Falta que tu tutor confirme la tutoría de ${courseName}: te avisamos.`
+      : `Tu pago fue confirmado. Tu sesión de ${courseName} ha sido creada.`,
     sessionId: session.id,
-    metadata: { courseName },
+    metadata: { courseName, awaitingTutor: session.status === 'Pending' },
   });
 }
 

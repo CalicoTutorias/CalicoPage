@@ -22,7 +22,6 @@ jest.mock('@/app/services/core/TutoringSessionService', () => ({
   TutoringSessionService: { getSessionById: jest.fn(), getSession: jest.fn() },
 }));
 jest.mock('@/app/context/NotificationContext', () => ({ useNotificationContext: jest.fn() }));
-jest.mock('@/app/components/TutorApprovalModal/TutorApprovalModal', () => () => null);
 jest.mock('@/app/components/SessionDetailView/SessionDetailView', () => () => null);
 
 const REVIEW = {

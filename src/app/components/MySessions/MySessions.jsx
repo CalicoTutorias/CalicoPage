@@ -64,7 +64,7 @@ export default function MySessions({ role }) {
     return () => clearInterval(id);
   }, []);
 
-  const items = useMemo(() => toItems({ sessions, events }, now), [sessions, events, now]);
+  const items = useMemo(() => toItems({ sessions, events }, now, user?.uid), [sessions, events, now, user?.uid]);
   const courses = useMemo(() => courseOptions(items), [items]);
   const inAddress = readFilters(searchParams);
   // A subject that is not in the list (an old link) would hide everything without saying why.

@@ -20,7 +20,7 @@ import { POST as refundRoute } from '@/app/api/packages/[id]/refund/route';
 import { POST as adminRefundRoute } from '@/app/api/admin/packages/[id]/refund/route';
 import { GET as adminTutorsRoute, POST as adminTutorRoute } from '@/app/api/admin/packages/[id]/tutor/route';
 import { GET as adminListRoute } from '@/app/api/admin/packages/route';
-import { authHeaders, createCourse, createTutorWithAvailability, createUser, offerCourse, slotAt } from './helpers/factory';
+import { authHeaders, createCourse, createTutorWithAvailability, createUser, offerCourse, slotAt, tutorConfirms } from './helpers/factory';
 
 jest.mock('@vercel/functions', () => ({ ...jest.requireActual('@vercel/functions'), waitUntil: (p) => void Promise.resolve(p).catch(() => {}) }));
 jest.mock('@/lib/services/calico-calendar.service', () => ({
@@ -69,7 +69,7 @@ async function setup(hours = 3) {
       packageId: pkg.id, studentId: student.id, startTimestamp, topicsToReview: 'Árboles',
       endTimestamp: new Date(new Date(startTimestamp).getTime() + length * HOUR),
     });
-    return session;
+    return tutorConfirms(session);
   };
   const state = () => prisma.sessionPackage.findUnique({ where: { id: pkg.id }, include: { payments: { include: { session: true } } } });
   const left = async () => { const p = await state(); return prepaidBalance(p, p.payments).remainingMinutes; };

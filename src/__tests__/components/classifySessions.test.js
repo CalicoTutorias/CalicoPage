@@ -133,6 +133,7 @@ describe('sessionTab and sessionAction', () => {
     participants: [{ studentId: 'stu' }], reviews: [], payments: [], ...extra,
   });
   const paid = [{ status: 'paid', amount: 45000 }];
+  const paidBy = [{ status: 'paid', amount: 45000, studentId: 'stu' }];
   const done = [{ studentId: 'stu', status: 'done', rating: 5 }];
 
   it.each([
@@ -153,6 +154,10 @@ describe('sessionTab and sessionAction', () => {
     ['reschedule', make(600), true],
     [null, make(600), false],
     [null, make(600, { status: 'Pending' }), false],
+    ['rebook', make(600, { status: 'Rejected', payments: paidBy }), false],
+    ['rebook', make(-120, { status: 'Rejected', payments: paidBy }), false],
+    [null, make(600, { status: 'Rejected', payments: paidBy, refundMethod: 'nequi' }), false],
+    [null, make(600, { status: 'Rejected', payments: [], organizerId: 'other', isOrganizer: false }), false],
     ['rate', make(-120), false],
     ['rate', make(-120, { status: 'Completed' }), false],
     [null, make(-120, { reviews: done }), false],
@@ -163,7 +168,7 @@ describe('sessionTab and sessionAction', () => {
   });
 
   it.each([
-    ['accept', make(600, { status: 'Pending' }), true],
+    ['answer', make(600, { status: 'Pending' }), true],
     ['detail', make(-120, { status: 'Pending' }), false],
     ['join', make(10), true],
     ['reschedule', make(600), true],
@@ -172,5 +177,18 @@ describe('sessionTab and sessionAction', () => {
     ['detail', make(-120, { status: 'Canceled', payments: paid }), false],
   ])('tutor: %s %#', (action, session, answersChange) => {
     expect(sessionAction(session, { role: 'tutor', userId: 't', answersChange, now: NOW_ })).toBe(action);
+  });
+
+  it('keeps what the student has to book again among the coming ones until they do', () => {
+    const declined = (startMin, extra) => make(startMin, { status: 'Rejected', payments: paidBy, ...extra });
+    expect(sessionTab(declined(600), NOW_, 'stu')).toBe('upcoming');
+    expect(sessionTab(declined(-120), NOW_, 'stu')).toBe('upcoming');
+    expect(sessionTab(declined(600, { rebookedTo: { id: 'new' } }), NOW_, 'stu')).toBe('canceled');
+    expect(sessionTab(declined(600), NOW_, 't')).toBe('canceled'); // the tutor has nothing to do
+
+    const past = declined(-3 * 24 * 60);
+    const later = declined(3 * 24 * 60);
+    expect(classifySessions([past, later], NOW_, 'stu')).toEqual({ today: [past], upcoming: [later], history: [] });
+    expect(classifySessions([past, later], NOW_, 't').history).toEqual([later, past]);
   });
 });

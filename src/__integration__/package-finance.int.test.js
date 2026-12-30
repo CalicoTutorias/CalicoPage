@@ -17,7 +17,7 @@ import { courseProfitability } from '@/lib/repositories/admin-growth.repository'
 import { financialStats } from '@/lib/repositories/admin-users.repository';
 import { wompiFee } from '@/shared/payments/fees';
 import { prepaidPurchase } from '@/shared/payments/prepaid-package';
-import { createCourse, createTutorWithAvailability, createUser, offerCourse, slotAt } from './helpers/factory';
+import { createCourse, createTutorWithAvailability, createUser, offerCourse, slotAt, tutorConfirms } from './helpers/factory';
 
 jest.mock('@vercel/functions', () => ({ ...jest.requireActual('@vercel/functions'), waitUntil: (p) => void Promise.resolve(p).catch(() => {}) }));
 jest.mock('@/lib/services/calico-calendar.service', () => ({
@@ -70,7 +70,7 @@ async function setup(hours = 8) {
       packageId: pkg.id, studentId: student.id, startTimestamp, topicsToReview: 'Árboles',
       endTimestamp: new Date(new Date(startTimestamp).getTime() + HOUR),
     });
-    return session;
+    return tutorConfirms(session);
   };
   const startsIn = (session, minutes) => prisma.session.update({
     where: { id: session.id },

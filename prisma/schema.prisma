@@ -541,6 +541,27 @@ model Session {
   refundMethod       String?        @map("refund_method")         // 'bank_transfer', 'nequi', 'use_future_session', etc.
   refundMethodDetails String?       @map("refund_method_details") // Additional info (bank account, etc.)
 
+  // Confirmación del tutor. `status` manda (Pending = falta su respuesta,
+  // Accepted = confirmada, Rejected = no puede); esto guarda cómo y cuándo
+  // respondió. null = no ha respondido, o la tutoría no pasó por ese paso.
+  tutorResponse         SessionTutorResponseEnum?        @map("tutor_response")
+  tutorRespondedAt      DateTime?                        @map("tutor_responded_at")
+  tutorResponseChannel  SessionTutorResponseChannelEnum? @map("tutor_response_channel")
+  tutorResponseReason   String?                          @map("tutor_response_reason")
+  // Cuándo se le pidió al tutor actual que confirmara y hasta cuándo puede. Al
+  // vencer, el barrido (tutor-timeout.service) la deja Rejected + NoResponse.
+  // Sin plazo (null) no vence.
+  confirmationRequestedAt DateTime?                      @map("confirmation_requested_at")
+  tutorResponseDeadline   DateTime?                      @map("tutor_response_deadline")
+  // Lo que se le avisó al estudiante de una vencida: qué se le ofreció, cuándo,
+  // hasta cuándo puede tomar la misma hora y el recordatorio de los 20 minutos.
+  timeoutOutcome        SessionTimeoutOutcomeEnum?       @map("timeout_outcome")
+  timeoutNotifiedAt     DateTime?                        @map("timeout_notified_at")
+  rebookDeadlineAt      DateTime?                        @map("rebook_deadline_at")
+  reminder20mSentAt     DateTime?                        @map("reminder_20m_sent_at")
+  // La tutoría rechazada que esta reemplaza (reagendar mueve el mismo pago).
+  rebookedFromId        String?                          @unique @map("rebooked_from_id")
+
   course       Course               @relation(fields: [courseId], references: [id], onDelete: Restrict)
   tutor        User                 @relation("TutorSessions", fields: [tutorId], references: [id], onDelete: Restrict)
   manualCreatedBy User?             @relation("ManualSessionCreator", fields: [manualCreatedById], references: [id], onDelete: SetNull)
@@ -558,9 +579,12 @@ model Session {
   noShows       SessionNoShow[]
   chatMessages  SessionChatMessage[]
   chatMembers   SessionChatMember[]
+  rebookedFrom  Session?             @relation("SessionRebook", fields: [rebookedFromId], references: [id], onDelete: SetNull)
+  rebookedTo    Session?             @relation("SessionRebook")
 
   @@map("sessions")
   @@index([tutorId, status, startTimestamp(sort: Desc)])
+  @@index([status, tutorResponseDeadline])
 }
 
 model SessionAttachment {
@@ -676,6 +700,27 @@ model SessionChatMember {
 
   @@id([sessionId, userId])
   @@map("session_chat_members")
+}
+
+/// Qué respondió el tutor cuando se le pidió confirmar una tutoría pagada.
+/// NoResponse: se le venció el plazo sin responder.
+enum SessionTutorResponseEnum {
+  Confirmed
+  Declined
+  NoResponse
+}
+
+/// Qué se le pudo ofrecer al estudiante cuando el tutor no respondió: otros
+/// tutores a la misma hora, o nadie (otro horario o escribirle a Calico).
+enum SessionTimeoutOutcomeEnum {
+  Alternatives
+  NoAlternatives
+}
+
+/// Desde dónde respondió: el enlace del correo o la plataforma.
+enum SessionTutorResponseChannelEnum {
+  Email
+  App
 }
 
 enum CancellationRuleEnum {

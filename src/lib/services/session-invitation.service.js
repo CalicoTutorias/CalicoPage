@@ -361,6 +361,7 @@ export async function preview({ key, userId = null, now = new Date() }) {
     startTimestamp: session.startTimestamp,
     endTimestamp: session.endTimestamp,
     seats: { total: session.maxCapacity, taken: session._count.participants },
+    awaitingTutor: session.status === 'Pending',
     viewer,
   };
 }
@@ -410,7 +411,8 @@ export async function accept({ key, userId }) {
     }
   }
 
-  if (guest?.email) {
+  // Still waiting for the tutor: they get the confirmation with everyone else.
+  if (guest?.email && session.status !== 'Pending') {
     const params = sessionConfirmedEmailParams(session, session.tutor, guest);
     keepAlive(
       emailService

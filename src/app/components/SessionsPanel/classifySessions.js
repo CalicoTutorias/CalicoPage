@@ -8,12 +8,16 @@
  *   history  — earlier sessions that already ended, plus any canceled or
  *              rejected one, latest first
  *
+ * One the tutor declined, or did not answer in time, and this student still has to book again (canRebook)
+ * stays in "today" or "upcoming" until they do, even once its time has passed.
+ *
  * A session in progress stays in "today" until it ends — even past midnight —
  * so its Meet link is one click away while it is happening.
  */
 
 import { needsRefundMethod } from '@/shared/sessions/cancellation';
 import { studentDidNotShow } from '@/shared/sessions/no-show';
+import { canRebook, isResponseOverdue } from '@/shared/sessions/tutor-confirmation';
 
 const CLOSED = new Set(['Canceled', 'Rejected']);
 const JOIN_EARLY_MS = 15 * 60_000;
@@ -26,7 +30,7 @@ function startOfDay(now) {
   return d.getTime();
 }
 
-export function classifySessions(sessions, now = new Date()) {
+export function classifySessions(sessions, now = new Date(), userId = null) {
   const nowMs = now.getTime();
   const todayStart = startOfDay(now);
   const tomorrowStart = todayStart + 24 * 60 * 60_000;
@@ -40,7 +44,8 @@ export function classifySessions(sessions, now = new Date()) {
     const closed = CLOSED.has(session.status);
     const inProgressSinceEarlierDay = start < todayStart && nowMs < time(session.endTimestamp);
 
-    if (!closed && ((start >= todayStart && start < tomorrowStart) || inProgressSinceEarlierDay)) today.push(session);
+    if (canRebook(session, userId)) (start < tomorrowStart ? today : upcoming).push(session);
+    else if (!closed && ((start >= todayStart && start < tomorrowStart) || inProgressSinceEarlierDay)) today.push(session);
     else if (!closed && start >= tomorrowStart && ['Pending', 'Accepted'].includes(session.status)) upcoming.push(session);
     else if (closed || start < todayStart) history.push(session);
   }
@@ -79,7 +84,8 @@ export function canJoinNow(session, now = new Date()) {
 }
 
 /** The tab of "Mis sesiones" a session belongs to: 'upcoming' | 'past' | 'canceled'. */
-export function sessionTab(session, now = new Date()) {
+export function sessionTab(session, now = new Date(), userId = null) {
+  if (canRebook(session, userId)) return 'upcoming';
   const phase = sessionPhase(session, now);
   if (phase === 'canceled') return 'canceled';
   const over = session.status === 'Completed' || now.getTime() >= time(session.endTimestamp);
@@ -110,17 +116,18 @@ export function needsStudentReview(session, studentId, now = new Date()) {
 
 /**
  * The one action a session shows on its card, the most pressing first:
- *   student: 'refund' | 'join' | 'reschedule' | 'rate' | null
- *   tutor:   'accept' | 'join' | 'reschedule' | 'detail'
+ *   student: 'rebook' | 'refund' | 'join' | 'reschedule' | 'rate' | null
+ *   tutor:   'answer' | 'join' | 'reschedule' | 'detail'
  * Everything else is in the detail. `answersChange`: somebody proposed another
  * time and waits for this user's answer.
  */
 export function sessionAction(session, { role, userId, answersChange = false, now = new Date() }) {
   if (role === 'tutor') {
-    if (session.status === 'Pending' && now.getTime() < time(session.startTimestamp)) return 'accept';
+    if (session.status === 'Pending' && now.getTime() < time(session.startTimestamp) && !isResponseOverdue(session, now)) return 'answer';
     if (canJoinNow(session, now)) return 'join';
     return answersChange ? 'reschedule' : 'detail';
   }
+  if (canRebook(session, userId)) return 'rebook';
   if (needsRefundMethod(session) && session.isOrganizer !== false) return 'refund';
   if (canJoinNow(session, now)) return 'join';
   if (answersChange) return 'reschedule';

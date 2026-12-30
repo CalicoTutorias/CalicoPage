@@ -38,7 +38,7 @@ import {
   createCourse,
   createTutorWithAvailability,
   offerCourse,
-  slotAt,
+  slotAt, tutorConfirms,
   bearer,
 } from './helpers/factory';
 
@@ -212,7 +212,7 @@ describe('booking a group session', () => {
 
     // 1 h at 40 000 + 2 extra people × 4 000 (10 % of 40 000)
     expect(intent.amountInCents).toBe(4_800_000);
-    expect(session).toMatchObject({ sessionType: 'Group', maxCapacity: 3, status: 'Accepted' });
+    expect(session).toMatchObject({ sessionType: 'Group', maxCapacity: 3, status: 'Pending' });
     expect(await participantIds(session.id)).toEqual([world.organizer.id]);
 
     const payments = await prisma.payment.findMany({ where: { sessionId: session.id } });
@@ -327,6 +327,7 @@ describe('invitations', () => {
     const world = await scenario();
     const friend = await createUser({ name: 'Felipe Amigo' });
     const { session } = await bookGroup(world, { groupSize: 2, inviteEmails: [friend.email] });
+    await tutorConfirms(session);
 
     // From their own account: the invitation id is enough, the email matches.
     const [mine] = (await api.mine(friend)).body.invitations;
@@ -524,6 +525,7 @@ describe('guests inside the session', () => {
     const world = await scenario();
     const friend = await createUser({ name: 'Felipe Amigo' });
     const booked = await bookGroup(world, { groupSize: 2, inviteEmails: [friend.email] });
+    await tutorConfirms(booked.session);
     await api.accept(friend, emailedToken(friend.email));
     await flushBackgroundWork();
     return { ...world, friend, ...booked };

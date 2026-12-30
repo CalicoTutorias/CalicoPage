@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Video } from "lucide-react";
+import Link from "next/link";
+import { CalendarClock, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SessionCard } from "@/components/ui/session-card";
-import { TutoringSessionService } from "../../services/core/TutoringSessionService";
 import { useI18n } from "../../../lib/i18n";
+import routes from "../../../routes";
 import CancellationModal from "../CancellationModal/CancellationModal";
 import ReviewModal from "../ReviewModal/ReviewModal";
+import { tutorDidNotAnswer } from "@/shared/sessions/tutor-confirmation";
 import { sessionAction, sessionPhase, PHASE_BADGE } from "./classifySessions";
 
 /** Who is on the other side, for each role. */
@@ -35,31 +37,61 @@ const COUNTERPART = {
  * changed something, so the list reads its sessions again.
  */
 export default function SessionItem({ session, role, user, now, answersChange = false, onOpen, onChanged }) {
-  const { t } = useI18n();
+  const { t, formatDateTime } = useI18n();
   const [dialog, setDialog] = useState(null); // 'refund' | 'rate'
-  const [accepting, setAccepting] = useState(false);
-  const [failed, setFailed] = useState(false);
 
   const phase = sessionPhase(session, now);
   const action = sessionAction(session, { role, userId: user?.uid, answersChange, now });
   const counterpart = COUNTERPART[role];
-
-  const accept = async () => {
-    setAccepting(true);
-    setFailed(false);
-    const { success } = await TutoringSessionService.acceptSession(session.id);
-    setAccepting(false);
-    if (success) onChanged();
-    else setFailed(true);
-  };
 
   const closeDialog = () => {
     setDialog(null);
     onChanged();
   };
 
-  const PRESS = { refund: () => setDialog("refund"), rate: () => setDialog("rate"), accept, reschedule: onOpen, detail: onOpen };
+  const PRESS = { refund: () => setDialog("refund"), rate: () => setDialog("rate"), answer: onOpen, reschedule: onOpen, detail: onOpen };
   const quiet = action === "rate" || action === "detail";
+  const rebook = action === "rebook";
+  const unanswered = tutorDidNotAnswer(session);
+  let state = session.status === "Rejected" ? "declined" : phase;
+  if (unanswered) state = role === "tutor" ? "notAnswered" : "noResponse";
+
+  // Until when the same time can still be taken with another tutor, if they were told so.
+  const until = unanswered && session.timeoutOutcome === "Alternatives" && new Date(session.rebookDeadlineAt) > now
+    ? formatDateTime(session.rebookDeadlineAt, { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" })
+    : null;
+  let note;
+  if (rebook) {
+    if (until) note = t("sessionsPanel.rebookNoteUntil", { until });
+    else note = t(unanswered ? "sessionsPanel.rebookNoteNoResponse" : "sessionsPanel.rebookNote");
+  }
+
+  let button = null;
+  if (action === "join") {
+    button = (
+      <Button asChild size="sm">
+        <a href={session.googleMeetLink} target="_blank" rel="noopener noreferrer">
+          <Video aria-hidden="true" />
+          {t("sessionsPanel.joinMeet")}
+        </a>
+      </Button>
+    );
+  } else if (rebook) {
+    button = (
+      <Button asChild>
+        <Link href={routes.SESSION_REBOOK(session.id)}>
+          <CalendarClock aria-hidden="true" />
+          {t("sessionsPanel.actions.rebook")}
+        </Link>
+      </Button>
+    );
+  } else if (action) {
+    button = (
+      <Button size="sm" variant={quiet ? "soft" : "primary"} onClick={PRESS[action]}>
+        {t(`sessionsPanel.actions.${action}`)}
+      </Button>
+    );
+  }
 
   return (
     <>
@@ -69,27 +101,13 @@ export default function SessionItem({ session, role, user, now, answersChange = 
         start={session.startTimestamp}
         end={session.endTimestamp}
         person={`${t(counterpart.labelKey)} ${counterpart.name(session)}`}
-        status={{ key: PHASE_BADGE[phase], label: t(`sessionsPanel.phase.${phase}`) }}
+        status={{ key: PHASE_BADGE[phase], label: t(`sessionsPanel.phase.${state}`) }}
+        note={note}
+        highlighted={rebook}
         onOpen={onOpen}
         openLabel={t("sessionsPanel.openDetail", { course: session.course?.name || "" })}
-        action={action === "join" ? (
-          <Button asChild size="sm">
-            <a href={session.googleMeetLink} target="_blank" rel="noopener noreferrer">
-              <Video aria-hidden="true" />
-              {t("sessionsPanel.joinMeet")}
-            </a>
-          </Button>
-        ) : action && (
-          <Button size="sm" variant={quiet ? "soft" : "primary"} loading={accepting} onClick={PRESS[action]}>
-            {t(`sessionsPanel.actions.${action}`)}
-          </Button>
-        )}
+        action={button}
       />
-      {failed && (
-        <p role="alert" className="mt-1 px-4 text-[length:var(--type-caption)] font-medium text-[var(--calico-danger-strong)]">
-          {t("sessionsPanel.actions.acceptFailed")}
-        </p>
-      )}
       {dialog === "rate" && (
         <ReviewModal session={session} currentUser={{ ...user, id: user.uid }} allowEdit onClose={closeDialog} />
       )}

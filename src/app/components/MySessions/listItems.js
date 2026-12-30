@@ -42,10 +42,10 @@ export function filtersQuery({ tab, type, course, from, to }) {
 }
 
 /** One entry per session and event: { kind, id, tab, start, end, course, session | event + registration }. */
-export function toItems({ sessions, events }, now = new Date()) {
+export function toItems({ sessions, events }, now = new Date(), userId = null) {
   return [
     ...sessions.filter((session) => session?.startTimestamp).map((session) => ({
-      kind: 'session', id: session.id, tab: sessionTab(session, now),
+      kind: 'session', id: session.id, tab: sessionTab(session, now, userId),
       start: session.startTimestamp, end: session.endTimestamp, course: session.course, session,
     })),
     ...events.filter(({ event }) => event).map(({ event, registration }) => {

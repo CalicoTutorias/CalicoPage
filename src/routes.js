@@ -51,6 +51,8 @@ const routes = {
     SESSION_DETAIL: (id) => `/sessions/${encodeURIComponent(id)}/detail`,
     // The same page, scrolled to the chat (SessionChatPanel).
     SESSION_CHAT: (id) => `/sessions/${encodeURIComponent(id)}/detail#chat`,
+    // The tutor declined it: the student chooses another tutor or time (RebookSession).
+    SESSION_REBOOK: (id) => `/sessions/${encodeURIComponent(id)}/reagendar`,
     PRIVACY_POLICY: "/privacy-policy",
     // Public news/announcements archive. Not linked from the landing body on
     // purpose (conversion surface) — only from the footer and the home widget.

@@ -49,6 +49,8 @@ const SESSION_INCLUDE = {
   // "No llegó" (plan F7-A): only what happened. The notes and who reported
   // stay out: both sides read this payload.
   noShows: { select: { status: true, absentParty: true, sessionStart: true } },
+  // The session that replaced this one, when the tutor declined it.
+  rebookedTo: { select: { id: true } },
 };
 
 // ===== SESSION CRUD =====
@@ -256,6 +258,9 @@ export async function createSessionWithParticipant(sessionData, studentId, buffe
           topicsToReview: sessionData.topicsToReview || null,
           source: sessionData.source || 'Platform',
           manualCreatedById: sessionData.manualCreatedById || null,
+          confirmationRequestedAt: sessionData.confirmationRequestedAt || null,
+          tutorResponseDeadline: sessionData.tutorResponseDeadline || null,
+          rebookedFromId: sessionData.rebookedFromId || null,
         },
       });
 
@@ -378,6 +383,208 @@ export async function updateSession(id, data) {
   }));
 }
 
+// ===== TUTOR CONFIRMATION =====
+
+/**
+ * The tutor's answer to a paid booking: Pending → Accepted or Rejected, with
+ * when, from where and why, plus the in-app `notifications`, in one transaction.
+ * Guarded, so of two answers at once (double click, email and app) only one is
+ * written. Declining also leaves what was charged waiting to go back to the
+ * student (Dinero → Devoluciones) until they move it to another session; the
+ * hours of a prepaid package return by themselves (prepaid-package.js).
+ * An answer after the tutor's deadline is not written.
+ *
+ * @param {object} args
+ * @param {'Accepted'|'Rejected'} args.status
+ * @param {'Confirmed'|'Declined'} args.response
+ * @param {'Email'|'App'} args.channel
+ * @param {Array<object>} [args.notifications] rows for `notifications`
+ * @returns {Promise<boolean>} false when it was no longer waiting for this tutor.
+ */
+export async function answerPending({ sessionId, tutorId, status, response, channel, reason = null, notifications = [], now = new Date() }) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.session.updateMany({
+      where: {
+        id: sessionId, tutorId, status: 'Pending', OR: [{ tutorResponseDeadline: null }, { tutorResponseDeadline: { gt: now } }],
+      },
+      data: {
+        status, tutorResponse: response, tutorRespondedAt: now, tutorResponseChannel: channel, tutorResponseReason: reason,
+      },
+    });
+    if (count !== 1) return false;
+
+    if (status === 'Rejected') await leaveRefundDue(tx, sessionId);
+    if (notifications.length > 0) await tx.notification.createMany({ data: notifications });
+    return true;
+  });
+}
+
+/** What was charged for a session its tutor will not give waits as a refund. */
+async function leaveRefundDue(tx, sessionId) {
+  await releasePenalty(tx, sessionId);
+  const payments = await tx.payment.findMany({
+    where: { sessionId, status: 'paid', refundStatus: 'None', amount: { gt: 0 } },
+    select: { id: true, amount: true, package: { select: { paidAt: true, status: true } } },
+  });
+  for (const payment of payments) {
+    if (returnsHours(payment)) continue;
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: { refundStatus: 'Pending', refundAmount: payment.amount },
+    });
+  }
+}
+
+// ----- The tutor did not answer (tutor-timeout.service) -----
+
+const ids = (rows) => rows.map((row) => row.id);
+
+/** Paid sessions whose tutor ran out of time, the most overdue first. */
+export async function findOverdueIds({ now, limit }) {
+  return ids(await prisma.session.findMany({
+    where: { status: 'Pending', tutorResponseDeadline: { lte: now } },
+    select: { id: true },
+    orderBy: { tutorResponseDeadline: 'asc' },
+    take: limit,
+  }));
+}
+
+/**
+ * Pending → Rejected with 'NoResponse', leaving the money as when the tutor
+ * declines. Guarded, so an answer that got there first wins.
+ * @returns {Promise<boolean>} false when it was answered, canceled or given more time meanwhile.
+ */
+export async function expirePending({ sessionId, now }) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.session.updateMany({
+      where: { id: sessionId, status: 'Pending', tutorResponseDeadline: { lte: now } },
+      data: { status: 'Rejected', tutorResponse: 'NoResponse' },
+    });
+    if (count !== 1) return false;
+    await leaveRefundDue(tx, sessionId);
+    return true;
+  });
+}
+
+/** Unanswered, and the student neither booked it again nor went for the refund. */
+const UNRESOLVED_TIMEOUT = {
+  status: 'Rejected', tutorResponse: 'NoResponse', refundMethod: null, rebookedTo: null, payments: { none: { refundStatus: 'Refunded' } },
+};
+
+/** Those whose student has not been told yet, the soonest session first. */
+export async function findTimeoutsToNotify({ limit }) {
+  return ids(await prisma.session.findMany({
+    where: { ...UNRESOLVED_TIMEOUT, timeoutNotifiedAt: null },
+    select: { id: true },
+    orderBy: { startTimestamp: 'asc' },
+    take: limit,
+  }));
+}
+
+/** Those already told, with the time still ahead and no reminder yet. */
+export async function findTimeoutsToRemind({ now, limit }) {
+  return ids(await prisma.session.findMany({
+    where: { ...UNRESOLVED_TIMEOUT, timeoutNotifiedAt: { not: null }, reminder20mSentAt: null, startTimestamp: { gt: now } },
+    select: { id: true },
+    orderBy: { startTimestamp: 'asc' },
+    take: limit,
+  }));
+}
+
+/**
+ * Takes the only notice of a timeout and writes the in-app part with it.
+ * @returns {Promise<boolean>} false: another run took it, or the student already resolved it.
+ */
+export async function claimTimeoutNotice({ sessionId, outcome, rebookDeadlineAt, notifications, now }) {
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.session.updateMany({
+      where: { ...UNRESOLVED_TIMEOUT, id: sessionId, timeoutNotifiedAt: null },
+      data: { timeoutNotifiedAt: now, timeoutOutcome: outcome, rebookDeadlineAt },
+    });
+    if (count !== 1) return false;
+    if (notifications.length > 0) await tx.notification.createMany({ data: notifications });
+    return true;
+  });
+}
+
+/** Takes the only 20-minute reminder. False as in claimTimeoutNotice. */
+export async function claimReminder({ sessionId, now }) {
+  const { count } = await prisma.session.updateMany({
+    where: { ...UNRESOLVED_TIMEOUT, id: sessionId, reminder20mSentAt: null },
+    data: { reminder20mSentAt: now },
+  });
+  return count === 1;
+}
+
+/** Longest chain of bookings again that is looked at. */
+const MAX_REBOOK_CHAIN = 10;
+
+/**
+ * Tutors who already said no, or did not answer, for this very time: the one of
+ * the session and those of the sessions it replaced.
+ * @returns {Promise<Set<string>>}
+ */
+export async function findRefusedTutorIds({ tutorId, startTimestamp, rebookedFromId }) {
+  const refused = new Set([tutorId]);
+  let previousId = rebookedFromId;
+  for (let i = 0; previousId && i < MAX_REBOOK_CHAIN; i += 1) {
+    const previous = await prisma.session.findUnique({
+      where: { id: previousId }, select: { tutorId: true, startTimestamp: true, rebookedFromId: true },
+    });
+    if (previous?.startTimestamp.getTime() === new Date(startTimestamp).getTime()) refused.add(previous.tutorId);
+    previousId = previous?.rebookedFromId;
+  }
+  return refused;
+}
+
+/**
+ * What moves to the new session when a declined one is booked again, inside the
+ * transaction that creates it (`createSessionWithParticipant`): the payment with
+ * its coupon, the rest of the group, the invitations and the student's files.
+ * The declined session stays as history. Throws `REBOOK_NOT_AVAILABLE` when the
+ * money already went another way (refund chosen or sent) or it was booked again.
+ */
+export async function moveBookingToSession(tx, { fromSessionId, toSessionId, toTutorId, organizerId }) {
+  // Lock: choosing the refund and booking again both start from this row.
+  const { count } = await tx.session.updateMany({
+    where: { id: fromSessionId, status: 'Rejected', refundMethod: null },
+    data: { status: 'Rejected' },
+  });
+  const payments = await tx.payment.findMany({ where: { sessionId: fromSessionId } });
+  const movable = payments.length > 0 && payments.every((p) => (
+    p.status === 'paid' && p.studentId === organizerId && p.refundStatus !== 'Refunded' && p.tutorPayoutStatus === 'pending' && !p.packageId
+  ));
+  if (count !== 1 || !movable) {
+    throw Object.assign(new Error('Esta tutoría ya no se puede reagendar'), { code: 'REBOOK_NOT_AVAILABLE' });
+  }
+
+  await tx.payment.updateMany({
+    where: { sessionId: fromSessionId },
+    data: { sessionId: toSessionId, tutorId: toTutorId, refundStatus: 'None', refundAmount: null },
+  });
+  await tx.couponRedemption.updateMany({ where: { sessionId: fromSessionId }, data: { sessionId: toSessionId } });
+
+  const [guests, attachments] = await Promise.all([
+    tx.sessionParticipant.findMany({ where: { sessionId: fromSessionId, studentId: { not: organizerId } } }),
+    tx.sessionAttachment.findMany({ where: { sessionId: fromSessionId } }),
+  ]);
+  if (guests.length > 0) {
+    // After the organiser, who is always the first participant.
+    const base = Date.now() + 1;
+    await tx.sessionParticipant.createMany({
+      data: guests.map((g, i) => ({ sessionId: toSessionId, studentId: g.studentId, joinedAt: new Date(base + i) })),
+    });
+  }
+  if (attachments.length > 0) {
+    await tx.sessionAttachment.createMany({
+      data: attachments.map(({ s3Key, fileName, fileSize, mimeType, uploadedAt }) => ({
+        sessionId: toSessionId, s3Key, fileName, fileSize, mimeType, uploadedAt,
+      })),
+    });
+  }
+  await tx.sessionInvitation.updateMany({ where: { sessionId: fromSessionId }, data: { sessionId: toSessionId } });
+}
+
 export async function deleteSession(id) {
   await prisma.session.delete({ where: { id } });
 }
@@ -459,8 +666,9 @@ export async function findAdminDetailById(id) {
  * only from the state the service checked: the session still belongs to
  * `fromTutorId` and is Pending/Accepted, and no payment of it was paid out to
  * the tutor yet. Returns false (nothing written) when that state changed.
+ * `confirmation`: the new tutor's time to answer (sessions/response-window.js).
  */
-export async function reassignTutor({ sessionId, fromTutorId, toTutorId }) {
+export async function reassignTutor({ sessionId, fromTutorId, toTutorId, confirmation }) {
   return prisma.$transaction(async (tx) => {
     const paidOut = await tx.payment.count({
       where: { sessionId, tutorPayoutStatus: { not: 'pending' } },
@@ -472,6 +680,12 @@ export async function reassignTutor({ sessionId, fromTutorId, toTutorId }) {
       data: { tutorId: toTutorId },
     });
     if (count !== 1) return false;
+
+    // Still waiting for an answer: now it is the new tutor who is asked.
+    await tx.session.updateMany({
+      where: { id: sessionId, status: 'Pending' },
+      data: confirmation,
+    });
 
     await tx.payment.updateMany({
       where: { sessionId, tutorId: fromTutorId },
@@ -574,12 +788,13 @@ export async function cancelByUser({
 }
 
 /**
- * How the student wants the refund of a session the tutor or Calico canceled.
- * @returns {Promise<boolean>} false when it was already chosen.
+ * How the student wants the refund of a session the tutor or Calico canceled,
+ * or that the tutor declined.
+ * @returns {Promise<boolean>} false when it was already chosen, or booked again.
  */
 export async function setRefundMethod(sessionId, { refundMethod, refundMethodDetails = null }) {
   const { count } = await prisma.session.updateMany({
-    where: { id: sessionId, status: 'Canceled', refundMethod: null },
+    where: { id: sessionId, status: { in: ['Canceled', 'Rejected'] }, refundMethod: null, rebookedTo: null },
     data: { refundMethod, refundMethodDetails },
   });
   return count === 1;

@@ -96,7 +96,7 @@ class TutoringSessionServiceClass {
       method: 'PUT',
     });
     if (ok && data?.success) return { success: true, session: data.session || null };
-    return { success: false, session: null, error: data?.error || 'Failed to accept session' };
+    return { success: false, session: null, code: data?.code, error: data?.error || 'Failed to accept session' };
   }
 
   /**
@@ -106,12 +106,12 @@ class TutoringSessionServiceClass {
    * @returns {Promise<{ success: boolean, session: Object|null, error?: string }>}
    */
   async rejectSession(sessionId, reason = '') {
-    const params = reason ? `?reason=${encodeURIComponent(reason)}` : '';
-    const { ok, data } = await authFetch(`${API_BASE_URL}/sessions/${sessionId}/reject${params}`, {
+    const { ok, data } = await authFetch(`${API_BASE_URL}/sessions/${sessionId}/reject`, {
       method: 'PUT',
+      body: JSON.stringify({ reason }),
     });
     if (ok && data?.success) return { success: true, session: data.session || null };
-    return { success: false, session: null, error: data?.error || 'Failed to reject session' };
+    return { success: false, session: null, code: data?.code, error: data?.error || 'Failed to reject session' };
   }
 
   /**

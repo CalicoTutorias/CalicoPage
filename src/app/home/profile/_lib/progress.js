@@ -3,6 +3,7 @@
  * from the sessions of "Mis sesiones", read with the same rule (sessionPhase).
  */
 
+import { canRebook } from '@/shared/sessions/tutor-confirmation';
 import { sessionPhase } from '@/app/components/SessionsPanel/classifySessions';
 import { minutesBetween } from '@/shared/sessions/session-duration';
 import { studentDidNotShow } from '@/shared/sessions/no-show';
@@ -35,7 +36,7 @@ export function progressOf(sessions, now = new Date()) {
   };
 }
 
-/** What is on now or still to come, the first one first. */
-export const upcomingOf = (sessions, now = new Date()) => sessions
-  .filter((s) => sessionPhase(s, now) !== 'canceled' && time(s.endTimestamp) > now.getTime())
+/** What is on now or still to come, the first one first, with what the student has to book again. */
+export const upcomingOf = (sessions, now = new Date(), userId = null) => sessions
+  .filter((s) => canRebook(s, userId) || sessionPhase(s, now) !== 'canceled' && time(s.endTimestamp) > now.getTime())
   .sort((a, b) => time(a.startTimestamp) - time(b.startTimestamp));

@@ -27,7 +27,7 @@ jest.mock('next/navigation', () => {
   };
 });
 jest.mock('@/app/services/core/TutoringSessionService', () => ({
-  TutoringSessionService: { listMine: jest.fn(), acceptSession: jest.fn() },
+  TutoringSessionService: { listMine: jest.fn() },
 }));
 jest.mock('@/app/services/core/EventService', () => ({
   EventService: { getMyEvents: jest.fn(), getTutorEvents: jest.fn() },
@@ -167,19 +167,28 @@ it('student: points to a refund to choose, rates, and reads the list again after
   expect(screen.getByText('refund-refund')).toBeInTheDocument();
 });
 
-it('tutor: loads their own lists, accepts from the card and says when it failed', async () => {
+it('tutor: loads their own lists, and answers a request in its detail', async () => {
   given({ sessions: [session('p', 24, { status: 'Pending' })], events: [event('mine', 48)] });
-  TutoringSessionService.acceptSession.mockResolvedValueOnce({ success: false }).mockResolvedValueOnce({ success: true });
   render(<MySessions role="tutor" />);
 
   expect(await rows()).toHaveLength(2);
   expect(TutoringSessionService.listMine).toHaveBeenCalledWith('tutor');
   expect(EventService.getMyEvents).not.toHaveBeenCalled();
 
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Accept' })); });
-  expect(screen.getByRole('alert')).toHaveTextContent(/could not accept/);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Accept' })); });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm or decline' }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'detail-p' })); });
   expect(TutoringSessionService.listMine).toHaveBeenCalledTimes(2);
+});
+
+it('student: what the tutor declined stays among the coming ones, with the way to book it again', async () => {
+  const declined = { status: 'Rejected', payments: [{ status: 'paid', amount: 45000, studentId: 'stu-1' }] };
+  given({ sessions: [session('d', 24, declined), session('r', 48, { ...declined, rebookedTo: { id: 'new' } })] });
+  render(<MySessions role="student" />);
+
+  expect(await rows()).toHaveLength(1);
+  expect(screen.getByRole('link', { name: 'Rebook session' })).toHaveAttribute('href', '/sessions/d/reagendar');
+  expect(screen.getByText('Tutor unavailable')).toBeInTheDocument();
+  expect(screen.getByText(/another tutor or another time/)).toBeInTheDocument();
 });
 
 it('the old page of the tutor events leads to the section with the events filter', () => {

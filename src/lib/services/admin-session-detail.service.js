@@ -40,6 +40,8 @@ import * as emailService from './email.service';
 import * as notificationService from './notification.service';
 import * as auditService from './admin-audit.service';
 import { sessionConfirmedEmailParams } from './session.service';
+import { emailTutorRequest } from './tutor-confirmation-request.service';
+import { confirmationWindow } from '../sessions/response-window';
 import { paymentBreakdown } from '@/shared/payments/fees';
 import { packageWompiFee } from '@/shared/payments/prepaid-package';
 import { isGroupSession, organizerIdOf } from '@/shared/sessions/group-session';
@@ -307,8 +309,9 @@ export async function reassignTutor({ sessionId, newTutorId, reason = null, admi
   if (!newTutor) throw detailError('TUTOR_NOT_OFFERING');
   if ((await overlappingSessions(newTutorId, session)).length > 0) throw detailError('SESSION_CONFLICT');
 
+  const confirmation = confirmationWindow(session.startTimestamp, now); // the new tutor gets the whole time to answer
   const moved = await sessionRepo.reassignTutor({
-    sessionId, fromTutorId: session.tutorId, toTutorId: newTutorId,
+    sessionId, fromTutorId: session.tutorId, toTutorId: newTutorId, confirmation,
   });
   if (!moved) throw detailError('SESSION_CHANGED');
 
@@ -347,11 +350,12 @@ export async function reassignTutor({ sessionId, newTutorId, reason = null, admi
   const sessionStudents = students(session);
   const firstStudent = sessionStudents[0];
   const base = sessionConfirmedEmailParams(session, newTutor, firstStudent);
-  const recipients = [newTutor, ...sessionStudents].filter((u) => u?.email);
-  const sent = await Promise.allSettled(recipients.map((u) => emailService.sendSessionConfirmedEmail(
-    u.email,
-    { recipientName: u.name || '', ...base },
-  )));
+  // Not confirmed yet: only the new tutor gets an email, the one that asks them.
+  const pending = session.status === 'Pending';
+  const recipients = [newTutor, ...(pending ? [] : sessionStudents)].filter((u) => u?.email);
+  const sent = await Promise.allSettled(recipients.map((u) => (pending
+    ? emailTutorRequest({ ...session, ...confirmation }, { tutor: newTutor, student: firstStudent })
+    : emailService.sendSessionConfirmedEmail(u.email, { recipientName: u.name || '', ...base }))));
   const emailsFailed = sent.filter((r) => r.status === 'rejected').length;
   if (emailsFailed) console.error(`[admin-session-detail] ${emailsFailed} reassignment email(s) failed`, { sessionId });
 

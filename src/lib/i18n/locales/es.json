@@ -442,14 +442,10 @@
       }
     },
     "bookedModal": {
-      "approvedTitle": "¡Sesión Aprobada!",
-      "reservedTitle": "¡Tutoría reservada con éxito!",
-      "thanksTutor": "Gracias por aprobar la sesión de tutoría.",
+      "reservedTitle": "¡Recibimos tu reserva!",
       "thanksStudent": "Gracias por reservar con Calico.",
-      "statusTutor": "Has aprobado esta sesión de tutoría. El estudiante recibirá una notificación y el link de Google Meet para la sesión.",
-      "statusStudent": "¡Tutoría reservada con éxito! Ya puedes acceder al link de Google Meet. También recibirás un correo de confirmación con todos los detalles.",
-      "scheduled": "Sesión programada para el {date} a las {time}",
-      "seeYou": "Te vemos el {date} a las {time}",
+      "statusStudent": "Ya le pedimos a tu tutor que la confirme. Te avisamos por correo y aquí en Calico apenas responda.",
+      "scheduled": "Tutoría reservada para el {date} a las {time}",
       "meetingLink": "Link de la Reunión",
       "labels": {
         "student": "Estudiante:",
@@ -459,7 +455,7 @@
         "time": "Hora:",
         "location": "Ubicación:"
       },
-      "ok": "¡Perfecto!"
+      "ok": "Entendido"
     }
   },
   "courseAvailability": {
@@ -606,9 +602,7 @@
     "errors": {
       "notFound": "Sesión no encontrada.",
       "loadFailed": "Error al cargar la sesión.",
-      "attachmentsFailed": "Error al cargar adjuntos.",
-      "acceptFailed": "Error al aceptar la sesión.",
-      "rejectFailed": "Error al rechazar la sesión."
+      "attachmentsFailed": "Error al cargar adjuntos."
     },
     "back": {
       "tutor": "Volver a mis sesiones",
@@ -619,12 +613,19 @@
       "title": "Solicitud no disponible",
       "noAccess": "No tienes acceso a esta solicitud.",
       "takenByOther": "Esta solicitud ya fue tomada por otro tutor.",
-      "rejectedStudent": "Tu solicitud de tutoría fue rechazada. Puedes buscar otro tutor.",
-      "rejected": "Esta solicitud fue rechazada.",
+      "rejectedStudent": "Tu tutor no puede dar esta tutoría. Elige otro tutor u otro horario.",
+      "rejected": "El tutor no pudo dar esta tutoría.",
       "canceled": "Esta sesión fue cancelada.",
       "closed": {
         "Canceled": "Tutoría cancelada",
-        "Rejected": "Solicitud rechazada"
+        "Rejected": "El tutor no puede dar esta tutoría",
+        "NoResponse": "El tutor no respondió a tiempo"
+      },
+      "rejectedTutor": "Denegaste esta tutoría. El estudiante ya lo sabe.",
+      "noResponse": {
+        "student": "Elige otro tutor en ese mismo horario o cambia la hora.",
+        "tutor": "Se acabó el tiempo para responder. El estudiante puede reagendarla.",
+        "other": "Quien agendó la tutoría puede reagendarla."
       }
     },
     "title": {
@@ -636,9 +637,9 @@
       "tutor": "Solicitud de tutoría #{id}"
     },
     "banners": {
-      "acceptedTutor": "Aceptaste esta tutoría. Revisa el material adjunto para preparar la clase.",
-      "pendingStudent": "Esperando confirmación del tutor. Te notificaremos cuando responda.",
-      "acceptedStudent": "¡Tutoría confirmada! Tu tutor aceptó la sesión.",
+      "acceptedTutor": "Confirmaste esta tutoría. Revisa el material adjunto para preparar la clase.",
+      "pendingStudent": "Tu pago está listo. Falta que el tutor confirme la tutoría: te avisamos apenas responda.",
+      "acceptedStudent": "¡Tutoría confirmada! Tu tutor te espera a la hora acordada.",
       "completedStudent": "Tutoría completada. ¡Esperamos que haya sido de gran ayuda!",
       "ratedAll": "Ya calificaste esta tutoría. Puedes editar tu calificación.",
       "rateStudent": "¿Cómo te fue? Califica a tu estudiante — la calificación es privada."
@@ -668,10 +669,6 @@
     },
     "attachments": "Material adjunto",
     "actions": {
-      "accept": "Aceptar tutoría",
-      "accepting": "Aceptando…",
-      "reject": "Rechazar tutoría",
-      "rejecting": "Rechazando…",
       "cancel": "Cancelar tutoría",
       "cannotCancel": "La tutoría ya empezó: no se puede cancelar.",
       "cannotCancelTutor": "Faltan menos de 6 horas: ya no puedes cancelarla desde aquí. Si es una emergencia, escríbele a Calico."
@@ -689,7 +686,12 @@
       "limit": "Ya subiste el máximo de {max} archivos.",
       "unavailable": "Los archivos ya no están disponibles para esta tutoría.",
       "failed": "No se pudieron subir los archivos. Intenta de nuevo."
-    }
+    },
+    "declineReason": {
+      "tutor": "El motivo que diste",
+      "student": "Lo que dijo tu tutor"
+    },
+    "seeRebooked": "Ver la nueva tutoría"
   },
   "attachmentList": {
     "loading": "Cargando archivos adjuntos…",
@@ -1122,7 +1124,7 @@
       "noUnread": "No se encontraron notificaciones sin leer"
     },
     "tutor": {
-      "pendingSessionRequest": "Solicitud de Tutoría",
+      "pendingSessionRequest": "Confirma una tutoría",
       "sessionConfirmed": "Tutoría Confirmada",
       "sessionReminder": "Recordatorio de Sesión",
       "studentReviewReminder": "Califica a tu estudiante",
@@ -1139,13 +1141,13 @@
       "semesterRestartBody": "Empezó un semestre nuevo y tu horario anterior se borró. Mira los videos, lee las reglas y publica tu horario para volver a aparecer en las búsquedas."
     },
     "student": {
-      "sessionAccepted": "Sesión Aceptada",
-      "sessionRejected": "Sesión Rechazada",
       "sessionCancelled": "Sesión Cancelada",
       "paymentReminder": "Recordatorio de Pago",
       "tutorMessage": "Mensaje del Tutor",
       "reviewReminder": "Recordatorio de reseña",
-      "sessionReassignedBody": "Tu tutoría de {course} ahora la dará {tutor}. El enlace de la reunión no cambia."
+      "sessionReassignedBody": "Tu tutoría de {course} ahora la dará {tutor}. El enlace de la reunión no cambia.",
+      "paymentAwaitingTutorBody": "Tu pago fue confirmado. Falta que el tutor confirme tu tutoría de {course}.",
+      "sessionReassignedPendingBody": "Calico cambió el tutor de tu tutoría de {course}: ahora es {tutor}. Falta que la confirme."
     },
     "timeAgo": {
       "justNow": "Hace un momento",
@@ -1187,6 +1189,21 @@
     "admin": {
       "eventBelowMinimum": "Repaso sin inscritos suficientes",
       "eventBelowMinimumBody": "«{title}» tiene {confirmed} de los {min} inscritos que necesita y empieza el {date}. Decide si esperas o lo cancelas."
+    },
+    "tutorAnswer": {
+      "confirmed": "Tutoría confirmada",
+      "declined": "Reagenda tu tutoría",
+      "rebooked": "Tutoría reagendada",
+      "body": {
+        "confirmed": "Tu tutoría de {course} con {tutor} está agendada y confirmada para el {date}.",
+        "declined": "{tutor} no puede dar tu tutoría de {course} del {date}. Toca aquí para elegir otro tutor u otro horario.",
+        "declinedGuest": "{tutor} no puede dar la tutoría de {course} del {date}. Quien la agendó puede reagendarla.",
+        "rebooked": "La tutoría de {course} se reagendó con {tutor} para el {date}. Falta que el tutor la confirme.",
+        "timeout": "{tutor} no respondió a tiempo tu tutoría de {course} del {date}. Hasta el {until} puedes elegir otro tutor a la misma hora.",
+        "timeoutNone": "{tutor} no respondió a tiempo tu tutoría de {course} del {date}. Toca aquí para elegir otro horario o escribirle a Calico.",
+        "timeoutGuest": "{tutor} no respondió a tiempo la tutoría de {course} del {date}. Quien la agendó puede reagendarla."
+      },
+      "timeout": "Reagenda tu tutoría"
     }
   },
   "review": {
@@ -1911,7 +1928,7 @@
       "whatsappPrefill": "Hola, pagué una tutoría en Calico pero la sesión no quedó registrada. Referencia: {reference}",
       "lockedCta": "Pago recibido",
       "freeCta": "Reservar sin pago",
-      "freeBooked": "Reserva confirmada: tu cupón cubrió el total de la sesión.",
+      "freeBooked": "Reserva recibida: tu cupón cubrió el total. Falta que el tutor la confirme.",
       "attachmentInvalid": "No pudimos usar tus archivos. Quítalos, súbelos de nuevo e intenta otra vez.",
       "freeError": "No pudimos registrar la sesión. Intenta de nuevo en un momento.",
       "pendingTitle": "Tu pago está en proceso con tu banco.",
@@ -5733,9 +5750,12 @@
     "phase": {
       "live": "En curso",
       "ended": "Terminada",
-      "pending": "Pendiente de aprobación",
+      "pending": "Por confirmar",
       "canceled": "Cancelada",
-      "scheduled": "Programada"
+      "scheduled": "Confirmada",
+      "declined": "El tutor no puede",
+      "noResponse": "El tutor no respondió",
+      "notAnswered": "No respondiste a tiempo"
     },
     "student": "Estudiante:",
     "tutor": "Tutor:",
@@ -5747,10 +5767,15 @@
       "refund": "Elegir devolución",
       "reschedule": "Responder cambio de hora",
       "rate": "Calificar",
-      "accept": "Aceptar",
       "detail": "Ver detalle",
-      "acceptFailed": "No pudimos aceptar la tutoría. Ábrela e intenta de nuevo."
-    }
+      "rebook": "Reagendar tutoría",
+      "answer": "Confirmar o denegar"
+    },
+    "rebookNote": "Tu tutor no puede a esta hora. Elige otro tutor u otro horario.",
+    "rebookNotice": "Tu tutor no puede dar la tutoría de {course}. Elige otro tutor u otro horario.",
+    "rebookNoteUntil": "Tu tutor no respondió. Hasta el {until} puedes tomar esta misma hora con otro tutor.",
+    "rebookNoteNoResponse": "Tu tutor no respondió a tiempo. Elige cómo reagendar.",
+    "rebookNoticeNoResponse": "Tu tutor no respondió a tiempo la tutoría de {course}. Elige cómo reagendar."
   },
   "university": {
     "retry": "Reintentar",
@@ -5864,7 +5889,8 @@
       "title": "¡Listo! Ya estás en la tutoría",
       "body": "La agregamos a tu calendario y te enviamos el link de Google Meet a tu correo. También la encuentras en tu historial.",
       "meet": "Abrir Google Meet",
-      "history": "Ver mis tutorías"
+      "history": "Ver mis tutorías",
+      "bodyPending": "Ya tienes tu cupo. Falta que el tutor confirme: cuando lo haga te enviamos el link de Google Meet a tu correo. También la encuentras en tu historial."
     },
     "declined": {
       "title": "Avisamos que no puedes ir",
@@ -6255,6 +6281,158 @@
       "previousMonth": "Mes anterior",
       "nextMonth": "Mes siguiente",
       "dayWithoutHours": "{day}, sin horas disponibles"
+    }
+  },
+  "tutorAnswer": {
+    "confirm": "Confirmar tutoría",
+    "decline": "Denegar tutoría",
+    "declineConfirm": "Sí, denegar tutoría",
+    "back": "Volver",
+    "reasonLabel": "¿Por qué no puedes? (opcional)",
+    "reasonHint": "El estudiante leerá este mensaje.",
+    "reasonPlaceholder": "Ej.: a esa hora tengo un parcial",
+    "errors": {
+      "ALREADY_ANSWERED": "Esta tutoría ya tenía una respuesta. Actualiza la página para verla.",
+      "SESSION_STARTED": "La hora de esta tutoría ya pasó: no se puede confirmar.",
+      "RATE_LIMITED": "Hiciste muchos intentos seguidos. Espera un minuto e intenta de nuevo.",
+      "generic": "No pudimos guardar tu respuesta. Intenta de nuevo.",
+      "RESPONSE_EXPIRED": "Se acabó el tiempo para responder. El estudiante podrá reagendar la tutoría."
+    },
+    "respondBy": "Responde antes del {when}",
+    "respondByWhy": "Esto se hace para que el estudiante pueda reagendar la tutoría."
+  },
+  "tutorResponse": {
+    "loading": "Buscando la tutoría…",
+    "loadError": "No pudimos cargar la tutoría. Revisa tu conexión e intenta de nuevo.",
+    "home": "Ir a Calico",
+    "goToSessions": "Ver mis sesiones",
+    "badge": {
+      "pending": "Por confirmar",
+      "confirmed": "Confirmada",
+      "declined": "Denegada",
+      "canceled": "Cancelada",
+      "expired": "Sin respuesta"
+    },
+    "title": {
+      "pending": "¿Puedes dar esta tutoría?",
+      "confirmed": "¡Tutoría confirmada!",
+      "declined": "Denegaste la tutoría",
+      "canceled": "Esta tutoría se canceló",
+      "expired": "Se acabó el tiempo para responder",
+      "reassigned": "Esta tutoría ya no es tuya",
+      "missing": "Este enlace no funciona"
+    },
+    "body": {
+      "pending": "{student} ya pagó y espera tu respuesta. Nada queda confirmado hasta que elijas.",
+      "confirmed": "Ya le avisamos a {student}. Encuentras el enlace de la clase y los detalles en Mis sesiones.",
+      "confirmedBefore": "Ya la habías confirmado. No tienes que hacer nada más.",
+      "declined": "Ya le avisamos a {student} para que elija otro tutor u otro horario.",
+      "declinedBefore": "Ya la habías denegado. No tienes que hacer nada más.",
+      "canceled": "No tienes que responder ni dar la clase.",
+      "expired": "Ya no puedes confirmar ni denegar esta tutoría. Si tienes dudas, escríbele a Calico.",
+      "reassigned": "Calico se la asignó a otro tutor. No tienes que hacer nada.",
+      "missing": "Puede estar incompleto o vencido. Entra a Calico para ver tus tutorías por confirmar."
+    },
+    "course": "Materia",
+    "student": "Estudiante",
+    "someStudent": "El estudiante",
+    "group": "Tutoría grupal de hasta {count} personas",
+    "when": "Fecha y hora",
+    "hours": "{start} – {end}",
+    "modality": "Modalidad",
+    "virtual": "Virtual, por Google Meet",
+    "inPerson": "Presencial",
+    "topics": "Lo que quiere repasar"
+  },
+  "rebook": {
+    "title": "Reagenda tu tutoría",
+    "back": "Volver a mis sesiones",
+    "loading": "Buscando opciones para ti…",
+    "loadError": "No pudimos cargar esta información. Intenta de nuevo.",
+    "subtitle": {
+      "declined": {
+        "move": "Tu tutoría de {course} era el {when}, y {tutor} no puede darla. Tu pago sigue a tu nombre: elige cómo seguir.",
+        "package": "Tu tutoría de {course} era el {when}, y {tutor} no puede darla. Las horas volvieron a tu paquete: elige cómo seguir."
+      },
+      "noResponse": {
+        "move": "Tu tutoría de {course} era el {when}, y {tutor} no respondió a tiempo. Tu pago sigue a tu nombre: elige cómo seguir.",
+        "package": "Tu tutoría de {course} era el {when}, y {tutor} no respondió a tiempo. Las horas volvieron a tu paquete: elige cómo seguir."
+      }
+    },
+    "reason": "Lo que dijo {tutor}",
+    "choose": "Elegir",
+    "chooseTutor": "Elegir a {tutor}",
+    "payApart": "Ver y pagar",
+    "payApartWith": "Reservar con {tutor} y pagar aparte",
+    "sameTime": {
+      "title": "A la misma hora, con otro tutor",
+      "hint": "Para el {when} también están:",
+      "covered": "Mismo precio: no pagas de nuevo",
+      "apart": "{price}, se paga aparte"
+    },
+    "otherTime": {
+      "none": "Por ahora no hay otros horarios que tu pago cubra.",
+      "search": "Buscar tutores",
+      "package": "Usa las horas de tu paquete en otro horario de {tutor}.",
+      "packageCta": "Ver horarios",
+      "sameTutor": "Estas son las horas libres de {tutor}. No pagas de nuevo.",
+      "other": "Tutores que cobran lo mismo. No pagas de nuevo."
+    },
+    "refund": {
+      "title": "¿Prefieres tu dinero?",
+      "body": "Te devolvemos {amount}. Si pides la devolución, ya no podrás reagendar con este pago.",
+      "cta": "Pedir devolución"
+    },
+    "confirm": {
+      "title": "Confirma el cambio",
+      "body": "El {when}, {course} con {tutor}.",
+      "note": "No pagas de nuevo. {tutor} tiene que confirmar la tutoría: te avisamos apenas responda.",
+      "cta": "Reagendar",
+      "back": "Volver"
+    },
+    "done": {
+      "title": "¡Listo, reagendaste tu tutoría!",
+      "body": "Ya le pedimos al tutor que la confirme. Te avisamos por correo y aquí en Calico apenas responda."
+    },
+    "closed": {
+      "title": "Esta tutoría no se puede reagendar",
+      "body": "Ya la reagendaste, pediste la devolución o la agendó otra persona."
+    },
+    "seeNew": "Ver la nueva tutoría",
+    "seeSessions": "Ver mis sesiones",
+    "errors": {
+      "SESSION_CONFLICT": "Alguien acaba de tomar esa hora. Elige otra.",
+      "OUTSIDE_AVAILABILITY": "El tutor ya no tiene libre esa hora. Elige otra.",
+      "MAX_SESSIONS_REACHED": "El tutor ya no recibe más tutorías ese día. Elige otro día u otro tutor.",
+      "REBOOK_NOT_AVAILABLE": "Esta tutoría ya se reagendó o pediste su devolución. Actualiza la página.",
+      "TUTOR_NOT_ELIGIBLE": "Tu pago ya no cubre a este tutor. Elige otro.",
+      "RATE_LIMITED": "Hiciste muchos intentos seguidos. Espera un minuto e intenta de nuevo.",
+      "generic": "No pudimos reagendar la tutoría. Intenta de nuevo.",
+      "NOTICE_TOO_SHORT": "Ya pasó el tiempo para tomar esa hora. Elige otra."
+    },
+    "paths": {
+      "title": "¿Cómo quieres reagendar?",
+      "sameTime": {
+        "title": "Otro tutor, en ese mismo horario",
+        "hint": "Mantienes tu hora y cambias de tutor.",
+        "until": "Hasta el {when} puedes mantener tu hora y cambiar de tutor.",
+        "none": "Ningún otro tutor puede ya a esa hora."
+      },
+      "sameTutor": {
+        "title": "Mismo tutor, en otro horario",
+        "hint": "Sigues con {tutor} y cambias la hora.",
+        "none": "{tutor} no tiene otros horarios libres."
+      },
+      "other": {
+        "title": "Otro tutor, en otro horario",
+        "hint": "Cambias de tutor y de hora.",
+        "none": "No hay más tutores que tu pago cubra."
+      }
+    },
+    "whatsapp": {
+      "body": "¿Ninguna opción te sirve? Escríbele a Calico y te ayudamos a encontrar tutor.",
+      "cta": "Escribirle a Calico",
+      "message": "Hola, Calico. Necesito ayuda para reagendar mi tutoría de {course} del {when}: mi tutor no respondió."
     }
   }
 }

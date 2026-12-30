@@ -173,7 +173,7 @@ export default function InvitationView({ invitationKey }) {
       <div className="space-y-5 text-center">
         <CheckCircle2 className="w-12 h-12 mx-auto text-[var(--calico-green-success)]" aria-hidden="true" />
         <PageTitle>{t('invitation.joined.title')}</PageTitle>
-        <p className="text-sm text-gray-600">{t('invitation.joined.body')}</p>
+        <p className="text-sm text-gray-600">{t(`invitation.joined.${joined.status === 'Pending' ? 'bodyPending' : 'body'}`)}</p>
         <div className="flex flex-col gap-3">
           {joined.googleMeetLink && (
             <Button asChild variant="primary">

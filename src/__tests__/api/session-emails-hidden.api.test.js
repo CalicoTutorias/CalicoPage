@@ -18,15 +18,15 @@ jest.mock('@/lib/repositories/payment.repository', () => ({ findById: jest.fn() 
 jest.mock('@/lib/services/session.service', () => ({
   ...jest.requireActual('@/lib/services/session.service'),
   getSessionById: jest.fn(),
-  acceptSession: jest.fn(),
-  rejectSession: jest.fn(),
   completeSession: jest.fn(),
 }));
+jest.mock('@/lib/services/tutor-confirmation.service', () => ({ answer: jest.fn() }));
 
 const { authenticateRequest } = require('@/lib/auth/middleware');
 const { isAdmin, requireTutor } = require('@/lib/auth/guards');
 const paymentRepo = require('@/lib/repositories/payment.repository');
 const sessionService = require('@/lib/services/session.service');
+const tutorConfirmationService = require('@/lib/services/tutor-confirmation.service');
 
 const TUTOR = { id: 'tutor', name: 'Andrés', email: 'andres@x.co' };
 const STUDENT = { id: 'student', name: 'Laura', email: 'laura@x.co' };
@@ -75,13 +75,13 @@ describe('GET /api/sessions/[id]', () => {
 });
 
 it.each([
-  ['accept', 'acceptSession'],
-  ['reject', 'rejectSession'],
-  ['complete', 'completeSession'],
-])('test_should_not_return_the_students_email_from_%s', async (path, method) => {
+  ['accept', () => tutorConfirmationService.answer.mockResolvedValue({ session: makeSession(), changed: true })],
+  ['reject', () => tutorConfirmationService.answer.mockResolvedValue({ session: makeSession(), changed: true })],
+  ['complete', () => sessionService.completeSession.mockResolvedValue(makeSession())],
+])('test_should_not_return_the_students_email_from_%s', async (path, given) => {
   const { PUT } = require(`@/app/api/sessions/[id]/${path}/route`);
   requireTutor.mockResolvedValue({ sub: 'tutor' });
-  sessionService[method].mockResolvedValue(makeSession());
+  given();
   const body = await (await PUT(req(), ctx)).json();
   expect(body.session.participants[0].student).toEqual({ id: 'student', name: 'Laura' });
 });

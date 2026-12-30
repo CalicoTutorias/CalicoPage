@@ -1,0 +1,76 @@
+<!--
+  Plantilla Brevo — Recordatorio: quedan 20 minutos y un solo tutor
+  ================================================================
+
+  Sin ID todavía (TEMPLATE_IDS.SESSION_TIMEOUT_REMINDER = null): mientras siga en null sale este
+  mismo correo, armado en src/lib/emails/tutor-confirmation.js. Para editarlo desde
+  Brevo, sube este HTML (sin este comentario) y pon el ID en email.service.js.
+  Uso en código: src/lib/services/email.service.js → sendTutorConfirmationEmail(…, 'timeoutReminder', …)
+  Asunto: Quedan {{ params.MINUTES_LEFT }} minutos para tomar tu tutoría de {{ params.COURSE_NAME }} con {{ params.ALTERNATIVES.0.NAME }}
+
+  Parámetros (textos listos para mostrar): RECIPIENT_NAME, STUDENT_NAME, TUTOR_NAME,
+  SESSION_TYPE, COURSE_NAME, DATE, TIME, MODALITY,
+  ALTERNATIVES (lista con un { NAME, DETAIL }), LIMIT, MINUTES_LEFT, MONEY (puede ir
+  vacío), ACTION_LINK
+-->
+<!DOCTYPE html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quedan {{ params.MINUTES_LEFT }} minutos para tomar tu tutoría de {{ params.COURSE_NAME }} con {{ params.ALTERNATIVES.0.NAME }}</title>
+</head>
+<body style="margin:0; padding:0; background-color:#f4f6f8; font-family:'Helvetica Neue', Helvetica, Arial, sans-serif; color:#1f2937;">
+  <div style="display:none; max-height:0; overflow:hidden; font-size:1px; line-height:1px; color:#f4f6f8; opacity:0;">
+    Hasta el {{ params.LIMIT }} puedes tomar la misma hora.
+  </div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f6f8;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; background-color:#ffffff; border-radius:16px; overflow:hidden; box-shadow:0 1px 3px rgba(15,23,42,0.08);">
+          <tr>
+            <td style="background:#ff9505; background-image:linear-gradient(135deg,#fdae1e 0%,#ff9505 100%); padding:28px 24px; text-align:left;">
+              <span style="font-size:26px; font-weight:800; color:#1f2937; letter-spacing:-0.5px;">Calico</span>
+              <span style="display:block; margin-top:4px; font-size:13px; color:#1f2937;">Tutorías entre estudiantes</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 24px 16px 24px; font-size:16px; line-height:1.6; color:#334155;">
+              <h1 style="margin:0 0 16px 0; font-size:22px; font-weight:700; line-height:1.3; color:#0f172a;">Quedan {{ params.MINUTES_LEFT }} minutos para mantener tu hora</h1>
+              <p style="margin:0 0 16px 0;">Hola {{ params.RECIPIENT_NAME }}: todavía no has reagendado tu tutoría de <strong>{{ params.COURSE_NAME }}</strong>. Solo un tutor puede a la misma hora.</p>
+              <p style="margin:0 0 20px 0; padding:14px 16px; background-color:#fff7ed; border:1px solid #ff9505; border-radius:12px; font-size:15px; color:#334155;">
+                <strong style="display:block; font-size:17px; color:#0f172a;">Tienes hasta el {{ params.LIMIT }}</strong>
+                Después tendrás que elegir otro horario.
+              </p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #e2e8f0; border-radius:12px; margin:0 0 20px 0;">
+                <tr>
+                  <td style="padding:14px 18px; font-size:15px; line-height:1.5; color:#0f172a;"><strong>Este tutor puede a la misma hora</strong><br><span style="font-size:13px; color:#64748b;">{{ params.DATE }}, {{ params.TIME }}</span></td>
+                </tr>
+                {% for tutor in params.ALTERNATIVES %}<tr>
+                  <td style="padding:12px 18px; border-top:1px solid #e2e8f0;">
+                    <span style="display:block; font-size:15px; font-weight:700; color:#0f172a;">{{ tutor.NAME }}</span>
+                    <span style="display:block; font-size:13px; color:#64748b;">{{ tutor.DETAIL }}</span>
+                  </td>
+                </tr>{% endfor %}
+              </table>
+              {% if params.MONEY %}<p style="margin:0 0 16px 0;">{{ params.MONEY }}</p>{% endif %}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px 0;">
+                <tr>
+                  <td align="center" style="border-radius:12px; background-color:#ff9505;">
+                    <a href="{{ params.ACTION_LINK }}" target="_blank" style="display:block; padding:14px 20px; font-size:16px; font-weight:700; color:#1f2937; text-decoration:none; border-radius:12px;">Reagendar tutoría</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 24px 28px 24px; font-size:13px; line-height:1.6; color:#64748b;">
+              <p style="margin:0;">Los horarios están en hora de Colombia.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -108,48 +108,15 @@ beforeEach(() => {
 
 // ─── Status branching (Pending vs Accepted) ─────────────────────────
 
-describe('createSession — status branching', () => {
-  it('test_should_create_with_status_Pending_when_autoAcceptSession_is_false', async () => {
-    stubHappyPath({ autoAcceptSession: false });
+describe('createSession — waits for the tutor', () => {
+  it.each([true, false])('test_should_create_as_Pending_without_a_calendar_event_when_autoAcceptSession_is_%s', async (autoAcceptSession) => {
+    stubHappyPath({ autoAcceptSession });
 
     await sessionService.createSession(42, baseData);
 
     const [sessionData] = sessionRepo.createSessionWithParticipant.mock.calls[0];
     expect(sessionData.status).toBe('Pending');
-  });
-
-  it('test_should_create_with_status_Accepted_when_autoAcceptSession_is_true', async () => {
-    stubHappyPath({ autoAcceptSession: true });
-    sessionRepo.createSessionWithParticipant.mockResolvedValueOnce(
-      makeSession({ status: 'Accepted' }),
-    );
-
-    await sessionService.createSession(42, baseData);
-
-    const [sessionData] = sessionRepo.createSessionWithParticipant.mock.calls[0];
-    expect(sessionData.status).toBe('Accepted');
-    // Auto-accept must trigger calendar event creation
-    expect(calicoCalendar.createTutoringSessionEvent).toHaveBeenCalledTimes(1);
-  });
-
-  it('test_should_skip_calendar_event_when_session_starts_as_Pending', async () => {
-    stubHappyPath({ autoAcceptSession: false });
-
-    await sessionService.createSession(42, baseData);
-
     expect(calicoCalendar.createTutoringSessionEvent).not.toHaveBeenCalled();
-  });
-
-  it('test_should_force_Accepted_when_caller_passes_forceAutoAccept_even_if_schedule_disables_it', async () => {
-    stubHappyPath({ autoAcceptSession: false });
-    sessionRepo.createSessionWithParticipant.mockResolvedValueOnce(
-      makeSession({ status: 'Accepted' }),
-    );
-
-    await sessionService.createSession(42, baseData, { forceAutoAccept: true });
-
-    const [sessionData] = sessionRepo.createSessionWithParticipant.mock.calls[0];
-    expect(sessionData.status).toBe('Accepted');
   });
 });
 

@@ -7,11 +7,11 @@ import { formatColombiaDate, formatColombiaTme } from "@/shared/utils/timezone";
 import CalicoCat from "@/app/components/BrandMotion/CalicoCat";
 import { Button } from '@/components/ui/button';
 
+/** After paying or booking from a package: it is booked, and the tutor still has to confirm it. */
 export default function SessionBookedModal({ 
   isOpen, 
   onClose, 
-  sessionData,
-  userType = 'student'
+  sessionData
 }) {
   const { t, locale } = useI18n();
   
@@ -28,15 +28,7 @@ export default function SessionBookedModal({
 
   const { date, time } = sessionData.scheduledDateTime ? formatDate(sessionData.scheduledDateTime) : { date: '', time: '' };
 
-  const isTutor = userType === 'tutor';
-  const title = isTutor ? t('availability.bookedModal.approvedTitle') : t('availability.bookedModal.reservedTitle');
-  const thankYouText = isTutor 
-    ? t('availability.bookedModal.thanksTutor')
-    : t('availability.bookedModal.thanksStudent');
-  const statusText = isTutor
-    ? t('availability.bookedModal.statusTutor')
-    : t('availability.bookedModal.statusStudent');
-  const calendarLinkUnavailable = sessionData.location === 'Virtual' && !sessionData.googleMeetLink;
+  const title = t('availability.bookedModal.reservedTitle');
 
   return (
     <div className="session-booked-overlay" onClick={onClose}>
@@ -47,12 +39,7 @@ export default function SessionBookedModal({
           </div>
           
           <div className="status-message">
-            <p className="status-text">{statusText}</p>
-            {calendarLinkUnavailable && (
-              <p className="status-text" role="status">
-                Hubo un error al generar el enlace de Google Meet. Comunícate con el equipo técnico de Calico para acceder a él.
-              </p>
-            )}
+            <p className="status-text">{t('availability.bookedModal.statusStudent')}</p>
           </div>
 
           <div className="cat-illustration" onClick={onClose}>
@@ -60,12 +47,10 @@ export default function SessionBookedModal({
           </div>
 
           <div className="thank-you-message">
-            <p className="thank-you-text">{thankYouText}</p>
+            <p className="thank-you-text">{t('availability.bookedModal.thanksStudent')}</p>
             {date && time && (
               <p className="session-details">
-                {isTutor 
-                  ? t('availability.bookedModal.scheduled', { date, time })
-                  : t('availability.bookedModal.seeYou', { date, time })}
+                {t('availability.bookedModal.scheduled', { date, time })}
               </p>
             )}
           </div>

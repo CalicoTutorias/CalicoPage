@@ -1,10 +1,11 @@
 /**
  * Session Service
  * Business logic for tutoring session lifecycle:
- *   create → accept/reject → complete/cancel
+ *   create (Pending) → complete/cancel
  *
- * Integrates with Google Calendar via calico-calendar.service.js
- * for accepted/cancelled sessions.
+ * The tutor's answer in between (Pending → Accepted/Rejected) is in
+ * tutor-confirmation.service. Integrates with Google Calendar via
+ * calico-calendar.service.js for accepted/cancelled sessions.
  */
 
 import * as Sentry from '@sentry/nextjs';
@@ -20,15 +21,17 @@ import * as paymentRepo from '../repositories/payment.repository';
 import * as academicRepo from '../repositories/academic.repository';
 import * as notificationService from './notification.service';
 import * as calicoCalendar from './calico-calendar.service';
-import * as emailService from './email.service';
 import * as sessionAttachmentService from './session-attachment.service';
+import { requestTutorConfirmation } from './tutor-confirmation-request.service';
 import { refreshBeforeBooking } from './calendar-auto-sync.service';
 import { hideOtherEmails } from './session-privacy';
 import { blockAppliesToDate, selectBookableBlocks } from '@/shared/availability/bookable-blocks';
 import {
   GROUP_MAX_SIZE, isAllowedGroupSize, isGroupSession, maxGroupSizeOf, normalizeGroupSize, organizerIdOf,
 } from '@/shared/sessions/group-session';
+import { BOOKING_REFUSAL_CODES } from '../payments/booking-refusals';
 import { zonedWallTimeToTimestamp } from '../availability/zoned-time';
+import { confirmationWindow } from '../sessions/response-window';
 import {
   SESSION_DURATIONS, isAllowedDuration, maxHoursPerDayOf, maxSessionMinutesOf, minutesBetween,
 } from '@/shared/sessions/session-duration';
@@ -227,6 +230,8 @@ export async function getStudentHistory(studentId, limit = 50) {
     const isEligible = isPast &&
       session.status !== 'Canceled' &&
       session.status !== 'Rejected' &&
+      // Never confirmed by the tutor: as far as Calico knows, it was not given.
+      session.status !== 'Pending' &&
       !nobodyRates(session);
 
     if (isEligible) {
@@ -276,7 +281,7 @@ export async function getStudentHistory(studentId, limit = 50) {
   const enriched = await Promise.all(
     sessionsWithReviews.map(async (session) => {
       // Find pending review: one where student is reviewer and tutor is reviewee, rating is null
-      const pendingReview = (!nobodyRates(session) && session.reviews?.find(
+      const pendingReview = (!['Pending', 'Rejected'].includes(session.status) && !nobodyRates(session) && session.reviews?.find(
         (r) => r.studentId === studentId && r.tutorId === session.tutorId && r.rating === null
       )) || null;
 
@@ -454,6 +459,12 @@ export async function assertSlotBookable(studentId, { tutorId, courseId, startTi
     studentId,
     { tutorId, courseId, startTimestamp, endTimestamp, groupSize },
   );
+  await assertFree({ tutorId, start, end, bufferMinutes });
+  return { start, end };
+}
+
+/** Pre-charge only: starts in the future and does not overlap another session of the tutor. */
+async function assertFree({ tutorId, start, end, bufferMinutes }) {
   // Pre-charge only: a webhook that lands after the slot started must not
   // turn an already-charged booking into a failure, so fulfilment skips this.
   if (start.getTime() <= Date.now()) {
@@ -468,7 +479,21 @@ export async function assertSlotBookable(studentId, { tutorId, courseId, startTi
   if (overlapping.length > 0) {
     throw bookingError('SESSION_CONFLICT', 'El tutor ya tiene una sesión en ese horario (incluyendo tiempo de buffer)');
   }
-  return { start, end };
+}
+
+/**
+ * Whether this tutor could be booked in this slot, by the same rules of the
+ * charge. Only to suggest tutors: it does not re-read their Google Calendar.
+ */
+export async function isSlotBookable(studentId, slot) {
+  try {
+    const { start, end, bufferMinutes } = await validateBookingRequest(studentId, slot);
+    await assertFree({ tutorId: slot.tutorId, start, end, bufferMinutes });
+    return true;
+  } catch (err) {
+    if (BOOKING_REFUSAL_CODES.includes(err?.code)) return false;
+    throw err;
+  }
 }
 
 /**
@@ -485,13 +510,13 @@ export async function assertSlotBookable(studentId, { tutorId, courseId, startTi
  */
 export async function createSession(studentId, data, options = {}) {
   const { courseId, tutorId, sessionType, startTimestamp, endTimestamp, locationType, notes, topicsToReview } = data;
-  const { forceAutoAccept = false, relaxSlotPolicy = false, withinTransaction } = options;
+  const { relaxSlotPolicy = false, withinTransaction, rebookedFromId = null } = options;
 
   // A group booking carries the seats that were paid for in `maxCapacity`.
   const isGroup = sessionType === 'Group';
   const groupSize = isGroup ? normalizeGroupSize(data.maxCapacity) : 1;
 
-  const { tutor, schedule, start, end, bufferMinutes, violations } = await validateBookingRequest(
+  const { start, end, bufferMinutes, violations } = await validateBookingRequest(
     studentId,
     { tutorId, courseId, startTimestamp, endTimestamp, groupSize },
     { relaxSlotPolicy },
@@ -519,11 +544,7 @@ export async function createSession(studentId, data, options = {}) {
     });
   }
 
-  // 7. Determine auto-accept — caller override takes precedence (used by paid-booking flow)
-  const autoAccept = forceAutoAccept || (schedule?.autoAcceptSession ?? false);
-  const status = autoAccept ? 'Accepted' : 'Pending';
-
-  // 8. Create session + participant atomically (overlap check inside transaction)
+  // 7. Create session + participant atomically (overlap check inside transaction)
   const session = await sessionRepo.createSessionWithParticipant(
     {
       courseId,
@@ -532,7 +553,10 @@ export async function createSession(studentId, data, options = {}) {
       maxCapacity: Math.min(groupSize, GROUP_MAX_SIZE),
       startTimestamp: start,
       endTimestamp: end,
-      status,
+      // Always: no session is confirmed until its tutor says so.
+      status: 'Pending',
+      ...confirmationWindow(start),
+      rebookedFromId,
       locationType: locationType || 'Virtual',
       notes: notes || null,
       topicsToReview: topicsToReview || null,
@@ -542,7 +566,7 @@ export async function createSession(studentId, data, options = {}) {
     { withinTransaction },
   );
 
-  // 9. Create pending review placeholder immediately (rating=null, status='pending')
+  // 8. Create pending review placeholder immediately (rating=null, status='pending')
   try {
     await reviewRepo.upsertReview({
       sessionId: session.id,
@@ -559,28 +583,22 @@ export async function createSession(studentId, data, options = {}) {
     // Silently continue if review creation fails
   }
 
-  // 10. If auto-accepted, create Google Calendar event
-  if (autoAccept) {
-    await syncCalendarCreate(session, tutor);
-  }
-
   return session;
 }
 
-// ===== BOOK PAID SESSION (post-payment auto-accept flow) =====
+// ===== BOOK PAID SESSION (post-payment) =====
 
 /**
- * Book and auto-accept a session that was just paid for.
+ * Book a session that was just paid for, whatever its kind: Wompi, a 100 %
+ * coupon, a group, prepaid package hours or a declined one booked again.
  *
- * The booking UI only surfaces time slots that fall within the tutor's weekly
- * availability, and `createSession` re-validates that invariant server-side.
- * Because the payment already succeeded by the time this runs, we skip the
- * manual accept/reject step and transition straight to `Accepted`.
+ * It takes the tutor's slot but stays `Pending`: paying does not confirm it.
+ * The tutor confirms or declines from the email or the app
+ * (tutor-confirmation.service), and only then there is a calendar event.
  *
  * Side effects (besides those of `createSession`):
  *   - Registers any pre-uploaded attachments.
- *   - Sends the "tutoría confirmada" email (template 7) to tutor and student.
- *   - Creates in-app notifications for both parties.
+ *   - Asks the tutor to confirm (email with Confirmar / Denegar + notification).
  *
  * Validation errors bubble up unchanged with their `err.code` set
  * (SELF_BOOKING, TUTOR_NOT_APPROVED, INVALID_TIMES, OUTSIDE_AVAILABILITY,
@@ -589,6 +607,7 @@ export async function createSession(studentId, data, options = {}) {
  *
  * A booking on prepaid package hours charges nothing now, so it passes
  * `relaxSlotPolicy: false` and writes its payment in `withinTransaction`.
+ * `rebookedFromId` is the declined session this one replaces.
  */
 export async function bookPaidSession({
   studentId,
@@ -602,9 +621,9 @@ export async function bookPaidSession({
   notes = null,
   topicsToReview = null,
   attachments = [],
-}, { relaxSlotPolicy = true, withinTransaction } = {}) {
-  // 1. Create + auto-accept (reuses all validation, overlap/buffer checks,
-  //    pending review and Google Calendar event creation from `createSession`)
+}, { relaxSlotPolicy = true, withinTransaction, rebookedFromId = null } = {}) {
+  // 1. Create (reuses all validation, overlap/buffer checks and the pending
+  //    review from `createSession`)
   const created = await createSession(
     studentId,
     {
@@ -620,7 +639,7 @@ export async function bookPaidSession({
     },
     // Relaxed by default: already charged, the slot rules were enforced before
     // charging and must not strand the payment now; only a real overlap refuses.
-    { forceAutoAccept: true, relaxSlotPolicy, withinTransaction },
+    { relaxSlotPolicy, withinTransaction, rebookedFromId },
   );
 
   // 2. Register attachments server-side when they arrive via the Wompi webhook flow.
@@ -634,18 +653,13 @@ export async function bookPaidSession({
     }
   }
 
-  // 3. Re-fetch so we have the google_meet_link stored by syncCalendarCreate.
+  // 3. Re-fetch: the transaction may have written more (payment, group).
   const session = await sessionRepo.findById(created.id);
-  const tutor = session.tutor;
   const student = session.participants?.find((p) => p.studentId === studentId)?.student;
 
-  // 4. Fire-and-forget: emails + in-app notifications. On Vercel the function
-  //    freezes as soon as the response is sent, so anything still in flight
-  //    (the HTTP call to Brevo above all) dies unless it is handed to
-  //    waitUntil (a no-op outside Vercel).
-  sendSessionConfirmedEmails(session, tutor, student);
-  keepAlive(notificationService.notifySessionAccepted(session, tutor?.name || 'Tu tutor'));
-  keepAlive(notificationService.notifySessionConfirmedToTutor(session, student?.name || 'Un estudiante'));
+  // 4. On Vercel the function freezes as soon as the response is sent, so the
+  //    call to Brevo dies unless it is handed to waitUntil (a no-op outside Vercel).
+  keepAlive(requestTutorConfirmation(session, student));
 
   return session;
 }
@@ -660,7 +674,7 @@ function keepAlive(promise) {
   waitUntil(promise.catch(() => {}));
 }
 
-/** Template-7 parameters shared by both recipients of "tutoría confirmada". */
+/** Template-7 parameters shared by the recipients of "tutoría confirmada". */
 export function sessionConfirmedEmailParams(session, tutor, student) {
   const dateFmt = new Intl.DateTimeFormat('es-CO', {
     dateStyle: 'long',
@@ -677,80 +691,7 @@ export function sessionConfirmedEmailParams(session, tutor, student) {
   };
 }
 
-/** Sends template-7 "tutoría confirmada" to both tutor and student. */
-function sendSessionConfirmedEmails(session, tutor, student) {
-  try {
-    const base = sessionConfirmedEmailParams(session, tutor, student);
-
-    if (tutor?.email) {
-      keepAlive(
-        emailService
-          .sendSessionConfirmedEmail(tutor.email, { recipientName: tutor.name || '', ...base })
-          .catch((err) => console.error(`[session] Confirmation email to tutor failed: ${err.message}`)),
-      );
-    }
-    if (student?.email) {
-      keepAlive(
-        emailService
-          .sendSessionConfirmedEmail(student.email, { recipientName: student.name || 'Estudiante', ...base })
-          .catch((err) => console.error(`[session] Confirmation email to student failed: ${err.message}`)),
-      );
-    }
-  } catch (err) {
-    console.error(`[session] Error preparing confirmation emails: ${err.message}`);
-  }
-}
-
-// ===== STATUS TRANSITIONS (Tutor actions) =====
-
-export async function acceptSession(sessionId, tutorId) {
-  const session = await getSessionById(sessionId);
-
-  if (session.tutorId !== tutorId) {
-    const err = new Error('Solo el tutor asignado puede aceptar esta sesión');
-    err.code = 'FORBIDDEN';
-    throw err;
-  }
-  if (session.status !== 'Pending') {
-    const err = new Error(`No se puede aceptar una sesión con status "${session.status}"`);
-    err.code = 'INVALID_STATUS';
-    throw err;
-  }
-
-  const updated = await sessionRepo.updateSession(sessionId, { status: 'Accepted' });
-
-  // Create Google Calendar event
-  const tutor = await userRepo.findById(tutorId);
-  await syncCalendarCreate(updated, tutor);
-
-  // Notify students that session was accepted (fire-and-forget)
-  notificationService.notifySessionAccepted(session, tutor?.name || 'Tu tutor');
-
-  return updated;
-}
-
-export async function rejectSession(sessionId, tutorId) {
-  const session = await getSessionById(sessionId);
-
-  if (session.tutorId !== tutorId) {
-    const err = new Error('Solo el tutor asignado puede rechazar esta sesión');
-    err.code = 'FORBIDDEN';
-    throw err;
-  }
-  if (session.status !== 'Pending') {
-    const err = new Error(`No se puede rechazar una sesión con status "${session.status}"`);
-    err.code = 'INVALID_STATUS';
-    throw err;
-  }
-
-  const updated = await sessionRepo.updateSession(sessionId, { status: 'Rejected' });
-
-  // Notify students that session was rejected (fire-and-forget)
-  const tutor = await userRepo.findById(tutorId);
-  notificationService.notifySessionRejected(session, tutor?.name || 'Tu tutor');
-
-  return updated;
-}
+// ===== STATUS TRANSITIONS =====
 
 /**
  * Accepted → Completed. Called by the tutor's route, by the student's review
@@ -848,9 +789,10 @@ export async function completeSession(
   return updated;
 }
 
-// ===== GOOGLE CALENDAR SYNC (internal) =====
+// ===== GOOGLE CALENDAR SYNC =====
 
-async function syncCalendarCreate(session, tutor) {
+/** Creates the event (and Meet) of a confirmed session. Best effort: it never throws. */
+export async function syncCalendarCreate(session, tutor) {
   try {
     // Check if calendar event already exists (created during payment)
     if (session.googleCalendarEventId) {

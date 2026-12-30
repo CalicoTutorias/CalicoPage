@@ -18,7 +18,7 @@
  * @param {number} fallback
  * @returns {number}
  */
-function readPositiveNumber(key, fallback) {
+export function readPositiveNumber(key, fallback) {
   const raw = process.env[key];
   if (raw === undefined || raw === '') return fallback;
 
@@ -67,6 +67,15 @@ export const DEFAULT_TIMEZONE = 'America/Bogota';
  * materia (course-availability.service). El cobro todavía no la exige (plan F7.3).
  */
 export const STUDENT_BOOKING_NOTICE_MINUTES = 6 * 60;
+
+/**
+ * Anticipación mínima de un tutor, en minutos. Hoy es la misma para todos:
+ * `Schedule.minBookingNotice` existe (24 h por defecto), pero ninguna pantalla
+ * lo muestra ni la reserva lo aplica, y usarlo solo aquí escondería tutores que
+ * el estudiante sí puede agendar. Si pasa a regir, este es el lugar.
+ * @param {object|null} [_schedule]
+ */
+export const bookingNoticeMinutesOf = (_schedule) => STUDENT_BOOKING_NOTICE_MINUTES;
 
 /**
  * Días que el envío MASIVO del recordatorio "pon tu horario" espera antes de

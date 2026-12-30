@@ -3,8 +3,8 @@
  * a period, read straight from `sessions`. Read-only.
  *
  * What counts:
- *   - rejected:  status 'Rejected'. Only a tutor can reject (POST
- *                /api/sessions/:id/reject), on a Pending session. Dated by
+ *   - rejected:  status 'Rejected': the tutor declined a Pending session, or let
+ *                their time to answer run out. Dated by
  *                `created_at`: the table keeps no rejection time, and the
  *                request comes right before the answer.
  *   - cancelled: status 'Canceled' AND cancelled_by = the tutor: the tutor

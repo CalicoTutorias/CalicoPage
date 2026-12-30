@@ -3,8 +3,7 @@
  * domain API invoked from the Wompi webhook on APPROVED transactions.
  *
  * Collaborators are mocked at the module boundary so we exercise the real
- * validation, auto-accept decision, calendar sync, notification dispatch
- * and email fan-out inside session.service.
+ * validation and the request to the tutor inside session.service.
  */
 
 jest.mock('@/lib/repositories/session.repository', () => ({
@@ -29,15 +28,14 @@ jest.mock('@/lib/repositories/review.repository', () => ({
   getAverageScore: jest.fn(),
 }));
 jest.mock('@/lib/services/notification.service', () => ({
-  notifySessionAccepted: jest.fn(),
-  notifySessionConfirmedToTutor: jest.fn(),
-  notifySessionRejected: jest.fn(),
+  notifyPendingSessionRequest: jest.fn(() => Promise.resolve()),
   notifySessionCancelled: jest.fn(),
   notifySessionCompleted: jest.fn(),
   notifyStudentJoinedGroup: jest.fn(),
 }));
 jest.mock('@/lib/services/email.service', () => ({
   sendSessionConfirmedEmail: jest.fn(() => Promise.resolve()),
+  sendTutorConfirmationEmail: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('@/lib/services/calico-calendar.service', () => ({
   createTutoringSessionEvent: jest.fn(),
@@ -70,7 +68,7 @@ function makeParticipantFixture() {
   return {
     id: 'sess_1',
     tutorId: 99,
-    status: 'Accepted',
+    status: 'Pending',
     startTimestamp: START,
     endTimestamp: END,
     course: { name: 'Cálculo' },
@@ -92,7 +90,7 @@ function stubHappyPathMocks({ withParticipants = true } = {}) {
     timezone: 'America/Bogota',
     bufferTime: 15,
     maxHoursPerDay: 5,
-    autoAcceptSession: false, // explicitly OFF — refactor guarantees auto-accept regardless
+    autoAcceptSession: true, // ignored: every paid session waits for its tutor
   });
   // Block on Wed 09:00–12:00 (stored as @db.Time, i.e. string hh:mm:ss works)
   availabilityRepo.findAvailabilityByDay.mockResolvedValue([
@@ -103,7 +101,7 @@ function stubHappyPathMocks({ withParticipants = true } = {}) {
   const createdSession = {
     id: 'sess_1',
     tutorId: 99,
-    status: 'Accepted',
+    status: 'Pending',
     startTimestamp: START,
     endTimestamp: END,
     participants: withParticipants
@@ -114,7 +112,6 @@ function stubHappyPathMocks({ withParticipants = true } = {}) {
   sessionRepo.createSessionWithParticipant.mockResolvedValue(createdSession);
   sessionRepo.findById.mockResolvedValue({
     ...makeParticipantFixture(),
-    googleMeetLink: 'https://meet.google.com/abc-defg-hij',
   });
   reviewRepo.upsertReview.mockResolvedValue({ id: 'rev_1' });
   calicoCalendar.createTutoringSessionEvent.mockResolvedValue({
@@ -124,6 +121,8 @@ function stubHappyPathMocks({ withParticipants = true } = {}) {
   });
 }
 
+process.env.JWT_SECRET = 'test-secret'; // signs the links of the request to the tutor
+
 beforeEach(() => {
   jest.clearAllMocks();
 });
@@ -131,115 +130,70 @@ beforeEach(() => {
 describe('bookPaidSession — happy path', () => {
   beforeEach(stubHappyPathMocks);
 
-  it('creates the session with status=Accepted regardless of schedule.autoAcceptSession', async () => {
-    await sessionService.bookPaidSession({
-      studentId: 42,
-      tutorId: 99,
-      courseId: 'course-uuid',
-      startTimestamp: START,
-      endTimestamp: END,
-      topicsToReview: 'Derivadas',
-    });
+  const book = () => sessionService.bookPaidSession({
+    studentId: 42,
+    tutorId: 99,
+    courseId: 'course-uuid',
+    startTimestamp: START,
+    endTimestamp: END,
+    topicsToReview: 'Derivadas',
+  });
+
+  it('creates the session waiting for its tutor, whatever schedule.autoAcceptSession says', async () => {
+    await book();
 
     expect(sessionRepo.createSessionWithParticipant).toHaveBeenCalledTimes(1);
     const [sessionData, studentId, buffer] = sessionRepo.createSessionWithParticipant.mock.calls[0];
-    expect(sessionData.status).toBe('Accepted');
-    expect(sessionData.tutorId).toBe(99);
-    expect(sessionData.topicsToReview).toBe('Derivadas');
+    expect(sessionData).toMatchObject({ status: 'Pending', tutorId: 99, topicsToReview: 'Derivadas', confirmationRequestedAt: expect.any(Date) });
     expect(studentId).toBe(42);
     expect(buffer).toBe(15);
   });
 
-  it('creates a pending review placeholder and a Google Calendar event', async () => {
-    await sessionService.bookPaidSession({
-      studentId: 42,
-      tutorId: 99,
-      courseId: 'course-uuid',
-      startTimestamp: START,
-      endTimestamp: END,
-    });
+  it('tells nobody it is confirmed: no calendar event, no confirmation email', async () => {
+    await book();
 
-    expect(reviewRepo.upsertReview).toHaveBeenCalledWith(
-      expect.objectContaining({
-        sessionId: 'sess_1',
-        studentId: 42,
-        tutorId: 99,
-        status: 'pending',
-        rating: null,
-      }),
-    );
-    expect(calicoCalendar.createTutoringSessionEvent).toHaveBeenCalledTimes(1);
+    expect(calicoCalendar.createTutoringSessionEvent).not.toHaveBeenCalled();
+    expect(emailService.sendSessionConfirmedEmail).not.toHaveBeenCalled();
   });
 
-  it('sends confirmation email (template 7) to both tutor and student with the Meet link', async () => {
-    await sessionService.bookPaidSession({
-      studentId: 42,
-      tutorId: 99,
-      courseId: 'course-uuid',
-      startTimestamp: START,
-      endTimestamp: END,
-    });
+  it('asks the tutor by email, with a link for each answer, and in the app', async () => {
+    await book();
+    await Promise.all(waitUntil.mock.calls.map(([promise]) => promise));
 
-    expect(emailService.sendSessionConfirmedEmail).toHaveBeenCalledTimes(2);
-    const recipients = emailService.sendSessionConfirmedEmail.mock.calls.map((c) => c[0]);
-    expect(recipients).toEqual(expect.arrayContaining(['carlos@test.co', 'laura@test.co']));
-    const payloads = emailService.sendSessionConfirmedEmail.mock.calls.map((c) => c[1]);
-    for (const p of payloads) {
-      expect(p.meetLink).toBe('https://meet.google.com/abc-defg-hij');
-      expect(p.courseName).toBe('Cálculo');
-    }
+    expect(emailService.sendTutorConfirmationEmail).toHaveBeenCalledTimes(1);
+    const [to, kind, params] = emailService.sendTutorConfirmationEmail.mock.calls[0];
+    expect([to.email, kind]).toEqual(['carlos@test.co', 'request']);
+    expect(params).toMatchObject({ courseName: 'Cálculo', studentName: 'Laura' });
+    expect(params.confirmLink).toMatch(/\/responder-tutoria\/.+\?respuesta=confirmar$/);
+    expect(params.declineLink).toMatch(/\/responder-tutoria\/.+\?respuesta=denegar$/);
+    expect(notificationService.notifyPendingSessionRequest).toHaveBeenCalledWith(expect.objectContaining({ id: 'sess_1', tutorId: 99 }), 'Laura');
   });
 
-  it('hands the confirmation emails to waitUntil so Vercel does not freeze them mid-flight', async () => {
-    // Regression: a booking on 2026-10-16 created the in-app notifications
-    // but Brevo never received the send request for tutor or student — the
-    // fire-and-forget fetch died when the serverless response was sent.
-    let resolveTutorSend;
-    emailService.sendSessionConfirmedEmail.mockImplementationOnce(
-      () => new Promise((resolve) => { resolveTutorSend = resolve; }),
-    );
-    notificationService.notifySessionAccepted.mockReturnValueOnce(Promise.resolve());
-    notificationService.notifySessionConfirmedToTutor.mockReturnValueOnce(Promise.resolve());
+  it('hands the request to waitUntil so Vercel does not freeze it mid-flight', async () => {
+    // Regression: a booking on 2026-10-16 created the in-app notifications but
+    // Brevo never received the send request — the fire-and-forget fetch died
+    // when the serverless response was sent.
+    let answerFromBrevo;
+    emailService.sendTutorConfirmationEmail.mockImplementationOnce(() => new Promise((resolve) => { answerFromBrevo = resolve; }));
 
-    await sessionService.bookPaidSession({
-      studentId: 42,
-      tutorId: 99,
-      courseId: 'course-uuid',
-      startTimestamp: START,
-      endTimestamp: END,
-    });
+    await book();
 
-    // 2 emails + 2 in-app notifications are each kept alive.
-    expect(waitUntil).toHaveBeenCalledTimes(4);
-    for (const [arg] of waitUntil.mock.calls) {
-      expect(typeof arg.then).toBe('function');
-    }
-
-    // The email promise registered with waitUntil only settles once Brevo answers.
     let settled = false;
-    waitUntil.mock.calls[0][0].then(() => { settled = true; });
-    await Promise.resolve();
+    Promise.all(waitUntil.mock.calls.map(([promise]) => promise)).then(() => { settled = true; });
+    await new Promise((r) => setTimeout(r, 0));
     expect(settled).toBe(false);
-    resolveTutorSend({ success: true });
+    answerFromBrevo({ success: true });
     await new Promise((r) => setTimeout(r, 0));
     expect(settled).toBe(true);
   });
 
-  it('notifies BOTH tutor (session_confirmed) and student (session_accepted) in-app', async () => {
-    await sessionService.bookPaidSession({
-      studentId: 42,
-      tutorId: 99,
-      courseId: 'course-uuid',
-      startTimestamp: START,
-      endTimestamp: END,
-    });
-
-    expect(notificationService.notifySessionAccepted).toHaveBeenCalledTimes(1);
-    expect(notificationService.notifySessionConfirmedToTutor).toHaveBeenCalledTimes(1);
-    expect(notificationService.notifySessionConfirmedToTutor).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'sess_1', tutorId: 99 }),
-      'Laura',
-    );
+  it('a failing email does not undo the booking', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    emailService.sendTutorConfirmationEmail.mockRejectedValueOnce(new Error('Brevo is down'));
+    await expect(book()).resolves.toMatchObject({ id: 'sess_1' });
+    await Promise.all(waitUntil.mock.calls.map(([promise]) => promise));
+    expect(log).toHaveBeenCalled();
+    log.mockRestore();
   });
 });
 
@@ -290,7 +244,7 @@ describe('bookPaidSession — validation & error propagation', () => {
 
     expect(session.id).toBe('sess_1');
     expect(sessionRepo.createSessionWithParticipant).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'Accepted', startTimestamp: offMarkStart }),
+      expect.objectContaining({ status: 'Pending', startTimestamp: offMarkStart }),
       42,
       15,
       { withinTransaction: undefined },
@@ -351,8 +305,8 @@ describe('bookPaidSession — validation & error propagation', () => {
     ).rejects.toMatchObject({ code: 'SESSION_CONFLICT' });
 
     // no downstream effects if session creation failed
-    expect(emailService.sendSessionConfirmedEmail).not.toHaveBeenCalled();
-    expect(notificationService.notifySessionConfirmedToTutor).not.toHaveBeenCalled();
+    expect(emailService.sendTutorConfirmationEmail).not.toHaveBeenCalled();
+    expect(notificationService.notifyPendingSessionRequest).not.toHaveBeenCalled();
   });
 });
 

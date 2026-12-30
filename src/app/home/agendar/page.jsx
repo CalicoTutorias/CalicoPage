@@ -344,7 +344,6 @@ function AgendarContent() {
             <SessionBookedModal
                 isOpen={Boolean(bookingSuccess)}
                 onClose={() => router.push(routes.SEARCH_TUTORS)}
-                userType="student"
                 sessionData={
                     bookingSuccess?.session
                         ? {

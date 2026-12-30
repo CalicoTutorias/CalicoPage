@@ -15,6 +15,7 @@ import * as notificationService from './notification.service';
 import { scopeSessionForStudent } from './session.service';
 import { hideOtherEmails } from './session-privacy';
 import { organizerIdOf } from '@/shared/sessions/group-session';
+import { tutorDidNotAnswer } from '@/shared/sessions/tutor-confirmation';
 import {
   CANCELLATION_RULES, cancellationRuleFor, needsRefundMethod, refundPercentOf, returnsHours, sessionRefund,
 } from '@/shared/sessions/cancellation';
@@ -136,7 +137,7 @@ export async function cancel({
 }) {
   const session = await loadSession(sessionId);
   const role = roleOf(session, userId);
-  if (session.status === 'Canceled' && role === 'student' && needsRefundMethod(session)) {
+  if (['Canceled', 'Rejected'].includes(session.status) && role === 'student' && needsRefundMethod(session)) {
     return chooseRefundMethod({ session, userId, refundMethod, refundMethodDetails });
   }
   if (!['Pending', 'Accepted'].includes(session.status)) throw cancellationError('INVALID_STATUS');
@@ -176,14 +177,20 @@ export async function cancel({
   };
 }
 
-/** The tutor or Calico canceled: the student who booked says how they want the money back. */
+function refundReason(session) {
+  if (tutorDidNotAnswer(session)) return 'El tutor no respondió a tiempo';
+  if (session.status !== 'Rejected') return session.cancellationReason;
+  return `El tutor no pudo dar la tutoría${session.tutorResponseReason ? `: ${session.tutorResponseReason}` : ''}`;
+}
+
+/** The tutor or Calico canceled, or the tutor declined: the student who booked says how they want the money back. */
 async function chooseRefundMethod({ session, userId, refundMethod, refundMethodDetails }) {
   const method = readRefundMethod({ refundMethod, refundMethodDetails });
   if (!(await sessionRepo.setRefundMethod(session.id, method))) throw cancellationError('SESSION_CHANGED');
   const [updated, settlement] = await Promise.all([
     sessionRepo.findById(session.id), settlementOf(session.id, session.cancellationRule),
   ]);
-  await quietly('Email', session.id, () => emailCalico({ session: updated, reason: updated.cancellationReason, method, settlement }));
+  await quietly('Email', session.id, () => emailCalico({ session: updated, reason: refundReason(updated), method, settlement }));
   return {
     session: scopeSessionForStudent(updated, userId),
     refund: refundOf(settlement, session.cancellationRule, method),

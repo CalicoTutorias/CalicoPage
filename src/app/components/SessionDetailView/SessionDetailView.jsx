@@ -8,10 +8,11 @@
  * - Modal: triggered from notifications or "View Details"
  *
  * Conditional rendering based on session status + user role:
- *   Pending              → full info + topics + attachments + Accept/Reject buttons (tutor)
+ *   Pending              → full info + topics + attachments + the tutor confirms or declines (TutorAnswer)
  *   Accepted             → full info + topics + attachments + Cancel button (student/tutor)
  *   Completed             → full info + attachments
- *   Rejected / Canceled  → status message, plus what the session was for whoever took part
+ *   Rejected / Canceled  → status message, plus what the session was for whoever took part;
+ *                          declined by the tutor, the student who booked can book it again
  *
  * The badge reads the status like the lists do (sessionPhase): an accepted
  * session that is already over counts as finished. Once it is over the student
@@ -55,12 +56,14 @@ import SessionChatPanel from '../SessionChat/SessionChatPanel';
 import ContactCalicoLink from '../NoShow/ContactCalicoLink';
 import { cancellationRuleFor } from '@/shared/sessions/cancellation';
 import { studentDidNotShow } from '@/shared/sessions/no-show';
+import { TUTOR_ANSWERS, canRebook, isResponseOverdue, tutorDidNotAnswer } from '@/shared/sessions/tutor-confirmation';
 import { isChatOpen } from '@/shared/sessions/session-chat';
 import { useAuth } from '../../context/SecureAuthContext';
 import { TutoringSessionService } from '../../services/core/TutoringSessionService';
 import DetailDialog from './DetailDialog';
 import MyReview from './MyReview';
 import SessionAttachments from './SessionAttachments';
+import TutorAnswer from '../TutorAnswer/TutorAnswer';
 import SessionMaterials from '../SessionMaterials/SessionMaterials';
 import CancellationModal from '../CancellationModal/CancellationModal';
 import StudentReviewModal from '../StudentReviewModal/StudentReviewModal';
@@ -72,6 +75,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { TutorChip } from '@/components/ui/tutor-chip';
 import { PHASE_BADGE, canReviewSession, reviewOf, sessionPhase } from '../SessionsPanel/classifySessions';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
+import routes from '@/routes';
 
 const NS = 'sessionDetailView';
 
@@ -92,7 +96,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
   const [loading, setLoading] = useState(!initialSession);
   const [error, setError] = useState(null);
 
-  const [actionLoading, setActionLoading] = useState(null); // 'accept' | 'reject' | 'cancel' | null
+  const [actionLoading, setActionLoading] = useState(null); // 'leave' | null
   const [actionError, setActionError] = useState(null);
   const [showCancellationModal, setShowCancellationModal] = useState(false);
   const [showStudentReviewModal, setShowStudentReviewModal] = useState(false);
@@ -131,28 +135,14 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
 
   // ─── Actions ───────────────────────────────────────────────────────────────
 
-  const handleAccept = async () => {
-    setActionLoading('accept');
-    setActionError(null);
-    const { success, error: err } = await TutoringSessionService.acceptSession(currentSessionId);
-    setActionLoading(null);
-    if (success) {
-      await loadSession(true); // Refresh to show new status
-    } else {
-      setActionError(err || t(`${NS}.errors.acceptFailed`));
-    }
-  };
-
-  const handleReject = async () => {
-    setActionLoading('reject');
-    setActionError(null);
-    const { success, error: err } = await TutoringSessionService.rejectSession(currentSessionId);
-    setActionLoading(null);
-    if (success) {
-      await loadSession(true);
-    } else {
-      setActionError(err || t(`${NS}.errors.rejectFailed`));
-    }
+  const handleAnswer = async ({ answer, reason }) => {
+    const { success, code } = answer === TUTOR_ANSWERS.CONFIRM
+      ? await TutoringSessionService.acceptSession(currentSessionId)
+      : await TutoringSessionService.rejectSession(currentSessionId, reason);
+    // Answered meanwhile somewhere else: the new state says it better than an error.
+    if (!success && code !== 'ALREADY_ANSWERED') return code || 'INTERNAL_ERROR';
+    await loadSession(true);
+    return null;
   };
 
   const handleCancelClick = () => {
@@ -233,7 +223,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
     (session?.status === 'Accepted' && isStudent) ||
     (session?.status === 'Completed' && (isTutor || isStudent));
 
-  const showActions = session?.status === 'Pending' && isTutor;
+  const showActions = session?.status === 'Pending' && isTutor && !isResponseOverdue(session);
 
   // Reciprocal review state (tutor → student, only present on tutor payloads).
   // Content-free: only { studentId, status } — never the stored rating/comment.
@@ -286,10 +276,12 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
 
   if (!showFullDetail) {
     let messageKey = 'noAccess';
+    const rebookable = canRebook(session, user?.uid);
     if (session.status === 'Accepted' && !isTutor && !isStudent) {
       messageKey = 'takenByOther';
     } else if (session.status === 'Rejected') {
-      messageKey = isStudent ? 'rejectedStudent' : 'rejected';
+      messageKey = rebookable ? 'rejectedStudent' : isTutor ? 'rejectedTutor' : 'rejected';
+      if (tutorDidNotAnswer(session)) messageKey = `noResponse.${rebookable ? 'student' : isTutor ? 'tutor' : 'other'}`;
     } else if (session.status === 'Canceled') {
       messageKey = 'canceled';
     }
@@ -299,7 +291,7 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
       <div className="text-center max-w-md px-6 py-8">
         <AlertTriangle className="w-12 h-12 text-gray-300 mx-auto mb-4" />
         <h2 className="text-lg font-semibold text-gray-700 mb-2">
-          {closed && (isTutor || isStudent) ? t(`${NS}.unavailable.closed.${session.status}`) : t(`${NS}.unavailable.title`)}
+          {closed && (isTutor || isStudent) ? t(`${NS}.unavailable.closed.${tutorDidNotAnswer(session) ? 'NoResponse' : session.status}`) : t(`${NS}.unavailable.title`)}
         </h2>
         <p className="text-sm text-gray-500 mb-2">{message}</p>
         {statusBadge}
@@ -321,8 +313,24 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
             <NoShowPanel session={session} isTutor={isTutor} />
           </div>
         )}
-        <div className="mt-6">
-          {backAction}
+        {session.status === 'Rejected' && (isTutor || isStudent) && session.tutorResponseReason && (
+          <div className="mt-4 rounded-[var(--radius-md)] bg-[var(--calico-slate-100)] p-3 text-left text-sm text-[var(--calico-ink)]">
+            <p className="font-semibold">{t(`${NS}.declineReason.${isTutor ? 'tutor' : 'student'}`)}</p>
+            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{session.tutorResponseReason}</p>
+          </div>
+        )}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          {rebookable && (
+            <Button asChild tone={tone}><Link href={routes.SESSION_REBOOK(session.id)}>{t('sessionsPanel.actions.rebook')}</Link></Button>
+          )}
+          {isStudent && session.rebookedTo && (
+            <Button asChild tone={tone}><Link href={routes.SESSION_DETAIL(session.rebookedTo.id)}>{t(`${NS}.seeRebooked`)}</Link></Button>
+          )}
+          {rebookable || (isStudent && session.rebookedTo) ? (
+            isModal
+              ? <Button tone={tone} variant="secondary" onClick={onClose}>{t(`${NS}.close`)}</Button>
+              : <Button asChild tone={tone} variant="secondary"><Link href={backUrl}>{backLabel}</Link></Button>
+          ) : backAction}
         </div>
       </div>
     );
@@ -415,6 +423,14 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
                 ? 'students'
                 : 'student'}`)}
             </Button>
+          </div>
+        )}
+
+        {/* First thing on the page: the student is waiting for it */}
+        {showActions && (
+          <div className="mb-6 rounded-[var(--radius-lg)] bg-[var(--card)] p-[var(--space-3)] shadow-[var(--elev-1)]">
+            <p className="mb-[var(--space-2)] text-[length:var(--type-body-sm)] font-semibold text-[var(--calico-ink)]">{t('tutorResponse.title.pending')}</p>
+            <TutorAnswer onAnswer={handleAnswer} respondBy={session.tutorResponseDeadline} />
           </div>
         )}
 
@@ -588,29 +604,8 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           <SessionMaterials key={reviewOf(session, user?.uid)?.comment ?? ''} sessionId={session.id} />
         </div>
 
-        {/* Action buttons */}
-        {showActions && (
-          <div className="mt-8 space-y-3">
-            {actionError && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-2">
-                <p className="text-sm text-red-600">{actionError}</p>
-              </div>
-            )}
-
-            <Button className="w-full" onClick={handleAccept} disabled={!!actionLoading} loading={actionLoading === 'accept'}>
-              <CheckCircle2 aria-hidden="true" />
-              {t(`${NS}.actions.${actionLoading === 'accept' ? 'accepting' : 'accept'}`)}
-            </Button>
-
-            <Button variant="danger" className="w-full" onClick={handleReject} disabled={!!actionLoading} loading={actionLoading === 'reject'}>
-              <XCircle aria-hidden="true" />
-              {t(`${NS}.actions.${actionLoading === 'reject' ? 'rejecting' : 'reject'}`)}
-            </Button>
-          </div>
-        )}
-
         {/* Guest of a group session: leave instead of cancel */}
-        {isGuest && session.status === 'Accepted' && notStarted && (
+        {isGuest && ['Pending', 'Accepted'].includes(session.status) && notStarted && (
           <div className="mt-6 space-y-3">
             {actionError && (
               <p role="alert" className="text-sm text-[var(--calico-danger-strong)]">{actionError}</p>
@@ -637,8 +632,8 @@ export default function SessionDetailView({ sessionId, session: initialSession, 
           </div>
         )}
 
-        {/* Cancel button for the tutor and the student who booked, with accepted sessions */}
-        {((isStudent && !isGuest) || isTutor) && session.status === 'Accepted' && (
+        {/* Cancel button: the student who booked, confirmed or not yet; the tutor, once they confirmed */}
+        {((isStudent && !isGuest && ['Pending', 'Accepted'].includes(session.status)) || (isTutor && session.status === 'Accepted')) && (
           <div className="mt-6">
             {canCancel() ? (
               <Button variant="danger" className="w-full" onClick={handleCancelClick}>

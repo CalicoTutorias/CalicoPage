@@ -5,7 +5,7 @@
 
 ## What is Calico?
 
-Calico is a peer-tutoring marketplace for Colombian university students. Students find approved peer tutors by course, book sessions, and pay through the platform. Tutors manage their availability via Google Calendar, accept session requests, and receive 80% of each session's price (85% before 2027-1). Calico handles moderation, pricing, and payments.
+Calico is a peer-tutoring marketplace for Colombian university students. Students find approved peer tutors by course, book sessions, and pay through the platform. Tutors manage their availability via Google Calendar, confirm or decline every paid session, and receive 80% of each session's price (85% before 2027-1). Calico handles moderation, pricing, and payments.
 
 ## Users
 
@@ -75,6 +75,7 @@ Approval is **granular per subject**, not all-or-nothing:
 | Student cancels <1h before | 45 % of what they paid is refunded. The tutor gets 40 % of the price (before a coupon Calico absorbs) and Calico keeps the rest and pays the Wompi fee |
 | After the session starts | Nobody can cancel it: it is a no-show (below) or an admin decision |
 | Tutor cancels ≥6h before | Full refund. With less than 6 hours left the tutor cannot cancel and must write to Calico |
+| Tutor declines a paid session, or does not answer it in 2 hours | The student books it again with the same payment (same tutor at another time, or another tutor with the same price) or gets a full refund. Details in `docs/specs/functional.md` §2.2.5 |
 | Guest of a group session | Cannot cancel it; can leave before it starts (seat freed, nothing to refund). Only the student who booked cancels, for everyone |
 | Change of time by agreement | Not a cancellation: the tutor or the student who booked proposes another time and the other one accepts or declines. No notice limit, no refund, same payment. Details in `docs/specs/functional.md` §2.2.2 |
 | Tutor no-show (student waits 15 min and reports it) | Once an admin confirms it: full refund, or the session moves to another time at no cost. It counts in the tutor's follow-up. Only with a refund, Calico keeps 30 % instead of 20 % of that tutor's next session, only that one |

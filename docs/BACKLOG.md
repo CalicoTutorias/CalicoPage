@@ -128,6 +128,12 @@ y añadir los hosts `*.ingest.*.sentry.io` a `connect-src`.
 
 ## 🟡 Medium — Works but incomplete or risky
 
+### A tutor's minimum notice is not a rule yet
+
+**What:** `schedules.min_booking_notice` (default 24 h) is accepted by `PUT /api/schedules/me`, but no screen shows it and no booking applies it: students see hours from 6 h ahead for every tutor, and the charge does not check even that. The alternatives of an unanswered session (functional §2.2.5) use the same 6 h.
+
+**Fix:** decide if each tutor sets their own. If so: show it in the tutor's settings, move the 24 h default to 6 h, return it from `bookingNoticeMinutesOf` (`src/shared/config/availability.js`) and use that function in the tutor's calendar, `course-availability.service` and the charge.
+
 ### Bulk payout marking has no validation and no transaction
 
 **What:** `payouts.service.bulkMarkPayoutsAsPaid` documents "validates every id is pending; rolls back on partial failure", but it just runs `updateMany` on whatever UUIDs arrive: already-paid rows, other tutors' rows or payments of cancelled sessions get re-marked silently. Found in the coupons audit (Sep 2026).

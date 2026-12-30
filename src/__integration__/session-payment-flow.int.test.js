@@ -196,7 +196,7 @@ async function expectBookedOnce({ tutor, student, tx }) {
   const state = await bookingState(tutor.id, tx.reference);
   expect(state.active).toHaveLength(1);
   const [session] = state.active;
-  expect(session).toMatchObject({ status: 'Accepted', notes: `Booked via payment intent ${tx.reference}` });
+  expect(session).toMatchObject({ status: 'Pending', notes: `Booked via payment intent ${tx.reference}` });
   expect(session.participants.map((p) => p.studentId)).toEqual([student.id]);
   expect(state.payments).toHaveLength(1);
   expect(state.payments[0]).toMatchObject({
@@ -224,23 +224,25 @@ async function flushBackgroundWork() {
 }
 
 /**
- * Holds the next Google Calendar call until `release()`: the booking that
- * makes it has committed its session and is waiting on Google, as a real
- * Calendar round trip does.
+ * Holds the next payment insert until `release()`: the booking that makes it
+ * has committed its session and has not written the payment yet.
  */
-function holdNextCalendarCall() {
+function holdNextPaymentInsert() {
+  const { create } = jest.requireActual('@/lib/repositories/payment.repository');
   let release;
   let reached;
-  const reachedCall = new Promise((resolve) => {
+  const reachedInsert = new Promise((resolve) => {
     reached = resolve;
   });
-  calendar.createTutoringSessionEvent.mockImplementationOnce(() => {
-    reached();
-    return new Promise((resolve) => {
-      release = () => resolve({ success: true, eventId: `int-evt-${randomUUID()}`, meetLink: MEET_LINK });
-    });
+  const released = new Promise((resolve) => {
+    release = resolve;
   });
-  return { reached: reachedCall, release: () => release() };
+  paymentRepo.create.mockImplementationOnce(async (...args) => {
+    reached();
+    await released;
+    return create(...args);
+  });
+  return { reached: reachedInsert, release };
 }
 
 const writeConflict = () =>
@@ -259,6 +261,7 @@ beforeEach(async () => {
   calendar.createTutoringSessionEvent
     .mockReset()
     .mockImplementation(async () => ({ success: true, eventId: `int-evt-${randomUUID()}`, meetLink: MEET_LINK }));
+  emailService.sendTutorConfirmationEmail.mockReset().mockResolvedValue({ success: true });
   emailService.sendSessionConfirmedEmail.mockReset().mockResolvedValue({ success: true });
   sessionRepo.createSessionWithParticipant
     .mockReset()
@@ -355,7 +358,7 @@ describe('session checkout: create-intent → Wompi → booking (real Postgres)'
 
   // ── Webhook ──────────────────────────────────────────────────────────
 
-  it('4. happy path: signed APPROVED webhook → 200; 1 Accepted session, 1 paid payment, intent consumed (guards: charged but not booked)', async () => {
+  it('4. happy path: signed APPROVED webhook → 200; 1 session waiting for its tutor, 1 paid payment, intent consumed (guards: charged but not booked)', async () => {
     const s = await scenario();
     const tx = wompiCharges(await checkout(s.student, s.booking()));
 
@@ -363,13 +366,19 @@ describe('session checkout: create-intent → Wompi → booking (real Postgres)'
 
     expect(res).toMatchObject({ status: 200, body: { success: true } });
     const { session } = await expectBookedOnce({ ...s, tx });
-    expect(session.googleMeetLink).toBe(MEET_LINK);
+    // No calendar event nor Meet link until the tutor confirms: they are asked instead.
+    expect(session.googleMeetLink).toBeNull();
+    expect(calendar.createTutoringSessionEvent).not.toHaveBeenCalled();
     expect(session.startTimestamp.toISOString()).toBe(s.booking().startTimestamp);
     const profile = await prisma.tutorProfile.findUnique({ where: { userId: s.tutor.id } });
     expect(profile.numSessions).toBe(1);
     expect(Number(profile.nextPayment)).toBe(PRICE);
     await flushBackgroundWork();
     expect(await prisma.notification.count({ where: { userId: s.student.id, type: 'payment_confirmed' } })).toBe(1);
+    expect(await prisma.notification.count({ where: { userId: s.tutor.id, type: 'pending_session_request' } })).toBe(1);
+    expect(emailService.sendTutorConfirmationEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ email: s.tutor.email }), 'request', expect.objectContaining({ courseName: s.course.name }),
+    );
   });
 
   it('5. the same webhook delivered twice → second answer 200 success, still 1 session and 1 payment (guards: duplicate booking / false "paid but not booked" alert on Wompi retries)', async () => {
@@ -385,12 +394,12 @@ describe('session checkout: create-intent → Wompi → booking (real Postgres)'
     const profile = await prisma.tutorProfile.findUnique({ where: { userId: s.tutor.id } });
     expect(profile.numSessions).toBe(1);
     expect(Number(profile.nextPayment)).toBe(PRICE);
-    expect(calendar.createTutoringSessionEvent).toHaveBeenCalledTimes(1);
     await flushBackgroundWork();
+    expect(emailService.sendTutorConfirmationEmail).toHaveBeenCalledTimes(1);
     expect(await prisma.notification.count({ where: { userId: s.student.id, type: 'payment_confirmed' } })).toBe(1);
   });
 
-  it('6. confirm-payment after the webhook already booked → 200 with the full session incl. googleMeetLink (guards: false "Meet link error" modal)', async () => {
+  it('6. confirm-payment after the webhook already booked → 200 with the full session (guards: a paid session shown as missing)', async () => {
     const s = await scenario();
     const tx = wompiCharges(await checkout(s.student, s.booking()));
     expect((await deliverWebhook(wompiEvent(tx))).status).toBe(200);
@@ -402,7 +411,7 @@ describe('session checkout: create-intent → Wompi → booking (real Postgres)'
     const { session } = await expectBookedOnce({ ...s, tx });
     const returned = res.body.result.session;
     expect(returned).not.toBeNull();
-    expect(returned).toMatchObject({ id: session.id, status: 'Accepted', googleMeetLink: MEET_LINK });
+    expect(returned).toMatchObject({ id: session.id, status: 'Pending' });
     expect(returned.course).toMatchObject({ id: s.course.id });
     expect(returned.participants.map((p) => p.studentId)).toEqual([s.student.id]);
   });
@@ -432,58 +441,57 @@ describe('session checkout: create-intent → Wompi → booking (real Postgres)'
       expect(hook).toMatchObject({ status: 200, body: { success: true } });
     }
     const { session } = await expectBookedOnce({ ...s, tx });
-    // The student gets the settled session (with its Meet link), or is told it
+    // The student gets the settled session (with its payment), or is told it
     // is still being confirmed (202: the client keeps polling confirm-payment).
     if (conf.status === 200) {
-      expect(conf.body.result.session).toMatchObject({ id: session.id, googleMeetLink: MEET_LINK });
+      expect(conf.body.result.session).toMatchObject({ id: session.id });
     } else {
       expect(conf).toMatchObject(PAYMENT_PENDING);
     }
   });
 
-  it('7. the webhook arriving while confirm-payment is still booking (inside the Google Calendar call) → 503 PAYMENT_PROCESSING (no "paid but not booked" alert); the redelivery succeeds, booked once', async () => {
+  it('7. the webhook arriving while confirm-payment is still booking (session written, payment not yet) → 503 PAYMENT_PROCESSING (no "paid but not booked" alert); the redelivery succeeds, booked once', async () => {
     const s = await scenario();
     const tx = wompiCharges(await checkout(s.student, s.booking()));
-    const google = holdNextCalendarCall();
+    const payment = holdNextPaymentInsert();
 
     const confirming = confirmPayment(s.student, tx);
-    await google.reached; // confirm-payment committed the session and waits on Google
+    await payment.reached; // confirm-payment committed the session and is about to write the payment
     const hook = await deliverWebhook(wompiEvent(tx));
-    google.release();
+    payment.release();
     const conf = await confirming;
 
     expect(hook).toMatchObject({ status: 503, body: { error: 'PAYMENT_PROCESSING' } });
     expect(conf).toMatchObject({ status: 200, body: { success: true } });
     const { session } = await expectBookedOnce({ ...s, tx });
-    expect(conf.body.result.session).toMatchObject({ id: session.id, googleMeetLink: MEET_LINK });
+    expect(conf.body.result.session).toMatchObject({ id: session.id });
     // Wompi's retry of the same event now finds the payment and succeeds.
     expect(await deliverWebhook(wompiEvent(tx))).toMatchObject({ status: 200, body: { success: true } });
     await expectBookedOnce({ ...s, tx });
   });
 
   // The request that loses the webhook/confirm race must not report the
-  // winner's session before the winner stored its Meet link (or payment):
-  // the student would see "Hubo un error al generar el enlace de Google Meet"
-  // for a session that does get its link.
-  describe('a request recovering the session while the winner is still creating its Meet link', () => {
-    it('confirm-payment during the webhook\'s Google Calendar call → 202 PAYMENT_PENDING; the next confirm-payment poll returns the session with its Meet link', async () => {
+  // winner's session before the winner stored its payment: that insert can
+  // still fail, and the session is then canceled.
+  describe('a request recovering the session while the winner is still writing its payment', () => {
+    it('confirm-payment before the webhook wrote the payment → 202 PAYMENT_PENDING; the next confirm-payment poll returns the session', async () => {
       const s = await scenario();
       const tx = wompiCharges(await checkout(s.student, s.booking()));
-      const google = holdNextCalendarCall();
+      const payment = holdNextPaymentInsert();
 
       const hooking = deliverWebhook(wompiEvent(tx));
-      await google.reached; // the webhook committed the session and waits on Google
+      await payment.reached; // the webhook committed the session and is about to write the payment
       const conf = await confirmPayment(s.student, tx);
-      google.release();
+      payment.release();
       expect(await hooking).toMatchObject({ status: 200, body: { success: true } });
       const { session } = await expectBookedOnce({ ...s, tx });
 
-      // Never a 200 with the session before its Meet link exists.
+      // Never a 200 with the session before its payment exists.
       expect(conf).toMatchObject(PAYMENT_PENDING);
       // The client polls confirm-payment on a 202: now it gets the full session.
       const poll = await confirmPayment(s.student, tx);
       expect(poll).toMatchObject({ status: 200, body: { success: true } });
-      expect(poll.body.result.session).toMatchObject({ id: session.id, googleMeetLink: MEET_LINK });
+      expect(poll.body.result.session).toMatchObject({ id: session.id });
       await expectBookedOnce({ ...s, tx });
     });
   });

@@ -176,6 +176,26 @@ Tutor and students write to each other from the session detail ("Espérame 5 min
 - **Admins read every chat** (Tutorías → the session), and the chat says so. A message with a phone number (in digits, spelled out or split over several messages), WhatsApp or its nicknames (WA, wpp, wsp, wasap…), "número"/"celular", an email, a social network, an outside link or a payment on the side shows the sender a warning first. They can still send it: the admins get a notification and it waits in Inicio → "Alertas en los chats por revisar" until one of them marks it as reviewed.
 - **Deleted** 30 days after the session, unless it has an alert to review or an undecided "No llegó" report.
 
+### 2.2.5 The tutor confirms every paid session
+
+No paid session counts as confirmed until its tutor says so: individual, group, booked with a 100 % coupon or on a prepaid package. Sessions Calico registers by hand (§4) stay out: they are agreed with the tutor before. Rules in `src/shared/sessions/tutor-confirmation.js`; flow in `src/lib/services/tutor-confirmation*.service.js` and `session-rebook.service.js`.
+
+- **After paying** the session is `Pending`: it holds the tutor's time and the student reads "Falta que el tutor confirme". There is no calendar event nor Meet link yet. The tutor gets an email (type, course, student, date, time, modality, topics) with **Confirmar** and **Denegar**, and an in-app notification. `Schedule.autoAcceptSession` no longer has any effect.
+- **Answering:** from the email (`/responder-tutoria/…`, no login: the signed link is only for that tutor and that session, and dies with the time to answer) or from the session's detail. Opening the link changes nothing; a second press answers. Declining takes an optional reason (300 characters) that the student reads.
+- **Time to answer:** 2 hours from the request (`TUTOR_RESPONSE_WINDOW_MINUTES`), never past the start of the session. The email, its page and the session's detail say until when, and why: "Esto se hace para que el estudiante pueda reagendar la tutoría". A late answer is refused. Changing the tutor from the admin starts the time again.
+- **Confirm:** calendar event with Meet, email and notification to every student, and a receipt with the Meet link to the tutor. Not possible once the session has started.
+- **Decline:** the session stays as `Rejected`, with who, when, how and why. The time is free again. Every student gets an email and a notification; the one who booked reads who else can teach that course at the same time (up to 5 tutors) or, with nobody, that they have to choose another time. Hours of a package go back to it.
+- **Booking it again** (`/sessions/[id]/reagendar`, only who booked). The student first chooses what to keep: another tutor at that same time, the same tutor at another time, or another tutor at another time. Whoever declined or did not answer for that time is not offered for it again. The payment moves to the new session, so nothing is charged again; that is possible with the same tutor or with one of the same price. A tutor with another price is a new booking, paid apart. The new session waits for its tutor too, and guests and files move with it. On a package, the hours are used from the tutor's calendar.
+- **Or the money back:** 100 %, choosing how, as when a tutor cancels. Once asked, that payment can no longer be used to book again.
+- **In "Mis sesiones"**, on the home and on the profile, a declined session stays among the coming ones, highlighted and with **Reagendar tutoría**, until it is booked again or the refund is asked.
+- **Twice or at the same time:** the first answer wins. The same answer again says how it is; the opposite one is refused and shows the state.
+- **A tutor who does not answer in time** (`tutor-timeout.service.js`, a job every 5 minutes: [docs/ops/tutor-timeouts.md](../ops/tutor-timeouts.md)). The session closes as `Rejected` with `tutor_response = NoResponse` and stays as history. Nobody is assigned: the student chooses, or asks for the 100 % refund.
+  - **Somebody can at the same time:** email and notification with up to 3 tutors (same price first, then by rating) who are free and can still be booked with their minimum notice (6 h, `bookingNoticeMinutesOf`), and until when: the limit of the first of them to close, never the last.
+  - **Nobody can:** email and notification to choose another time or write to Calico on WhatsApp (`timeout_outcome = NoAlternatives`).
+  - **Reminder:** one email 20 minutes before the limit, only if exactly one tutor is left and the student has neither booked again nor asked for the refund. More than 10 minutes late, it is not sent.
+  - **Only from 10 a. m. to 10 p. m.** (Bogotá). What expires at night is told at 10 a. m., after looking everything up again: a tutor with less than 20 minutes left is not offered. A limit that falls at night is told as 10 p. m. of the evening before. Declining is still told at once, at any hour.
+  - In a group, the guests hear it and only who booked can choose.
+
 ### 2.3 Session Attachments
 
 Students can attach study materials to a session in two moments:
@@ -409,7 +429,7 @@ Pending requests appear in the availability page sidebar.
 - When the tutor or Calico cancels, the student picks the refund method from Mis sesiones
 - The refund waits in Dinero → Devoluciones with its exact amount and percentage until an admin transfers it. The tutor's 40 % can be paid right away, and the tutor is told the amount
 - Sessions canceled before this rule keep a full refund and owe the tutor nothing
-- Tutor receives session requests; there is no separate "accept" action in the current UI (auto-accept is configurable via `Schedule.autoAcceptSession`)
+- Every paid session waits for its tutor to confirm it: see §2.2.5
 
 ### 3.7 Payments & Statistics
 
@@ -469,7 +489,7 @@ The sections below describe each flow; where a heading still names an old route,
 **Recruitment** (Personas → Reclutamiento): one row per course with students waiting on "Avísame", courses nobody offers first. Since 2026-12-22 (plan F9.2), each course with no visible tutor has a **"Avisar a N tutores"** button: after a confirmation that says how many tutors, which course, how many students wait and the margin, it emails and notifies in the bell every approved, active tutor of that course's career (their own major, or they already teach another course of it) who does not have the course yet in any state (approved, requested, paused or rejected), asking them to request it. Nothing is automatic. The same tutor is not written to again about the same course for 7 days (`COURSE_RECRUIT_COOLDOWN_DAYS`); about another course they can be, but **a tutor gets at most one of these notices per day** (Bogotá day), whatever the course. The button only counts those who can be written to today, and the row says how many can be from tomorrow. The row shows the date of the last notice, and "Ya se les avisó a todos" / "Nadie de la carrera para avisar" when nobody is left. The server checks again that the course still has students waiting and no visible tutor. The result shows sent / skipped / failed, and it is logged in Auditoría (Tutores group). The email is Brevo template 23; if it were ever unset, the button would answer "Falta configurar la plantilla del correo en Brevo" and send nothing.
 
 **Follow-up** (Personas → Seguimiento, since 2026-12-22, plan F9.1): a read-only report for talking with a tutor; nothing is automatic and nobody is suspended by it. The team's rule: **5 rejections, or 3 between cancellations and no-shows**, means the team talks with the tutor first. Per semester in Bogotá time (January–June, July–December), with the current one by default, the previous one, or "Todo". One row per tutor who has a rejection, a cancellation or a no-show in the period, those who reached the rule first, with sessions held, rejections, cancellations, no-shows and the status "Hablar con el tutor" (which of the two limits) or "Por debajo del límite"; a suspended tutor is marked. "Ver" opens each case: date, course, session date and reason, and whether it was cancelled through Calico. What counts:
-- **Rejections:** only sessions the tutor rejected (status Rejected), dated when they were booked (there is no rejection date). Today paid bookings are accepted on their own, so this stays at 0 until tutors can reject again.
+- **Rejections:** sessions the tutor declined or did not answer in time (status Rejected), dated when they were booked (there is no rejection date). Tutors confirm or decline every paid session (§2.2.5).
 - **Cancellations:** only those charged to the tutor: the tutor cancelled it, or an admin cancelled it saying the tutor asked. Those Calico cancels on its own (including the suspension of a tutor), payment rollbacks and test courses do not count.
 - **No-shows:** the ones an admin confirmed (§2.2.3), dated by the session. A refunded no-show counts once, as a no-show and not also as a cancellation.
 
@@ -605,7 +625,8 @@ Marking is an audit-logged record of a transfer made outside the platform; a pay
 
 In-app notification bell (header). Types:
 - New session request (tutor)
-- Session confirmed / canceled (both parties)
+- Session to confirm (tutor); confirmed, or declined or not answered, with the way to book it again (students; §2.2.5)
+- Session canceled (both parties)
 - Reminders
 - Group sessions: invitation received (opens the invitation), invitation accepted / declined (organiser), a student joined or left the group (tutor, organiser)
 - Change of time by agreement: proposal received (whoever must answer), accepted / declined (whoever proposed), withdrawn (whoever had to answer), session moved (guests of a group session). All open the session detail

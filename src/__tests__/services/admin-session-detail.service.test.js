@@ -191,7 +191,13 @@ describe('reassignTutor', () => {
   it('moves the session, audits, swaps the calendar tutor and tells everyone', async () => {
     const result = await reassign({ reason: 'imprevisto' });
 
-    expect(sessionRepo.reassignTutor).toHaveBeenCalledWith({ sessionId: 'session-1', fromTutorId: OLD.id, toTutorId: NEW.id });
+    expect(sessionRepo.reassignTutor).toHaveBeenCalledWith({
+      sessionId: 'session-1',
+      fromTutorId: OLD.id,
+      toTutorId: NEW.id,
+      // The new tutor gets the whole time to answer.
+      confirmation: { confirmationRequestedAt: expect.any(Date), tutorResponseDeadline: expect.any(Date) },
+    });
     expect(auditService.logAction).toHaveBeenCalledWith(expect.objectContaining({
       adminId: 'admin-1',
       action: 'SESSION_REASSIGN_TUTOR',

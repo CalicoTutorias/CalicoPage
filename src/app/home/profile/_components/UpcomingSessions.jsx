@@ -35,7 +35,7 @@ export default function UpcomingSessions({ user, role, loading, failed, sessions
     return () => clearInterval(id);
   }, []);
 
-  const upcoming = upcomingOf(sessions ?? [], now);
+  const upcoming = upcomingOf(sessions ?? [], now, user?.uid);
 
   let content;
   if (failed) {

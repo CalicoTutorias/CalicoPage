@@ -21,10 +21,12 @@ const Line = ({ Icon, children }) => (
  *
  * It decides nothing: the screen gives `status` ({ key, label }, with a key of
  * StatusBadge), `extra` states such as a review that is due, and the action
- * that fits the moment (rules in SessionsPanel/classifySessions.js).
+ * that fits the moment (rules in SessionsPanel/classifySessions.js). `note` is
+ * one line on what to do and why, and `highlighted` makes the card stand out in
+ * its list: only for something the person has to solve.
  */
 export function SessionCard({
-  kind = "session", title, start, end, person, status, extra, place, action, href, onOpen, openLabel, tone, className,
+  kind = "session", title, start, end, person, status, extra, place, note, highlighted = false, action, href, onOpen, openLabel, tone, className,
 }) {
   const { t, locale, formatDate } = useI18n()
   const localeTag = locale === "en" ? "en-US" : "es-CO"
@@ -48,7 +50,10 @@ export function SessionCard({
     <article
       data-tone={tone}
       className={cn(
-        "relative flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[var(--radius-lg)] border border-[var(--calico-slate-200)] bg-[var(--card)] px-4 py-3 transition-colors motion-reduce:transition-none",
+        "relative flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[var(--radius-lg)] border px-4 py-3 transition-colors motion-reduce:transition-none",
+        highlighted
+          ? "border-[var(--role-line)] bg-[var(--role-soft)] shadow-[var(--elev-1)]"
+          : "border-[var(--calico-slate-200)] bg-[var(--card)]",
         (href || onOpen) && "hover:border-[var(--role-line)] hover:bg-[var(--role-soft)]",
         className,
       )}
@@ -65,6 +70,7 @@ export function SessionCard({
           {person && <Line Icon={UserRound}>{person}</Line>}
           {place && <Line Icon={MapPin}>{place}</Line>}
         </div>
+        {note && <p className="mt-1.5 text-[length:var(--type-caption)] font-medium text-[var(--calico-ink)]">{note}</p>}
       </div>
       {action && <div className="relative z-[1] flex shrink-0">{action}</div>}
     </article>

@@ -3,7 +3,7 @@
  *
  * Layers:
  *   - Interaction (RTL + userEvent): close button, overlay click, content click,
- *     student vs tutor copy
+ *     copy
  *   - DOM snapshot: stable structural pin for the booked-as-student variant
  */
 
@@ -16,23 +16,10 @@ import SessionBookedModal from '@/app/components/SessionBookedModal/SessionBooke
 // because jest.mock factories are hoisted above imports.
 jest.mock('@/lib/i18n', () => {
   const overrides = {
-    'availability.bookedModal.reservedTitle': '¡Tutoría reservada!',
-    'availability.bookedModal.approvedTitle': '¡Tutoría aprobada!',
+    'availability.bookedModal.reservedTitle': '¡Recibimos tu reserva!',
     'availability.bookedModal.thanksStudent': 'Gracias por reservar tu tutoría.',
-    'availability.bookedModal.thanksTutor':   'Gracias por aceptar la tutoría.',
-    'availability.bookedModal.statusStudent': 'Tu tutoría ha sido reservada.',
-    'availability.bookedModal.statusTutor':   'Tu tutoría ha sido aprobada.',
-    'availability.bookedModal.seeYou':        'Nos vemos el {date} a las {time}.',
+    'availability.bookedModal.statusStudent': 'Ya le pedimos a tu tutor que la confirme.',
     'availability.bookedModal.scheduled':     'Programada para el {date} a las {time}.',
-    'availability.bookedModal.detailsYour':   'Detalles de tu tutoría',
-    'availability.bookedModal.detailsApproved': 'Detalles de la tutoría',
-    'availability.bookedModal.labels.student': 'Estudiante',
-    'availability.bookedModal.labels.tutor':   'Tutor',
-    'availability.bookedModal.labels.course':  'Materia',
-    'availability.bookedModal.labels.date':    'Fecha',
-    'availability.bookedModal.labels.time':    'Hora',
-    'availability.bookedModal.labels.location':'Ubicación',
-    'availability.bookedModal.meetingLink':    'Enlace de reunión',
     'availability.bookedModal.ok':             'Entendido',
     'common.tutor':   'tutor',
     'common.student': 'estudiante',
@@ -112,28 +99,16 @@ describe('SessionBookedModal — visibility', () => {
   });
 });
 
-// ─── Student vs Tutor copy ──────────────────────────────────────────
+// ─── Copy ───────────────────────────────────────────────────────────
 
-describe('SessionBookedModal — userType variants', () => {
-  it('test_should_use_student_copy_by_default', () => {
+describe('SessionBookedModal — copy', () => {
+  it('test_should_say_the_tutor_still_has_to_confirm_and_no_error_about_the_missing_link', () => {
     render(
-      <SessionBookedModal isOpen={true} onClose={jest.fn()} sessionData={makeSessionData()} />,
+      <SessionBookedModal isOpen={true} onClose={jest.fn()} sessionData={makeSessionData({ location: 'Virtual', googleMeetLink: null })} />,
     );
-    expect(screen.getByRole('heading', { name: '¡Tutoría reservada!' })).toBeInTheDocument();
-    expect(screen.getByText('Tu tutoría ha sido reservada.')).toBeInTheDocument();
-  });
-
-  it('test_should_use_tutor_copy_when_userType_is_tutor', () => {
-    render(
-      <SessionBookedModal
-        isOpen={true}
-        onClose={jest.fn()}
-        sessionData={makeSessionData()}
-        userType="tutor"
-      />,
-    );
-    expect(screen.getByRole('heading', { name: '¡Tutoría aprobada!' })).toBeInTheDocument();
-    expect(screen.getByText('Tu tutoría ha sido aprobada.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '¡Recibimos tu reserva!' })).toBeInTheDocument();
+    expect(screen.getByText('Ya le pedimos a tu tutor que la confirme.')).toBeInTheDocument();
+    expect(screen.queryByText(/hubo un error/i)).not.toBeInTheDocument();
   });
 });
 
