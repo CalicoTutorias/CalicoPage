@@ -70,11 +70,8 @@ function CompleteProfileContent() {
 
   useEffect(() => {
     if (user?.careerId) setSelectedCareerId(user.careerId);
-  }, [user?.careerId]);
-
-  useEffect(() => {
     if (user?.university) setUniversity(user.university);
-  }, [user?.university]);
+  }, [user?.careerId, user?.university]);
 
   // Load the same career catalogue the registration form uses.
   useEffect(() => {
@@ -116,6 +113,7 @@ function CompleteProfileContent() {
       const result = await UserService.updateUser(user.uid, {
         phoneNumber: fullPhone,
         careerId: selectedCareerId,
+        university: university || null,
       });
 
       if (!result.success) throw new Error('update-failed');
