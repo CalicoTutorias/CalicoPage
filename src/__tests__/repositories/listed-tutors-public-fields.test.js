@@ -40,6 +40,7 @@ it.each([
   for (const k of PRIVATE_USER) expect(userKeys).not.toContain(k);
   for (const k of PRIVATE_PROFILE) expect(profileKeys).not.toContain(k);
   expect(collectKeys(args.select).has('email')).toBe(false);
-  // Only the university code (verification is not shown since F8.2), never the email.
-  expect(args.select.verifiedUniversity).toBe(true);
+  // Nobody sees which university a tutor is from.
+  expect(args.select).not.toHaveProperty('university');
+  expect(args.select).not.toHaveProperty('verifiedUniversity');
 });

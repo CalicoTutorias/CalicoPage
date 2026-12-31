@@ -35,6 +35,7 @@ const EMPTY_USER = {
   tutorProfile: null,
   careerId: null,
   career: null,
+  university: null,
   verifiedUniversity: null,
 };
 
@@ -72,6 +73,7 @@ export const AuthProvider = ({ children }) => {
           // (e.g. the profile page's career name). Map both correctly.
           careerId: u.careerId ?? null,
           career: u.career ?? null,
+          university: u.university ?? null,
           tutorProfile: u.tutorProfile || null,
           // Badge code ('uniandes'); the university email itself is private.
           verifiedUniversity: u.verifiedUniversity ?? null,

@@ -10,7 +10,7 @@
  * muestra horas a un administrador.
  *
  * Respuesta: { success, tutors: [{ id, name, profilePictureUrl, rating, reviewCount,
- *                overallRating, overallReviewCount, bio, pricePerHour, acceptsPackages }],
+ *                overallRating, overallReviewCount, bio, pricePerHour, acceptsPackages, sameUniversity }],
  *              slots: [{ startTimestamp, options: [{ tutorId, durations }] }] }
  */
 

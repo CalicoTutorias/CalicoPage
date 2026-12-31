@@ -48,7 +48,7 @@ export default function ProfileModal({ title, onClose, children }) {
 
 const FIELD = 'w-full min-w-0 rounded-[var(--control-radius)] border border-[var(--calico-slate-300)] bg-[var(--card)] px-3 py-2.5 text-[length:var(--type-body)] text-[var(--calico-ink)] outline-none placeholder:text-[var(--calico-body-muted)] focus-visible:border-[var(--role-line)] focus-visible:ring-2 focus-visible:ring-[var(--role-text)]';
 
-/** A labeled field. `as` is 'input' or 'textarea'; `trailing` goes inside, on the right. */
+/** A labeled field. `as` is 'input', 'textarea' or 'select'; `trailing` goes inside, on the right. */
 export function Field({ label, hint, trailing, as: Tag = 'input', className = '', ...props }) {
   const uid = useId();
   return (

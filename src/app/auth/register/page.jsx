@@ -11,6 +11,7 @@ import { CONTROL, Field, PasswordField, PasswordRules, TextField } from '../../c
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { AuthService } from '../../services/utils/AuthService';
+import UniversityOptions from '@/app/components/UniversityOptions/UniversityOptions';
 import TermsModal from '../../components/TermsModal/TermsModal';
 import { useTermsOfUse } from '../../components/LegalPage/useTermsOfUse';
 import { usePrivacyPolicy } from '../../components/LegalPage/usePrivacyPolicy';
@@ -73,6 +74,7 @@ const Register = () => {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [phoneCountryCode, setPhoneCountryCode] = useState(DEFAULT_PHONE_COUNTRY_CODE);
   const [selectedCareerId, setSelectedCareerId] = useState("");
+  const [university, setUniversity] = useState("");
   const [careers, setCareers] = useState([]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -92,11 +94,12 @@ const Register = () => {
     const savedFormData = localStorage.getItem(FORM_STORAGE_KEY);
     if (savedFormData) {
       try {
-        const { name: savedName, phoneNumber: savedPhone, phoneCountryCode: savedCC, selectedCareerId: savedCareer, email: savedEmail, termsAccepted: savedTerms } = JSON.parse(savedFormData);
+        const { name: savedName, phoneNumber: savedPhone, phoneCountryCode: savedCC, selectedCareerId: savedCareer, university: savedUniversity, email: savedEmail, termsAccepted: savedTerms } = JSON.parse(savedFormData);
         if (savedName) setName(savedName);
         if (savedPhone) setPhoneNumber(savedPhone);
         if (savedCC) setPhoneCountryCode(savedCC);
         if (savedCareer) setSelectedCareerId(savedCareer);
+        if (savedUniversity) setUniversity(savedUniversity);
         if (savedEmail) setEmail(savedEmail);
         setTermsAccepted(savedTerms || false);
       } catch (e) {
@@ -114,11 +117,12 @@ const Register = () => {
       phoneNumber,
       phoneCountryCode,
       selectedCareerId,
+      university,
       email,
       termsAccepted,
     };
     localStorage.setItem(FORM_STORAGE_KEY, JSON.stringify(formData));
-  }, [name, phoneNumber, phoneCountryCode, selectedCareerId, email, termsAccepted]);
+  }, [name, phoneNumber, phoneCountryCode, selectedCareerId, university, email, termsAccepted]);
 
   const handleRegister = async (e) => {
     e.preventDefault();
@@ -172,6 +176,7 @@ const Register = () => {
         password,
         phone: fullPhone,
         careerId: selectedCareerId,
+        university,
         terms: termsAccepted,
         returnTo,
       });
@@ -248,6 +253,13 @@ const Register = () => {
                       {careers.map((c) => (
                         <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
+                    </select>
+                  )}
+                </Field>
+                <Field label={t('university.choice.label')} help={t('university.choice.help')}>
+                  {(control) => (
+                    <select {...control} value={university} onChange={(e) => setUniversity(e.target.value)}>
+                      <UniversityOptions />
                     </select>
                   )}
                 </Field>

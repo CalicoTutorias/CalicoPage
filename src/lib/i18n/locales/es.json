@@ -296,6 +296,12 @@
         "name": "Nombre A-Z",
         "complexity": "Dificultad"
       },
+      "university": "Priorizar mi universidad",
+      "universityOptions": {
+        "on": "Sí",
+        "off": "No"
+      },
+      "chooseUniversity": "Elige tu universidad para verla primero",
       "clear": "Limpiar filtros"
     },
     "directBooking": {
@@ -1113,7 +1119,7 @@
       "reviewReceived": "Nueva reseña",
       "notification": "Notificación",
       "universityVerification": "Verifica tu universidad",
-      "universityVerificationBody": "¿Eres de Uniandes? Puedes verificar tu correo universitario desde tu perfil.",
+      "universityVerificationBody": "Puedes verificar tu correo universitario desde tu perfil.",
       "sessionReassigned": "Tutoría reasignada"
     },
     "markAllAsRead": {
@@ -1381,6 +1387,7 @@
       "breadthNote": "¿No encuentras la tuya? Con tu cuenta puedes sugerirla."
     },
     "footer": {
+      "independence": "Calico es una plataforma independiente. No está afiliada a ninguna universidad ni cuenta con su aval.",
       "tagline": "Tutores especializados en tus materias. Aprende a tu ritmo.",
       "links": {
         "title": "Información",
@@ -1711,7 +1718,7 @@
   "auth": {
     "brand": {
       "tagline": "Tutores especializados, sin complicaciones",
-      "benefit1": "Tutores reales de tu universidad",
+      "benefit1": "Tutores universitarios reales",
       "benefit2": "Agenda y pagos integrados",
       "benefit3": "Reseñas honestas de otros estudiantes"
     },
@@ -1946,7 +1953,7 @@
   },
   "privacyPolicy": {
     "title": "Política de Privacidad",
-    "lastUpdated": "Última actualización: Diciembre 25, 2026",
+    "lastUpdated": "Última actualización: Diciembre 31, 2026",
     "footerCopyright": "© 2026 Calico Tutorías. Todos los derechos reservados.",
     "nav": {
       "index": "Contenido",
@@ -1963,6 +1970,7 @@
       "sub1Items": [
         "Datos de registro: nombre, correo electrónico, contraseña, rol (estudiante o tutor)",
         "Información de perfil: foto de perfil, biografía, materias de interés, nivel académico",
+        "Universidad, si decide indicarla: la usamos solo para mostrarle primero las materias y los tutores de su misma universidad. No se la mostramos a otras personas y puede cambiarla o quitarla desde su perfil",
         "Solicitud para ser tutor: notas de la universidad, monitorías, experiencia y enlaces a videos. Solo los ve el equipo de Calico, salvo la experiencia por materia, que aparece en el perfil del tutor",
         "Información de pago: datos necesarios para procesar transacciones (procesados de forma segura por terceros)",
         "Comunicaciones: mensajes enviados a través de la plataforma, incluido el chat de cada tutoría, calificaciones y reseñas"
@@ -2110,7 +2118,7 @@
   },
   "termsOfUse": {
     "title": "Términos y Condiciones de Uso",
-    "lastUpdated": "Última actualización: Diciembre 22, 2026",
+    "lastUpdated": "Última actualización: Diciembre 31, 2026",
     "intro": "Por favor, lee detenidamente estos Términos y Condiciones antes de utilizar la plataforma Calico. Al acceder o usar nuestros servicios, aceptas quedar vinculado por estos términos. Si no estás de acuerdo con alguna parte de los mismos, no utilices la plataforma.",
     "nav": {
       "index": "Contenido",
@@ -2123,7 +2131,7 @@
     },
     "s2": {
       "title": "2. Descripción del Servicio",
-      "body": "Calico es una plataforma de intermediación académica que conecta estudiantes con tutores. Actualmente la Plataforma opera exclusivamente con la comunidad de la Universidad de los Andes, aunque su alcance podrá extenderse a otras universidades en el futuro. A través de la Plataforma puedes:",
+      "body": "Calico es una plataforma de intermediación académica que conecta estudiantes con tutores. Calico es independiente: no está afiliada a ninguna universidad, ni cuenta con su patrocinio o aval. Los nombres de universidades aparecen solo como texto, para que cada persona indique dónde estudia y encuentre lo que le sirve. A través de la Plataforma puedes:",
       "items": [
         "Buscar y reservar sesiones de tutoría individuales o grupales.",
         "Gestionar disponibilidad y calendario de sesiones.",
@@ -5753,24 +5761,33 @@
     }
   },
   "university": {
+    "choice": {
+      "name": "Universidad",
+      "label": "Universidad (opcional)",
+      "none": "Prefiero no decir",
+      "other": "Otra universidad",
+      "missing": "Sin elegir",
+      "add": "Agregar universidad",
+      "help": "Sirve para mostrarte primero lo de tu universidad. Calico es independiente: no está afiliada a ninguna ni cuenta con su aval."
+    },
     "retry": "Reintentar",
     "description": "Confirma tu correo universitario para tener el sello de verificado.",
     "emailLabel": "Correo universitario",
-    "placeholder": "tu.usuario@uniandes.edu.co",
+    "placeholder": "tu.usuario@universidad.edu.co",
     "send": "Enviar verificación",
     "cancel": "Cancelar",
     "change": "Usar otro correo",
     "sent": "Te enviamos un link a {email}. Ábrelo para confirmar tu correo.",
     "pending": "Falta confirmar {email}: revisa tu bandeja (y la carpeta de spam).",
     "resend": "Reenviar correo",
-    "privacy": "Por ahora solo @uniandes.edu.co. No se lo mostramos a nadie.",
+    "privacy": "No se lo mostramos a nadie.",
     "badge": {
       "label": "{university} verificado",
       "title": "Correo de la {university} verificado"
     },
     "errors": {
       "INVALID_EMAIL": "Escribe un correo válido.",
-      "DOMAIN_NOT_ALLOWED": "Por ahora solo se pueden verificar correos @uniandes.edu.co.",
+      "DOMAIN_NOT_ALLOWED": "Todavía no podemos verificar correos de ese dominio.",
       "ALREADY_VERIFIED": "Ese correo ya está verificado en tu cuenta.",
       "EMAIL_TAKEN": "Ese correo ya está verificado en otra cuenta de Calico.",
       "COOLDOWN": "Espera {seconds} segundos antes de pedir otro correo.",

@@ -96,6 +96,7 @@ export const AuthService = {
         password: userData.password,
         phoneNumber: userData.phone || '',
         careerId: userData.careerId || null,
+        university: userData.university || null,
         terms: userData.terms === true,
         returnTo: userData.returnTo || null,
       }),

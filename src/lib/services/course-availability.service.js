@@ -10,12 +10,14 @@
  */
 
 import * as userService from './user.service';
+import * as userRepository from '../repositories/user.repository';
 import * as availabilityRepository from '../repositories/availability.repository';
 import * as sessionRepository from '../repositories/session.repository';
 import { buildManualSessionSlots, MANUAL_SLOT_DAYS_AHEAD } from '../availability/manual-session-slots';
 import { acceptsPackages } from '@/shared/payments/package-math';
 import { tutorPricePerHour } from '@/shared/payments/tutor-price';
 import { maxSessionMinutesOf } from '@/shared/sessions/session-duration';
+import { isKnownUniversity } from '@/shared/universities/universities';
 import { STUDENT_BOOKING_NOTICE_MINUTES } from '@/shared/config/availability';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -67,6 +69,12 @@ function compareTutors(a, b) {
   );
 }
 
+/** Tutors of the viewer's own university; none without a viewer or a university. */
+async function idsInUniversityOf(viewerId, tutorIds) {
+  const university = viewerId ? await userRepository.findUniversity(viewerId) : null;
+  return isKnownUniversity(university) ? userRepository.findIdsInUniversity(tutorIds, university) : new Set();
+}
+
 /**
  * @param {string} courseId
  * @param {object} [options]
@@ -75,9 +83,9 @@ function compareTutors(a, b) {
  * @returns {Promise<{
  *   tutors: Array<{ id: string, name: string, profilePictureUrl: string|null, rating: number,
  *     reviewCount: number, overallRating: number, overallReviewCount: number, bio: string|null,
- *     pricePerHour: number|null, acceptsPackages: boolean }>,
+ *     pricePerHour: number|null, acceptsPackages: boolean, sameUniversity: boolean }>,
  *   slots: Array<{ startTimestamp: string, options: Array<{ tutorId: string, durations: number[] }> }>,
- * }>}  `rating` es en esta materia y `overallRating`, en todas. `tutors` ya ordenados; las opciones de cada hora siguen ese orden.
+ * }>}  `rating` es en esta materia y `overallRating`, en todas. `sameUniversity`: es de la universidad de quien consulta (nunca se dice cuál). `tutors` ya ordenados; las opciones de cada hora siguen ese orden.
  */
 export async function getCourseAvailability(courseId, { viewerId = null, now = new Date() } = {}) {
   const { tutors: listed } = await userService.getTutorsByCourse(courseId, MAX_TUTORS);
@@ -100,7 +108,7 @@ export async function getCourseAvailability(courseId, { viewerId = null, now = n
   if (tutors.length === 0) return { tutors: [], slots: [] };
 
   const ids = tutors.map((tutor) => tutor.id);
-  const [blocks, schedules, sessions] = await Promise.all([
+  const [blocks, schedules, sessions, ownUniversity] = await Promise.all([
     availabilityRepository.findAvailabilityByUserIds(ids),
     availabilityRepository.findSchedulesByUserIds(ids),
     // Desde un día atrás, para que lo ya dictado hoy cuente en el máximo diario.
@@ -109,6 +117,7 @@ export async function getCourseAvailability(courseId, { viewerId = null, now = n
       new Date(now.getTime() - MS_PER_DAY),
       new Date(now.getTime() + (MANUAL_SLOT_DAYS_AHEAD + 2) * MS_PER_DAY),
     ),
+    idsInUniversityOf(viewerId, ids),
   ]);
 
   const blocksByTutor = groupBy(blocks, (block) => block.userId);
@@ -139,7 +148,11 @@ export async function getCourseAvailability(courseId, { viewerId = null, now = n
     .map(([startTimestamp, options]) => ({ startTimestamp, options }));
 
   return {
-    tutors: tutors.map((tutor) => ({ ...tutor, acceptsPackages: acceptsPackages(scheduleByTutor.get(tutor.id)) })),
+    tutors: tutors.map((tutor) => ({
+      ...tutor,
+      acceptsPackages: acceptsPackages(scheduleByTutor.get(tutor.id)),
+      sameUniversity: ownUniversity.has(tutor.id),
+    })),
     slots,
   };
 }

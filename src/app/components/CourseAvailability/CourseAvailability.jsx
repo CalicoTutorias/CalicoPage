@@ -12,7 +12,7 @@ import { readCourseChoice, saveCourseChoice } from '@/app/services/utils/courseA
 import { DEFAULT_SESSION_MINUTES } from '@/shared/sessions/session-duration';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 import BookingCalendar from '@/app/components/AvailabilityCalendar/BookingCalendar';
-import { HOUR_ORDERS, orderHours, sessionPrice } from '@/app/components/AvailabilityCalendar/bookingHours';
+import { HOUR_ORDERS, orderHours, sessionPrice, universityFirst } from '@/app/components/AvailabilityCalendar/bookingHours';
 import { useBookSession } from '@/app/components/AvailabilityCalendar/useBookSession';
 import { useHourFormat } from '@/app/components/AvailabilityCalendar/useHourFormat';
 import CoursePackages from './CoursePackages';
@@ -28,9 +28,11 @@ import HourTutors from './HourTutors';
  *
  * Above it, CoursePackages: whoever needs several hours buys them at once.
  *
+ * Tutors of the student's university go first, unless `ownUniversityFirst` is false.
+ *
  * Mount it with `key={courseId}`: a new course starts from a clean state.
  */
-export default function CourseAvailability({ courseId, courseName = '' }) {
+export default function CourseAvailability({ courseId, courseName = '', ownUniversityFirst = true }) {
   const { t, formatCurrency } = useI18n();
   const { book, authModal } = useBookSession();
   const formatHour = useHourFormat();
@@ -65,7 +67,11 @@ export default function CourseAvailability({ courseId, courseName = '' }) {
     setReloadKey((key) => key + 1);
   };
 
-  const { tutors, slots } = data;
+  const { slots } = data;
+  const tutors = useMemo(
+    () => (ownUniversityFirst ? data.tutors : data.tutors.map((tutor) => ({ ...tutor, sameUniversity: false }))),
+    [data.tutors, ownUniversityFirst],
+  );
   const orderOptions = useMemo(
     () => HOUR_ORDERS.map((value) => ({ value, label: t(`courseAvailability.orders.${value}`) })),
     [t],
@@ -109,7 +115,7 @@ export default function CourseAvailability({ courseId, courseName = '' }) {
               text={t('courseAvailability.emptyHint')}
               action={<NotifyMeButton courseId={courseId} source="course_detail" />}
             />
-            {tutors.length > 0 && <CourseTutors tutors={tutors} courseId={courseId} title={t('courseAvailability.tutorsTitle')} />}
+            {tutors.length > 0 && <CourseTutors tutors={universityFirst(tutors)} courseId={courseId} title={t('courseAvailability.tutorsTitle')} />}
           </>
         )}
 
@@ -118,7 +124,7 @@ export default function CourseAvailability({ courseId, courseName = '' }) {
             slots={slots}
             choice={choice}
             onChoose={choose}
-            below={<CourseTutors tutors={tutors} courseId={courseId} title={t('courseAvailability.byTutor')} />}
+            below={<CourseTutors tutors={universityFirst(tutors)} courseId={courseId} title={t('courseAvailability.byTutor')} />}
           >
             {(hours, minutes) => (
               <>

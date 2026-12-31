@@ -18,8 +18,7 @@ const SENSITIVE_FIELDS = ['passwordHash', 'verificationToken', 'resetToken', 're
 // The student themself never gets it.
 // The WhatsApp tag is contact data only admins read, through explicit selects
 // (findContactByEmail and the manual-session rows).
-// The university email (verified or pending) is the owner's: the public only
-// sees `verifiedUniversity`; the owner reads the rest through
+// The university email (verified or pending) is the owner's, who reads it through
 // GET /api/users/me/university-email.
 const PRIVATE_FIELDS = [
   'studentRating', 'studentRatingCount', 'whatsappTag',
@@ -37,7 +36,6 @@ const LISTED_TUTOR_SELECT = {
   name: true,
   profilePictureUrl: true,
   careerId: true,
-  verifiedUniversity: true,
   tutorProfile: {
     select: {
       bio: true,
@@ -108,6 +106,19 @@ export async function findById(userId) {
   clean.tutorApplicationStatus = clean.tutorApplications?.[0]?.status ?? null;
   delete clean.tutorApplications;
   return clean;
+}
+
+/** The university the user chose (code, 'other' or null). */
+export async function findUniversity(userId) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { university: true } });
+  return user?.university ?? null;
+}
+
+/** Which of those users chose that university. The code itself never leaves with them. */
+export async function findIdsInUniversity(userIds, university) {
+  if (!university || userIds.length === 0) return new Set();
+  const rows = await prisma.user.findMany({ where: { id: { in: userIds }, university }, select: { id: true } });
+  return new Set(rows.map(({ id }) => id));
 }
 
 /**

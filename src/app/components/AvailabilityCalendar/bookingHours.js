@@ -62,9 +62,18 @@ function ratingPlaces(tutors) {
   return places;
 }
 
+/** The same tutors, those of the student's university first. */
+export function universityFirst(tutors) {
+  return [...tutors.filter((tutor) => tutor.sameUniversity), ...tutors.filter((tutor) => !tutor.sameUniversity)];
+}
+
 /**
  * The hours of a day with their tutors: [{ start, end, tutors }]. By `price` or
  * `rating` the hours go by their best tutor, and a tie by the nearest hour.
+ *
+ * Tutors of the student's university (`sameUniversity`) go first inside each
+ * hour. When the student asks for a price or a rating, that rules and the
+ * university only breaks a tie.
  */
 export function orderHours(hours, tutors, order) {
   const places = ratingPlaces(tutors);
@@ -72,10 +81,16 @@ export function orderHours(hours, tutors, order) {
     ? (tutor) => (tutor.pricePerHour > 0 ? tutor.pricePerHour : Number.MAX_VALUE)
     : (tutor) => places.get(tutor.id);
 
+  const byUniversity = (a, b) => Number(Boolean(b.sameUniversity)) - Number(Boolean(a.sameUniversity));
+  const byValue = (a, b) => valueOf(a) - valueOf(b);
+  const compare = order === 'time'
+    ? (a, b) => byUniversity(a, b) || byValue(a, b)
+    : (a, b) => byValue(a, b) || byUniversity(a, b);
+
   const listed = hours
     .map(({ start, end, tutorIds }) => {
       const ids = new Set(tutorIds);
-      return { start, end, tutors: tutors.filter(({ id }) => ids.has(id)).sort((a, b) => valueOf(a) - valueOf(b)) };
+      return { start, end, tutors: tutors.filter(({ id }) => ids.has(id)).sort(compare) };
     })
     .filter((hour) => hour.tutors.length > 0);
 

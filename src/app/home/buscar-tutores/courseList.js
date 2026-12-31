@@ -5,11 +5,13 @@ import { COURSE_LEVELS, isCourseLevel } from '@/shared/payments/course-level-pri
  * order the courses go.
  *
  * URL: `search`, `career` (code of the career, `ISIS`), `complexity` (level),
- * `sort` and `courseId` (the open course). A value nobody knows is ignored.
+ * `sort`, `university=off` (do not put the student's university first) and `courseId` (the open course). A value nobody knows is ignored.
  */
 
 export const DEFAULT_SORT = 'suggested';
 export const SORT_MODES = [DEFAULT_SORT, 'availability', 'name', 'complexity'];
+
+export const UNIVERSITY_OFF = 'off';
 
 export function readListParams(searchParams) {
     const complexity = searchParams.get('complexity');
@@ -19,6 +21,7 @@ export function readListParams(searchParams) {
         career: searchParams.get('career') || null,
         complexity: isCourseLevel(complexity) ? complexity : null,
         sort: SORT_MODES.includes(sort) ? sort : DEFAULT_SORT,
+        ownUniversityFirst: searchParams.get('university') !== UNIVERSITY_OFF,
         courseId: searchParams.get('courseId') || null,
     };
 }
@@ -59,14 +62,17 @@ const byLevel = (a, b) => COURSE_LEVELS.indexOf(a.complexity) - COURSE_LEVELS.in
 
 /**
  * `suggested`: what can be booked today goes first and, inside it, the
- * student's career. So a course without tutors never pushes down one with them,
- * not even a course of the student's own career. Without a career, by tutors.
+ * courses taught by someone of the student's university, and then their career. So a course without tutors never pushes down one with them,
+ * not even a course of the student's own career. Without either, by tutors.
+ *
+ * @param {{ careerId?: string|null, universityCourses?: Set<string> }} [student]
  */
-export function sortCourses(courses, mode, careerId = null) {
+export function sortCourses(courses, mode, { careerId = null, universityCourses = new Set() } = {}) {
     const own = (course) => Number(Boolean(careerId) && course.careerId === careerId);
+    const nearby = (course) => Number(universityCourses.has(course.id));
     const bookable = (course) => Number(tutorCountOf(course) > 0);
     const compare = {
-        suggested: (a, b) => bookable(b) - bookable(a) || own(b) - own(a) || byTutors(a, b) || byName(a, b),
+        suggested: (a, b) => bookable(b) - bookable(a) || nearby(b) - nearby(a) || own(b) - own(a) || byTutors(a, b) || byName(a, b),
         availability: (a, b) => byTutors(a, b) || byName(a, b),
         name: byName,
         complexity: (a, b) => byLevel(a, b) || byTutors(a, b) || byName(a, b),

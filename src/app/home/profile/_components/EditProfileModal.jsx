@@ -5,10 +5,11 @@ import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { useI18n } from '@/lib/i18n';
 import { TUTOR_BIO_MAX_LENGTH } from '@/shared/config/profile';
+import UniversityOptions from '@/app/components/UniversityOptions/UniversityOptions';
 import ProfileModal, { Field } from './ProfileModal';
 
 /**
- * Name and phone; a tutor also has the description and the Bre-B key.
+ * Name, phone and university; a tutor also has the description and the Bre-B key.
  * `onSave(form)` resolves to true, or to the message of the server.
  */
 export default function EditProfileModal({ initial, isTutor, onSave, onClose }) {
@@ -36,6 +37,9 @@ export default function EditProfileModal({ initial, isTutor, onSave, onClose }) 
       <form onSubmit={submit} className="flex flex-col gap-[var(--space-3)]">
         <Field label={t('profile.editModal.name')} type="text" autoComplete="name" {...bind('name')} />
         <Field label={t('profile.editModal.phone')} type="tel" autoComplete="tel" {...bind('phone')} />
+        <Field as="select" label={t('university.choice.label')} hint={t('university.choice.help')} {...bind('university')}>
+          <UniversityOptions />
+        </Field>
         {isTutor && (
           <>
             <Field

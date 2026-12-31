@@ -129,7 +129,7 @@ describe('sessionService.getSessionsByStudent', () => {
     expect(guestView.organizerId).toBe(ORGANIZER);
     expect(guestView.payments).toEqual([]);
     expect(guestView.participants[0].student).toEqual({
-      id: ORGANIZER, name: 'Ana', profilePictureUrl: null, verifiedUniversity: undefined,
+      id: ORGANIZER, name: 'Ana', profilePictureUrl: null,
     });
     expect(guestView.participants[1].student.email).toBe('laura@test.co');
     expect(guestView.reviews).toEqual([{ id: 'r2', studentId: STUDENT_ID, rating: null }]);

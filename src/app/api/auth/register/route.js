@@ -5,6 +5,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { UNIVERSITY_CHOICES } from '@/shared/universities/universities';
 import { z } from 'zod';
 import bcrypt from 'bcrypt';
 import * as userRepository from '@/lib/repositories/user.repository';
@@ -39,6 +40,7 @@ const registerSchema = z.object({
     .optional()
     .default(''),
   careerId: z.string().uuid().optional().nullable(),
+  university: z.enum(UNIVERSITY_CHOICES).optional().nullable(),
   terms: z.boolean().refine((val) => val === true, {
     message: 'You must accept the terms and conditions to register',
   }),
@@ -70,7 +72,7 @@ export async function POST(request) {
       );
     }
 
-    const { name, email, password, phoneNumber, careerId, terms, returnTo } = parsed.data;
+    const { name, email, password, phoneNumber, careerId, university, terms, returnTo } = parsed.data;
 
     // 1. Check if email already exists
     const existing = await userRepository.findByEmailWithPassword(email);
@@ -89,6 +91,7 @@ export async function POST(request) {
         passwordHash: await bcrypt.hash(password, 10),
         terms: terms === true,
         ...(careerId && { careerId }),
+        ...(university && { university }),
         // A phone the team saved for a manual-session student is not replaced
         // by someone who has not verified the email yet.
         ...(phoneNumber && !(existing.kind === 'ExternalTemporary' && existing.phoneNumber) && { phoneNumber }),
@@ -109,6 +112,7 @@ export async function POST(request) {
       name,
       phoneNumber: phoneNumber || null,
       careerId: careerId || null,
+      university: university || null,
       terms: terms === true,
     });
 

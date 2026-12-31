@@ -296,6 +296,12 @@
         "name": "Name A-Z",
         "complexity": "Difficulty"
       },
+      "university": "Put my university first",
+      "universityOptions": {
+        "on": "Yes",
+        "off": "No"
+      },
+      "chooseUniversity": "Choose your university to see it first",
       "clear": "Clear filters"
     },
     "directBooking": {
@@ -1113,7 +1119,7 @@
       "reviewReceived": "New review",
       "notification": "Notification",
       "universityVerification": "Verify your university",
-      "universityVerificationBody": "Are you from Uniandes? You can verify your university email from your profile.",
+      "universityVerificationBody": "You can verify your university email from your profile.",
       "sessionReassigned": "Session reassigned"
     },
     "markAllAsRead": {
@@ -1381,6 +1387,7 @@
       "breadthNote": "Can't find yours? With an account you can suggest it."
     },
     "footer": {
+      "independence": "Calico is an independent platform. It is not affiliated with or endorsed by any university.",
       "tagline": "Tutors who specialize in your courses. Learn at your own pace.",
       "links": {
         "title": "Information",
@@ -1711,7 +1718,7 @@
   "auth": {
     "brand": {
       "tagline": "Specialized tutors made simple",
-      "benefit1": "Real tutors from your school",
+      "benefit1": "Real university tutors",
       "benefit2": "Built-in scheduling and payments",
       "benefit3": "Honest reviews from other students"
     },
@@ -1866,7 +1873,7 @@
   },
   "termsOfUse": {
     "title": "Terms and Conditions of Use",
-    "lastUpdated": "Last updated: December 22, 2026",
+    "lastUpdated": "Last updated: December 31, 2026",
     "intro": "Please read these Terms and Conditions carefully before using the Calico platform. By accessing or using our services, you agree to be bound by these terms. If you do not agree with any part of them, you must not use the platform.",
     "nav": {
       "index": "Contents",
@@ -1879,7 +1886,7 @@
     },
     "s2": {
       "title": "2. Description of the Service",
-      "body": "Calico is an intermediary platform that connects students with tutors. The Platform currently operates exclusively with the Universidad de los Andes community, although its scope may extend to other universities in the future. Through the Platform you can:",
+      "body": "Calico is an intermediary platform that connects students with tutors. Calico is independent: it is not affiliated with, sponsored by or endorsed by any university. University names appear only as text, so that each person can say where they study and find what is useful to them. Through the Platform you can:",
       "items": [
         "Search for and book individual or group tutoring sessions.",
         "Manage availability and the session calendar.",
@@ -2080,7 +2087,7 @@
   },
   "privacyPolicy": {
     "title": "Privacy Policy",
-    "lastUpdated": "Last updated: December 25, 2026",
+    "lastUpdated": "Last updated: December 31, 2026",
     "footerCopyright": " 2026 Calico Tutorías. All rights reserved.",
     "nav": {
       "index": "Contents",
@@ -2097,6 +2104,7 @@
       "sub1Items": [
         "Registration data: name, email address, password, role (student or tutor)",
         "Profile information: profile photo, biography, subjects of interest, academic level",
+        "University, if you choose to tell us: we only use it to show you the courses and tutors from your own university first. We do not show it to other people, and you can change it or remove it from your profile",
         "Tutor application: university grades, teaching assistant work, experience and video links. Only the Calico team sees them, except the experience per course, which appears on the tutor's profile",
         "Payment information: data needed to process transactions (securely handled by third parties)",
         "Communications: messages sent through the platform, including the chat of each session, ratings, and reviews"
@@ -5753,24 +5761,33 @@
     }
   },
   "university": {
+    "choice": {
+      "name": "University",
+      "label": "University (optional)",
+      "none": "I'd rather not say",
+      "other": "Another university",
+      "missing": "Not chosen",
+      "add": "Add university",
+      "help": "It lets us show you what's from your university first. Calico is independent: it is not affiliated with or endorsed by any."
+    },
     "retry": "Retry",
     "description": "Confirm your university email to get the verified badge.",
     "emailLabel": "University email",
-    "placeholder": "your.user@uniandes.edu.co",
+    "placeholder": "your.user@university.edu.co",
     "send": "Send verification",
     "cancel": "Cancel",
     "change": "Use another email",
     "sent": "We sent a link to {email}. Open it to confirm your email.",
     "pending": "{email} is not confirmed yet: check your inbox (and the spam folder).",
     "resend": "Resend email",
-    "privacy": "Only @uniandes.edu.co for now. We don't show it to anyone.",
+    "privacy": "We don't show it to anyone.",
     "badge": {
       "label": "{university} verified",
       "title": "{university} email verified"
     },
     "errors": {
       "INVALID_EMAIL": "Enter a valid email.",
-      "DOMAIN_NOT_ALLOWED": "For now only @uniandes.edu.co emails can be verified.",
+      "DOMAIN_NOT_ALLOWED": "We can't verify emails from that domain yet.",
       "ALREADY_VERIFIED": "That email is already verified on your account.",
       "EMAIL_TAKEN": "That email is already verified on another Calico account.",
       "COOLDOWN": "Wait {seconds} seconds before requesting another email.",

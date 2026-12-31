@@ -192,6 +192,9 @@ model User {
   whatsappTag      String?  @map("whatsapp_tag")
   profilePictureUrl String? @map("profile_picture_url")
   careerId         String?  @map("career_id")
+  // Universidad que la persona elige (código de src/shared/universities/universities.js,
+  // u 'other'). Opcional y privada: solo sirve para ordenar resultados. NULL = no lo dijo.
+  university       String?
 
   // OAuth fields
   authProvider     AuthProviderEnum @default(Local) @map("auth_provider")

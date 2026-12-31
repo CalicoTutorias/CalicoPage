@@ -32,7 +32,10 @@ export default function PublicFooter({ copyright }) {
             ))}
           </ul>
         </div>
-        <p className="border-t border-white/15 pt-[var(--space-3)] text-[length:var(--type-caption)]">{copyright}</p>
+        <div className="flex flex-col gap-1 border-t border-white/15 pt-[var(--space-3)] text-[length:var(--type-caption)]">
+          <p>{t("landing.footer.independence")}</p>
+          <p>{copyright}</p>
+        </div>
       </div>
     </footer>
   );

@@ -389,9 +389,10 @@ export default function Landing() {
             </div>
           </div>
           <div className={styles.footerBottom}>
-            <p className={styles.footerCopyright}>
-              © 2026 Calico Tutorías. {t('landing.footer.rights')}
-            </p>
+            <div className={styles.footerCopyright}>
+              <p>{t('landing.footer.independence')}</p>
+              <p>© 2026 Calico Tutorías. {t('landing.footer.rights')}</p>
+            </div>
             <div className={styles.footerLocale}>
               <LocaleSwitcher variant="onDark" />
             </div>

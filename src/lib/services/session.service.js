@@ -195,8 +195,8 @@ export function scopeSessionForStudent(session, studentId) {
     isOrganizer,
     participants: (session.participants || []).map((p) => {
       if (p.studentId === studentId) return p;
-      const { id, name, profilePictureUrl, verifiedUniversity } = p.student || {};
-      return { ...p, student: { id, name, profilePictureUrl, verifiedUniversity } };
+      const { id, name, profilePictureUrl } = p.student || {};
+      return { ...p, student: { id, name, profilePictureUrl } };
     }),
     payments: isOrganizer ? session.payments : [],
     ...(session.reviews ? { reviews: session.reviews.filter((r) => r.studentId === studentId) } : {}),

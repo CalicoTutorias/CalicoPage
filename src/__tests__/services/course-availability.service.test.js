@@ -11,6 +11,10 @@ import * as availabilityRepository from '@/lib/repositories/availability.reposit
 import * as sessionRepository from '@/lib/repositories/session.repository';
 
 jest.mock('@/lib/services/user.service', () => ({ getTutorsByCourse: jest.fn() }));
+jest.mock('@/lib/repositories/user.repository', () => ({
+  findUniversity: jest.fn().mockResolvedValue(null),
+  findIdsInUniversity: jest.fn(),
+}));
 jest.mock('@/lib/repositories/availability.repository', () => ({
   findAvailabilityByUserIds: jest.fn(),
   findSchedulesByUserIds: jest.fn(),
@@ -69,8 +73,8 @@ describe('getCourseAvailability', () => {
     const { tutors, slots } = await getCourseAvailability(COURSE, { now: NOW });
 
     expect(tutors).toEqual([
-      { id: 'ana', name: 'Ana', profilePictureUrl: null, rating: 4.8, reviewCount: 12, overallRating: 4.7, overallReviewCount: 20, bio: 'Explico con ejemplos.', pricePerHour: 50000, acceptsPackages: true },
-      { id: 'beto', name: 'Beto', profilePictureUrl: null, rating: 0, reviewCount: 0, overallRating: 0, overallReviewCount: 0, bio: null, pricePerHour: 45000, acceptsPackages: false },
+      { id: 'ana', name: 'Ana', profilePictureUrl: null, rating: 4.8, reviewCount: 12, overallRating: 4.7, overallReviewCount: 20, bio: 'Explico con ejemplos.', pricePerHour: 50000, acceptsPackages: true, sameUniversity: false },
+      { id: 'beto', name: 'Beto', profilePictureUrl: null, rating: 0, reviewCount: 0, overallRating: 0, overallReviewCount: 0, bio: null, pricePerHour: 45000, acceptsPackages: false, sameUniversity: false },
     ]);
     // Monday only: the blocks are one-time.
     expect(slots).toEqual([
@@ -200,7 +204,7 @@ describe('getCourseAvailability', () => {
     const { tutors } = await getCourseAvailability(COURSE, { now: NOW });
 
     expect(Object.keys(tutors[0]).sort()).toEqual([
-      'acceptsPackages', 'bio', 'id', 'name', 'overallRating', 'overallReviewCount', 'pricePerHour', 'profilePictureUrl', 'rating', 'reviewCount',
+      'acceptsPackages', 'bio', 'id', 'name', 'overallRating', 'overallReviewCount', 'pricePerHour', 'profilePictureUrl', 'rating', 'reviewCount', 'sameUniversity',
     ]);
   });
 });
