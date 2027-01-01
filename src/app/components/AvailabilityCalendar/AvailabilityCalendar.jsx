@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { HourList } from '@/components/ui/hour-list';
@@ -12,7 +12,8 @@ import { SlotService } from '@/app/services/utils/SlotService';
 import { readCourseChoice } from '@/app/services/utils/courseAvailabilityChoice';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 import BookingCalendar from './BookingCalendar';
-import { sessionPrice } from './bookingHours';
+import { packagesOf, sessionPrice } from './bookingHours';
+import PackagePrice from './PackagePrice';
 import { useBookSession } from './useBookSession';
 import { useHourFormat } from './useHourFormat';
 
@@ -54,10 +55,11 @@ function slotsOf(tutorId, { slots, bookedSessions, bufferMinutes, maxSessionMinu
  * @param {string} [props.course]   name of the course, for the booking
  * @param {string} [props.courseId]
  * @param {number|null} [props.pricePerHour]   what this tutor charges in that course
+ * @param {boolean} [props.acceptsPackages]
  */
-export default function AvailabilityCalendar({ tutorId, tutorName, course, courseId, pricePerHour = null }) {
+export default function AvailabilityCalendar({ tutorId, tutorName, course, courseId, pricePerHour = null, acceptsPackages = false }) {
   const { t, formatCurrency } = useI18n();
-  const { book, authModal } = useBookSession();
+  const { book, buyPackage, authModal } = useBookSession();
   const formatHour = useHourFormat();
   const [status, setStatus] = useState('loading'); // loading | error | ready
   const [slots, setSlots] = useState([]);
@@ -87,12 +89,18 @@ export default function AvailabilityCalendar({ tutorId, tutorName, course, cours
     setReloadKey((key) => key + 1);
   };
 
+  const packages = useMemo(
+    () => packagesOf(slots, acceptsPackages && pricePerHour > 0 ? [tutorId] : [], choice.hours),
+    [slots, acceptsPackages, pricePerHour, tutorId, choice.hours],
+  );
+  const packageHours = packages?.hours;
+
   const hourItems = (hours, minutes) => {
     const price = sessionPrice(pricePerHour, minutes);
     return hours.map((hour) => ({
       id: hour.start.toISOString(),
       label: formatHour(hour),
-      content: price && formatCurrency(price),
+      content: packageHours ? <PackagePrice pricePerHour={pricePerHour} hours={packageHours} /> : price && formatCurrency(price),
       actionLabel: t('availability.calendar.slots.book'),
       hour,
     }));
@@ -117,12 +125,16 @@ export default function AvailabilityCalendar({ tutorId, tutorName, course, cours
 
   return (
     <>
-      <BookingCalendar slots={slots} choice={choice} onChoose={(change) => setChoice({ ...choice, ...change })}>
+      <BookingCalendar slots={slots} packages={packages} choice={choice} onChoose={(change) => setChoice({ ...choice, ...change })}>
         {(hours, minutes) => (
           <HourList
             label={t('availability.calendar.slots.title')}
             hours={hourItems(hours, minutes)}
-            onSelect={({ hour }) => book({ tutorId, courseId, start: hour.start, end: hour.end, tutorName, course })}
+            onSelect={({ hour }) => {
+              const session = { tutorId, courseId, start: hour.start, end: hour.end };
+              if (packageHours) buyPackage({ ...session, hours: packageHours });
+              else book({ ...session, tutorName, course });
+            }}
             className="mt-[var(--space-2)]"
           />
         )}

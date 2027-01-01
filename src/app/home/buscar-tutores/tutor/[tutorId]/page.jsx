@@ -3,7 +3,6 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
-import { Layers } from 'lucide-react';
 import { BackButton } from '@/components/ui/back-button';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/ui/page-header';
@@ -14,9 +13,7 @@ import TutorProfileHeader from '../../../../components/TutorProfile/TutorProfile
 import TutorSubjectsSection from './TutorSubjectsSection';
 import TutorReviewsSection from '../../../../components/TutorProfile/TutorReviewsSection';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
-import { PACKAGE_TIER_RANGES } from '@/shared/payments/package-math';
 
-const MAX_PACKAGE_DISCOUNT = Math.max(...PACKAGE_TIER_RANGES.map((tier) => tier.discountPercent));
 const PANEL = 'rounded-[var(--radius-xl)] bg-[var(--card)] p-[var(--space-3)] shadow-[var(--elev-1)] sm:p-[var(--space-4)]';
 
 function PageSpinner() {
@@ -147,22 +144,12 @@ function TutorDetailContent() {
                                         course={courseName}
                                         courseId={selectedSubject.courseId}
                                         pricePerHour={selectedSubject.price}
+                                        acceptsPackages={tutor.acceptsPackages}
                                     />
                                 </div>
                             ) : (
                                 <p className="text-[length:var(--type-body-sm)] text-[var(--calico-body-muted)]">
                                     {t('tutorProfile.availability.selectSubjectHint')}
-                                </p>
-                            )}
-                            {selectedSubject && tutor.acceptsPackages && (
-                                <p className="mt-[var(--space-3)] flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[var(--calico-slate-200)] pt-[var(--space-2)] text-[length:var(--type-body-sm)] text-[var(--calico-ink)]">
-                                    <Layers className="size-4 shrink-0 text-[var(--role-text)]" aria-hidden="true" />
-                                    {t('tutorProfile.packages.line', { percent: MAX_PACKAGE_DISCOUNT })}
-                                    <Button asChild variant="link">
-                                        <Link href={routes.PACKAGE_BUY({ tutorId, courseId: selectedSubject.courseId })}>
-                                            {t('tutorProfile.packages.link')}
-                                        </Link>
-                                    </Button>
                                 </p>
                             )}
                         </section>

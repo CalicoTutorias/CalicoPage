@@ -5,7 +5,6 @@ import { PackageService } from '../../../services/core/PackageService';
 import { PaymentService, PENDING_CONFIRM_POLLING } from '../../../services/core/PaymentService';
 import { createWompiWidget, loadWompiScript, openWompiCheckout, waitForWompi } from '../../../services/utils/wompiCheckout';
 import { packageErrorKey } from '../../../components/PackageOffer/packageFormat';
-import routes from '../../../../routes';
 
 /**
  * Paying a package: checkout on the server → Wompi widget → confirm-payment,
@@ -51,15 +50,18 @@ export function usePackagePurchase() {
     return update({ phase: 'idle', errorKey: `packages.buy.${transaction.status === 'DECLINED' ? 'declined' : 'paymentError'}` });
   };
 
-  /** `amount` is the total on screen: if the server charges another one, stop and say it. */
-  const pay = async ({ tutorId, courseId, hours, amount }) => {
+  /**
+   * `amount` is the total on screen: if the server charges another one, stop and
+   * say it. `returnTo`: where to go on from the page Wompi returns to.
+   */
+  const pay = async ({ tutorId, courseId, hours, amount, returnTo }) => {
     update({ phase: 'working' });
     const res = await PackageService.startPurchase({ tutorId, courseId, hours });
     if (!res.success) return update({ phase: 'idle', errorKey: packageErrorKey(res.code) });
     if (res.checkout.purchase.amount !== amount) return update({ phase: 'idle', errorKey: packageErrorKey('PRICE_CHANGED') });
     try {
       if (!(await waitForWompi())) throw new Error('Wompi widget.js did not load');
-      const widget = createWompiWidget({ ...res.checkout, returnTo: routes.TUTOR_DETAIL(tutorId, { courseId }) });
+      const widget = createWompiWidget({ ...res.checkout, returnTo });
       update({ phase: 'paying' });
       return openWompiCheckout(widget, (result) => onResult(result, res.checkout.reference));
     } catch (err) {

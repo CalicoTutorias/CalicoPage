@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import BuyPackagePage from '@/app/home/paquetes/comprar/page';
 import { PackageService } from '@/app/services/core/PackageService';
 import { PaymentService } from '@/app/services/core/PaymentService';
-import { openWompiCheckout } from '@/app/services/utils/wompiCheckout';
+import { createWompiWidget, openWompiCheckout } from '@/app/services/utils/wompiCheckout';
 
 const mockPush = jest.fn();
 const LINK = new URLSearchParams('tutorId=t1&courseId=c1');
@@ -63,6 +63,17 @@ it('approved: shows the hours and where to book them', async () => {
   await pay({ id: 'w1', status: 'APPROVED' });
   expect(await screen.findByText('¡Listo! Ya tienes 6 h de Cálculo')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Agendar la primera tutoría' })).toHaveAttribute('href', '/home/buscar-tutores/tutor/t1?courseId=c1');
+});
+
+it('with the first session chosen in the calendar: shows it, and after paying goes to confirm it', async () => {
+  mockParams.current = new URLSearchParams('tutorId=t1&courseId=c1&start=2030-03-04T13:00:00.000Z&end=2030-03-04T14:00:00.000Z');
+  PaymentService.confirmWompiPayment.mockResolvedValue({ package: { hours: 6, expiresAt: '2030-07-01T05:00:00Z', tutor: { id: 't1', name: 'Ana' }, course: { id: 'c1', name: 'Cálculo' } } });
+  await pay({ id: 'w1', status: 'APPROVED' });
+  const link = await screen.findByRole('link', { name: 'Confirmar la primera tutoría' });
+  const url = new URL(link.getAttribute('href'), 'http://localhost');
+  expect(url.pathname).toBe('/home/agendar');
+  expect(Object.fromEntries(url.searchParams)).toMatchObject({ tutorId: 't1', courseId: 'c1', start: '2030-03-04T13:00:00.000Z', end: '2030-03-04T14:00:00.000Z' });
+  expect(createWompiWidget.mock.calls[0][0].returnTo).toBe(link.getAttribute('href')); // also from the bank
 });
 
 it.each([['APPROVED', /Recibimos tu pago/], ['PENDING', /en proceso con tu banco/]])('%s without confirmation: never offers to pay again', async (status, text) => {
