@@ -14,12 +14,12 @@ import { CANCELLATION_RULES, cancellationSplit, paidFromPackage, returnsHours } 
 // Standard includes for session queries
 const SESSION_INCLUDE = {
   course: true,
-  tutor: { select: { id: true, name: true, email: true, profilePictureUrl: true, verifiedUniversity: true } },
+  tutor: { select: { id: true, name: true, email: true, profilePictureUrl: true } },
   // Oldest first: `participants[0]` is always whoever booked (the organiser
   // of a group session); guests follow in the order they accepted.
   participants: {
     include: {
-      student: { select: { id: true, name: true, email: true, profilePictureUrl: true, verifiedUniversity: true } },
+      student: { select: { id: true, name: true, email: true, profilePictureUrl: true } },
     },
     orderBy: { joinedAt: 'asc' },
   },
@@ -658,7 +658,7 @@ export async function addParticipant(sessionId, studentId) {
   return prisma.sessionParticipant.create({
     data: { sessionId, studentId },
     include: {
-      student: { select: { id: true, name: true, email: true, profilePictureUrl: true, verifiedUniversity: true } },
+      student: { select: { id: true, name: true, email: true, profilePictureUrl: true } },
     },
   });
 }

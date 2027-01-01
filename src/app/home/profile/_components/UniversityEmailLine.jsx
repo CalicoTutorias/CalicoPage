@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
-import { universityForEmail } from '@/shared/universities/universities';
+import { canVerifyEmailOf, universityForEmail } from '@/shared/universities/universities';
 import { UniversityEmailService } from '@/app/services/core/UniversityEmailService';
 import { Field } from './ProfileModal';
 
@@ -11,11 +11,12 @@ const TEXT = 'text-[length:var(--type-body-sm)] text-[var(--calico-ink)] [overfl
 
 /**
  * One line that asks for the university email, for students and tutors. There is
- * nothing to ask who signed up with one or already confirmed it: they get none.
- * The email stays private; only the badge is public.
+ * nothing to ask who signed up with one or already confirmed it, nor
+ * who chose a university whose emails we cannot verify (or none): they get none.
+ * Nobody else sees the email or the badge.
  */
-export default function UniversityEmailLine({ loginEmail, verifiedUniversity }) {
-  if (verifiedUniversity || universityForEmail(loginEmail)) return null;
+export default function UniversityEmailLine({ loginEmail, university, verifiedUniversity }) {
+  if (!canVerifyEmailOf(university) || verifiedUniversity || universityForEmail(loginEmail)) return null;
   return <ConfirmLine />;
 }
 

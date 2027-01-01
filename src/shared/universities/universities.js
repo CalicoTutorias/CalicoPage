@@ -1,20 +1,64 @@
 /**
- * Universities whose email domain earns the "verified student/tutor" badge.
- * Client-safe (no server imports): the profile form uses it to validate the
- * domain before calling the API, and the API re-checks with the same list.
+ * Universities a person can choose as theirs. Client-safe (no server imports).
  *
- * To add a university: one entry here. `code` is what is stored in
- * `users.verified_university` and shown publicly — never the email itself.
+ * Calico is not affiliated with any of them: the name is plain text, only to
+ * order results. Never add logos, colours or anything that looks like an
+ * endorsement, and never show someone's university to other people.
+ *
+ * `code` is what is stored in `users.university` and `users.verified_university`:
+ * do not change one in use. With `domains`, an email of that university can be
+ * verified; those also need `shortName` for the badge.
  */
 
+const university = (code, name, extra = {}) => Object.freeze({ code, name, domains: Object.freeze([]), ...extra });
+
 export const UNIVERSITIES = Object.freeze([
-  Object.freeze({
-    code: 'uniandes',
-    name: 'Universidad de los Andes',
+  university('uniandes', 'Universidad de los Andes', {
     shortName: 'Uniandes',
     domains: Object.freeze(['uniandes.edu.co']),
   }),
-]);
+  university('javeriana', 'Pontificia Universidad Javeriana'),
+  university('unicentral', 'Universidad Central'),
+  university('unicartagena', 'Universidad de Cartagena'),
+  university('udea', 'Universidad de Antioquia'),
+  university('lasalle', 'Universidad de La Salle'),
+  university('unisabana', 'Universidad de La Sabana'),
+  university('udem', 'Universidad de Medellín'),
+  university('urosario', 'Universidad del Rosario'),
+  university('univalle', 'Universidad del Valle'),
+  university('uninorte', 'Universidad del Norte'),
+  university('udistrital', 'Universidad Distrital Francisco José de Caldas'),
+  university('eafit', 'Universidad EAFIT'),
+  university('ean', 'Universidad EAN'),
+  university('eia', 'Universidad EIA'),
+  university('unbosque', 'Universidad El Bosque'),
+  university('uexternado', 'Universidad Externado de Colombia'),
+  university('icesi', 'Universidad Icesi'),
+  university('uis', 'Universidad Industrial de Santander'),
+  university('utadeo', 'Universidad Jorge Tadeo Lozano'),
+  university('unilibre', 'Universidad Libre'),
+  university('unimilitar', 'Universidad Militar Nueva Granada'),
+  university('unal', 'Universidad Nacional de Colombia'),
+  university('upn', 'Universidad Pedagógica Nacional'),
+  university('upb', 'Universidad Pontificia Bolivariana'),
+  university('usta', 'Universidad Santo Tomás'),
+].sort((a, b) => a.name.localeCompare(b.name, 'es')));
+
+/** Chosen by who studies somewhere that is not in the list. */
+export const OTHER_UNIVERSITY = 'other';
+
+/** Every value `users.university` accepts, besides null (did not say). */
+export const UNIVERSITY_CHOICES = Object.freeze([...UNIVERSITIES.map(({ code }) => code), OTHER_UNIVERSITY]);
+
+/** Whether results can be ordered by it: 'other' says nothing about who shares it. */
+export function isKnownUniversity(code) {
+  return universityByCode(code) !== null;
+}
+
+/** Whether we can verify an email of that university today. */
+export function canVerifyEmailOf(code) {
+  return (universityByCode(code)?.domains.length ?? 0) > 0;
+}
 
 /**
  * In-app notification type that invites a user to verify their university

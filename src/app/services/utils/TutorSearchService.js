@@ -16,4 +16,10 @@ export const TutorSearchService = {
     if (!ok || !data) return [];
     return data.courses || data.materias || [];
   },
+
+  /** Ids of the courses that tutors of the signed-in user's own university teach. */
+  getUniversityCourseIds: async () => {
+    const { ok, data } = await authFetch(`${API_URL}/users/me/university-courses`);
+    return ok && Array.isArray(data?.courseIds) ? data.courseIds : [];
+  },
 };

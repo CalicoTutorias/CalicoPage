@@ -7,7 +7,7 @@
  * PUT /api/users/:id — Update own profile (authenticated, own profile only).
  *
  * SECURITY: PUT accepts a strict whitelist of fields ({ name, phoneNumber,
- * careerId }). Any other key in the body is rejected with 400 to prevent
+ * careerId, university }). Any other key in the body is rejected with 400 to prevent
  * mass-assignment. `careerId` is additionally checked against the Career
  * table so a syntactically-valid-but-nonexistent id surfaces a clean 400
  * instead of a Prisma foreign-key 500.
@@ -21,6 +21,7 @@ import { isAdmin } from '@/lib/auth/guards';
 import { authenticateRequest } from '@/lib/auth/middleware';
 import * as userService from '@/lib/services/user.service';
 import * as academicService from '@/lib/services/academic.service';
+import { UNIVERSITY_CHOICES } from '@/shared/universities/universities';
 import { isValidName, NAME_MAX_LENGTH } from '@/shared/utils/validation';
 
 function parseUserIdParam(id) {
@@ -59,6 +60,7 @@ const updateUserBodySchema = z
       })
       .optional(),
     careerId: z.string().uuid('La carrera seleccionada no es válida').optional(),
+    university: z.enum(UNIVERSITY_CHOICES, 'La universidad seleccionada no es válida').nullable().optional(),
   })
   .strict('Campo no permitido')
   .refine(

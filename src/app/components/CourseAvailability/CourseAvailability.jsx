@@ -13,7 +13,7 @@ import { DEFAULT_SESSION_MINUTES } from '@/shared/sessions/session-duration';
 import { packagePricing, tierForHours } from '@/shared/payments/package-math';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 import BookingCalendar from '@/app/components/AvailabilityCalendar/BookingCalendar';
-import { HOUR_ORDERS, orderHours, packagesOf, sessionPrice } from '@/app/components/AvailabilityCalendar/bookingHours';
+import { HOUR_ORDERS, orderHours, packagesOf, sessionPrice, universityFirst } from '@/app/components/AvailabilityCalendar/bookingHours';
 import PackagePrice from '@/app/components/AvailabilityCalendar/PackagePrice';
 import { useBookSession } from '@/app/components/AvailabilityCalendar/useBookSession';
 import { useHourFormat } from '@/app/components/AvailabilityCalendar/useHourFormat';
@@ -30,9 +30,11 @@ import HourTutors from './HourTutors';
  * Several hours are a package: only the tutors who sell them stay, with the
  * total already discounted, and "Agendar" opens the purchase.
  *
+ * Tutors of the student's university go first, unless `ownUniversityFirst` is false.
+ *
  * Mount it with `key={courseId}`: a new course starts from a clean state.
  */
-export default function CourseAvailability({ courseId, courseName = '' }) {
+export default function CourseAvailability({ courseId, courseName = '', ownUniversityFirst = true }) {
   const { t, formatCurrency } = useI18n();
   const { book, buyPackage, authModal } = useBookSession();
   const formatHour = useHourFormat();
@@ -75,10 +77,11 @@ export default function CourseAvailability({ courseId, courseName = '' }) {
   ), [slots, data.tutors, choice.hours]);
   const packageHours = packages?.hours;
   const tutors = useMemo(() => {
-    if (!packageHours) return data.tutors;
+    const listed = ownUniversityFirst ? data.tutors : data.tutors.map((tutor) => ({ ...tutor, sameUniversity: false }));
+    if (!packageHours) return listed;
     const sellers = new Set(packages.slots.flatMap(({ options }) => options.map(({ tutorId }) => tutorId)));
-    return data.tutors.filter(({ id }) => sellers.has(id));
-  }, [data.tutors, packages, packageHours]);
+    return listed.filter(({ id }) => sellers.has(id));
+  }, [data.tutors, ownUniversityFirst, packages, packageHours]);
   // What an hour ends up costing, wherever a price per hour is shown.
   const tutorsByHour = packageHours
     ? tutors.map((tutor) => ({ ...tutor, pricePerHour: packagePricing({ originalAmount: tutor.pricePerHour, ...tierForHours(packageHours) }).finalAmount }))
@@ -116,7 +119,7 @@ export default function CourseAvailability({ courseId, courseName = '' }) {
             text={t('courseAvailability.emptyHint')}
             action={<NotifyMeButton courseId={courseId} source="course_detail" />}
           />
-          {tutors.length > 0 && <CourseTutors tutors={tutors} courseId={courseId} title={t('courseAvailability.tutorsTitle')} />}
+          {tutors.length > 0 && <CourseTutors tutors={universityFirst(tutors)} courseId={courseId} title={t('courseAvailability.tutorsTitle')} />}
         </>
       )}
 
@@ -126,7 +129,7 @@ export default function CourseAvailability({ courseId, courseName = '' }) {
           packages={packages}
           choice={choice}
           onChoose={choose}
-          below={<CourseTutors tutors={tutorsByHour} courseId={courseId} title={t('courseAvailability.byTutor')} />}
+          below={<CourseTutors tutors={universityFirst(tutorsByHour)} courseId={courseId} title={t('courseAvailability.byTutor')} />}
         >
           {(hours, minutes) => (
             <>

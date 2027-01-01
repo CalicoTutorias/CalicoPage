@@ -3,8 +3,8 @@
  *
  * A user (student or tutor, whatever their login email or provider) proves
  * they belong to a university by verifying an email on its domain. Verified,
- * they carry `verifiedUniversity` (e.g. 'uniandes'), which is the only thing
- * shown publicly — the badge — never the email itself.
+ * they carry `verifiedUniversity` (e.g. 'uniandes'). Only they see it, as a badge
+ * in their own profile. It also becomes their chosen university if they had none.
  *
  * Flow: requestVerification stores the pending email and the SHA-256 hash of
  * a 32-byte token, and emails the link; verifyToken (POST from the confirm
@@ -72,7 +72,7 @@ export async function requestVerification(userId, rawEmail, now = new Date()) {
   }
   const university = universityForEmail(email);
   if (!university) {
-    throw domainError('Por ahora solo se pueden verificar correos @uniandes.edu.co', 'DOMAIN_NOT_ALLOWED');
+    throw domainError('Todavía no podemos verificar correos de ese dominio', 'DOMAIN_NOT_ALLOWED');
   }
 
   const row = await universityEmailRepo.findStatus(userId);

@@ -155,13 +155,13 @@ describe('próximas tutorías', () => {
 describe('editar', () => {
   const save = async () => { await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' })); }); };
 
-  it('test_should_save_only_name_and_phone_for_a_student', async () => {
+  it('test_should_save_only_the_personal_data_for_a_student', async () => {
     open(STUDENT);
     fireEvent.click(await screen.findByRole('button', { name: 'Editar perfil' }));
     expect(screen.queryByLabelText('Llave Bre-B')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Nombre completo'), { target: { value: 'Ana R.' } });
     await save();
-    expect(UserService.updateUser).toHaveBeenCalledWith('u1', { name: 'Ana R.', phoneNumber: '3001234567' });
+    expect(UserService.updateUser).toHaveBeenCalledWith('u1', { name: 'Ana R.', phoneNumber: '3001234567', university: null });
     expect(authFetch).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -199,10 +199,11 @@ describe('editar', () => {
 
 describe('correo universitario', () => {
   const ASK = es.university.description;
+  const UNIANDES = { ...STUDENT, university: 'uniandes' };
 
   it('test_should_ask_for_it_and_send_the_link', async () => {
     UniversityEmailService.requestVerification.mockResolvedValue({ ok: true, status: { email: null, pendingEmail: 'a.ruiz@uniandes.edu.co' } });
-    open(STUDENT);
+    open(UNIANDES);
     expect(await screen.findByText(ASK)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
     fireEvent.change(screen.getByLabelText('Correo universitario'), { target: { value: 'a.ruiz@uniandes.edu.co' } });
@@ -213,22 +214,43 @@ describe('correo universitario', () => {
   });
 
   it('test_should_refuse_another_domain_without_asking_the_server', async () => {
-    open(STUDENT);
+    open(UNIANDES);
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar' }));
     fireEvent.change(screen.getByLabelText('Correo universitario'), { target: { value: 'ana@gmail.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar verificación' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('@uniandes.edu.co');
+    expect(screen.getByRole('alert')).toHaveTextContent(es.university.errors.DOMAIN_NOT_ALLOWED);
     expect(UniversityEmailService.requestVerification).not.toHaveBeenCalled();
   });
 
   it.each([
     ['signed up with it', { email: 'a.ruiz@uniandes.edu.co' }],
     ['already confirmed it', { verifiedUniversity: 'uniandes' }],
+    ['chose a university we cannot verify', { university: 'javeriana' }],
+    ['did not say their university', { university: null }],
   ])('test_should_ask_nothing_to_who_%s', async (_, fields) => {
-    open({ ...STUDENT, ...fields });
+    open({ ...UNIANDES, ...fields });
     await screen.findByText('2 h 30');
     expect(screen.queryByText(ASK)).not.toBeInTheDocument();
     expect(UniversityEmailService.getStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe('universidad', () => {
+  it('test_should_save_the_chosen_one', async () => {
+    open(STUDENT);
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar universidad' }));
+    const select = screen.getByLabelText('Universidad (opcional)');
+    fireEvent.change(select, { target: { value: 'javeriana' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' })); });
+    expect(UserService.updateUser).toHaveBeenCalledWith('u1', expect.objectContaining({ university: 'javeriana' }));
+  });
+
+  it('test_should_let_them_take_it_out', async () => {
+    open({ ...STUDENT, university: 'javeriana' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar perfil' }));
+    fireEvent.change(screen.getByLabelText('Universidad (opcional)'), { target: { value: '' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' })); });
+    expect(UserService.updateUser).toHaveBeenCalledWith('u1', expect.objectContaining({ university: null }));
   });
 });
 

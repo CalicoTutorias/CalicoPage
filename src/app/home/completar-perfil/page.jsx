@@ -29,6 +29,7 @@ import {
   isValidPhoneLocal,
   PHONE_MAX_DIGITS,
 } from '@/shared/utils/validation';
+import UniversityOptions from '@/app/components/UniversityOptions/UniversityOptions';
 import { Button } from '@/components/ui/button';
 import { PageTitle } from '@/components/ui/page-header';
 
@@ -56,6 +57,7 @@ function CompleteProfileContent() {
   const [phoneCountryCode, setPhoneCountryCode] = useState(DEFAULT_PHONE_COUNTRY_CODE);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [selectedCareerId, setSelectedCareerId] = useState('');
+  const [university, setUniversity] = useState('');
   const [careers, setCareers] = useState([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -68,7 +70,8 @@ function CompleteProfileContent() {
 
   useEffect(() => {
     if (user?.careerId) setSelectedCareerId(user.careerId);
-  }, [user?.careerId]);
+    if (user?.university) setUniversity(user.university);
+  }, [user?.careerId, user?.university]);
 
   // Load the same career catalogue the registration form uses.
   useEffect(() => {
@@ -110,6 +113,7 @@ function CompleteProfileContent() {
       const result = await UserService.updateUser(user.uid, {
         phoneNumber: fullPhone,
         careerId: selectedCareerId,
+        university: university || null,
       });
 
       if (!result.success) throw new Error('update-failed');
@@ -154,6 +158,18 @@ function CompleteProfileContent() {
             {careers.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
+          </select>
+
+          <label htmlFor="complete-university" className="mb-1 text-sm text-[var(--calico-slate-500)] flex items-center gap-1.5">
+            <GraduationCap className="w-4 h-4" /> {t('university.choice.label')}
+          </label>
+          <select
+            id="complete-university"
+            className="w-full mb-4 p-2 border rounded-lg text-sm bg-white"
+            value={university}
+            onChange={(e) => setUniversity(e.target.value)}
+          >
+            <UniversityOptions />
           </select>
 
           <label className="mb-1 text-sm text-[var(--calico-slate-500)] flex items-center gap-1.5">

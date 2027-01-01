@@ -59,7 +59,6 @@ function publicTutor({ tutor }) {
     id: tutor.id,
     name: tutor.name,
     profilePictureUrl: tutor.profilePictureUrl ?? null,
-    verifiedUniversity: tutor.verifiedUniversity ?? null,
     rating: Number(tutor.tutorProfile?.review ?? 0),
     numReview: tutor.tutorProfile?.numReview ?? 0,
   };
@@ -189,7 +188,6 @@ function publicComment(review) {
     student: {
       name: review.student?.name ?? null,
       profilePictureUrl: review.student?.profilePictureUrl ?? null,
-      verifiedUniversity: review.student?.verifiedUniversity ?? null,
     },
   };
 }

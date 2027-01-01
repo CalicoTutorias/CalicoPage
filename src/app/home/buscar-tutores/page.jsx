@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useLayoutEffect, Suspense, useMemo, useRef } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { TutorSearchService } from '../../services/utils/TutorSearchService';
@@ -14,13 +15,15 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { COURSE_LEVELS } from '@/shared/payments/course-level-pricing';
+import { isKnownUniversity } from '@/shared/universities/universities';
+import routes from '@/routes';
 import { useI18n } from '@/lib/i18n';
 import CourseAvailabilitySummary from '../../components/CourseAvailabilitySummary/CourseAvailabilitySummary';
 import SuggestCourseLine from '../../components/SuggestCourseModal/SuggestCourseLine';
 import CourseAvailability from '../../components/CourseAvailability/CourseAvailability';
 import YarnLoader from '@/app/components/BrandMotion/YarnLoader';
 import {
-    DEFAULT_SORT, SORT_MODES, careersOf, filterCourses, readListParams, sortCourses, tutorCountOf, urlWith,
+    DEFAULT_SORT, SORT_MODES, UNIVERSITY_OFF, careersOf, filterCourses, readListParams, sortCourses, tutorCountOf, urlWith,
 } from './courseList';
 import './BuscarTutores.css';
 
@@ -35,6 +38,7 @@ const COURSES_PER_BATCH = 12;
 const SEARCH_DELAY_MS = 300;
 
 const ALL = 'all';
+const NO_COURSES = new Set();
 
 // The browser's own history calls, which Next keeps in step with
 // useSearchParams: router.replace would ask the server for the page again on
@@ -72,8 +76,30 @@ function useCatalogue() {
         return () => { active = false; };
     }, [isAdmin]);
 
-    const catalogue = knowsVisitor && loaded?.isAdmin === isAdmin ? loaded : null;
-    return { catalogue, careerId: user?.careerId ?? null };
+    // The courses of their university decide the order: the first list waits for
+    // them, so it does not jump. Later (they sign in here) it no longer does.
+    const university = isKnownUniversity(user?.university) ? user.university : null;
+    const [own, setOwn] = useState({ university: null, courses: NO_COURSES });
+    useEffect(() => {
+        if (!university) return undefined;
+        let active = true;
+        TutorSearchService.getUniversityCourseIds()
+            .catch(() => [])
+            .then((ids) => { if (active) setOwn({ university, courses: new Set(ids) }); });
+        return () => { active = false; };
+    }, [university]);
+    const [knowsOwn, setKnowsOwn] = useState(false);
+    if (knowsVisitor && !knowsOwn && own.university === university) setKnowsOwn(true);
+
+    const catalogue = knowsVisitor && knowsOwn && loaded?.isAdmin === isAdmin ? loaded : null;
+    return {
+        catalogue,
+        careerId: user?.careerId ?? null,
+        universityCourses: own.university === university ? own.courses : NO_COURSES,
+        hasUniversity: Boolean(university),
+        // Who chose "another one" already answered: do not ask again.
+        asksUniversity: Boolean(user?.isLoggedIn) && !user.university,
+    };
 }
 
 /**
@@ -89,9 +115,9 @@ function useCatalogue() {
 function BuscarTutoresContent() {
     const { t, formatCurrency } = useI18n();
     const searchParams = useSearchParams();
-    const { catalogue, careerId } = useCatalogue();
+    const { catalogue, careerId, universityCourses, hasUniversity, asksUniversity } = useCatalogue();
 
-    const { search, career: careerParam, complexity, sort, courseId } = useMemo(
+    const { search, career: careerParam, complexity, sort, courseId, ownUniversityFirst } = useMemo(
         () => readListParams(searchParams),
         [searchParams],
     );
@@ -120,12 +146,16 @@ function BuscarTutoresContent() {
 
     const results = useMemo(() => {
         if (!catalogue) return [];
-        if (!search) return sortCourses(filterCourses(catalogue.courses, { career, complexity }), sort, careerId);
+        if (!search) {
+            return sortCourses(filterCourses(catalogue.courses, { career, complexity }), sort, {
+                careerId, universityCourses: ownUniversityFirst ? universityCourses : NO_COURSES,
+            });
+        }
         // Al buscar manda la relevancia de Fuse: ordenar por tutores hundía la
         // coincidencia exacta. Se recorta antes de aplicar un orden elegido.
         const found = filterCourses(catalogue.searcher.search(search), { career, complexity }).slice(0, MAX_SEARCH_RESULTS);
         return sort === DEFAULT_SORT ? found : sortCourses(found, sort);
-    }, [catalogue, search, career, complexity, sort, careerId]);
+    }, [catalogue, search, career, complexity, sort, careerId, universityCourses, ownUniversityFirst]);
 
     // How many batches are open, remembered per list: another search or filter
     // starts again from the first one.
@@ -176,7 +206,7 @@ function BuscarTutoresContent() {
             <div className="min-h-screen">
                 <div className="page-container">
                     <CourseAvailabilitySummary course={selectedCourse} onBack={closeCourse} />
-                    <CourseAvailability key={selectedCourse.id} courseId={selectedCourse.id} courseName={label} />
+                    <CourseAvailability key={selectedCourse.id} courseId={selectedCourse.id} courseName={label} ownUniversityFirst={ownUniversityFirst} />
                 </div>
             </div>
         );
@@ -184,7 +214,7 @@ function BuscarTutoresContent() {
 
     // Until the URL has what was typed, the list still answers the previous search.
     const isLoading = !catalogue || Boolean(courseId) || searchTerm.trim() !== search;
-    const filterCount = [career, complexity, sort !== DEFAULT_SORT].filter(Boolean).length;
+    const filterCount = [career, complexity, sort !== DEFAULT_SORT, hasUniversity && !ownUniversityFirst].filter(Boolean).length;
     const allOption = { value: ALL, label: t('search.filters.all') };
     const onFilter = (key, none = ALL) => (value) => replaceUrl({ [key]: value === none ? null : value });
 
@@ -239,12 +269,25 @@ function BuscarTutoresContent() {
                                 onChange={onFilter('sort', DEFAULT_SORT)}
                                 options={SORT_MODES.map((mode) => ({ value: mode, label: t(`search.filters.sortOptions.${mode}`) }))}
                             />
+                            {hasUniversity && (
+                                <FilterSelect
+                                    label={t('search.filters.university')}
+                                    value={ownUniversityFirst ? 'on' : UNIVERSITY_OFF}
+                                    onChange={onFilter('university', 'on')}
+                                    options={['on', UNIVERSITY_OFF].map((value) => ({ value, label: t(`search.filters.universityOptions.${value}`) }))}
+                                />
+                            )}
+                            {asksUniversity && (
+                                <Button asChild variant="link" size="sm" className="justify-self-start">
+                                    <Link href={routes.PROFILE}>{t('search.filters.chooseUniversity')}</Link>
+                                </Button>
+                            )}
                             {filterCount > 0 && (
                                 <Button
                                     type="button"
                                     variant="text"
                                     className="justify-self-start"
-                                    onClick={() => replaceUrl({ career: null, complexity: null, sort: null })}
+                                    onClick={() => replaceUrl({ career: null, complexity: null, sort: null, university: null })}
                                 >
                                     {t('search.filters.clear')}
                                 </Button>

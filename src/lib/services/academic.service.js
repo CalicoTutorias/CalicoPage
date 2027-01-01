@@ -10,6 +10,7 @@ import * as notificationService from './notification.service';
 import * as courseNotifyService from './course-notify.service';
 import { sendCourseRequestNotification } from './email.service';
 import * as tutorListingService from './tutor-listing.service';
+import { isKnownUniversity } from '@/shared/universities/universities';
 import { isTutorPriceAllowed, tutorPriceRange } from '@/shared/payments/tutor-price';
 
 // ===== CAREERS =====
@@ -62,6 +63,18 @@ export async function addAvailableTutorCounts(tutorCourses) {
 export async function getAllCourses(limit, { includeTest = false } = {}) {
   const courses = await academicRepository.findAllCourses(limit, { includeTest });
   return withLabels(await withListedTutors(courses));
+}
+
+/**
+ * Ids of the courses that a visible tutor of the user's own university teaches:
+ * the ones that go first for them. Empty when they chose none.
+ */
+export async function getCourseIdsFromUniversityOf(userId) {
+  const university = await userRepository.findUniversity(userId);
+  if (!isKnownUniversity(university)) return [];
+  const pairs = await academicRepository.findCoursesTaughtFromUniversity(university, userId);
+  const listed = await tutorListingService.getListedTutorIds(pairs.map(({ tutorId }) => tutorId));
+  return [...new Set(pairs.filter(({ tutorId }) => listed.has(tutorId)).map(({ courseId }) => courseId))];
 }
 
 export async function getCourseById(id) {

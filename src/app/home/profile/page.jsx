@@ -78,7 +78,7 @@ export default function Profile() {
   const save = async (form) => {
     try {
       const [saved, tutorSaved] = await Promise.all([
-        UserService.updateUser(user.uid, { name: form.name, phoneNumber: form.phone }),
+        UserService.updateUser(user.uid, { name: form.name, phoneNumber: form.phone, university: form.university || null }),
         isTutor
           ? authFetch('/api/tutor/profile', {
             method: 'PUT',
@@ -165,7 +165,7 @@ export default function Profile() {
         <EditProfileModal
           isTutor={isTutor}
           initial={{
-            name: user.name || '', phone: user.phone || '',
+            name: user.name || '', phone: user.phone || '', university: user.university || '',
             bio: user.tutorProfile?.bio || '', llave: user.tutorProfile?.llave || '',
           }}
           onSave={save}

@@ -57,12 +57,17 @@ export async function clearPending(userId) {
   });
 }
 
+/** A verified university is also the chosen one, unless they had already chosen. */
+async function chooseIfNone(userId, universityCode) {
+  await prisma.user.updateMany({ where: { id: userId, university: null }, data: { university: universityCode } });
+}
+
 /**
  * Mark `email` as the user's verified university email and clear the pending
  * verification. Throws Prisma P2002 when another user verified it first.
  */
 export async function completeVerification(userId, { email, universityCode, verifiedAt }) {
-  return prisma.user.update({
+  const row = await prisma.user.update({
     where: { id: userId },
     data: {
       universityEmail: email,
@@ -74,6 +79,8 @@ export async function completeVerification(userId, { email, universityCode, veri
     },
     select: STATUS_SELECT,
   });
+  await chooseIfNone(userId, universityCode);
+  return row;
 }
 
 /**
@@ -86,6 +93,7 @@ export async function grantIfNone(userId, { email, universityCode, verifiedAt })
     where: { id: userId, universityEmail: null },
     data: { universityEmail: email, verifiedUniversity: universityCode, universityEmailVerifiedAt: verifiedAt },
   });
+  if (count > 0) await chooseIfNone(userId, universityCode);
   return count;
 }
 

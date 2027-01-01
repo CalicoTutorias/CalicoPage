@@ -34,6 +34,16 @@ describe('days of a length', () => {
 });
 
 describe('the order', () => {
+  it('puts the tutors of the same university first inside an hour, without moving the hours', () => {
+    const tutors = [tutor('a'), tutor('b'), tutor('c', { sameUniversity: true })];
+    expect(order([hour(8, 'a', 'b'), hour(9, 'a', 'b', 'c')], tutors, 'time')).toEqual(['8 a b', '9 c a b']);
+  });
+
+  it('by price the cheapest rules and the university only breaks a tie', () => {
+    const tutors = [tutor('a'), tutor('b', { pricePerHour: 30000 }), tutor('c', { sameUniversity: true })];
+    expect(order([hour(8, 'a', 'b', 'c')], tutors, 'price')).toEqual(['8 b c a']);
+  });
+
   it('by time keeps the order of the server inside each hour', () => {
     expect(order([hour(8, 'b', 'a'), hour(9, 'b')], [tutor('a'), tutor('b')], 'time')).toEqual(['8 a b', '9 b']);
   });

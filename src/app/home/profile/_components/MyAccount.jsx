@@ -5,6 +5,7 @@ import { LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import routes from '@/routes';
+import { universityByCode } from '@/shared/universities/universities';
 import ProfileSection from './ProfileSection';
 import UniversityEmailLine from './UniversityEmailLine';
 
@@ -36,12 +37,17 @@ export function PersonalInfo({ user, role, onEdit }) {
       <List>
         {/* The link to the university email lands here even when there is nothing left to confirm. */}
         <Row id={routes.UNIVERSITY_EMAIL_ANCHOR} label={t('profile.account.email')} value={user.email}>
-          <UniversityEmailLine loginEmail={user.email} verifiedUniversity={user.verifiedUniversity} />
+          <UniversityEmailLine loginEmail={user.email} university={user.university} verifiedUniversity={user.verifiedUniversity} />
         </Row>
         <Row
           label={t('profile.account.phone')}
           value={user.phone || t('profile.account.noPhone')}
           action={!user.phone && add(t('profile.account.addPhone'))}
+        />
+        <Row
+          label={t('university.choice.name')}
+          value={universityByCode(user.university)?.name ?? t(user.university ? 'university.choice.other' : 'university.choice.missing')}
+          action={!user.university && add(t('university.choice.add'))}
         />
         {role === 'tutor' && (
           <Row

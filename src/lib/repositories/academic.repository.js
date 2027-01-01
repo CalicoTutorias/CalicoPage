@@ -187,6 +187,18 @@ export async function findPublicTutorCourses(tutorId, limit = 50) {
   });
 }
 
+/** Courses offered today by the tutors who chose that university, except `exceptId`: [{ courseId, tutorId }]. */
+export async function findCoursesTaughtFromUniversity(university, exceptId) {
+  return prisma.tutorCourse.findMany({
+    where: {
+      status: 'Approved',
+      tutorId: { not: exceptId },
+      tutor: { user: { university, isActive: true, isTutorApproved: true } },
+    },
+    select: { courseId: true, tutorId: true },
+  });
+}
+
 export async function findTutorCoursesByStatus(tutorId, status, limit = 50) {
   return prisma.tutorCourse.findMany({
     where: { tutorId, status },
