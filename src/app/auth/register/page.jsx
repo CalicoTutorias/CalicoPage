@@ -256,7 +256,7 @@ const Register = () => {
                     </select>
                   )}
                 </Field>
-                <Field label={t('university.choice.label')} help={t('university.choice.help')}>
+                <Field label={t('university.choice.label')}>
                   {(control) => (
                     <select {...control} value={university} onChange={(e) => setUniversity(e.target.value)}>
                       <UniversityOptions />

@@ -236,11 +236,10 @@ describe('correo universitario', () => {
 });
 
 describe('universidad', () => {
-  it('test_should_save_the_chosen_one_and_say_calico_is_independent', async () => {
+  it('test_should_save_the_chosen_one', async () => {
     open(STUDENT);
     fireEvent.click(await screen.findByRole('button', { name: 'Agregar universidad' }));
     const select = screen.getByLabelText('Universidad (opcional)');
-    expect(select).toHaveAccessibleDescription(/no está afiliada a ninguna/);
     fireEvent.change(select, { target: { value: 'javeriana' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' })); });
     expect(UserService.updateUser).toHaveBeenCalledWith('u1', expect.objectContaining({ university: 'javeriana' }));

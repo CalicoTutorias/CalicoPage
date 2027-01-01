@@ -101,10 +101,9 @@ it.each([
   for (const title of titles) expect(dialog).toHaveTextContent(title);
 });
 
-it('keeps the chosen university in the saved form, next to the notice that Calico is independent', async () => {
+it('keeps the chosen university in the saved form', async () => {
   render(<RegisterPage />);
   const select = screen.getByLabelText(en.university.choice.label);
-  expect(select).toHaveAccessibleDescription(en.university.choice.help);
   fireEvent.change(select, { target: { value: 'eafit' } });
   await waitFor(() => expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).university).toBe('eafit'));
 });

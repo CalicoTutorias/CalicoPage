@@ -165,16 +165,12 @@ function CompleteProfileContent() {
           </label>
           <select
             id="complete-university"
-            aria-describedby="complete-university-help"
-            className="w-full mb-1 p-2 border rounded-lg text-sm bg-white"
+            className="w-full mb-4 p-2 border rounded-lg text-sm bg-white"
             value={university}
             onChange={(e) => setUniversity(e.target.value)}
           >
             <UniversityOptions />
           </select>
-          <p id="complete-university-help" className="text-xs text-gray-500 mb-4 leading-snug">
-            {t('university.choice.help')}
-          </p>
 
           <label className="mb-1 text-sm text-[var(--calico-slate-500)] flex items-center gap-1.5">
             <Phone className="w-4 h-4" /> {t('auth.completeProfile.phone')}

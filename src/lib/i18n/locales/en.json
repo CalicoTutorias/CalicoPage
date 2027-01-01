@@ -5767,8 +5767,7 @@
       "none": "I'd rather not say",
       "other": "Another university",
       "missing": "Not chosen",
-      "add": "Add university",
-      "help": "It lets us show you what's from your university first. Calico is independent: it is not affiliated with or endorsed by any."
+      "add": "Add university"
     },
     "retry": "Retry",
     "description": "Confirm your university email to get the verified badge.",

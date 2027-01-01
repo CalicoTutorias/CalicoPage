@@ -5767,8 +5767,7 @@
       "none": "Prefiero no decir",
       "other": "Otra universidad",
       "missing": "Sin elegir",
-      "add": "Agregar universidad",
-      "help": "Sirve para mostrarte primero lo de tu universidad. Calico es independiente: no está afiliada a ninguna ni cuenta con su aval."
+      "add": "Agregar universidad"
     },
     "retry": "Reintentar",
     "description": "Confirma tu correo universitario para tener el sello de verificado.",

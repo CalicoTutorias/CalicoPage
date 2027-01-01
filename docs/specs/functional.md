@@ -52,7 +52,7 @@ The same page for students and tutors. On a computer the header goes across the 
 
 **The student never sees the rating tutors give them**, not even the average: no page shows it and no route returns it to them. Tutors see the average of the students who book them, and admins see it all.
 
-**University:** optional, chosen from a list of plain names at sign-up, in "Completa tu perfil" or in "Editar perfil", with "Otra universidad" and "Prefiero no decir". It only orders results; nobody else sees it. Calico is not affiliated with any university: the select, the footers and the terms say so. Never use logos or colours of a university, nor pages or ads that look like theirs.
+**University:** optional, chosen from a list of plain names at sign-up, in "Completa tu perfil" or in "Editar perfil", with "Otra universidad" and "Prefiero no decir". It only orders results; nobody else sees it. Calico is not affiliated with any university: the footers of the public pages and the terms say so. Never use logos or colours of a university, nor pages or ads that look like theirs.
 
 **University email:** one line that asks to confirm it, only to who chose a university whose emails we can verify. It is not shown to who signed up with a university email or already confirmed one.
 

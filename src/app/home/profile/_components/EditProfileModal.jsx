@@ -37,7 +37,7 @@ export default function EditProfileModal({ initial, isTutor, onSave, onClose }) 
       <form onSubmit={submit} className="flex flex-col gap-[var(--space-3)]">
         <Field label={t('profile.editModal.name')} type="text" autoComplete="name" {...bind('name')} />
         <Field label={t('profile.editModal.phone')} type="tel" autoComplete="tel" {...bind('phone')} />
-        <Field as="select" label={t('university.choice.label')} hint={t('university.choice.help')} {...bind('university')}>
+        <Field as="select" label={t('university.choice.label')} {...bind('university')}>
           <UniversityOptions />
         </Field>
         {isTutor && (

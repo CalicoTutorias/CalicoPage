@@ -4,8 +4,7 @@ import { useI18n } from '@/lib/i18n';
 import { OTHER_UNIVERSITY, UNIVERSITIES } from '@/shared/universities/universities';
 
 /**
- * The options of a "your university" select: plain names, never logos. Put
- * `t('university.choice.help')` under the select: it says Calico is independent.
+ * The options of a "your university" select: plain names, never logos.
  */
 export default function UniversityOptions() {
   const { t } = useI18n();
