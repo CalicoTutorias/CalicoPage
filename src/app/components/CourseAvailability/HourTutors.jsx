@@ -16,7 +16,7 @@ const MAX_TUTORS = 3;
  * @param {string} props.label   "08:00 – 09:30"
  * @param {Array} props.tutors   already in order
  * @param {string} props.courseId
- * @param {(tutor: object) => string|null} props.priceOf   formatted
+ * @param {(tutor: object) => import('react').ReactNode} props.priceOf   formatted
  * @param {(tutor: object) => void} props.onBook
  */
 export default function HourTutors({ label, tutors, courseId, priceOf, onBook }) {

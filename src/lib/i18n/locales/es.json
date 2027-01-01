@@ -352,10 +352,6 @@
     },
     "reviewCard": {
       "studentFallback": "Estudiante"
-    },
-    "packages": {
-      "line": "Paga hasta {percent} % menos con un paquete de horas.",
-      "link": "Ver paquetes"
     }
   },
   "availability": {
@@ -6199,7 +6195,10 @@
       "option": "{name} · {price}/h",
       "courseMissing": "Elige la materia para continuar.",
       "termsMissing": "Marca esta casilla para poder pagar.",
-      "backLabel": "Volver a la materia"
+      "backLabel": "Volver a la materia",
+      "first": "Primera tutoría",
+      "firstHint": "La confirmas después de pagar. Si alguien toma antes esa hora, eliges otra.",
+      "confirmFirst": "Confirmar la primera tutoría"
     },
     "booking": {
       "title": "Usas tu paquete",
@@ -6232,18 +6231,12 @@
       "message": "Hola, tengo una pregunta sobre los paquetes de horas de Calico."
     },
     "picker": {
-      "title": "¿Cuántas horas necesitas?",
-      "single": "Para 1 o 2 horas, elige tu horario en el calendario. Desde {hours} h se aplica un paquete y pagas menos por hora.",
-      "applied": "Paquete de {range} aplicado: {percent} % menos",
+      "applied": "Paquete aplicado: {percent} % menos",
       "description": "Pagas las {hours} h de una vez y las agendas cuando quieras, hasta el {date}.",
-      "tutorsOne": "1 tutor con paquete de horas",
-      "tutorsMany": "{count} tutores con paquete de horas",
+      "next": "Desde {hours} h, {percent} % menos.",
+      "first": "Elige la hora de la primera tutoría, de {duration}. El precio es el total de las {hours} h.",
       "before": "Antes",
-      "total": "{price} por {hours} h",
-      "perHour": "{price} por hora",
-      "choose": "Elegir",
-      "chooseTutor": "Elegir el paquete de {hours} h con {tutor}",
-      "calendar": "¿Prefieres ir de a una? Agenda una sola tutoría en el calendario de abajo."
+      "total": "{price} por {hours} h"
     }
   },
   "notFound": {

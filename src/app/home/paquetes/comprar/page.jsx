@@ -15,6 +15,7 @@ import { SUPPORT_CONFIG, buildWhatsAppLink } from '../../../components/SupportFA
 import { PACKAGE_DAY, formatPackageHours } from '../../../components/PackageOffer/packageFormat';
 import PackageHours from '../../../components/PackageOffer/PackageHours';
 import PackageHowButton from '../../../components/PackageOffer/PackageHowButton';
+import { useHourFormat } from '../../../components/AvailabilityCalendar/useHourFormat';
 import { usePackageOptions } from './usePackageOptions';
 import { usePackagePurchase } from './usePackagePurchase';
 import {
@@ -32,6 +33,11 @@ const FIELD_ERROR = 'mt-1 text-sm font-medium text-[var(--calico-danger)]';
 const LABEL = 'block text-sm font-semibold text-[var(--calico-ink)]';
 const courseOf = (o) => [o.courseName, o.courseDetail].filter(Boolean).join(' · ');
 const optionKey = (o) => `${o.tutorId}:${o.courseId}`;
+
+/** The first session of the link, chosen in the calendar; null without a valid one. */
+function firstSession(start, end) {
+  return start && end && Date.parse(start) < Date.parse(end) ? { start, end } : null;
+}
 
 function Loading() {
   const { t } = useI18n();
@@ -51,10 +57,11 @@ function Notice({ title, body, children }) {
 }
 
 /** Course (when the link does not say it), hours and price of the package, then the payment. */
-function BuyForm({ options, initialHours }) {
+function BuyForm({ options, initialHours, first }) {
   const router = useRouter();
   const { t, locale, formatCurrency, formatDate } = useI18n();
   const { user, loading: authLoading } = useAuth();
+  const formatHour = useHourFormat();
   const purchase = usePackagePurchase();
   const [chosen, setChosen] = useState(options.length === 1 ? optionKey(options[0]) : '');
   const [hours, setHours] = useState(initialHours);
@@ -76,6 +83,11 @@ function BuyForm({ options, initialHours }) {
   const optionMissing = !option;
   const termsMissing = loggedIn && !accepted;
 
+  // Where to go after paying: to confirm the first session, or to choose it.
+  const bookUrl = ({ tutorId, tutorName, courseId, courseName }) => (first
+    ? routes.BOOK_SESSION({ tutorId, courseId, ...first, tutorName, course: courseName, location: 'Virtual' })
+    : routes.TUTOR_DETAIL(tutorId, { courseId }));
+
   const submit = () => {
     if (optionMissing || termsMissing) {
       setTried(true);
@@ -83,12 +95,12 @@ function BuyForm({ options, initialHours }) {
       return;
     }
     if (!loggedIn) {
-      const here = routes.PACKAGE_BUY({ ...option, hours });
+      const here = routes.PACKAGE_BUY({ ...option, ...first, hours });
       savePendingBooking(here);
       router.push(withReturnTo(routes.LOGIN, here));
       return;
     }
-    purchase.pay({ tutorId: option.tutorId, courseId: option.courseId, hours, amount: money.amount });
+    purchase.pay({ tutorId: option.tutorId, courseId: option.courseId, hours, amount: money.amount, returnTo: bookUrl(option) });
   };
 
   if (purchase.phase === 'done') {
@@ -106,7 +118,9 @@ function BuyForm({ options, initialHours }) {
           })}
         </p>
         <Button asChild variant="primary" className="w-full">
-          <Link href={routes.TUTOR_DETAIL(bought.tutor.id, { courseId: bought.course.id })}>{t('packages.buy.bookFirst')}</Link>
+          <Link href={bookUrl({ tutorId: bought.tutor.id, tutorName: bought.tutor.name, courseId: bought.course.id, courseName: bought.course.name })}>
+            {t(`packages.buy.${first ? 'confirmFirst' : 'bookFirst'}`)}
+          </Link>
         </Button>
       </div>
     );
@@ -156,9 +170,19 @@ function BuyForm({ options, initialHours }) {
             </div>
           </div>
 
+          {first && (
+            <div>
+              <p className={LABEL}>{t('packages.buy.first')}</p>
+              <p className="mt-1 text-[var(--calico-slate-700)] first-letter:uppercase">
+                {formatDate(first.start, { weekday: 'long', day: 'numeric', month: 'long' })}, {formatHour({ start: new Date(first.start), end: new Date(first.end) })}
+              </p>
+              <p className="text-sm text-[var(--calico-slate-500)]">{t('packages.buy.firstHint')}</p>
+            </div>
+          )}
+
           <div role="group" aria-labelledby="package-hours">
             <p id="package-hours" className={`${LABEL} mb-2`}>{t('packages.buy.hours')}</p>
-            <PackageHours hours={hours} min={PACKAGE_MIN_HOURS} onChange={setHours} disabled={locked} />
+            <PackageHours hours={hours} onChange={setHours} disabled={locked} />
             {nextTier && pricePerHour && (
               <p className="mt-2 text-sm text-[var(--calico-slate-500)]">
                 {t('packages.buy.nextTier', {
@@ -272,6 +296,7 @@ function BuyPackage() {
   const searchParams = useSearchParams();
   const tutorId = searchParams.get('tutorId');
   const courseId = searchParams.get('courseId');
+  const first = firstSession(searchParams.get('start'), searchParams.get('end'));
   const linkHours = Number(searchParams.get('hours'));
   const { status, options } = usePackageOptions({ tutorId, courseId });
 
@@ -285,7 +310,7 @@ function BuyPackage() {
       </Notice>
     );
   } else {
-    body = <BuyForm options={options} initialHours={isValidPackageHours(linkHours) ? linkHours : PACKAGE_MIN_HOURS} />;
+    body = <BuyForm options={options} initialHours={isValidPackageHours(linkHours) ? linkHours : PACKAGE_MIN_HOURS} first={first} />;
   }
 
   return (

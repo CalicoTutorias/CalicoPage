@@ -5,6 +5,7 @@
  */
 
 import { dayKey } from '@/components/ui/month-calendar';
+import { isValidPackageHours } from '@/shared/payments/package-math';
 import { computeSessionAmount } from '@/shared/payments/session-amount';
 
 const MS_PER_MINUTE = 60_000;
@@ -32,6 +33,22 @@ export function daysOf(slots, minutes) {
     byDay.get(key).hours.push({ start, end: new Date(start.getTime() + minutes * MS_PER_MINUTE), tutorIds });
   }
   return [...byDay.values()];
+}
+
+/**
+ * The packages that can start in this calendar, with only the hours of the
+ * tutors who sell them; null when none of them has any. `hours` are the ones
+ * chosen, null while the student wants a single session.
+ *
+ * @returns {{ slots: Array, hours: number|null }|null}
+ */
+export function packagesOf(slots, sellerIds, hours) {
+  const sellers = new Set(sellerIds);
+  const theirs = slots
+    .map((slot) => ({ ...slot, options: slot.options.filter(({ tutorId }) => sellers.has(tutorId)) }))
+    .filter(({ options }) => options.length > 0);
+  if (theirs.length === 0) return null;
+  return { slots: theirs, hours: isValidPackageHours(hours) ? hours : null };
 }
 
 /** What a session of that length costs with a tutor, by the rule of the charge; null without a price. */

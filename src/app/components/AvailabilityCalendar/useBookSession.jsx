@@ -11,8 +11,8 @@ import { savePendingBooking, clearPendingBooking } from '@/app/services/utils/pe
  * Opens the booking summary of a chosen hour, which checks it again. A visitor
  * without a session signs in first, here in a modal, and keeps the choice.
  *
- * @returns {{ book: (session: object) => void, authModal: import('react').ReactNode }}
- *   `session` as routes.BOOK_SESSION takes it; render `authModal` somewhere.
+ * @returns {{ book: (session: object) => void, buyPackage: (purchase: object) => void, authModal: import('react').ReactNode }}
+ *   `session` as routes.BOOK_SESSION takes it and `purchase` as routes.PACKAGE_BUY does; render `authModal` somewhere.
  */
 export function useBookSession() {
   const router = useRouter();
@@ -32,6 +32,9 @@ export function useBookSession() {
     router.push(url);
   };
 
+  // The purchase page asks to sign in by itself, and keeps all of this.
+  const buyPackage = (purchase) => router.push(routes.PACKAGE_BUY(purchase));
+
   const authModal = (
     <AuthModal
       key={pendingUrl || 'closed'}
@@ -47,5 +50,5 @@ export function useBookSession() {
     />
   );
 
-  return { book, authModal };
+  return { book, buyPackage, authModal };
 }

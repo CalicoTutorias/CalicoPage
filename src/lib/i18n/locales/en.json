@@ -352,10 +352,6 @@
     },
     "reviewCard": {
       "studentFallback": "Student"
-    },
-    "packages": {
-      "line": "Pay up to {percent}% less with an hours package.",
-      "link": "See packages"
     }
   },
   "availability": {
@@ -6199,7 +6195,10 @@
       "option": "{name} · {price}/h",
       "courseMissing": "Choose the course to continue.",
       "termsMissing": "Check this box to be able to pay.",
-      "backLabel": "Back to the course"
+      "backLabel": "Back to the course",
+      "first": "First session",
+      "firstHint": "You confirm it after paying. If someone takes that time first, you choose another one.",
+      "confirmFirst": "Confirm the first session"
     },
     "booking": {
       "title": "You are using your package",
@@ -6232,18 +6231,12 @@
       "message": "Hi, I have a question about Calico hour packages."
     },
     "picker": {
-      "title": "How many hours do you need?",
-      "single": "For 1 or 2 hours, choose your time in the calendar. From {hours} h a package applies and you pay less per hour.",
-      "applied": "{range} package applied: {percent}% off",
+      "applied": "Package applied: {percent}% off",
       "description": "You pay for the {hours} h at once and book them whenever you want, until {date}.",
-      "tutorsOne": "1 tutor with hour packages",
-      "tutorsMany": "{count} tutors with hour packages",
+      "next": "From {hours} h, {percent}% off.",
+      "first": "Choose the time of the first session, {duration} long. The price is the total for the {hours} h.",
       "before": "Before",
-      "total": "{price} for {hours} h",
-      "perHour": "{price} per hour",
-      "choose": "Choose",
-      "chooseTutor": "Choose the {hours} h package with {tutor}",
-      "calendar": "Rather go one at a time? Book a single session in the calendar below."
+      "total": "{price} for {hours} h"
     }
   },
   "notFound": {

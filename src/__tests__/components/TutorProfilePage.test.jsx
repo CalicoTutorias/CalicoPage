@@ -67,7 +67,6 @@ it('shows who they are, each course with its price, and the calendar of the cour
 
   await screen.findByRole('grid');
   expect(hours()).toEqual(['08:00 – 09:00$40000Agendar', '10:00 – 11:00$40000Agendar']); // 9:00 is taken
-  expect(screen.getByRole('link', { name: 'Ver paquetes' })).toHaveAttribute('href', '/home/paquetes/comprar?tutorId=ana&courseId=c1');
   expect(screen.getByRole('link', { name: 'Volver a los horarios' })).toHaveAttribute('href', '/home/buscar-tutores?courseId=c1');
 });
 
@@ -102,10 +101,23 @@ it('without a course in the link asks for one; with only one, it is already chos
   expect(await screen.findByRole('grid')).toBeInTheDocument();
 });
 
+it('several hours are a package: its total, and the purchase with the first session chosen', async () => {
+  open();
+  await screen.findByRole('grid');
+  fireEvent.click(screen.getByRole('radio', { name: '3 h o más' }));
+  expect(hours()[0]).toContain('$108000 por 3 h');
+  fireEvent.click(screen.getByRole('button', { name: /^08:00/ }));
+  const url = new URL(mockPush.mock.calls[0][0], 'http://localhost');
+  expect(url.pathname).toBe('/home/paquetes/comprar');
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    tutorId: 'ana', courseId: 'c1', hours: '3', start: at(4, 8).toISOString(), end: at(4, 9).toISOString(),
+  });
+});
+
 it('does not offer packages if the tutor does not accept them', async () => {
   open({ tutor: { ...TUTOR, acceptsPackages: false } });
   await screen.findByRole('grid');
-  expect(screen.queryByRole('link', { name: 'Ver paquetes' })).toBeNull();
+  expect(screen.queryByRole('radio', { name: '3 h o más' })).toBeNull();
 });
 
 it('says when the tutor has no hours and when the profile cannot be loaded', async () => {
