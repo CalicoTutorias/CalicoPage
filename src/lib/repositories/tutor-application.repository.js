@@ -49,3 +49,54 @@ export async function updateStatus(id, status) {
     data: { status },
   });
 }
+
+/**
+ * A page of applications, latest first, with what the applicant wrote about
+ * each course. `tutor_courses` is replaced on every submission, so those texts
+ * belong to the applicant's latest application only (`user.tutorApplications`
+ * carries its id).
+ * @param {{ status?: string, from?: Date|null, to?: Date|null, limit: number, offset: number }} filters `to` exclusive
+ * @returns {Promise<{ items: Object[], total: number }>}
+ */
+export async function findPage({ status, from, to, limit, offset }) {
+  const where = {
+    ...(status ? { status } : {}),
+    ...(from || to ? { createdAt: { ...(from ? { gte: from } : {}), ...(to ? { lt: to } : {}) } } : {}),
+  };
+  const [items, total] = await Promise.all([
+    prisma.tutorApplication.findMany({
+      where,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: limit,
+      skip: offset,
+      select: {
+        id: true,
+        status: true,
+        createdAt: true,
+        reviewedAt: true,
+        reasonsToTeach: true,
+        monitoringExperience: true,
+        gradesS3Key: true,
+        subjects: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            career: { select: { id: true, code: true, name: true } },
+            tutorApplications: { select: { id: true }, orderBy: { createdAt: 'desc' }, take: 1 },
+            tutorProfile: {
+              select: { tutorCourses: { select: { courseId: true, experience: true, workSampleUrl: true } } },
+            },
+          },
+        },
+      },
+    }),
+    prisma.tutorApplication.count({ where }),
+  ]);
+  return { items, total };
+}
+
+/** Code and name of the courses of some applications (`subjects` holds their ids). */
+export async function findCoursesByIds(ids) {
+  return prisma.course.findMany({ where: { id: { in: ids } }, select: { id: true, code: true, name: true } });
+}

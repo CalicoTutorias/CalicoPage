@@ -544,8 +544,8 @@ Uploads go straight to S3 with presigned URLs, so the Vercel body limit does not
 
 Read-only data for other applications. Guide for whoever connects one: [../api/integraciones.md](../api/integraciones.md).
 - Auth: `Authorization: Bearer cik_…`. The key opens only `/api/integrations/*`; every other guard rejects it, and this API rejects user sessions. It is read from the DB on every call, so a revoked key stops on its next request.
-- Scopes: `sessions:read`, `events:read`, `courses:read`, `metrics:read` (`src/shared/integrations/scopes.js`). There is no scope for contacts, payments, finances or writes.
-- Responses are built field by field in `integration-data.service.js`. **A new field is only exposed when it is listed there.** Never return emails, phones, `llave`, students' identities, Meet/WhatsApp links or free text.
+- Scopes: `sessions:read`, `events:read`, `courses:read`, `metrics:read`, `applications:read` (`src/shared/integrations/scopes.js`). There is no scope for contacts, payments, finances or writes.
+- Responses are built field by field in `integration-data.service.js`. **A new field is only exposed when it is listed there.** Never return emails, phones, `llave`, students' identities, Meet/WhatsApp links or free text. The only exception is `/applications`, which returns the applicant's name and answers; the grades file, video links and rejection reason stay out.
 - Limits: 60 req/min per key and 120 req/min per IP (in memory, per instance). Wrapper: `src/lib/http/integration-route.js`.
 
 | Route | Method | Description |
@@ -555,6 +555,7 @@ Read-only data for other applications. Guide for whoever connects one: [../api/i
 | `/api/integrations/v1/events` | GET | Events with registration counts; `filter` |
 | `/api/integrations/v1/courses` | GET | Course catalogue; `search`, `limit`, `offset` |
 | `/api/integrations/v1/metrics` | GET | Activity of a period (no money); `from`, `to` (exclusive), `bucket` |
+| `/api/integrations/v1/applications` | GET | Tutor applications with the applicant's answers per course; `status`, `from`, `to` (Bogotá days of submission, inclusive), `limit`, `offset` |
 | `/api/admin/integrations/keys` | GET/POST | (`requireAdminUser`) List keys / create one: the response carries `secret`, once. Audit-logged (`INTEGRATION_KEY_CREATE`) |
 | `/api/admin/integrations/keys/[id]/revoke` | POST | (`requireAdminUser`) Revoke for good. Audit-logged (`INTEGRATION_KEY_REVOKE`) |
 | `/api/admin/integrations/keys/[id]/requests` | GET | (`requireAdminUser`) Last 50 requests of a key |

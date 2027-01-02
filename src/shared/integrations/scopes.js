@@ -5,4 +5,4 @@
 
 export const INTEGRATION_KEY_PREFIX = 'cik_';
 
-export const INTEGRATION_SCOPES = ['sessions:read', 'events:read', 'courses:read', 'metrics:read'];
+export const INTEGRATION_SCOPES = ['sessions:read', 'events:read', 'courses:read', 'metrics:read', 'applications:read'];

@@ -8,6 +8,7 @@ import * as userRepository from '../repositories/user.repository';
 import { sendTutorApplicationNotification } from './email.service';
 import prisma from '../prisma';
 import { applicationError, confirmGrades } from './tutor-grades.service';
+import { bogotaDayToInstant } from '@/shared/metrics/period';
 import { coursesMissingVideo } from '@/shared/tutors/interview';
 
 const PREFERRED_METHOD_LABELS = { WA: 'WhatsApp', call: 'Llamada', email: 'Email' };
@@ -163,4 +164,45 @@ export async function submitApplication(userId, data) {
  */
 export async function getLatestApplication(userId) {
   return tutorApplicationRepository.findLatestByUserId(userId);
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Applications of any status, latest first, with their courses resolved.
+ * `from` / `to` are Bogotá days ("YYYY-MM-DD") of submission, both inclusive.
+ * The grades and the videos are only flags here: an admin opens them.
+ * @param {{ status?: string, from?: string, to?: string, limit: number, offset: number }} query
+ */
+export async function listApplications({ status, from, to, limit, offset }) {
+  const { items, total } = await tutorApplicationRepository.findPage({
+    status,
+    from: from ? bogotaDayToInstant(from) : null,
+    to: to ? new Date(bogotaDayToInstant(to).getTime() + DAY_MS) : null,
+    limit,
+    offset,
+  });
+  const courseIds = [...new Set(items.flatMap((a) => a.subjects))];
+  const courses = courseIds.length ? await tutorApplicationRepository.findCoursesByIds(courseIds) : [];
+  const courseById = new Map(courses.map((c) => [c.id, c]));
+
+  return {
+    items: items.map(({ user, subjects, gradesS3Key, ...application }) => {
+      const isLatest = user.tutorApplications[0]?.id === application.id;
+      const answers = new Map((isLatest ? user.tutorProfile?.tutorCourses ?? [] : []).map((tc) => [tc.courseId, tc]));
+      return {
+        ...application,
+        hasGrades: Boolean(gradesS3Key),
+        applicant: { id: user.id, name: user.name, career: user.career },
+        courses: subjects.map((id) => ({
+          ...(courseById.get(id) ?? { id, code: null, name: id }),
+          experience: answers.get(id)?.experience ?? null,
+          hasVideo: Boolean(answers.get(id)?.workSampleUrl),
+        })),
+      };
+    }),
+    total,
+    limit,
+    offset,
+  };
 }

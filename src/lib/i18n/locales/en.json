@@ -5336,7 +5336,8 @@
         "sessions": "Sessions",
         "events": "Review sessions",
         "courses": "Courses",
-        "metrics": "Metrics"
+        "metrics": "Metrics",
+        "applications": "Tutor applications"
       },
       "create": "Create key",
       "creating": "Creating…",

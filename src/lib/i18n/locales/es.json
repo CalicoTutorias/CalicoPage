@@ -5336,7 +5336,8 @@
         "sessions": "Tutorías",
         "events": "Repasos",
         "courses": "Materias",
-        "metrics": "Métricas"
+        "metrics": "Métricas",
+        "applications": "Postulaciones de tutor"
       },
       "create": "Crear llave",
       "creating": "Creando…",

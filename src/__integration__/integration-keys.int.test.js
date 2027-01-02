@@ -12,6 +12,7 @@ import { GET as getSessions } from '@/app/api/integrations/v1/sessions/route';
 import { GET as getEvents } from '@/app/api/integrations/v1/events/route';
 import { GET as getCourses } from '@/app/api/integrations/v1/courses/route';
 import { GET as getMetrics } from '@/app/api/integrations/v1/metrics/route';
+import { GET as getApplications } from '@/app/api/integrations/v1/applications/route';
 import { GET as getAdminUsers } from '@/app/api/admin/users/route';
 import { pruneRequestLogs } from '@/lib/services/integration-key.service';
 import { INTEGRATION_SCOPES } from '@/shared/integrations/scopes';
@@ -70,7 +71,7 @@ it('test_should_reject_unknown_scopes', async () => {
 it('test_should_enforce_the_scope_of_the_key', async () => {
   const { secret } = await newKey(['courses:read']);
   expect((await call(getCourses, 'courses', secret)).status).toBe(200);
-  for (const [handler, path] of [[getSessions, 'sessions'], [getEvents, 'events'], [getMetrics, 'metrics?from=2026-12-01&to=2027-01-01']]) {
+  for (const [handler, path] of [[getSessions, 'sessions'], [getEvents, 'events'], [getApplications, 'applications'], [getMetrics, 'metrics?from=2026-12-01&to=2027-01-01']]) {
     expect((await call(handler, path, secret)).status).toBe(403);
   }
 });
@@ -158,4 +159,73 @@ it('test_should_never_return_contacts_links_free_text_or_session_money', async (
   ]) {
     expect(everything).not.toContain(hidden);
   }
+});
+
+describe('tutor applications', () => {
+  beforeEach(() => prisma.tutorApplication.deleteMany());
+
+  const applyTo = (user, course, data = {}) => prisma.tutorApplication.create({
+    data: {
+      userId: user.id, subjects: [course.id], reasonsToTeach: 'Me gusta explicar con ejemplos.',
+      contactInfo: { phone: '+57 3007778899', preferredMethod: 'WA', llave: 'LLAVE-SECRETA' }, ...data,
+    },
+  });
+  const read = async (secret, query = '') => {
+    const res = await call(getApplications, `applications${query}`, secret);
+    return { status: res.status, ...(await res.json()) };
+  };
+
+  it('test_should_return_the_answers_without_contacts_files_or_links', async () => {
+    const course = await createCourse();
+    const user = await createUser({ name: 'Ana Postulante', phoneNumber: '3007778899' });
+    await prisma.user.update({ where: { id: user.id }, data: { careerId: course.careerId } });
+    const old = await applyTo(user, course, {
+      status: 'Rejected', rejectionReason: 'motivo interno', reviewedAt: new Date(), createdAt: new Date(Date.now() - 5 * DAY_MS),
+    });
+    const latest = await applyTo(user, course, { monitoringExperience: 'Cálculo, 2026-1', gradesS3Key: `tutor-grades/${user.id}/notas.pdf` });
+    await prisma.tutorProfile.create({
+      data: {
+        userId: user.id,
+        schoolEmail: 'ana@uni.local',
+        tutorCourses: { create: { courseId: course.id, experience: 'La vi con 4,8', workSampleUrl: 'https://youtu.be/privado' } },
+      },
+    });
+    const { secret } = await newKey(['applications:read']);
+
+    const body = await read(secret);
+    expect(body).toMatchObject({ status: 200, total: 2, limit: 50, offset: 0 });
+    expect(body.applications[0]).toEqual({
+      id: latest.id,
+      status: 'Pending',
+      createdAt: latest.createdAt.toISOString(),
+      reviewedAt: null,
+      applicant: { id: user.id, name: 'Ana Postulante', career: { id: course.careerId, code: expect.any(String), name: 'Integración' } },
+      reasonsToTeach: 'Me gusta explicar con ejemplos.',
+      monitoringExperience: 'Cálculo, 2026-1',
+      hasGrades: true,
+      courses: [{ id: course.id, code: course.code, name: course.name, experience: 'La vi con 4,8', hasVideo: true }],
+    });
+    // The per-course answers belong to the latest application only.
+    expect(body.applications[1]).toMatchObject({ id: old.id, hasGrades: false, courses: [{ id: course.id, experience: null, hasVideo: false }] });
+    for (const hidden of ['@', '3007778899', 'LLAVE-SECRETA', 'tutor-grades', 'youtu.be', 'motivo interno']) {
+      expect(JSON.stringify(body)).not.toContain(hidden);
+    }
+  });
+
+  it('test_should_filter_by_status_and_bogota_day_and_paginate', async () => {
+    const course = await createCourse();
+    const user = await createUser();
+    // 23:30 of Jan 10 and 00:30 of Jan 11 in Bogotá.
+    const first = await applyTo(user, course, { createdAt: new Date('2027-01-11T04:30:00Z') });
+    const second = await applyTo(user, course, { createdAt: new Date('2027-01-11T05:30:00Z'), status: 'Approved' });
+    const { secret } = await newKey(['applications:read']);
+    const ids = async (query) => (await read(secret, query)).applications.map((a) => a.id);
+
+    expect(await ids('?from=2027-01-10&to=2027-01-10')).toEqual([first.id]);
+    expect(await ids('?from=2027-01-11')).toEqual([second.id]);
+    expect(await ids('?status=Approved')).toEqual([second.id]);
+    expect(await ids('?limit=1&offset=1')).toEqual([first.id]);
+    expect(await read(secret, '?status=Accepted')).toMatchObject({ status: 400, field: 'status' });
+    expect(await read(secret, '?from=2027-01-11&to=2027-01-10')).toMatchObject({ status: 400, field: 'to' });
+  });
 });

@@ -7,12 +7,17 @@
  * keys ("llaves"), students' identities, Meet and WhatsApp links, free text
  * written by people (notes, cancellation reasons) and money other than the
  * public price of a course or an event.
+ *
+ * Tutor applications are the one exception to the free text rule: their scope
+ * exists to read who applied and what they answered. Contacts, the payout key,
+ * the grades file, the video links and the rejection reason stay in the panel.
  */
 
 import * as adminSessionsService from './admin-sessions.service';
 import * as eventAdminService from './event-admin.service';
 import * as courseManagement from './course-management.service';
 import * as metricsService from './admin-metrics.service';
+import * as tutorApplicationService from './tutor-application.service';
 
 const courseRef = (c) => (c ? { id: c.id, code: c.code, name: c.name } : null);
 const personRef = (p) => (p ? { id: p.id, name: p.name } : null);
@@ -104,4 +109,23 @@ export async function getMetrics(period) {
     topCourses: data.rankings.courses.map((c) => ({ ...courseRef(c), sessions: c.sessions, hours: c.hours })),
     topTutors: data.rankings.tutors.map((p) => ({ ...personRef(p), sessions: p.sessions, hours: p.hours })),
   };
+}
+
+function toApplication(a) {
+  return {
+    id: a.id,
+    status: a.status,
+    createdAt: a.createdAt,
+    reviewedAt: a.reviewedAt,
+    applicant: { ...personRef(a.applicant), career: courseRef(a.applicant.career) },
+    reasonsToTeach: a.reasonsToTeach,
+    monitoringExperience: a.monitoringExperience,
+    hasGrades: a.hasGrades,
+    courses: a.courses.map((c) => ({ ...courseRef(c), experience: c.experience, hasVideo: c.hasVideo })),
+  };
+}
+
+export async function listApplications(query) {
+  const { items, total, limit, offset } = await tutorApplicationService.listApplications(query);
+  return { applications: items.map(toApplication), total, limit, offset };
 }
