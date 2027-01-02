@@ -8,9 +8,10 @@
  * written by people (notes, cancellation reasons) and money other than the
  * public price of a course or an event.
  *
- * Tutor applications are the one exception to the free text rule: their scope
- * exists to read who applied and what they answered. Contacts, the payout key,
- * the grades file, the video links and the rejection reason stay in the panel.
+ * Tutor applications are the one exception to the contacts and free text
+ * rules: their scope exists to read who applied, how to reach them and what
+ * they answered. The payout key, the grades file, the video links and the
+ * rejection reason stay in the panel.
  */
 
 import * as adminSessionsService from './admin-sessions.service';
@@ -117,7 +118,12 @@ function toApplication(a) {
     status: a.status,
     createdAt: a.createdAt,
     reviewedAt: a.reviewedAt,
-    applicant: { ...personRef(a.applicant), career: courseRef(a.applicant.career) },
+    applicant: {
+      ...personRef(a.applicant),
+      email: a.applicant.email,
+      phone: a.applicant.phone,
+      career: courseRef(a.applicant.career),
+    },
     reasonsToTeach: a.reasonsToTeach,
     monitoringExperience: a.monitoringExperience,
     hasGrades: a.hasGrades,

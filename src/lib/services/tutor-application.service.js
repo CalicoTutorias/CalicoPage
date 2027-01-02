@@ -171,7 +171,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * Applications of any status, latest first, with their courses resolved.
  * `from` / `to` are Bogotá days ("YYYY-MM-DD") of submission, both inclusive.
- * The grades and the videos are only flags here: an admin opens them.
+ * The grades and the videos are only flags here (an admin opens them), and the
+ * payout key stored with the contact is never returned.
  * @param {{ status?: string, from?: string, to?: string, limit: number, offset: number }} query
  */
 export async function listApplications({ status, from, to, limit, offset }) {
@@ -187,13 +188,20 @@ export async function listApplications({ status, from, to, limit, offset }) {
   const courseById = new Map(courses.map((c) => [c.id, c]));
 
   return {
-    items: items.map(({ user, subjects, gradesS3Key, ...application }) => {
+    items: items.map(({ user, subjects, gradesS3Key, contactInfo, ...application }) => {
       const isLatest = user.tutorApplications[0]?.id === application.id;
       const answers = new Map((isLatest ? user.tutorProfile?.tutorCourses ?? [] : []).map((tc) => [tc.courseId, tc]));
       return {
         ...application,
         hasGrades: Boolean(gradesS3Key),
-        applicant: { id: user.id, name: user.name, career: user.career },
+        applicant: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          // The account has the current number; the application, the one typed then.
+          phone: user.phoneNumber ?? contactInfo?.phone ?? null,
+          career: user.career,
+        },
         courses: subjects.map((id) => ({
           ...(courseById.get(id) ?? { id, code: null, name: id }),
           experience: answers.get(id)?.experience ?? null,

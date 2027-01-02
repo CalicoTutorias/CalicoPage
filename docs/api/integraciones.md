@@ -73,6 +73,8 @@ Las fechas de las respuestas vienen en UTC (ISO 8601) y los precios en pesos col
   "applicant": {
     "id": "…",
     "name": "…",
+    "email": "ana@ejemplo.com",
+    "phone": "+57 3000000000",
     "career": { "id": "…", "code": "ISIS", "name": "…" }
   },
   "reasonsToTeach": "Me gusta explicar con ejemplos…",
@@ -87,11 +89,12 @@ Las fechas de las respuestas vienen en UTC (ISO 8601) y los precios en pesos col
 - `reasonsToTeach`, `monitoringExperience` y `experience` son textos que escribió la persona: muéstralos como texto, nunca como HTML. Pueden incluir datos personales.
 - `experience` y `hasVideo` solo vienen en la postulación más reciente de cada persona. En las anteriores son `null` y `false`.
 - `hasGrades` y `hasVideo` dicen si adjuntó notas o video. Los archivos y enlaces se ven en el panel de Calico.
-- `career`, `reviewedAt` y `monitoringExperience` pueden ser `null`.
+- `email` y `phone` son para contactar a quien se postuló. `phone` es el número actual de su cuenta.
+- `career`, `phone`, `reviewedAt` y `monitoringExperience` pueden ser `null`.
 
 ## 4. Qué no entrega
 
-Correos, teléfonos, llaves de pago, nombres de estudiantes, enlaces de Meet o WhatsApp, notas, motivos de cancelación o de rechazo, archivos de notas universitarias, videos de postulantes, pagos y finanzas. Tampoco permite crear, cambiar ni borrar nada.
+Correos y teléfonos (salvo los de quienes se postulan como tutores), llaves de pago, nombres de estudiantes, enlaces de Meet o WhatsApp, notas, motivos de cancelación o de rechazo, archivos de notas universitarias, videos de postulantes, pagos y finanzas. Tampoco permite crear, cambiar ni borrar nada.
 
 ## 5. Errores
 

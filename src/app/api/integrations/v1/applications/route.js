@@ -1,8 +1,8 @@
 /**
  * GET /api/integrations/v1/applications?status=&from=&to=&limit=&offset=
- * Tutor applications, latest first: who applied, for which courses and what
- * they answered. `from` and `to` are Bogotá days of submission, both
- * inclusive. No contacts, payout key, grades file or video links.
+ * Tutor applications, latest first: who applied, with email and phone, for
+ * which courses and what they answered. `from` and `to` are Bogotá days of
+ * submission, both inclusive. No payout key, grades file or video links.
  *
  * Auth: integration key with `applications:read`.
  */

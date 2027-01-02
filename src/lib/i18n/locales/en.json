@@ -5328,7 +5328,7 @@
     },
     "integrations": {
       "title": "Keys for other applications",
-      "subtitle": "Each application uses its own key to read Calico data. It is read-only: it never sees emails, phones, payout keys or finances, and it cannot change anything.",
+      "subtitle": "Each application uses its own key to read Calico data. It is read-only: it never sees payout keys or finances, and it cannot change anything. It only sees the email and phone of people applying to be tutors, if you give it that permission.",
       "name": "Application name",
       "namePlaceholder": "E.g. Central dashboard",
       "scopesLabel": "What it can read",
@@ -5337,7 +5337,7 @@
         "events": "Review sessions",
         "courses": "Courses",
         "metrics": "Metrics",
-        "applications": "Tutor applications"
+        "applications": "Tutor applications (with email and phone)"
       },
       "create": "Create key",
       "creating": "Creating…",

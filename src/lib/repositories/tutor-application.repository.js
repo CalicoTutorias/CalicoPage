@@ -78,10 +78,13 @@ export async function findPage({ status, from, to, limit, offset }) {
         monitoringExperience: true,
         gradesS3Key: true,
         subjects: true,
+        contactInfo: true,
         user: {
           select: {
             id: true,
             name: true,
+            email: true,
+            phoneNumber: true,
             career: { select: { id: true, code: true, name: true } },
             tutorApplications: { select: { id: true }, orderBy: { createdAt: 'desc' }, take: 1 },
             tutorProfile: {

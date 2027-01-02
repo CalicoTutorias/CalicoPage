@@ -1,8 +1,9 @@
 /**
  * Integration keys (/api/integrations/v1) on a real Postgres: only the hash is
  * stored, scopes and revocation apply at once, every request is logged, and no
- * response carries contacts, links, free text or session money.
+ * response carries links, session money or contacts (tutor applicants aside).
  */
+import { readFileSync } from 'node:fs';
 import prisma from '@/lib/prisma';
 import { GET as listKeys, POST as createKeyRoute } from '@/app/api/admin/integrations/keys/route';
 import { POST as revokeRoute } from '@/app/api/admin/integrations/keys/[id]/revoke/route';
@@ -175,7 +176,7 @@ describe('tutor applications', () => {
     return { status: res.status, ...(await res.json()) };
   };
 
-  it('test_should_return_the_answers_without_contacts_files_or_links', async () => {
+  it('test_should_return_the_answers_and_contact_without_payout_key_files_or_links', async () => {
     const course = await createCourse();
     const user = await createUser({ name: 'Ana Postulante', phoneNumber: '3007778899' });
     await prisma.user.update({ where: { id: user.id }, data: { careerId: course.careerId } });
@@ -199,7 +200,7 @@ describe('tutor applications', () => {
       status: 'Pending',
       createdAt: latest.createdAt.toISOString(),
       reviewedAt: null,
-      applicant: { id: user.id, name: 'Ana Postulante', career: { id: course.careerId, code: expect.any(String), name: 'Integración' } },
+      applicant: { id: user.id, name: 'Ana Postulante', email: user.email, phone: '3007778899', career: { id: course.careerId, code: expect.any(String), name: 'Integración' } },
       reasonsToTeach: 'Me gusta explicar con ejemplos.',
       monitoringExperience: 'Cálculo, 2026-1',
       hasGrades: true,
@@ -207,9 +208,32 @@ describe('tutor applications', () => {
     });
     // The per-course answers belong to the latest application only.
     expect(body.applications[1]).toMatchObject({ id: old.id, hasGrades: false, courses: [{ id: course.id, experience: null, hasVideo: false }] });
-    for (const hidden of ['@', '3007778899', 'LLAVE-SECRETA', 'tutor-grades', 'youtu.be', 'motivo interno']) {
+    for (const hidden of ['LLAVE-SECRETA', 'ana@uni.local', 'tutor-grades', 'youtu.be', 'motivo interno']) {
       expect(JSON.stringify(body)).not.toContain(hidden);
     }
+  });
+
+  it('test_should_fall_back_to_the_phone_of_the_application', async () => {
+    await applyTo(await createUser(), await createCourse());
+    const { secret } = await newKey(['applications:read']);
+    expect((await read(secret)).applications[0].applicant.phone).toBe('+57 3007778899');
+  });
+
+  it('test_migration_should_add_the_scope_only_to_active_keys_that_read_everything', async () => {
+    const all = ['sessions:read', 'events:read', 'courses:read', 'metrics:read'];
+    const full = await newKey(all);
+    const partial = await newKey(['courses:read']);
+    const revoked = await newKey(all);
+    await revokeRoute(adminRequest(admin, {}), ctx(revoked.key.id));
+    const sql = readFileSync('prisma/migrations/20270104000000_integration_keys_applications/migration.sql', 'utf8');
+    await prisma.$executeRawUnsafe(sql);
+    await prisma.$executeRawUnsafe(sql); // running it twice changes nothing
+
+    const scopesOf = async ({ key }) => (await prisma.integrationKey.findUnique({ where: { id: key.id } })).scopes;
+    expect(await scopesOf(full)).toEqual([...all, 'applications:read']);
+    expect(await scopesOf(partial)).toEqual(['courses:read']);
+    expect(await scopesOf(revoked)).toEqual(all);
+    expect((await read(full.secret)).status).toBe(200);
   });
 
   it('test_should_filter_by_status_and_bogota_day_and_paginate', async () => {
