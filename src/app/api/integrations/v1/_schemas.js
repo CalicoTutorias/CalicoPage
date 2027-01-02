@@ -1,10 +1,11 @@
 /** Query schemas of /api/integrations/v1. Strict: an unknown parameter is an error. */
 
 import { z } from 'zod';
-import { SessionStatusEnum } from '@/generated/prisma';
+import { SessionStatusEnum, TutorApplicationStatusEnum } from '@/generated/prisma';
 import { parsePeriod } from '@/shared/metrics/period';
 
 const day = z.iso.date();
+const daysInOrder = [(q) => !q.from || !q.to || q.from <= q.to, { message: 'from must be on or before to', path: ['to'] }];
 const page = {
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
@@ -21,7 +22,16 @@ export const sessionsQuery = z
     upcoming: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
     ...page,
   })
-  .refine((q) => !q.from || !q.to || q.from <= q.to, { message: 'from must be on or before to', path: ['to'] });
+  .refine(...daysInOrder);
+
+export const applicationsQuery = z
+  .strictObject({
+    status: z.enum(Object.values(TutorApplicationStatusEnum)).optional(),
+    from: day.optional(),
+    to: day.optional(),
+    ...page,
+  })
+  .refine(...daysInOrder);
 
 export const eventsQuery = z.strictObject({
   filter: z.enum(['all', 'draft', 'published', 'finished', 'canceled']).default('all'),

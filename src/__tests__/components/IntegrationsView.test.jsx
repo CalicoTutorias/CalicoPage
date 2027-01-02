@@ -33,7 +33,7 @@ it('creates a key with the chosen scopes and shows it until dismissed', async ()
   await user.click(screen.getByLabelText(T.scopes.metrics));
   await user.click(screen.getByRole('button', { name: T.create }));
 
-  expect(service.createKey).toHaveBeenCalledWith({ name: 'Central', scopes: ['sessions:read', 'events:read', 'courses:read'] });
+  expect(service.createKey).toHaveBeenCalledWith({ name: 'Central', scopes: ['sessions:read', 'events:read', 'courses:read', 'applications:read'] });
   expect(await screen.findByDisplayValue('cik_secret')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: T.done }));
   expect(screen.queryByDisplayValue('cik_secret')).not.toBeInTheDocument();
